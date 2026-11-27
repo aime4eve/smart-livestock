@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>围栏预警试商用验证 · 高保真原型（issue #28）</title>
+<title>围栏预警试商用验证 · 高保真原型 v2（issue #28）</title>
 <style>
 :root{
   /* ── Color tokens — mirrored 1:1 from AppColors ── */
@@ -23,6 +23,7 @@
   /* ── Shadow tokens ── */
   --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
   --shadow-elev:0 4px 16px rgba(38,49,38,.12);
+  --shadow-dock:0 -2px 12px rgba(38,49,38,.10);
   /* ── Phone frame ── */
   --phone-w:390px;--phone-h:844px;
 }
@@ -46,9 +47,9 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .appbar .back{font-size:18px;color:var(--text-primary);width:24px}
 .appbar .spacer{flex:1}
 .appbar .action{font-size:16px;color:var(--text-secondary);padding:2px 4px}
-.appbar .sub{font-size:10px;color:var(--text-secondary);margin-top:1px;font-weight:500}
+.appbar .action-txt{font-size:12px;font-weight:700;color:var(--primary);padding:2px 4px}
 .screen-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
-.scroll{flex:1;overflow-y:auto;padding:0 14px}
+.scroll{flex:1;overflow-y:auto;padding:0 14px;position:relative}
 .scroll::-webkit-scrollbar{width:0}
 .bottom-nav{display:flex;border-top:1px solid var(--border);background:var(--surface-alt);flex-shrink:0;padding:8px 12px 22px;gap:6px}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;font-weight:600;color:var(--text-secondary)}
@@ -63,7 +64,27 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .sec-head .t{font-size:13px;font-weight:700}
 .sec-head .sub{margin-left:auto;font-size:10px;color:var(--text-secondary);font-weight:600}
 
-/* ── Screen 1: fence tab entry ── */
+/* ── Screen 1: mine page ── */
+.me-card{display:flex;align-items:center;gap:11px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-lg);padding:13px;box-shadow:var(--shadow-card);margin:8px 0 18px}
+.me-avatar{width:46px;height:46px;border-radius:50%;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.me-name{font-size:15px;font-weight:800}
+.me-sub{font-size:10.5px;color:var(--text-secondary);margin-top:3px}
+.me-edit{margin-left:auto;font-size:10px;font-weight:700;color:var(--primary);border:1px solid var(--border);border-radius:var(--radius-pill);padding:4px 9px}
+.menu-title{font-size:11px;font-weight:800;color:var(--text-secondary);letter-spacing:.3px;margin:0 2px 7px}
+.menu-list{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);margin-bottom:18px}
+.mi{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--border)}
+.mi:first-child{border-top:none}
+.mi.new{background:var(--primary-soft);border-left:3px solid var(--primary);padding-left:9px}
+.mi .ic{width:28px;height:28px;border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.mi.new .ic{background:var(--surface-alt)}
+.mi .body{flex:1;min-width:0}
+.mi .ttl{font-size:12.5px;font-weight:700}
+.mi .sub{font-size:10px;color:var(--text-secondary);margin-top:2px;line-height:1.4}
+.mi .badge{font-size:8.5px;font-weight:800;background:var(--success-soft);color:var(--success-strong);padding:2px 6px;border-radius:var(--radius-pill);flex-shrink:0}
+.mi .chev{font-size:13px;color:var(--border)}
+.mi-role{font-size:10px;color:var(--text-secondary);margin-left:auto}
+
+/* ── Screen 2/8: fence tab ── */
 .farm-bar{display:flex;align-items:center;gap:6px;padding:0 14px 8px;flex-shrink:0}
 .farm-pill{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:5px 11px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px}
 .farm-pill .caret{font-size:8px;color:var(--text-secondary)}
@@ -74,17 +95,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .tab-item{font-size:13px;font-weight:600;color:var(--text-secondary);padding:4px 0 7px;position:relative}
 .tab-item.active{color:var(--primary-dark);font-weight:800}
 .tab-item.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;border-radius:2px;background:var(--primary)}
-.entry-card{display:flex;align-items:center;gap:11px;background:linear-gradient(135deg,var(--hero-g1),var(--hero-g2) 60%,var(--hero-g3));border-radius:var(--radius-lg);padding:13px 14px;color:#fff;box-shadow:var(--shadow-elev);margin:12px 0 14px}
-.entry-card .ic{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
-.entry-card .body{flex:1;min-width:0}
-.entry-card .ttl{font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
-.entry-card .live{font-size:8.5px;font-weight:800;background:#8FD694;color:var(--hero-g1);padding:1.5px 6px;border-radius:var(--radius-pill);letter-spacing:.3px}
-.entry-card .desc{font-size:10.5px;color:rgba(255,255,255,.85);margin-top:3px;line-height:1.4}
-.entry-card .arrow{font-size:16px;opacity:.9}
-.entry-card.empty{background:var(--surface-alt);border:1px dashed var(--border);color:var(--text-primary);box-shadow:var(--shadow-card)}
-.entry-card.empty .ic{background:var(--primary-soft);color:var(--primary-dark)}
-.entry-card.empty .desc{color:var(--text-secondary)}
-.fence-list{display:flex;flex-direction:column;gap:8px;padding-bottom:14px}
+.fence-list{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;margin-top:12px}
 .fence-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);display:flex;overflow:hidden}
 .fence-card.is-site{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary),var(--shadow-card)}
 .fence-card .spine{width:3px;background:var(--primary);flex-shrink:0}
@@ -96,7 +107,6 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .fence-name{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{font-size:9px;font-weight:700;padding:1.5px 6px;border-radius:5px;flex-shrink:0}
 .tag.pilot{background:var(--success-soft);color:var(--success-strong)}
-.tag.type{background:rgba(74,127,157,.1);color:var(--info)}
 .tag.off{background:rgba(97,112,97,.1);color:var(--text-secondary)}
 .fence-row2{display:flex;align-items:center;margin-top:5px;font-size:10.5px;color:var(--text-secondary);gap:5px}
 .fence-row2 .sep{opacity:.5}
@@ -104,8 +114,13 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .alert-chip{margin-left:auto;display:flex;align-items:center;gap:3px;background:var(--danger-soft);color:var(--danger);font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:var(--radius-pill);flex-shrink:0}
 .alert-chip.ok{background:var(--success-soft);color:var(--success-strong)}
 .add-btn{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:var(--radius-pill);padding:4px 9px}
+.how{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.how-step{display:flex;gap:9px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 10px;box-shadow:var(--shadow-card)}
+.how-step .n{width:19px;height:19px;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.how-step b{font-size:12px;font-weight:800}
+.how-step .d{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:2px}
 
-/* ── Screen 2: session list ── */
+/* ── Screen 3: session list ── */
 .live-card{background:linear-gradient(150deg,var(--hero-g1),var(--hero-g2) 65%,var(--hero-g3));border-radius:var(--radius-lg);padding:14px;color:#fff;box-shadow:var(--shadow-elev);margin:12px 0 16px}
 .live-top{display:flex;align-items:center;gap:7px}
 .live-top .badge{font-size:9px;font-weight:800;background:#8FD694;color:var(--hero-g1);padding:2px 7px;border-radius:var(--radius-pill);letter-spacing:.3px}
@@ -137,7 +152,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .hist-item .body{flex:1;min-width:0}
 .hist-item .r1{display:flex;align-items:center;gap:6px}
 .hist-item .name{font-size:13px;font-weight:700}
-.hist-item .verdict-txt{font-size:9px;font-weight:700;padding:1.5px 6px;border-radius:5px}
+.verdict-txt{font-size:9px;font-weight:700;padding:1.5px 6px;border-radius:5px}
 .vt-pass{background:var(--success-soft);color:var(--success-strong)}
 .vt-fail{background:var(--danger-soft);color:var(--danger-strong)}
 .vt-insuff{background:var(--warning-soft);color:var(--warning-strong)}
@@ -146,7 +161,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .hist-item .arrow{font-size:13px;color:var(--border)}
 .new-fab{margin:4px 0 16px;border:1.5px dashed var(--primary);color:var(--primary-dark);background:var(--primary-soft);border-radius:var(--radius-md);text-align:center;padding:12px;font-size:12.5px;font-weight:800}
 
-/* ── Screen 3: wizard ── */
+/* ── Screen 4: wizard ── */
 .steps{display:flex;align-items:center;padding:6px 14px 14px;flex-shrink:0}
 .step{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--text-secondary)}
 .step .n{width:17px;height:17px;border-radius:50%;background:var(--surface-muted);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800}
@@ -173,13 +188,17 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .preview .meta b{color:var(--text-primary);font-weight:700;font-size:10.5px}
 .tip{display:flex;gap:7px;background:var(--info-soft);border-radius:var(--radius-sm);padding:9px 10px;font-size:10px;color:var(--info-strong);line-height:1.5;margin-bottom:12px}
 .tip .ic{flex-shrink:0}
+.param-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
+.param{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 9px;box-shadow:var(--shadow-card)}
+.param .l{font-size:8.5px;color:var(--text-secondary);font-weight:600}
+.param .v{font-size:13px;font-weight:800;margin-top:2px;color:var(--primary-dark)}
 .wizard-foot{padding:9px 14px 22px;border-top:1px solid var(--border);background:var(--surface-alt);display:flex;gap:9px;flex-shrink:0}
 .btn{flex:1;border-radius:var(--radius-sm);text-align:center;padding:12px;font-size:13px;font-weight:800}
 .btn.primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-card)}
 .btn.ghost{background:var(--surface);color:var(--text-secondary);border:1px solid var(--border)}
 .btn.disabled{background:var(--surface-muted);color:#A9AFA9;border:1px solid var(--border)}
 
-/* ── Screen 4: readiness ── */
+/* ── Screen 5: readiness ── */
 .check-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .check{display:flex;gap:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px 12px;box-shadow:var(--shadow-card)}
 .check.fail{border-color:rgba(194,86,75,.45);background:linear-gradient(0deg,rgba(251,232,230,.5),rgba(251,232,230,.5)),var(--surface-alt)}
@@ -200,12 +219,11 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .verdict .t{font-size:12.5px;font-weight:800}
 .verdict .d{font-size:10px;opacity:.85;margin-top:1px}
 
-/* ── Screen 5: process tab ── */
+/* ── Screen 6: process tab ── */
 .detail-tabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--border);flex-shrink:0}
 .dtab{font-size:12.5px;font-weight:700;color:var(--text-secondary);padding:6px 10px 9px;position:relative}
 .dtab.active{color:var(--primary-dark)}
 .dtab.active::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2.5px;border-radius:2px;background:var(--primary)}
-.dtab .n{font-size:9px;background:var(--danger);color:#fff;border-radius:var(--radius-pill);padding:0 4px;margin-left:3px;font-weight:800}
 .stage-strip{display:flex;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 11px;margin:11px 0 10px;box-shadow:var(--shadow-card)}
 .ss{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;font-size:8.5px;font-weight:700;color:var(--text-secondary)}
 .ss .dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:7.5px;color:var(--text-secondary)}
@@ -221,12 +239,6 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .round-card .r1 .s{font-size:10px;color:var(--text-secondary);font-weight:600}
 .pbar2{height:6px;border-radius:3px;background:var(--surface-muted);overflow:hidden;margin-top:7px}
 .pbar2 > i{display:block;height:100%;background:var(--primary);border-radius:3px}
-.action-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
-.act{border-radius:var(--radius-md);text-align:center;padding:13px 8px;font-size:12.5px;font-weight:800}
-.act.exit{background:var(--primary);color:#fff;box-shadow:var(--shadow-card)}
-.act.return{background:var(--surface-alt);color:var(--primary-dark);border:1.5px solid var(--primary)}
-.act .ic{font-size:15px;display:block;margin-bottom:2px}
-.act .s{font-size:8.5px;font-weight:600;opacity:.8;display:block;margin-top:1px}
 .ev{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 11px;box-shadow:var(--shadow-card);margin-bottom:8px;border-left:3px solid var(--success)}
 .ev.miss{border-left-color:var(--danger);background:linear-gradient(0deg,rgba(251,232,230,.42),rgba(251,232,230,.42)),var(--surface-alt)}
 .ev.return-ev{border-left-color:var(--info)}
@@ -249,18 +261,27 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .mini-map .cap b{color:var(--text-primary)}
 .lg{display:inline-flex;align-items:center;gap:3px}
 .lg i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.dock{padding:9px 14px 22px;background:var(--surface-alt);border-top:1px solid var(--border);box-shadow:var(--shadow-dock);flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dock .act{border-radius:var(--radius-md);text-align:center;padding:11px 8px;font-size:12.5px;font-weight:800}
+.dock .act.exit{background:var(--primary);color:#fff}
+.dock .act.return{background:var(--surface);color:var(--primary-dark);border:1.5px solid var(--primary)}
+.dock .act .ic{font-size:14px;display:block;margin-bottom:1px}
+.dock .act .s{font-size:8.5px;font-weight:600;opacity:.8;display:block;margin-top:1px}
 
-/* ── Screen 6: report tab ── */
+/* ── Screen 7: report tab ── */
 .verdict-card{border-radius:var(--radius-lg);padding:14px;margin:11px 0 12px;box-shadow:var(--shadow-card);border:1px solid}
 .verdict-card.fail{background:linear-gradient(0deg,rgba(251,232,230,.55),rgba(251,232,230,.55)),var(--surface-alt);border-color:rgba(194,86,75,.4)}
+.verdict-card.pass{background:linear-gradient(0deg,rgba(228,243,232,.6),rgba(228,243,232,.6)),var(--surface-alt);border-color:rgba(76,154,95,.4)}
 .verdict-card .r1{display:flex;align-items:center;gap:8px}
 .verdict-card .big{font-size:22px;font-weight:900;color:var(--danger-strong);letter-spacing:-.4px}
+.verdict-card.pass .big{color:var(--success-strong)}
 .verdict-card .pill{font-size:9px;font-weight:800;background:var(--danger);color:#fff;padding:2px 7px;border-radius:var(--radius-pill);margin-left:auto}
+.verdict-card.pass .pill{background:var(--success)}
 .verdict-card .d{font-size:10.5px;color:var(--text-secondary);margin-top:5px;line-height:1.5}
 .gap-list{margin-top:9px;display:flex;flex-direction:column;gap:5px}
 .gap{display:flex;gap:6px;font-size:10px;color:var(--danger-strong);font-weight:700;background:rgba(255,255,255,.6);border-radius:var(--radius-sm);padding:6px 8px}
 .gap .x{flex-shrink:0}
-.metric-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .metric{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 10px;box-shadow:var(--shadow-card)}
 .metric .l{font-size:9px;color:var(--text-secondary);font-weight:600}
 .metric .v{font-size:17px;font-weight:800;margin-top:2px;line-height:1.1}
@@ -276,18 +297,28 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .tbl .row .no{color:var(--danger-strong);font-weight:800}
 .report-foot{padding:9px 14px 22px;border-top:1px solid var(--border);background:var(--surface-alt);display:flex;gap:9px;flex-shrink:0}
 
-/* ── How-it-works block (screen 1) ── */
-.how{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
-.how-step{display:flex;gap:9px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 10px;box-shadow:var(--shadow-card)}
-.how-step .n{width:19px;height:19px;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
-.how-step b{font-size:12px;font-weight:800}
-.how-step .d{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:2px}
-
-/* ── Param preview grid (screen 3) ── */
-.param-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
-.param{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 9px;box-shadow:var(--shadow-card)}
-.param .l{font-size:8.5px;color:var(--text-secondary);font-weight:600}
-.param .v{font-size:13px;font-weight:800;margin-top:2px;color:var(--primary-dark)}
+/* ── Screen 8: compare ── */
+.cmp-picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
+.cmp-pick{background:var(--surface-alt);border:1.5px solid var(--border);border-radius:var(--radius-md);padding:9px 10px;box-shadow:var(--shadow-card)}
+.cmp-pick.a{border-color:var(--info)}
+.cmp-pick.b{border-color:var(--primary)}
+.cmp-pick .h{font-size:8.5px;font-weight:800;color:var(--text-secondary);letter-spacing:.3px}
+.cmp-pick .n{font-size:11.5px;font-weight:800;margin-top:2px}
+.cmp-pick .d{font-size:9px;color:var(--text-secondary);margin-top:2px}
+.cmp-pick .sel{font-size:9px;font-weight:700;color:var(--info-strong);margin-top:4px}
+.cmp-pick.b .sel{color:var(--primary-dark)}
+.cmp-flow{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;font-size:11px;font-weight:800}
+.cmp-flow .from{color:var(--danger-strong)}
+.cmp-flow .to{color:var(--success-strong)}
+.cmp-flow .arw{color:var(--border);font-size:14px}
+.cmp-tbl{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);margin-bottom:12px}
+.cmp-tbl .hd{display:grid;grid-template-columns:1.15fr .8fr .8fr .75fr;font-size:9px;font-weight:700;color:var(--text-secondary);background:var(--surface-muted);padding:7px 10px}
+.cmp-tbl .row{display:grid;grid-template-columns:1.15fr .8fr .8fr .75fr;font-size:10.5px;padding:8px 10px;border-top:1px solid var(--border);align-items:center}
+.cmp-tbl .row .lb{color:var(--text-secondary);font-size:10px}
+.cmp-tbl .row b{font-weight:800}
+.cmp-tbl .up{color:var(--success-strong);font-weight:800;font-size:10px}
+.cmp-tbl .down{color:var(--danger-strong);font-weight:800;font-size:10px}
+.cmp-tbl .flat{color:var(--text-secondary);font-weight:700;font-size:10px}
 
 body.only-mode{padding:0;display:flex;justify-content:center;align-items:flex-start;background:var(--surface)}
 body.only-mode .page-head,body.only-mode .screen-label,body.only-mode .screen-sublabel{display:none}
@@ -297,100 +328,61 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
 </head>
 <body>
 <div class="page-head">
-  <h1>围栏预警试商用验证 · 高保真原型</h1>
-  <p>issue #28 · D1–D12 已锁定 · D9:A 独立页面<br>屏幕 1 围栏页入口 · 2 会话列表 · 3 选场地 · 4 就绪检查（失败态）· 5 过程看板 · 6 报告</p>
+  <h1>围栏预警试商用验证 · 高保真原型 v2</h1>
+  <p>issue #28 · D1–D12 已锁定 · 按 11-27 拍板修订：入口移到「我的」· 操作条吸底 · 8 项指标 · 会话对比<br>屏 1 我的页入口 · 2 会话列表 · 3 选场地 · 4 就绪检查 · 5 过程（吸底）· 6 报告（8 指标）· 7 报告对比 · 8 围栏徽标</p>
 </div>
 
 <div class="flow-grid">
 
-<!-- ══════════ SCREEN 1 · 围栏页入口 ══════════ -->
+<!-- ══════════ SCREEN 1 · 我的页入口 ══════════ -->
 <div class="screen-group" data-idx="1">
-  <div class="screen-label"><span class="num">1</span>围栏页 · 入口与我标</div>
-  <div class="screen-sublabel">入口卡展示进行中会话；被设为验证场地的围栏卡带绿色边 + 「验证中」徽标</div>
+  <div class="screen-label"><span class="num">1</span>我的 · 新增菜单入口</div>
+  <div class="screen-sublabel">按拍板①：入口从围栏 Tab 移到「我的」→「业务管理」分组，带进行中状态徽标</div>
   <div class="phone">
     <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
-    <div class="farm-bar">
-      <div class="farm-pill">华宽通示范牧场 <span class="caret">▼</span></div>
-      <div class="spacer"></div>
-      <div class="bell">🔔<span class="badge">3</span></div>
-    </div>
-    <div class="tab-row">
-      <div class="tab-item">概览</div>
-      <div class="tab-item active">围栏</div>
-      <div class="tab-item">告警</div>
-    </div>
+    <div class="appbar"><h1>我的</h1><span class="spacer"></span><span class="action">⋯</span></div>
     <div class="scroll">
-      <div class="entry-card">
-        <div class="ic">🎯</div>
-        <div class="body">
-          <div class="ttl">试商用验证 <span class="live">进行中</span></div>
-          <div class="desc">东区 3 号栏 · 受控验证第 7 轮 · 检出率 92%</div>
+      <div class="me-card">
+        <div class="me-avatar">🧑‍🌾</div>
+        <div>
+          <div class="me-name">张场长</div>
+          <div class="me-sub">华宽通示范牧场 · 场长（OWNER）</div>
         </div>
-        <div class="arrow">›</div>
+        <div class="me-edit">编辑资料</div>
       </div>
 
-      <div class="sec-head">
-        <span class="dot"></span><span class="t">围栏 (3)</span>
-        <span class="sub"><span class="add-btn">+ 新建</span></span>
-      </div>
-      <div class="fence-list">
-        <div class="fence-card is-site">
-          <div class="spine"></div>
+      <div class="menu-title">业务管理</div>
+      <div class="menu-list">
+        <div class="mi new">
+          <div class="ic">🎯</div>
           <div class="body">
-            <div class="fence-row1">
-              <span class="fence-dot" style="background:#2F6B3B"></span>
-              <span class="fence-name">东区 3 号栏</span>
-              <span class="tag pilot">验证中</span>
-              <span class="alert-chip ok">🐄 3 头</span>
-            </div>
-            <div class="fence-row2">多边形<span class="sep">·</span>3.2 公顷<span class="sep">·</span>周长 720 m<span class="sep">·</span><b>CEP 6.8 m</b></div>
+            <div class="ttl">围栏验证</div>
+            <div class="sub">试商用场地指定、受控验证与验报告</div>
           </div>
-        </div>
-        <div class="fence-card">
-          <div class="spine muted"></div>
-          <div class="body">
-            <div class="fence-row1">
-              <span class="fence-dot" style="background:#4A7F9D"></span>
-              <span class="fence-name">东区 4 号栏</span>
-              <span class="alert-chip">🐄 2 头</span>
-            </div>
-            <div class="fence-row2">多边形<span class="sep">·</span>2.8 公顷<span class="sep">·</span>周长 640 m</div>
-          </div>
-        </div>
-        <div class="fence-card">
-          <div class="spine muted"></div>
-          <div class="body">
-            <div class="fence-row1">
-              <span class="fence-dot" style="background:#8BA95A"></span>
-              <span class="fence-name">西区 1 号栏</span>
-              <span class="tag off">已停用</span>
-            </div>
-            <div class="fence-row2">多边形<span class="sep">·</span>5.1 公顷<span class="sep">·</span>周长 980 m</div>
-          </div>
+          <span class="badge">进行中</span>
+          <span class="chev">›</span>
         </div>
       </div>
 
-      <div class="sec-head"><span class="dot"></span><span class="t">验证怎么做</span></div>
-      <div class="how">
-        <div class="how-step">
-          <span class="n">1</span>
-          <div><b>选场地</b><div class="d">指定一块真实围栏，过 5 项就绪检查（几何 / 独立性 / 设备在线 / GPS 精度）</div></div>
-        </div>
-        <div class="how-step">
-          <span class="n">2</span>
-          <div><b>受控验证 + 自然观察</b><div class="d">人工赶出 / 带回并登记真值，系统自动配对告警与延迟；随后 72 h 不干预观察误报</div></div>
-        </div>
-        <div class="how-step">
-          <span class="n">3</span>
-          <div><b>出报告</b><div class="d">检出率 / 误报率 / 延迟 / 恢复率，三态结论（通过 / 不通过 / 样本不足）可导出</div></div>
-        </div>
+      <div class="menu-title">个人设备与工具</div>
+      <div class="menu-list">
+        <div class="mi"><div class="ic">🐄</div><div class="body"><div class="ttl">牲畜列表</div></div><span class="chev">›</span></div>
+        <div class="mi"><div class="ic">📡</div><div class="body"><div class="ttl">设备管理</div><div class="sub">绑定、解绑与设备状态</div></div><span class="chev">›</span></div>
+        <div class="mi"><div class="ic">🛰</div><div class="body"><div class="ttl">网关列表</div></div><span class="chev">›</span></div>
+        <div class="mi"><div class="ic">🗺</div><div class="body"><div class="ttl">离线地图</div><div class="sub">下载围栏区域底图</div></div><span class="chev">›</span></div>
+      </div>
+
+      <div class="menu-title">高级管理</div>
+      <div class="menu-list">
+        <div class="mi"><div class="ic">👥</div><div class="body"><div class="ttl">员工管理</div></div><span class="chev">›</span></div>
+        <div class="mi"><div class="ic">🔑</div><div class="body"><div class="ttl">API 授权</div></div><span class="chev">›</span></div>
       </div>
     </div>
     <div class="bottom-nav">
-      <div class="nav-item active"><span class="ico">🐄</span>牧场</div>
+      <div class="nav-item"><span class="ico">🐄</span>牧场</div>
       <div class="nav-item"><span class="ico">🛰</span>孪生</div>
       <div class="nav-item"><span class="ico">🔔</span>告警</div>
-      <div class="nav-item"><span class="ico">👤</span>我的</div>
+      <div class="nav-item active"><span class="ico">👤</span>我的</div>
     </div>
     <div class="home-bar"></div>
   </div>
@@ -399,10 +391,10 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
 <!-- ══════════ SCREEN 2 · 会话列表 ══════════ -->
 <div class="screen-group" data-idx="2">
   <div class="screen-label"><span class="num">2</span>验证会话列表</div>
-  <div class="screen-sublabel">进行中会话（阶段条 + 轮次 + 迷你指标）+ 历史会话（结论色块）；底部新建入口</div>
+  <div class="screen-sublabel">进行中会话 + 历史会话；右上「对比」进入两次会话并排对比（拍板④）</div>
   <div class="phone">
     <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
-    <div class="appbar"><span class="back">‹</span><h1>试商用验证</h1><span class="spacer"></span><span class="action">⋯</span></div>
+    <div class="appbar"><span class="back">‹</span><h1>围栏验证</h1><span class="spacer"></span><span class="action-txt">对比</span></div>
     <div class="scroll">
       <div class="live-card">
         <div class="live-top">
@@ -429,7 +421,7 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
         <div class="live-cta">继续验证 ›</div>
       </div>
 
-      <div class="sec-head"><span class="dot"></span><span class="t">历史会话 (2)</span></div>
+      <div class="sec-head"><span class="dot"></span><span class="t">历史会话 (2)</span><span class="sub">选择两次可对比</span></div>
       <div class="hist-item">
         <span class="verdict-dot v-pass"></span>
         <div class="body">
@@ -460,7 +452,7 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
         </div>
         <div class="how-step">
           <span class="n">→</span>
-          <div><b>结束后自动出报告</b><div class="d">检出率 / 误报率 / 延迟 / 恢复率 + 三态结论，可导出签字</div></div>
+          <div><b>结束后自动出报告</b><div class="d">8 项指标 + 三态结论，可导出签字，并可与上一次会话对比</div></div>
         </div>
       </div>
     </div>
@@ -471,7 +463,7 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
 <!-- ══════════ SCREEN 3 · 选场地 ══════════ -->
 <div class="screen-group" data-idx="3">
   <div class="screen-label"><span class="num">3</span>新建向导 · 选场地</div>
-  <div class="screen-sublabel">双入口：选已有围栏 / 新建围栏（轨迹采集、设备轨迹、手绘、GPX）；选中后展示场地预览与独立性提示</div>
+  <div class="screen-sublabel">D1 双入口：选已有围栏 / 新建围栏（轨迹采集、设备轨迹、手绘、GPX）；选中即出地图与独立性提示</div>
   <div class="phone">
     <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
     <div class="appbar"><span class="back">✕</span><h1>新建验证</h1></div>
@@ -548,10 +540,10 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
 <!-- ══════════ SCREEN 4 · 就绪检查 ══════════ -->
 <div class="screen-group" data-idx="4">
   <div class="screen-label"><span class="num">4</span>就绪检查 · 1 项未通过</div>
-  <div class="screen-sublabel">5 项检查：几何 / 面积 / 围栏独立性 / 设备在线 / GPS 精度；未通过时开始按钮禁用并给出修复指引</div>
+  <div class="screen-sublabel">5 项检查；不通过则开始按钮禁用（拍板⑤：不允许强制开验）</div>
   <div class="phone">
     <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
-    <div class="appbar"><span class="back">‹</span><h1>就绪检查</h1><span class="spacer"></span><span class="action" style="font-size:12px;font-weight:700">重新检查</span></div>
+    <div class="appbar"><span class="back">‹</span><h1>就绪检查</h1><span class="spacer"></span><span class="action-txt">重新检查</span></div>
     <div class="steps">
       <div class="step done"><span class="n">✓</span>选场地</div><span class="step-line done"></span>
       <div class="step done"><span class="n">✓</span>参数</div><span class="step-line done"></span>
@@ -616,10 +608,10 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
   </div>
 </div>
 
-<!-- ══════════ SCREEN 5 · 过程看板 ══════════ -->
+<!-- ══════════ SCREEN 5 · 过程（吸底） ══════════ -->
 <div class="screen-group" data-idx="5">
-  <div class="screen-label"><span class="num">5</span>会话详情 · 过程</div>
-  <div class="screen-sublabel">阶段条 + 轮次进度 + 真值登记按钮 + 事件流（真值 T0 → 告警 T1 + 延迟 / 超时未告警）+ 实时地图</div>
+  <div class="screen-label"><span class="num">5</span>会话详情 · 过程（吸底操作条）</div>
+  <div class="screen-sublabel">按拍板②：顶部两个大按钮，内容滚动后自动吸底固定，任何位置都能一键登记真值</div>
   <div class="phone">
     <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
     <div class="appbar"><span class="back">‹</span><h1>东区 3 号栏</h1><span class="spacer"></span><span class="action">⋯</span></div>
@@ -638,11 +630,6 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
       <div class="round-card">
         <div class="r1"><span class="t">第 <b>8</b> 轮</span><span class="s">有效事件 7 / 10</span></div>
         <div class="pbar2"><i style="width:70%"></i></div>
-      </div>
-
-      <div class="action-pair">
-        <div class="act exit"><span class="ic">🐄</span>已赶出围栏<span class="s">记录越栏真值</span></div>
-        <div class="act return"><span class="ic">↩</span>已带回围栏<span class="s">记录归栏真值</span></div>
       </div>
 
       <div class="sec-head"><span class="dot"></span><span class="t">事件流</span><span class="sub">今天</span></div>
@@ -681,15 +668,21 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
         </svg>
         <div class="cap"><span class="lg"><i style="background:#2F6B3B"></i>栏内</span><span class="lg"><i style="background:#C2564B"></i>越界中</span><span class="lg"><i style="background:#8BA95A"></i>50 m 缓冲</span><b style="margin-left:auto">2101 号牛</b></div>
       </div>
+
+      <div class="tip" style="margin-bottom:14px"><span class="ic">📌</span><span>操作条已吸底：列表滚动时「已赶出 / 已带回」固定在底部，不用滚回顶部。</span></div>
+    </div>
+    <div class="dock">
+      <div class="act exit"><span class="ic">🐄</span>已赶出围栏<span class="s">记录越栏真值</span></div>
+      <div class="act return"><span class="ic">↩</span>已带回围栏<span class="s">记录归栏真值</span></div>
     </div>
     <div class="home-bar"></div>
   </div>
 </div>
 
-<!-- ══════════ SCREEN 6 · 报告 ══════════ -->
+<!-- ══════════ SCREEN 6 · 报告（8 指标） ══════════ -->
 <div class="screen-group" data-idx="6">
-  <div class="screen-label"><span class="num">6</span>会话详情 · 报告</div>
-  <div class="screen-sublabel">三态结论 + 未达标项 + 归因；6 项指标卡；事件配对明细（行可下钻轨迹复核）；导出</div>
+  <div class="screen-label"><span class="num">6</span>会话详情 · 报告（8 项指标）</div>
+  <div class="screen-sublabel">按拍板③：漏报率、重复告警率也上主卡；三态结论 + 未达标差值 + 归因 + 明细下钻</div>
   <div class="phone">
     <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
     <div class="appbar"><span class="back">‹</span><h1>东区 3 号栏</h1><span class="spacer"></span><span class="action">⋯</span></div>
@@ -711,9 +704,11 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
         <div class="metric bad"><div class="l">检出率</div><div class="v">92<small>%</small></div><div class="t">门槛 ≥95%</div></div>
         <div class="metric warn"><div class="l">漏报率</div><div class="v">8<small>%</small></div><div class="t">1 次结构性</div></div>
         <div class="metric good"><div class="l">受控误报率</div><div class="v">3.8<small>%</small></div><div class="t">门槛 ≤5%</div></div>
+        <div class="metric bad"><div class="l">自然日均误报</div><div class="v">2.4<small>次/天</small></div><div class="t">门槛 ≤2.0</div></div>
         <div class="metric good"><div class="l">P95 延迟</div><div class="v">78<small>s</small></div><div class="t">门槛 ≤90s</div></div>
         <div class="metric good"><div class="l">恢复确认率</div><div class="v">96<small>%</small></div><div class="t">10/10 轮</div></div>
         <div class="metric good"><div class="l">类型正确率</div><div class="v">100<small>%</small></div><div class="t">全部 BREACH</div></div>
+        <div class="metric good"><div class="l">重复告警率</div><div class="v">0<small>%</small></div><div class="t">门槛 ≤10%</div></div>
       </div>
 
       <div class="sec-head"><span class="dot red"></span><span class="t">事件配对明细</span><span class="sub">共 10 轮</span></div>
@@ -730,6 +725,129 @@ body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
     <div class="report-foot">
       <div class="btn ghost">导出 CSV</div>
       <div class="btn primary">打印结论页</div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 7 · 报告对比 ══════════ -->
+<div class="screen-group" data-idx="7">
+  <div class="screen-label"><span class="num">7</span>两次会话 · 并排对比</div>
+  <div class="screen-sublabel">按拍板④：同围栏两次验证的指标与结论并排，用于算法调整后的回归确认</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="appbar"><span class="back">✕</span><h1>报告对比</h1><span class="spacer"></span><span class="action-txt">导出</span></div>
+    <div class="scroll">
+      <div class="cmp-picks">
+        <div class="cmp-pick a">
+          <div class="h">上一次 · A</div>
+          <div class="n">东区 3 号栏</div>
+          <div class="d">10-20 ~ 10-23</div>
+          <div class="sel">未通过 · 检出 89%</div>
+        </div>
+        <div class="cmp-pick b">
+          <div class="h">本次 · B</div>
+          <div class="n">东区 3 号栏</div>
+          <div class="d">11-25 ~ 11-28</div>
+          <div class="sel">未通过 · 检出 92%</div>
+        </div>
+      </div>
+
+      <div class="cmp-flow">
+        <span class="from">未通过</span>
+        <span class="arw">→</span>
+        <span class="to">未通过</span>
+        <span style="font-size:10px;font-weight:600;color:var(--text-secondary);margin-left:4px">检出率 +3pt，仍差 3pt</span>
+      </div>
+
+      <div class="cmp-tbl">
+        <div class="hd"><span>指标</span><span>A 上次</span><span>B 本次</span><span>变化</span></div>
+        <div class="row"><span class="lb">检出率</span><span>89%</span><b>92%</b><span class="up">+3pt</span></div>
+        <div class="row"><span class="lb">漏报率</span><span>11%</span><b>8%</b><span class="up">-3pt</span></div>
+        <div class="row"><span class="lb">受控误报率</span><span>5.2%</span><b>3.8%</b><span class="up">-1.4pt</span></div>
+        <div class="row"><span class="lb">自然日均误报</span><span>3.1</span><b>2.4</b><span class="up">-0.7</span></div>
+        <div class="row"><span class="lb">P95 延迟</span><span>94s</span><b>78s</b><span class="up">-16s</span></div>
+        <div class="row"><span class="lb">恢复确认率</span><span>90%</span><b>96%</b><span class="up">+6pt</span></div>
+        <div class="row"><span class="lb">类型正确率</span><span>100%</span><b>100%</b><span class="flat">—</span></div>
+        <div class="row"><span class="lb">重复告警率</span><span>6%</span><b>0%</b><span class="up">-6pt</span></div>
+      </div>
+
+      <div class="tip"><span class="ic">📈</span><span>8 项全部改善，但检出率仍低于 95% 门槛（结构性未告警 1 次不计入算法漏报，已单列）。建议继续定位第 6 轮漏报原因后再复验。</span></div>
+    </div>
+    <div class="report-foot">
+      <div class="btn ghost">仅看本次</div>
+      <div class="btn primary">导出对比</div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 8 · 围栏列表徽标 ══════════ -->
+<div class="screen-group" data-idx="8">
+  <div class="screen-label"><span class="num">8</span>围栏列表 · 「验证中」标识</div>
+  <div class="screen-sublabel">入口虽在「我的」，围栏列表仍标注哪块在验证中（识别用途，非入口）</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="farm-bar">
+      <div class="farm-pill">华宽通示范牧场 <span class="caret">▼</span></div>
+      <div class="spacer"></div>
+      <div class="bell">🔔<span class="badge">3</span></div>
+    </div>
+    <div class="tab-row">
+      <div class="tab-item">概览</div>
+      <div class="tab-item active">围栏</div>
+      <div class="tab-item">告警</div>
+    </div>
+    <div class="scroll">
+      <div class="sec-head" style="margin-top:12px">
+        <span class="dot"></span><span class="t">围栏 (3)</span>
+        <span class="sub"><span class="add-btn">+ 新建</span></span>
+      </div>
+      <div class="fence-list">
+        <div class="fence-card is-site">
+          <div class="spine"></div>
+          <div class="body">
+            <div class="fence-row1">
+              <span class="fence-dot" style="background:#2F6B3B"></span>
+              <span class="fence-name">东区 3 号栏</span>
+              <span class="tag pilot">验证中</span>
+              <span class="alert-chip ok">🐄 3 头</span>
+            </div>
+            <div class="fence-row2">多边形<span class="sep">·</span>3.2 公顷<span class="sep">·</span>周长 720 m<span class="sep">·</span><b>CEP 6.8 m</b></div>
+            <div class="fence-row2" style="color:var(--success-strong);font-weight:700">受控验证 第 7 / 10 轮 · 见「我的 › 围栏验证」</div>
+          </div>
+        </div>
+        <div class="fence-card">
+          <div class="spine muted"></div>
+          <div class="body">
+            <div class="fence-row1">
+              <span class="fence-dot" style="background:#4A7F9D"></span>
+              <span class="fence-name">东区 4 号栏</span>
+              <span class="alert-chip">🐄 2 头</span>
+            </div>
+            <div class="fence-row2">多边形<span class="sep">·</span>2.8 公顷<span class="sep">·</span>周长 640 m</div>
+          </div>
+        </div>
+        <div class="fence-card">
+          <div class="spine muted"></div>
+          <div class="body">
+            <div class="fence-row1">
+              <span class="fence-dot" style="background:#8BA95A"></span>
+              <span class="fence-name">西区 1 号栏</span>
+              <span class="tag off">已停用</span>
+            </div>
+            <div class="fence-row2">多边形<span class="sep">·</span>5.1 公顷<span class="sep">·</span>周长 980 m</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip"><span class="ic">ℹ️</span><span>「验证中」只标识场地状态。验证会话本身（阶段、轮次、报告）都在「我的 › 围栏验证」里，避免围栏页承载两套状态。</span></div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active"><span class="ico">🐄</span>牧场</div>
+      <div class="nav-item"><span class="ico">🛰</span>孪生</div>
+      <div class="nav-item"><span class="ico">🔔</span>告警</div>
+      <div class="nav-item"><span class="ico">👤</span>我的</div>
     </div>
     <div class="home-bar"></div>
   </div>
