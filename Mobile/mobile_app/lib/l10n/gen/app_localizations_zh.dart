@@ -8178,9 +8178,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceValidationContinue => '继续验证';
 
   @override
-  String get fenceValidationHistory => '历史会话';
-
-  @override
   String get fenceValidationEmptyTitle => '还没有验证会话';
 
   @override
@@ -8244,9 +8241,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationHow3Desc => '自然观察结束后即可查看 8 项指标与最终结论。';
-
-  @override
-  String get fenceValidationDetailComing => '验证详情页将在下一阶段上线';
 
   @override
   String fenceValidationHistoryEvents(int valid, int min) {
@@ -8317,9 +8311,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceValidationReloadFences => '刷新';
 
   @override
-  String get fenceValidationPickFence => '选择';
-
-  @override
   String get fenceValidationFenceLabel => '围栏';
 
   @override
@@ -8375,12 +8366,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceValidationMaxLatency => '延迟门槛';
 
   @override
-  String get fenceValidationHourUnit => '小时';
-
-  @override
-  String get fenceValidationSecondUnit => '秒';
-
-  @override
   String get fenceValidationEventUnit => '次';
 
   @override
@@ -8397,9 +8382,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationPrev => '上一步';
-
-  @override
-  String get fenceValidationCheckReadiness => '检查就绪';
 
   @override
   String get fenceValidationReadinessTitle => '开验前检查';
@@ -8445,21 +8427,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String fenceValidationCheckFailed(String error) {
     return '检查失败：$error';
   }
-
-  @override
-  String get fenceValidationSiteRequired => '请选择验证场地';
-
-  @override
-  String get fenceValidationParticipantsRequired => '请至少选择 1 头牲畜';
-
-  @override
-  String get fenceValidationReadinessRequired => '请先完成就绪检查';
-
-  @override
-  String get fenceValidationReadinessBlocked => '硬门禁未通过，不能开始验证';
-
-  @override
-  String get fenceValidationParamInvalid => '参数超出允许范围';
 
   @override
   String get fenceValidationBackfillNotice => '围栏已创建？返回后请重新选择围栏';
@@ -8624,9 +8591,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceValidationNoEventsHint => '用底部按钮记录第一次越栏/归栏真值。';
 
   @override
-  String get fenceValidationLifecycle => '会话操作';
-
-  @override
   String get fenceValidationEnterNatural => '进入自然观察';
 
   @override
@@ -8756,9 +8720,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceValidationViewAll => '查看全部';
 
   @override
-  String get fenceValidationCollapse => '收起';
-
-  @override
   String get fenceValidationPairingEmpty => '还没有可配对的事件';
 
   @override
@@ -8821,9 +8782,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationNoReportFallback => '报告加载失败，仍可继续记录事件';
-
-  @override
-  String get fenceValidationDetailLoading => '加载中…';
 
   @override
   String get fenceValidationDetailLoadFailed => '加载验证详情失败';
@@ -8922,4 +8880,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationCompareExport => '导出对比';
+
+  @override
+  String get fenceValidationSiteRequired => '请选择验证场地';
+
+  @override
+  String get fenceValidationParticipantsRequired => '请至少选择 1 头牲畜';
+
+  @override
+  String get fenceValidationReadinessRequired => '请先完成就绪检查';
+
+  @override
+  String get fenceValidationReadinessBlocked => '硬门禁未通过，不能开始验证';
+
+  @override
+  String get fenceValidationParamInvalid => '参数超出允许范围';
 }

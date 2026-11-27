@@ -15027,12 +15027,6 @@ abstract class AppLocalizations {
   /// **'继续验证'**
   String get fenceValidationContinue;
 
-  /// No description provided for @fenceValidationHistory.
-  ///
-  /// In zh, this message translates to:
-  /// **'历史会话'**
-  String get fenceValidationHistory;
-
   /// No description provided for @fenceValidationEmptyTitle.
   ///
   /// In zh, this message translates to:
@@ -15158,12 +15152,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'自然观察结束后即可查看 8 项指标与最终结论。'**
   String get fenceValidationHow3Desc;
-
-  /// No description provided for @fenceValidationDetailComing.
-  ///
-  /// In zh, this message translates to:
-  /// **'验证详情页将在下一阶段上线'**
-  String get fenceValidationDetailComing;
 
   /// No description provided for @fenceValidationHistoryEvents.
   ///
@@ -15291,12 +15279,6 @@ abstract class AppLocalizations {
   /// **'刷新'**
   String get fenceValidationReloadFences;
 
-  /// No description provided for @fenceValidationPickFence.
-  ///
-  /// In zh, this message translates to:
-  /// **'选择'**
-  String get fenceValidationPickFence;
-
   /// No description provided for @fenceValidationFenceLabel.
   ///
   /// In zh, this message translates to:
@@ -15405,18 +15387,6 @@ abstract class AppLocalizations {
   /// **'延迟门槛'**
   String get fenceValidationMaxLatency;
 
-  /// No description provided for @fenceValidationHourUnit.
-  ///
-  /// In zh, this message translates to:
-  /// **'小时'**
-  String get fenceValidationHourUnit;
-
-  /// No description provided for @fenceValidationSecondUnit.
-  ///
-  /// In zh, this message translates to:
-  /// **'秒'**
-  String get fenceValidationSecondUnit;
-
   /// No description provided for @fenceValidationEventUnit.
   ///
   /// In zh, this message translates to:
@@ -15452,12 +15422,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'上一步'**
   String get fenceValidationPrev;
-
-  /// No description provided for @fenceValidationCheckReadiness.
-  ///
-  /// In zh, this message translates to:
-  /// **'检查就绪'**
-  String get fenceValidationCheckReadiness;
 
   /// No description provided for @fenceValidationReadinessTitle.
   ///
@@ -15536,36 +15500,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'检查失败：{error}'**
   String fenceValidationCheckFailed(String error);
-
-  /// No description provided for @fenceValidationSiteRequired.
-  ///
-  /// In zh, this message translates to:
-  /// **'请选择验证场地'**
-  String get fenceValidationSiteRequired;
-
-  /// No description provided for @fenceValidationParticipantsRequired.
-  ///
-  /// In zh, this message translates to:
-  /// **'请至少选择 1 头牲畜'**
-  String get fenceValidationParticipantsRequired;
-
-  /// No description provided for @fenceValidationReadinessRequired.
-  ///
-  /// In zh, this message translates to:
-  /// **'请先完成就绪检查'**
-  String get fenceValidationReadinessRequired;
-
-  /// No description provided for @fenceValidationReadinessBlocked.
-  ///
-  /// In zh, this message translates to:
-  /// **'硬门禁未通过，不能开始验证'**
-  String get fenceValidationReadinessBlocked;
-
-  /// No description provided for @fenceValidationParamInvalid.
-  ///
-  /// In zh, this message translates to:
-  /// **'参数超出允许范围'**
-  String get fenceValidationParamInvalid;
 
   /// No description provided for @fenceValidationBackfillNotice.
   ///
@@ -15843,12 +15777,6 @@ abstract class AppLocalizations {
   /// **'用底部按钮记录第一次越栏/归栏真值。'**
   String get fenceValidationNoEventsHint;
 
-  /// No description provided for @fenceValidationLifecycle.
-  ///
-  /// In zh, this message translates to:
-  /// **'会话操作'**
-  String get fenceValidationLifecycle;
-
   /// No description provided for @fenceValidationEnterNatural.
   ///
   /// In zh, this message translates to:
@@ -16057,12 +15985,6 @@ abstract class AppLocalizations {
   /// **'查看全部'**
   String get fenceValidationViewAll;
 
-  /// No description provided for @fenceValidationCollapse.
-  ///
-  /// In zh, this message translates to:
-  /// **'收起'**
-  String get fenceValidationCollapse;
-
   /// No description provided for @fenceValidationPairingEmpty.
   ///
   /// In zh, this message translates to:
@@ -16176,12 +16098,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'报告加载失败，仍可继续记录事件'**
   String get fenceValidationNoReportFallback;
-
-  /// No description provided for @fenceValidationDetailLoading.
-  ///
-  /// In zh, this message translates to:
-  /// **'加载中…'**
-  String get fenceValidationDetailLoading;
 
   /// No description provided for @fenceValidationDetailLoadFailed.
   ///
@@ -16362,6 +16278,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导出对比'**
   String get fenceValidationCompareExport;
+
+  /// No description provided for @fenceValidationSiteRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择验证场地'**
+  String get fenceValidationSiteRequired;
+
+  /// No description provided for @fenceValidationParticipantsRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请至少选择 1 头牲畜'**
+  String get fenceValidationParticipantsRequired;
+
+  /// No description provided for @fenceValidationReadinessRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先完成就绪检查'**
+  String get fenceValidationReadinessRequired;
+
+  /// No description provided for @fenceValidationReadinessBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'硬门禁未通过，不能开始验证'**
+  String get fenceValidationReadinessBlocked;
+
+  /// No description provided for @fenceValidationParamInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数超出允许范围'**
+  String get fenceValidationParamInvalid;
 }
 
 class _AppLocalizationsDelegate

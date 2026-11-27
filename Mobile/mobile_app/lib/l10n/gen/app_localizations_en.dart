@@ -8397,9 +8397,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fenceValidationContinue => 'Continue validation';
 
   @override
-  String get fenceValidationHistory => 'Past sessions';
-
-  @override
   String get fenceValidationEmptyTitle => 'No validation sessions yet';
 
   @override
@@ -8466,10 +8463,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fenceValidationHow3Desc =>
       'After natural observation, review the 8 metrics and final conclusion.';
-
-  @override
-  String get fenceValidationDetailComing =>
-      'Validation detail is coming in the next phase';
 
   @override
   String fenceValidationHistoryEvents(int valid, int min) {
@@ -8544,9 +8537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fenceValidationReloadFences => 'Refresh';
 
   @override
-  String get fenceValidationPickFence => 'Select';
-
-  @override
   String get fenceValidationFenceLabel => 'Fence';
 
   @override
@@ -8603,12 +8593,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fenceValidationMaxLatency => 'Latency cap';
 
   @override
-  String get fenceValidationHourUnit => 'h';
-
-  @override
-  String get fenceValidationSecondUnit => 's';
-
-  @override
   String get fenceValidationEventUnit => 'events';
 
   @override
@@ -8627,9 +8611,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fenceValidationPrev => 'Back';
-
-  @override
-  String get fenceValidationCheckReadiness => 'Check readiness';
 
   @override
   String get fenceValidationReadinessTitle => 'Pre-flight checks';
@@ -8677,25 +8658,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String fenceValidationCheckFailed(String error) {
     return 'Check failed: $error';
   }
-
-  @override
-  String get fenceValidationSiteRequired => 'Select a validation site';
-
-  @override
-  String get fenceValidationParticipantsRequired =>
-      'Select at least one animal';
-
-  @override
-  String get fenceValidationReadinessRequired =>
-      'Run the readiness check first';
-
-  @override
-  String get fenceValidationReadinessBlocked =>
-      'Hard gates failed — cannot start validation';
-
-  @override
-  String get fenceValidationParamInvalid =>
-      'A parameter is out of the allowed range';
 
   @override
   String get fenceValidationBackfillNotice =>
@@ -8864,9 +8826,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use the bottom buttons to record the first exit/return truth.';
 
   @override
-  String get fenceValidationLifecycle => 'Session actions';
-
-  @override
   String get fenceValidationEnterNatural => 'Enter natural observation';
 
   @override
@@ -9002,9 +8961,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fenceValidationViewAll => 'View all';
 
   @override
-  String get fenceValidationCollapse => 'Collapse';
-
-  @override
   String get fenceValidationPairingEmpty => 'No paired events yet';
 
   @override
@@ -9070,9 +9026,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fenceValidationNoReportFallback =>
       'Report failed to load; event recording is still available';
-
-  @override
-  String get fenceValidationDetailLoading => 'Loading…';
 
   @override
   String get fenceValidationDetailLoadFailed =>
@@ -9179,4 +9132,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fenceValidationCompareExport => 'Export comparison';
+
+  @override
+  String get fenceValidationSiteRequired => 'Select a validation site';
+
+  @override
+  String get fenceValidationParticipantsRequired =>
+      'Select at least one animal';
+
+  @override
+  String get fenceValidationReadinessRequired =>
+      'Run the readiness check first';
+
+  @override
+  String get fenceValidationReadinessBlocked =>
+      'Hard gates failed — cannot start validation';
+
+  @override
+  String get fenceValidationParamInvalid =>
+      'A parameter is out of the allowed range';
 }
