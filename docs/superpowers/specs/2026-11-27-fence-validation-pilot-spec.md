@@ -3,10 +3,10 @@
 | 项 | 值 |
 | --- | --- |
 | 文档 | `docs/superpowers/specs/2026-11-27-fence-validation-pilot-spec.md` |
-| 版本 | v2（2026-11-27，按 note 1941 需求变更 + note 1942 评审修订） |
+| 版本 | v2.1（2026-11-27；note 1941 需求变更 + note 1942 评审 + note 1945 收口） |
 | 上游 | [issue #28](http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/28) D1–D12 决策 + note 1920 架构草案 + note 1922/1924/1926 高保真 |
 | 高保真 | `docs/prototypes/fence-validation-pilot-prototype.html`（8 屏，v2.1 定稿） |
-| 状态 | v2 待确认 → 拆 plan |
+| 状态 | 已收口，待拆 plan |
 | 编码前置 | 按 AGENTS.md：Flyway / 鉴权 / shared 改动需用户确认后编码 |
 
 ---
@@ -59,7 +59,7 @@
 | 7 | 报告对比 | `/fence-validation/compare?a=&b=` | 双选卡 + 8 行对比表 |
 | 8 | 围栏列表徽标 | 既有 `/ranch` 围栏 Tab | `validationStatus` 徽标（「验证中 · 7/10」+「定位精度 良好」） |
 
-**参数步**（屏 3 与屏 4 之间）：6 个参数沿用默认值可直接下一步，另含「参与牲畜」多选（至少 1 头，默认预填最近 7 天在场地内出现过的牛）；向导用 `PageView` 三步，不单独出屏。
+**参数步**（屏 3 与屏 4 之间）：6 个参数沿用默认值可直接下一步，另含「参与牲畜」多选（**手动选择**，至少 1 头；note 1945 定不做默认预填）；向导用 `PageView` 三步，不单独出屏。
 
 ---
 
@@ -547,13 +547,12 @@ fenceValidationCompare('/fence-validation/compare', 'fence-validation-compare', 
 | 强制开验导致结论偏乐观 | `forced=true` 写进会话与报告角标，对比页标注条件不可比；结论仍按门槛判 |
 | 合成数据混入真实结论 | 全链路 `source='RULE'` 过滤 + 报告披露排除条数（A15） |
 
-已定（note 1941 / note 1942）：
+已定（note 1941 / 1942 / 1945）：
 
 1. 报告 CSV：**同步**流式下载，加响应超时与行数硬上限（1 万行），超限回退异步作业
 2. 会话列表：MVP 不做筛选 Tab
 3. 新建围栏：先建围栏再回选；向导跳转前暂存已填参数，返回后恢复
+4. 软门禁范围：**仅 DEVICE_ONLINE / GPS_ACCURACY** 两项，其余三项硬阻断（note 1945）
+5. 参与牲畜：**创建时手动选择**，不做默认预填（note 1945）
 
-仍需确认：
-
-1. note 1941 的「可强制开验」范围是否就限 DEVICE_ONLINE / GPS_ACCURACY 两项？spec 现按「仅这两项软门禁，其余三项硬阻断」实现
-2. 参与牲畜名单：创建时手动选（spec 现写法），还是默认预填「近 7 天在场地内出现过的牛」？
+无未决项，可拆 plan。
