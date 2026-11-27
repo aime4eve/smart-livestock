@@ -178,6 +178,12 @@ public class GlobalExceptionHandler {
             case LICENSE_QUOTA_EXCEEDED -> HttpStatus.FORBIDDEN;
             // NIX-191: the account is locked to the password-change flow.
             case PASSWORD_CHANGE_REQUIRED -> HttpStatus.FORBIDDEN;
+            // Fence validation pilot (spec §5.4): every precondition failure is
+            // a state conflict rather than a malformed request.
+            case FENCE_VALIDATION_ALREADY_ACTIVE,
+                 FENCE_VALIDATION_ILLEGAL_STATE,
+                 FENCE_VALIDATION_NOT_READY,
+                 FENCE_VALIDATION_INSUFFICIENT_EVENTS -> HttpStatus.CONFLICT;
             case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
     }

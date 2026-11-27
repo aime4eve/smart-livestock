@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.domain.port;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.DeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.port.dto.TrackerCandidate;
 
@@ -56,4 +57,18 @@ public interface IoTQueryPort {
      * days. Sorted by lastFixAt descending (nulls last).
      */
     List<TrackerCandidate> findTrackerCandidates(Long farmId, int days);
+
+    /**
+     * Bound device state for the fence-validation readiness check.
+     * Includes only active installations; livestock without a device are
+     * simply absent from the result.
+     */
+    List<ReadinessDeviceInfo> findReadinessDevicesByLivestockIds(List<Long> livestockIds);
+
+    /**
+     * GPS accuracy samples (metres) for the bound devices of the livestock
+     * inside [from, to]. Null accuracies are excluded.
+     */
+    List<java.math.BigDecimal> findGpsAccuraciesByLivestockIds(
+            List<Long> livestockIds, Instant from, Instant to);
 }

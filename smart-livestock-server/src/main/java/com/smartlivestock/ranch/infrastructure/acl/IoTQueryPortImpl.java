@@ -14,6 +14,7 @@ import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.DeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.port.dto.TrackerCandidate;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
@@ -178,6 +179,55 @@ public class IoTQueryPortImpl implements IoTQueryPort {
                 TrackerCandidate::lastFixAt,
                 Comparator.nullsLast(Comparator.reverseOrder())));
         return candidates;
+    }
+
+    @Override
+    public List<ReadinessDeviceInfo> findReadinessDevicesByLivestockIds(
+            List<Long> livestockIds) {
+        if (livestockIds == null || livestockIds.isEmpty()) {
+            return List.of();
+        }
+        List<Installation> active = installationRepository.findByLivestockIdIn(livestockIds).stream()
+                .filter(i -> i.getRemovedAt() == null)
+                .toList();
+        if (active.isEmpty()) {
+            return List.of();
+        }
+        List<Long> deviceIds = active.stream().map(Installation::getDeviceId).distinct().toList();
+        Map<Long, Device> devices = deviceRepository.findAllByIdIn(deviceIds).stream()
+                .collect(Collectors.toMap(Device::getId, d -> d));
+        List<ReadinessDeviceInfo> result = new ArrayList<>();
+        for (Installation installation : active) {
+            Device device = devices.get(installation.getDeviceId());
+            if (device == null) {
+                continue;
+            }
+            result.add(new ReadinessDeviceInfo(
+                    installation.getLivestockId(),
+                    device.getId(),
+                    device.getDeviceCode(),
+                    device.getStatus() != null ? device.getStatus().name() : null,
+                    device.getRuntimeStatus(),
+                    device.getLastOnlineAt()));
+        }
+        return result;
+    }
+
+    @Override
+    public List<java.math.BigDecimal> findGpsAccuraciesByLivestockIds(
+            List<Long> livestockIds, Instant from, Instant to) {
+        if (livestockIds == null || livestockIds.isEmpty()) {
+            return List.of();
+        }
+        List<Long> deviceIds = installationRepository.findByLivestockIdIn(livestockIds).stream()
+                .filter(i -> i.getRemovedAt() == null)
+                .map(Installation::getDeviceId)
+                .distinct()
+                .toList();
+        if (deviceIds.isEmpty()) {
+            return List.of();
+        }
+        return gpsLogRepository.findAccuraciesByDeviceIds(deviceIds, from, to);
     }
 
     private static TrackDraftPoint toTrackDraftPoint(GpsLog log) {

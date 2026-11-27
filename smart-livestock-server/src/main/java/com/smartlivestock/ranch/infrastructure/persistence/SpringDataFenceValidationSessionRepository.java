@@ -2,6 +2,8 @@ package com.smartlivestock.ranch.infrastructure.persistence;
 
 import com.smartlivestock.ranch.domain.model.ValidationSessionStatus;
 import com.smartlivestock.ranch.infrastructure.persistence.entity.FenceValidationSessionJpaEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Collection;
@@ -33,4 +35,13 @@ public interface SpringDataFenceValidationSessionRepository
 
     /** Sessions bound to one fence — fence list badge + cross-session comparison. */
     List<FenceValidationSessionJpaEntity> findBySiteFenceIdOrderByCreatedAtDesc(Long siteFenceId);
+
+    Page<FenceValidationSessionJpaEntity> findByFarmId(Long farmId, Pageable pageable);
+
+    Page<FenceValidationSessionJpaEntity> findByFarmIdAndStatus(
+            Long farmId, ValidationSessionStatus status, Pageable pageable);
+
+    long countByFarmId(Long farmId);
+
+    long countByFarmIdAndStatus(Long farmId, ValidationSessionStatus status);
 }

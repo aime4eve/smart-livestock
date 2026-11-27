@@ -1,5 +1,6 @@
 package com.smartlivestock.ranch.infrastructure.persistence;
 
+import com.smartlivestock.ranch.domain.model.L3Verdict;
 import com.smartlivestock.ranch.domain.model.ValidationEventKind;
 import com.smartlivestock.ranch.domain.model.ValidationOutcome;
 import com.smartlivestock.ranch.domain.model.ValidationSessionStatus;
@@ -36,6 +37,25 @@ public interface SpringDataFenceValidationEventRepository
     Optional<FenceValidationEventJpaEntity> findByMatchedAlertId(Long matchedAlertId);
 
     long countBySessionIdAndOutcome(Long sessionId, ValidationOutcome outcome);
+
+    /** Non-voided EXIT rounds — the progress counter on the badge endpoint. */
+    long countBySessionIdAndKindAndOutcomeNot(
+            Long sessionId, ValidationEventKind kind, ValidationOutcome outcome);
+
+    /**
+     * Valid controlled EXITs (HIT/MISS, excluding STRUCTURAL_MISS) for the
+     * RUNNING -> NATURAL gate (spec §6.1).
+     */
+    @Query("SELECT COUNT(e) FROM FenceValidationEventJpaEntity e "
+            + "WHERE e.sessionId = :sessionId "
+            + "AND e.kind = :kind "
+            + "AND e.outcome IN :outcomes "
+            + "AND (e.l3Verdict IS NULL OR e.l3Verdict <> :structural)")
+    long countValidControlledExits(
+            @Param("sessionId") Long sessionId,
+            @Param("kind") ValidationEventKind kind,
+            @Param("outcomes") List<ValidationOutcome> outcomes,
+            @Param("structural") L3Verdict structural);
 
     /**
      * PENDING events whose pairing window closed inside RUNNING sessions —
