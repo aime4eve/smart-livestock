@@ -49,21 +49,6 @@ class MinePage extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
           ),
-          
-          if (role == UserRole.platformAdmin || role == UserRole.b2bAdmin) ...[
-            const SizedBox(height: AppSpacing.lg),
-            HighfiCard(
-              child: ListTile(
-                key: const Key('mine-gateway-reconciliation'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.fact_check_outlined),
-                title: Text(l10n.gatewayAdminTitle),
-                subtitle: Text(l10n.gatewayMineEntryDesc),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(AppRoute.platformGatewayOverview.path),
-              ),
-            ),
-          ],
 
           // 业务管理功能（owner 亦需订阅入口——NIX-219 误收回后恢复，NIX-324 验收回归项）
           // 围栏验证入口对 WORKER 开放（spec §8.3 屏 1），订阅卡仍只对
@@ -86,6 +71,22 @@ class MinePage extends ConsumerWidget {
               onTap: () => context.push(AppRoute.fenceValidation.path),
             ),
             const SizedBox(height: AppSpacing.xl),
+          ],
+          _buildPersonalDevicesSection(context),
+          
+          if (role == UserRole.platformAdmin || role == UserRole.b2bAdmin) ...[
+            const SizedBox(height: AppSpacing.lg),
+            HighfiCard(
+              child: ListTile(
+                key: const Key('mine-gateway-reconciliation'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text(l10n.gatewayAdminTitle),
+                subtitle: Text(l10n.gatewayMineEntryDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoute.platformGatewayOverview.path),
+              ),
+            ),
           ],
 
           if (role == UserRole.platformAdmin || role == UserRole.b2bAdmin) ...[
@@ -276,8 +277,60 @@ class MinePage extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        
+      ],
+    );
+  }
+
+  Widget _buildAdvancedManagement(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.mineAdvancedManagement,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Worker Management
+        HighfiCard(
+          child: ListTile(
+            key: const Key('mine-worker-management'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.groups_2_outlined),
+            title: Text(l10n.mineWorkerTitle),
+            subtitle: Text(l10n.mineWorkerManagementDesc),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(AppRoute.workerManagement.path),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // API Authorization
+        HighfiCard(
+          child: ListTile(
+            key: const Key('mine-api-auth'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.api),
+            title: Text(l10n.mineApiAuthTitle),
+            subtitle: Text(l10n.mineApiAuthManagementDesc),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoute.mineApiAuth.path),
+          ),
+        ),
+      ],
+    );
+  }
+
+
+  /// Personal devices & tools. Rendered outside the profile card so the
+  /// business section (with the fence-validation entry) stays on the first
+  /// screen instead of being pushed below a long device list.
+  Widget _buildPersonalDevicesSection(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         // Personal devices & tools
         Text(
           l10n.minePersonalDevices,
@@ -362,49 +415,6 @@ class MinePage extends ConsumerWidget {
       ],
     );
   }
-
-
-  Widget _buildAdvancedManagement(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.mineAdvancedManagement,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // Worker Management
-        HighfiCard(
-          child: ListTile(
-            key: const Key('mine-worker-management'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.groups_2_outlined),
-            title: Text(l10n.mineWorkerTitle),
-            subtitle: Text(l10n.mineWorkerManagementDesc),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.go(AppRoute.workerManagement.path),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // API Authorization
-        HighfiCard(
-          child: ListTile(
-            key: const Key('mine-api-auth'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.api),
-            title: Text(l10n.mineApiAuthTitle),
-            subtitle: Text(l10n.mineApiAuthManagementDesc),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoute.mineApiAuth.path),
-          ),
-        ),
-      ],
-    );
-  }
-
 
   Widget _buildSettingsSection(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;

@@ -18,6 +18,7 @@ import 'package:hkt_livestock_agentic/features/fence_validation/presentation/fen
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/widgets/bottom_dock.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/widgets/section_header.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/widgets/validation_status_chip.dart';
+import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:intl/intl.dart';
 
 class ValidationListPage extends ConsumerWidget {
@@ -27,9 +28,12 @@ class ValidationListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final role = ref.watch(sessionControllerProvider).role;
-    final canCreate = role?.isOwner == true || role?.isB2bAdmin == true;
     final asyncState = ref.watch(fenceValidationListControllerProvider);
     final loaded = asyncState.value;
+    // One session per farm: hide the create button while a live or pending
+    // session exists instead of letting the POST fail with 409.
+    final canCreate = (role?.isOwner == true || role?.isB2bAdmin == true) &&
+        (loaded?.canCreateAnother ?? true);
     final showDock =
         loaded != null &&
         !loaded.isEmpty &&
@@ -112,6 +116,20 @@ class ValidationListPage extends ConsumerWidget {
                   title: l10n.fenceValidationHow3Title,
                   description: l10n.fenceValidationHow3Desc,
                 ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              if (state.pending.isNotEmpty) ...[
+                SectionHeader(
+                  title: l10n.fenceValidationPendingSection(state.pending.length),
+                ),
+                for (final session in state.pending)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: _PendingTile(
+                      session: session,
+                      onTap: () => _openDetail(context, session.id),
+                    ),
+                  ),
                 const SizedBox(height: AppSpacing.lg),
               ],
               if (state.history.isNotEmpty) ...[
@@ -907,4 +925,41 @@ class _DashedRRectPainter extends CustomPainter {
       oldDelegate.color != color ||
       oldDelegate.radius != radius ||
       oldDelegate.strokeWidth != strokeWidth;
+}
+
+class _PendingTile extends StatelessWidget {
+  const _PendingTile({required this.session, required this.onTap});
+
+  final ValidationSession session;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return HighfiCard(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        onTap: onTap,
+        title: Text(
+          session.siteFenceName,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          l10n.fenceValidationPendingSubtitle,
+          style: const TextStyle(
+            fontSize: 11,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+      ),
+    );
+  }
 }

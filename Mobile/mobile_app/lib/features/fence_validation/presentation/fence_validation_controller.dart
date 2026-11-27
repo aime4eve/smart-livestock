@@ -23,14 +23,26 @@ class FenceValidationListState {
     required this.history,
     required this.total,
     this.activeReport,
+    this.pending = const [],
   });
 
   final ValidationSession? active;
   final List<ValidationSession> history;
+
+  /// Started-but-not-yet-RUNNING sessions (DRAFT/READY). The wizard creates
+  /// them as soon as the site step completes, so a user who closes the wizard
+  /// at the readiness step leaves one behind; without surfacing them here the
+  /// session stays invisible while `/active` still refuses to start another.
+  final List<ValidationSession> pending;
+
   final ValidationReport? activeReport;
   final int total;
 
-  bool get isEmpty => active == null && history.isEmpty;
+  bool get isEmpty => active == null && history.isEmpty && pending.isEmpty;
+
+  /// One validation session per farm at a time: the create button stays hidden
+  /// while a live or pending session exists, instead of failing with 409.
+  bool get canCreateAnother => active == null && pending.isEmpty;
 }
 
 /// Loads `/active` and the history page in parallel with the live report needed
@@ -45,6 +57,7 @@ class FenceValidationListController
       return const FenceValidationListState(
         active: null,
         history: [],
+        pending: [],
         total: 0,
       );
     }
@@ -68,6 +81,9 @@ class FenceValidationListController
     }
 
     final history = page.items.where((session) => session.isHistory).toList();
+    final pending = page.items
+        .where((session) => !session.isHistory && !session.status.isActive)
+        .toList();
     history.sort((a, b) {
       final left = a.displayStart ?? DateTime.fromMillisecondsSinceEpoch(0);
       final right = b.displayStart ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -77,6 +93,7 @@ class FenceValidationListController
     return FenceValidationListState(
       active: active,
       history: history,
+      pending: pending,
       activeReport: report,
       total: page.total,
     );
@@ -622,6 +639,15 @@ class FenceValidationDetailController
       state = AsyncData(current.copyWith(busy: false));
       return error.toString();
     }
+  }
+
+  /// Starts a READY session reached from the pending list (the wizard usually
+  /// starts it right after the readiness check; this covers the case where the
+  /// user left the wizard at that step).
+  Future<String?> start() async {
+    return _lifecycle(
+      (repository) => repository.startSession(sessionId),
+    );
   }
 
   Future<String?> enterNatural() async {

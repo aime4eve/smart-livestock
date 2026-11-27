@@ -8895,4 +8895,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationParamInvalid => '参数超出允许范围';
+
+  @override
+  String fenceValidationPendingSection(Object count) {
+    return '$count 项待开始';
+  }
+
+  @override
+  String get fenceValidationPendingSubtitle => '就绪检查已通过，尚未开始受控验证';
 }

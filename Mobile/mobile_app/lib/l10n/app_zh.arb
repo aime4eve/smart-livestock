@@ -7307,5 +7307,7 @@
   "fenceValidationReadinessBlocked": "硬门禁未通过，不能开始验证",
   "@fenceValidationReadinessBlocked": {},
   "fenceValidationParamInvalid": "参数超出允许范围",
-  "@fenceValidationParamInvalid": {}
+  "@fenceValidationParamInvalid": {},
+  "fenceValidationPendingSection": "{count} 项待开始",
+  "fenceValidationPendingSubtitle": "就绪检查已通过，尚未开始受控验证"
 }

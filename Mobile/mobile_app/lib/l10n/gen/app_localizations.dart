@@ -16308,6 +16308,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'参数超出允许范围'**
   String get fenceValidationParamInvalid;
+
+  /// No description provided for @fenceValidationPendingSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项待开始'**
+  String fenceValidationPendingSection(Object count);
+
+  /// No description provided for @fenceValidationPendingSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'就绪检查已通过，尚未开始受控验证'**
+  String get fenceValidationPendingSubtitle;
 }
 
 class _AppLocalizationsDelegate

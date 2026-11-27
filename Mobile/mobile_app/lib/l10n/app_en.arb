@@ -7178,5 +7178,7 @@
   "fenceValidationParticipantsRequired": "Select at least one animal",
   "fenceValidationReadinessRequired": "Run the readiness check first",
   "fenceValidationReadinessBlocked": "Hard gates failed — cannot start validation",
-  "fenceValidationParamInvalid": "A parameter is out of the allowed range"
+  "fenceValidationParamInvalid": "A parameter is out of the allowed range",
+  "fenceValidationPendingSection": "Not started ({count})",
+  "fenceValidationPendingSubtitle": "Readiness passed; controlled validation has not started"
 }

@@ -539,19 +539,6 @@ class _FenceListItem extends StatelessWidget {
                                         text:
                                             '${l10n.ranchFenceInFenceCount(fence.livestockCount)} · ${l10n.alertFenceArea(fence.areaHectares.toStringAsFixed(1))}',
                                       ),
-                                      if (activeValidation != null) ...[
-                                        const TextSpan(text: ' · '),
-                                        TextSpan(
-                                          text: _validationGpsLabel(
-                                            l10n,
-                                            activeValidation!,
-                                          ),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.successStrong,
-                                          ),
-                                        ),
-                                      ],
                                     ],
                                   ),
                                   maxLines: 1,
@@ -580,7 +567,8 @@ class _FenceListItem extends StatelessWidget {
                           if (activeValidation != null) ...[
                             const SizedBox(height: 3),
                             Text(
-                              l10n.fenceValidationFenceHint,
+                              '${l10n.fenceValidationFenceHint} · '
+                              '${_validationGpsLabel(l10n, activeValidation!)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

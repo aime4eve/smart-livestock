@@ -65,6 +65,22 @@ class ValidationDetailPage extends ConsumerWidget {
           ),
         ),
         actions: [
+          if (canManage && session?.status == ValidationSessionStatus.ready)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: TextButton(
+                key: const Key('fence-validation-detail-start'),
+                onPressed: () => _startFromDetail(context, ref),
+                child: Text(
+                  l10n.fenceValidationStart,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
           if (canManage && isActive)
             PopupMenuButton<String>(
               key: const Key('fence-validation-detail-actions'),
@@ -136,6 +152,20 @@ class ValidationDetailPage extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  Future<void> _startFromDetail(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context)!;
+    final notifier = ref.read(
+      fenceValidationDetailControllerProvider(sessionId).notifier,
+    );
+    final error = await notifier.start();
+    if (!context.mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.fenceValidationActionFailed(error))),
+      );
+    }
   }
 
   Future<void> _onLifecycleSelected(

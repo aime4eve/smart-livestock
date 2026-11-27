@@ -9151,4 +9151,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fenceValidationParamInvalid =>
       'A parameter is out of the allowed range';
+
+  @override
+  String fenceValidationPendingSection(Object count) {
+    return 'Not started ($count)';
+  }
+
+  @override
+  String get fenceValidationPendingSubtitle =>
+      'Readiness passed; controlled validation has not started';
 }
