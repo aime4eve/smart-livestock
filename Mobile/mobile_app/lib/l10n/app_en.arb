@@ -6853,5 +6853,339 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fenceValidationDetailTitle": "Validation detail",
+  "fenceValidationProcessTab": "Process",
+  "fenceValidationReportTab": "Report",
+  "fenceValidationRoundN": "Round {round}",
+  "@fenceValidationRoundN": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationValidProgress": "Valid events {valid} / {min}",
+  "@fenceValidationValidProgress": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationEventStream": "Event stream",
+  "fenceValidationToday": "Today",
+  "fenceValidationExitTruth": "Drove out",
+  "fenceValidationReturnTruth": "Brought back",
+  "fenceValidationOutcomeHit": "Detected",
+  "fenceValidationOutcomeMiss": "No alert in time",
+  "fenceValidationOutcomeRecovered": "Recovered",
+  "fenceValidationOutcomePending": "Pairing",
+  "fenceValidationOutcomeVoid": "Voided",
+  "fenceValidationAlertTriggered": "{time} fence breach alert → {type}",
+  "@fenceValidationAlertTriggered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoAlertInWindow": "No alert within {timeout} s → auto-marked as miss",
+  "@fenceValidationNoAlertInWindow": {
+    "placeholders": {
+      "timeout": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationRecoveredIn": "Alert auto-resolved → recovery {seconds} s",
+  "@fenceValidationRecoveredIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationLatency": "Latency {seconds} s",
+  "@fenceValidationLatency": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationReviewTrajectory": "Review trajectory ›",
+  "fenceValidationL3Title": "Trajectory review",
+  "fenceValidationL3Desc": "Classify this miss to separate telemetry gaps from algorithm misses.",
+  "fenceValidationL3DataGap": "Data gap (DATA_GAP)",
+  "fenceValidationL3Algorithm": "Algorithm miss (ALGORITHM)",
+  "fenceValidationL3Saved": "Reviewed: {verdict}",
+  "@fenceValidationL3Saved": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCancel": "Cancel",
+  "fenceValidationConfirm": "Confirm",
+  "fenceValidationMapTitle": "Trajectory",
+  "fenceValidationMapEmpty": "No GPS trajectory for this round",
+  "fenceValidationMapInside": "Inside",
+  "fenceValidationMapOutside": "Outside",
+  "fenceValidationMapBuffer": "50 m buffer",
+  "fenceValidationDockExit": "Drove out",
+  "fenceValidationDockExitHint": "Record exit truth",
+  "fenceValidationDockReturn": "Brought back",
+  "fenceValidationDockReturnHint": "Record return truth",
+  "fenceValidationPickLivestock": "Select animal",
+  "fenceValidationPickLivestockHint": "Which animal does this event belong to?",
+  "fenceValidationEventRegistered": "Event recorded",
+  "fenceValidationEventFailed": "Failed to record: {error}",
+  "@fenceValidationEventFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoEvents": "No events yet",
+  "fenceValidationNoEventsHint": "Use the bottom buttons to record the first exit/return truth.",
+  "fenceValidationLifecycle": "Session actions",
+  "fenceValidationEnterNatural": "Enter natural observation",
+  "fenceValidationEnterNaturalConfirm": "Finish controlled validation and start 72 h natural observation?",
+  "fenceValidationComplete": "Complete validation",
+  "fenceValidationCompleteConfirm": "Finish natural observation and generate the final report?",
+  "fenceValidationAbort": "Abort session",
+  "fenceValidationAbortConfirm": "Aborting removes this session from reports. Continue?",
+  "fenceValidationActionFailed": "Action failed: {error}",
+  "@fenceValidationActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationConclusionTitle": "Verdict",
+  "fenceValidationFailedCount": "{count} failed metrics",
+  "@fenceValidationFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationForcedBadge": "Forced start",
+  "fenceValidationControlledRoundsCount": "{rounds} controlled rounds",
+  "@fenceValidationControlledRoundsCount": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationNaturalObserved": "{hours} h natural observation",
+  "@fenceValidationNaturalObserved": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationInsufficientReasons": "Insufficient sample reasons",
+  "fenceValidationGapBelow": "{label} {actual} < {threshold} (short by {diff})",
+  "@fenceValidationGapBelow": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationGapAbove": "{label} {actual} > {threshold} (over by {diff})",
+  "@fenceValidationGapAbove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationDeltaPoints": "{value} pts",
+  "@fenceValidationDeltaPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationMetricMissRate": "Miss rate",
+  "fenceValidationMetricFalseAlarmRate": "Controlled false-alarm rate",
+  "fenceValidationMetricFalseAlarmsPerDay": "Natural false alarms/day",
+  "fenceValidationMetricRecoveryRate": "Recovery confirmation rate",
+  "fenceValidationMetricTypeAccuracy": "Alert type accuracy",
+  "fenceValidationMetricDuplicateRate": "Duplicate alert rate",
+  "fenceValidationUnitSeconds": "s",
+  "fenceValidationUnitPerDay": "times/day",
+  "fenceValidationThresholdGte": "Threshold ≥ {value}",
+  "@fenceValidationThresholdGte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationThresholdLte": "Threshold ≤ {value}",
+  "@fenceValidationThresholdLte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationPairingTitle": "Event pairing detail",
+  "fenceValidationPairingRounds": "{count} rounds",
+  "@fenceValidationPairingRounds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationColTime": "Time",
+  "fenceValidationColTruth": "Truth",
+  "fenceValidationColResult": "Result",
+  "fenceValidationColLatency": "Latency",
+  "fenceValidationViewAll": "View all",
+  "fenceValidationCollapse": "Collapse",
+  "fenceValidationPairingEmpty": "No paired events yet",
+  "fenceValidationL2Title": "L2 review · natural-period alerts",
+  "fenceValidationL2Hint": "Judge whether natural-period alerts are real to calibrate false alarms.",
+  "fenceValidationL2Empty": "No natural-period alerts to review",
+  "fenceValidationVerdictTrue": "True",
+  "fenceValidationVerdictFalse": "False",
+  "fenceValidationVerdictUnsure": "Unsure",
+  "fenceValidationReviewSaved": "Review saved",
+  "fenceValidationExportCsv": "Export CSV",
+  "fenceValidationExportDone": "Exported to {path}",
+  "@fenceValidationExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationExportFailed": "Export failed: {error}",
+  "@fenceValidationExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCopySummary": "Copy verdict summary",
+  "fenceValidationCopied": "Verdict summary copied to clipboard",
+  "fenceValidationNoPrintHint": "Printing is not available; copied the verdict text instead",
+  "fenceValidationReportEmpty": "Report not ready",
+  "fenceValidationReportEmptyHint": "The eight metrics and verdict appear after controlled validation and natural observation.",
+  "fenceValidationDatagenExcluded": "Excluded {count} simulated records",
+  "@fenceValidationDatagenExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationFromSnapshot": "From conclusion snapshot",
+  "fenceValidationNoReportFallback": "Report failed to load; event recording is still available",
+  "fenceValidationDetailLoading": "Loading…",
+  "fenceValidationDetailLoadFailed": "Failed to load validation detail",
+  "fenceValidationCompareTitle": "Report comparison",
+  "fenceValidationCompareA": "Previous · A",
+  "fenceValidationCompareB": "Current · B",
+  "fenceValidationCompareEmpty": "At least two sessions are needed",
+  "fenceValidationCompareEmptyHint": "After a second validation, compare verdicts and the eight metrics here.",
+  "fenceValidationCompareTableTitle": "Metric changes",
+  "fenceValidationColMetric": "Metric",
+  "fenceValidationColA": "A previous",
+  "fenceValidationColB": "B current",
+  "fenceValidationColDelta": "Change",
+  "fenceValidationCompareImproved": "Detection {delta}, {gap}",
+  "@fenceValidationCompareImproved": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareStillShort": "still {value}pt short",
+  "@fenceValidationCompareStillShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareReached": "target reached",
+  "fenceValidationCompareChanged": "Verdict changed from {from} to {to}",
+  "@fenceValidationCompareChanged": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareCrossSite": "The sessions are on different sites; comparison is indicative only",
+  "fenceValidationCompareContainsForced": "One session was force-started",
+  "fenceValidationPickSession": "Select session",
+  "fenceValidationCompareExportDone": "Comparison copied to clipboard",
+  "fenceValidationCompareCurrent": "Current only",
+  "fenceValidationBadge": "Validating · {round}/{min}",
+  "@fenceValidationBadge": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationGpsGood": "GPS accuracy good",
+  "fenceValidationGpsFair": "GPS accuracy fair",
+  "fenceValidationGpsUnknown": "GPS accuracy to confirm",
+  "fenceValidationFenceHint": "Controlled validation in progress · see Mine › Fence validation",
+  "fenceValidationInsufficientExits": "Not enough valid controlled exits",
+  "fenceValidationInsufficientReturns": "Not enough return events",
+  "fenceValidationInsufficientReview": "Natural-period alert review coverage too low",
+  "fenceValidationInsufficientHits": "Not enough detected events",
+  "fenceValidationCompareExport": "Export comparison"
 }

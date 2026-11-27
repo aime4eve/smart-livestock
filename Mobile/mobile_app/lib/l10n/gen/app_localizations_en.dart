@@ -8720,4 +8720,463 @@ class AppLocalizationsEn extends AppLocalizations {
   String fenceValidationHistoryFalseAlarm(String value) {
     return 'False $value%';
   }
+
+  @override
+  String get fenceValidationDetailTitle => 'Validation detail';
+
+  @override
+  String get fenceValidationProcessTab => 'Process';
+
+  @override
+  String get fenceValidationReportTab => 'Report';
+
+  @override
+  String fenceValidationRoundN(int round) {
+    return 'Round $round';
+  }
+
+  @override
+  String fenceValidationValidProgress(int valid, int min) {
+    return 'Valid events $valid / $min';
+  }
+
+  @override
+  String get fenceValidationEventStream => 'Event stream';
+
+  @override
+  String get fenceValidationToday => 'Today';
+
+  @override
+  String get fenceValidationExitTruth => 'Drove out';
+
+  @override
+  String get fenceValidationReturnTruth => 'Brought back';
+
+  @override
+  String get fenceValidationOutcomeHit => 'Detected';
+
+  @override
+  String get fenceValidationOutcomeMiss => 'No alert in time';
+
+  @override
+  String get fenceValidationOutcomeRecovered => 'Recovered';
+
+  @override
+  String get fenceValidationOutcomePending => 'Pairing';
+
+  @override
+  String get fenceValidationOutcomeVoid => 'Voided';
+
+  @override
+  String fenceValidationAlertTriggered(String time, String type) {
+    return '$time fence breach alert → $type';
+  }
+
+  @override
+  String fenceValidationNoAlertInWindow(int timeout) {
+    return 'No alert within $timeout s → auto-marked as miss';
+  }
+
+  @override
+  String fenceValidationRecoveredIn(int seconds) {
+    return 'Alert auto-resolved → recovery $seconds s';
+  }
+
+  @override
+  String fenceValidationLatency(int seconds) {
+    return 'Latency $seconds s';
+  }
+
+  @override
+  String get fenceValidationReviewTrajectory => 'Review trajectory ›';
+
+  @override
+  String get fenceValidationL3Title => 'Trajectory review';
+
+  @override
+  String get fenceValidationL3Desc =>
+      'Classify this miss to separate telemetry gaps from algorithm misses.';
+
+  @override
+  String get fenceValidationL3DataGap => 'Data gap (DATA_GAP)';
+
+  @override
+  String get fenceValidationL3Algorithm => 'Algorithm miss (ALGORITHM)';
+
+  @override
+  String fenceValidationL3Saved(String verdict) {
+    return 'Reviewed: $verdict';
+  }
+
+  @override
+  String get fenceValidationCancel => 'Cancel';
+
+  @override
+  String get fenceValidationConfirm => 'Confirm';
+
+  @override
+  String get fenceValidationMapTitle => 'Trajectory';
+
+  @override
+  String get fenceValidationMapEmpty => 'No GPS trajectory for this round';
+
+  @override
+  String get fenceValidationMapInside => 'Inside';
+
+  @override
+  String get fenceValidationMapOutside => 'Outside';
+
+  @override
+  String get fenceValidationMapBuffer => '50 m buffer';
+
+  @override
+  String get fenceValidationDockExit => 'Drove out';
+
+  @override
+  String get fenceValidationDockExitHint => 'Record exit truth';
+
+  @override
+  String get fenceValidationDockReturn => 'Brought back';
+
+  @override
+  String get fenceValidationDockReturnHint => 'Record return truth';
+
+  @override
+  String get fenceValidationPickLivestock => 'Select animal';
+
+  @override
+  String get fenceValidationPickLivestockHint =>
+      'Which animal does this event belong to?';
+
+  @override
+  String get fenceValidationEventRegistered => 'Event recorded';
+
+  @override
+  String fenceValidationEventFailed(String error) {
+    return 'Failed to record: $error';
+  }
+
+  @override
+  String get fenceValidationNoEvents => 'No events yet';
+
+  @override
+  String get fenceValidationNoEventsHint =>
+      'Use the bottom buttons to record the first exit/return truth.';
+
+  @override
+  String get fenceValidationLifecycle => 'Session actions';
+
+  @override
+  String get fenceValidationEnterNatural => 'Enter natural observation';
+
+  @override
+  String get fenceValidationEnterNaturalConfirm =>
+      'Finish controlled validation and start 72 h natural observation?';
+
+  @override
+  String get fenceValidationComplete => 'Complete validation';
+
+  @override
+  String get fenceValidationCompleteConfirm =>
+      'Finish natural observation and generate the final report?';
+
+  @override
+  String get fenceValidationAbort => 'Abort session';
+
+  @override
+  String get fenceValidationAbortConfirm =>
+      'Aborting removes this session from reports. Continue?';
+
+  @override
+  String fenceValidationActionFailed(String error) {
+    return 'Action failed: $error';
+  }
+
+  @override
+  String get fenceValidationConclusionTitle => 'Verdict';
+
+  @override
+  String fenceValidationFailedCount(int count) {
+    return '$count failed metrics';
+  }
+
+  @override
+  String get fenceValidationForcedBadge => 'Forced start';
+
+  @override
+  String fenceValidationControlledRoundsCount(int rounds) {
+    return '$rounds controlled rounds';
+  }
+
+  @override
+  String fenceValidationNaturalObserved(String hours) {
+    return '$hours h natural observation';
+  }
+
+  @override
+  String get fenceValidationInsufficientReasons =>
+      'Insufficient sample reasons';
+
+  @override
+  String fenceValidationGapBelow(
+    String label,
+    String actual,
+    String threshold,
+    String diff,
+  ) {
+    return '$label $actual < $threshold (short by $diff)';
+  }
+
+  @override
+  String fenceValidationGapAbove(
+    String label,
+    String actual,
+    String threshold,
+    String diff,
+  ) {
+    return '$label $actual > $threshold (over by $diff)';
+  }
+
+  @override
+  String fenceValidationDeltaPoints(String value) {
+    return '$value pts';
+  }
+
+  @override
+  String get fenceValidationMetricMissRate => 'Miss rate';
+
+  @override
+  String get fenceValidationMetricFalseAlarmRate =>
+      'Controlled false-alarm rate';
+
+  @override
+  String get fenceValidationMetricFalseAlarmsPerDay =>
+      'Natural false alarms/day';
+
+  @override
+  String get fenceValidationMetricRecoveryRate => 'Recovery confirmation rate';
+
+  @override
+  String get fenceValidationMetricTypeAccuracy => 'Alert type accuracy';
+
+  @override
+  String get fenceValidationMetricDuplicateRate => 'Duplicate alert rate';
+
+  @override
+  String get fenceValidationUnitSeconds => 's';
+
+  @override
+  String get fenceValidationUnitPerDay => 'times/day';
+
+  @override
+  String fenceValidationThresholdGte(String value) {
+    return 'Threshold ≥ $value';
+  }
+
+  @override
+  String fenceValidationThresholdLte(String value) {
+    return 'Threshold ≤ $value';
+  }
+
+  @override
+  String get fenceValidationPairingTitle => 'Event pairing detail';
+
+  @override
+  String fenceValidationPairingRounds(int count) {
+    return '$count rounds';
+  }
+
+  @override
+  String get fenceValidationColTime => 'Time';
+
+  @override
+  String get fenceValidationColTruth => 'Truth';
+
+  @override
+  String get fenceValidationColResult => 'Result';
+
+  @override
+  String get fenceValidationColLatency => 'Latency';
+
+  @override
+  String get fenceValidationViewAll => 'View all';
+
+  @override
+  String get fenceValidationCollapse => 'Collapse';
+
+  @override
+  String get fenceValidationPairingEmpty => 'No paired events yet';
+
+  @override
+  String get fenceValidationL2Title => 'L2 review · natural-period alerts';
+
+  @override
+  String get fenceValidationL2Hint =>
+      'Judge whether natural-period alerts are real to calibrate false alarms.';
+
+  @override
+  String get fenceValidationL2Empty => 'No natural-period alerts to review';
+
+  @override
+  String get fenceValidationVerdictTrue => 'True';
+
+  @override
+  String get fenceValidationVerdictFalse => 'False';
+
+  @override
+  String get fenceValidationVerdictUnsure => 'Unsure';
+
+  @override
+  String get fenceValidationReviewSaved => 'Review saved';
+
+  @override
+  String get fenceValidationExportCsv => 'Export CSV';
+
+  @override
+  String fenceValidationExportDone(String path) {
+    return 'Exported to $path';
+  }
+
+  @override
+  String fenceValidationExportFailed(String error) {
+    return 'Export failed: $error';
+  }
+
+  @override
+  String get fenceValidationCopySummary => 'Copy verdict summary';
+
+  @override
+  String get fenceValidationCopied => 'Verdict summary copied to clipboard';
+
+  @override
+  String get fenceValidationNoPrintHint =>
+      'Printing is not available; copied the verdict text instead';
+
+  @override
+  String get fenceValidationReportEmpty => 'Report not ready';
+
+  @override
+  String get fenceValidationReportEmptyHint =>
+      'The eight metrics and verdict appear after controlled validation and natural observation.';
+
+  @override
+  String fenceValidationDatagenExcluded(int count) {
+    return 'Excluded $count simulated records';
+  }
+
+  @override
+  String get fenceValidationFromSnapshot => 'From conclusion snapshot';
+
+  @override
+  String get fenceValidationNoReportFallback =>
+      'Report failed to load; event recording is still available';
+
+  @override
+  String get fenceValidationDetailLoading => 'Loading…';
+
+  @override
+  String get fenceValidationDetailLoadFailed =>
+      'Failed to load validation detail';
+
+  @override
+  String get fenceValidationCompareTitle => 'Report comparison';
+
+  @override
+  String get fenceValidationCompareA => 'Previous · A';
+
+  @override
+  String get fenceValidationCompareB => 'Current · B';
+
+  @override
+  String get fenceValidationCompareEmpty => 'At least two sessions are needed';
+
+  @override
+  String get fenceValidationCompareEmptyHint =>
+      'After a second validation, compare verdicts and the eight metrics here.';
+
+  @override
+  String get fenceValidationCompareTableTitle => 'Metric changes';
+
+  @override
+  String get fenceValidationColMetric => 'Metric';
+
+  @override
+  String get fenceValidationColA => 'A previous';
+
+  @override
+  String get fenceValidationColB => 'B current';
+
+  @override
+  String get fenceValidationColDelta => 'Change';
+
+  @override
+  String fenceValidationCompareImproved(String delta, String gap) {
+    return 'Detection $delta, $gap';
+  }
+
+  @override
+  String fenceValidationCompareStillShort(String value) {
+    return 'still ${value}pt short';
+  }
+
+  @override
+  String get fenceValidationCompareReached => 'target reached';
+
+  @override
+  String fenceValidationCompareChanged(String from, String to) {
+    return 'Verdict changed from $from to $to';
+  }
+
+  @override
+  String get fenceValidationCompareCrossSite =>
+      'The sessions are on different sites; comparison is indicative only';
+
+  @override
+  String get fenceValidationCompareContainsForced =>
+      'One session was force-started';
+
+  @override
+  String get fenceValidationPickSession => 'Select session';
+
+  @override
+  String get fenceValidationCompareExportDone =>
+      'Comparison copied to clipboard';
+
+  @override
+  String get fenceValidationCompareCurrent => 'Current only';
+
+  @override
+  String fenceValidationBadge(int round, int min) {
+    return 'Validating · $round/$min';
+  }
+
+  @override
+  String get fenceValidationGpsGood => 'GPS accuracy good';
+
+  @override
+  String get fenceValidationGpsFair => 'GPS accuracy fair';
+
+  @override
+  String get fenceValidationGpsUnknown => 'GPS accuracy to confirm';
+
+  @override
+  String get fenceValidationFenceHint =>
+      'Controlled validation in progress · see Mine › Fence validation';
+
+  @override
+  String get fenceValidationInsufficientExits =>
+      'Not enough valid controlled exits';
+
+  @override
+  String get fenceValidationInsufficientReturns => 'Not enough return events';
+
+  @override
+  String get fenceValidationInsufficientReview =>
+      'Natural-period alert review coverage too low';
+
+  @override
+  String get fenceValidationInsufficientHits => 'Not enough detected events';
+
+  @override
+  String get fenceValidationCompareExport => 'Export comparison';
 }

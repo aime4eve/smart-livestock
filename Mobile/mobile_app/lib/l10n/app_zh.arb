@@ -6988,5 +6988,339 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fenceValidationDetailTitle": "验证详情",
+  "fenceValidationProcessTab": "过程",
+  "fenceValidationReportTab": "报告",
+  "fenceValidationRoundN": "第 {round} 轮",
+  "@fenceValidationRoundN": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationValidProgress": "有效事件 {valid} / {min}",
+  "@fenceValidationValidProgress": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationEventStream": "事件流",
+  "fenceValidationToday": "今天",
+  "fenceValidationExitTruth": "已赶出",
+  "fenceValidationReturnTruth": "已带回",
+  "fenceValidationOutcomeHit": "检出",
+  "fenceValidationOutcomeMiss": "超时未告警",
+  "fenceValidationOutcomeRecovered": "已解除",
+  "fenceValidationOutcomePending": "待配对",
+  "fenceValidationOutcomeVoid": "已作废",
+  "fenceValidationAlertTriggered": "{time} 触发越栏告警 → {type}",
+  "@fenceValidationAlertTriggered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoAlertInWindow": "{timeout} s 内未收到告警 → 已自动判漏报",
+  "@fenceValidationNoAlertInWindow": {
+    "placeholders": {
+      "timeout": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationRecoveredIn": "告警自动解除 → 恢复用时 {seconds} s",
+  "@fenceValidationRecoveredIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationLatency": "延迟 {seconds} s",
+  "@fenceValidationLatency": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationReviewTrajectory": "查看轨迹复核 ›",
+  "fenceValidationL3Title": "轨迹复核",
+  "fenceValidationL3Desc": "选择这次漏报的原因，帮助区分数据缺失与算法问题。",
+  "fenceValidationL3DataGap": "数据缺失（DATA_GAP）",
+  "fenceValidationL3Algorithm": "算法漏报（ALGORITHM）",
+  "fenceValidationL3Saved": "已复核：{verdict}",
+  "@fenceValidationL3Saved": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCancel": "取消",
+  "fenceValidationConfirm": "确定",
+  "fenceValidationMapTitle": "轨迹回放",
+  "fenceValidationMapEmpty": "暂无本轮 GPS 轨迹",
+  "fenceValidationMapInside": "栏内",
+  "fenceValidationMapOutside": "越界中",
+  "fenceValidationMapBuffer": "50 m 缓冲",
+  "fenceValidationDockExit": "已赶出围栏",
+  "fenceValidationDockExitHint": "记录越栏真值",
+  "fenceValidationDockReturn": "已带回围栏",
+  "fenceValidationDockReturnHint": "记录归栏真值",
+  "fenceValidationPickLivestock": "选择牛只",
+  "fenceValidationPickLivestockHint": "本次事件对应哪一头牛？",
+  "fenceValidationEventRegistered": "事件已记录",
+  "fenceValidationEventFailed": "记录失败：{error}",
+  "@fenceValidationEventFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoEvents": "还没有事件记录",
+  "fenceValidationNoEventsHint": "用底部按钮记录第一次越栏/归栏真值。",
+  "fenceValidationLifecycle": "会话操作",
+  "fenceValidationEnterNatural": "进入自然观察",
+  "fenceValidationEnterNaturalConfirm": "确认结束受控验证并进入 72 小时自然观察？",
+  "fenceValidationComplete": "完成验证",
+  "fenceValidationCompleteConfirm": "确认结束自然观察并生成最终报告？",
+  "fenceValidationAbort": "中止会话",
+  "fenceValidationAbortConfirm": "中止后该会话不再计入报告，确定中止？",
+  "fenceValidationActionFailed": "操作失败：{error}",
+  "@fenceValidationActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationConclusionTitle": "验证结论",
+  "fenceValidationFailedCount": "{count} 项未达标",
+  "@fenceValidationFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationForcedBadge": "强制开验",
+  "fenceValidationControlledRoundsCount": "受控 {rounds} 轮",
+  "@fenceValidationControlledRoundsCount": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationNaturalObserved": "自然观察 {hours} h",
+  "@fenceValidationNaturalObserved": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationInsufficientReasons": "样本不足原因",
+  "fenceValidationGapBelow": "{label} {actual} < {threshold}（差 {diff}）",
+  "@fenceValidationGapBelow": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationGapAbove": "{label} {actual} > {threshold}（超 {diff}）",
+  "@fenceValidationGapAbove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationDeltaPoints": "{value} 个百分点",
+  "@fenceValidationDeltaPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationMetricMissRate": "漏报率",
+  "fenceValidationMetricFalseAlarmRate": "受控误报率",
+  "fenceValidationMetricFalseAlarmsPerDay": "自然日均误报",
+  "fenceValidationMetricRecoveryRate": "恢复确认率",
+  "fenceValidationMetricTypeAccuracy": "类型正确率",
+  "fenceValidationMetricDuplicateRate": "重复告警率",
+  "fenceValidationUnitSeconds": "s",
+  "fenceValidationUnitPerDay": "次/天",
+  "fenceValidationThresholdGte": "门槛 ≥ {value}",
+  "@fenceValidationThresholdGte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationThresholdLte": "门槛 ≤ {value}",
+  "@fenceValidationThresholdLte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationPairingTitle": "事件配对明细",
+  "fenceValidationPairingRounds": "共 {count} 轮",
+  "@fenceValidationPairingRounds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationColTime": "时间",
+  "fenceValidationColTruth": "真值",
+  "fenceValidationColResult": "结果",
+  "fenceValidationColLatency": "延迟",
+  "fenceValidationViewAll": "查看全部",
+  "fenceValidationCollapse": "收起",
+  "fenceValidationPairingEmpty": "还没有可配对的事件",
+  "fenceValidationL2Title": "L2 复核 · 自然期告警",
+  "fenceValidationL2Hint": "人工判断自然期告警是否真实，帮助校准误报指标。",
+  "fenceValidationL2Empty": "自然期暂无可复核告警",
+  "fenceValidationVerdictTrue": "真实",
+  "fenceValidationVerdictFalse": "误报",
+  "fenceValidationVerdictUnsure": "不确定",
+  "fenceValidationReviewSaved": "复核已保存",
+  "fenceValidationExportCsv": "导出 CSV",
+  "fenceValidationExportDone": "已导出到 {path}",
+  "@fenceValidationExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationExportFailed": "导出失败：{error}",
+  "@fenceValidationExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCopySummary": "复制结论摘要",
+  "fenceValidationCopied": "结论摘要已复制到剪贴板",
+  "fenceValidationNoPrintHint": "当前版本未集成打印能力，已改为复制结论文本",
+  "fenceValidationReportEmpty": "报告尚未生成",
+  "fenceValidationReportEmptyHint": "完成受控验证并进入自然观察后，这里会显示 8 项指标与最终结论。",
+  "fenceValidationDatagenExcluded": "已排除 {count} 条仿真数据",
+  "@fenceValidationDatagenExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationFromSnapshot": "来自结论快照",
+  "fenceValidationNoReportFallback": "报告加载失败，仍可继续记录事件",
+  "fenceValidationDetailLoading": "加载中…",
+  "fenceValidationDetailLoadFailed": "加载验证详情失败",
+  "fenceValidationCompareTitle": "报告对比",
+  "fenceValidationCompareA": "上一次 · A",
+  "fenceValidationCompareB": "本次 · B",
+  "fenceValidationCompareEmpty": "至少需要两次会话才能对比",
+  "fenceValidationCompareEmptyHint": "完成第二次验证后，可在这里对比两次结论与 8 项指标变化。",
+  "fenceValidationCompareTableTitle": "指标变化",
+  "fenceValidationColMetric": "指标",
+  "fenceValidationColA": "A 上次",
+  "fenceValidationColB": "B 本次",
+  "fenceValidationColDelta": "变化",
+  "fenceValidationCompareImproved": "检出率 {delta}，{gap}",
+  "@fenceValidationCompareImproved": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareStillShort": "仍差 {value}pt",
+  "@fenceValidationCompareStillShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareReached": "已达标",
+  "fenceValidationCompareChanged": "结论由 {from} 变为 {to}",
+  "@fenceValidationCompareChanged": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareCrossSite": "两次会话不在同一场地，对比仅供参考",
+  "fenceValidationCompareContainsForced": "其中包含强制开验会话",
+  "fenceValidationPickSession": "选择对比会话",
+  "fenceValidationCompareExportDone": "对比结果已复制到剪贴板",
+  "fenceValidationCompareCurrent": "仅看本次",
+  "fenceValidationBadge": "验证中 · {round}/{min}",
+  "@fenceValidationBadge": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationGpsGood": "定位精度 良好",
+  "fenceValidationGpsFair": "定位精度 一般",
+  "fenceValidationGpsUnknown": "定位精度 待确认",
+  "fenceValidationFenceHint": "受控验证进行中 · 见「我的 › 围栏验证」",
+  "fenceValidationInsufficientExits": "有效受控越栏样本不足",
+  "fenceValidationInsufficientReturns": "归栏事件不足",
+  "fenceValidationInsufficientReview": "自然期告警复核覆盖不足",
+  "fenceValidationInsufficientHits": "检出样本不足",
+  "fenceValidationCompareExport": "导出对比"
 }

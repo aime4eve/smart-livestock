@@ -150,7 +150,9 @@ void main() {
     expect(find.textContaining('12/10'), findsOneWidget);
   });
 
-  testWidgets('history row prefers the frozen headline metrics', (tester) async {
+  testWidgets('history row prefers the frozen headline metrics', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

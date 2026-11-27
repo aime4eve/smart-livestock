@@ -86,7 +86,7 @@ class ValidationListPage extends ConsumerWidget {
                 _LiveSessionCard(
                   session: state.active!,
                   report: state.activeReport,
-                  onContinue: () => _showDetailComing(context),
+                  onContinue: () => _openDetail(context, state.active!.id),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SectionHeader(title: l10n.fenceValidationHowTitle),
@@ -123,7 +123,7 @@ class ValidationListPage extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: _HistoryTile(
                       session: session,
-                      onTap: () => _showDetailComing(context),
+                      onTap: () => _openDetail(context, session.id),
                     ),
                   ),
               ],
@@ -145,11 +145,8 @@ class ValidationListPage extends ConsumerWidget {
     context.push(AppRoute.fenceValidationNew.path);
   }
 
-  void _showDetailComing(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.fenceValidationDetailComing)));
+  void _openDetail(BuildContext context, int sessionId) {
+    context.push('/fence-validation/$sessionId');
   }
 }
 

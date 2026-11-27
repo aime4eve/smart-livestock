@@ -11,6 +11,9 @@ import 'package:hkt_livestock_agentic/features/fence/presentation/fence_controll
 import 'package:hkt_livestock_agentic/features/fence/presentation/widgets/fence_delete_dialog.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/widgets/fence_generation_source_card.dart';
 import 'package:hkt_livestock_agentic/features/fence/domain/fence_polygon_contains.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/domain/fence_validation_models.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/fence_validation_controller.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/widgets/validation_status_chip.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/ranch_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/fence_sandbox_painter.dart';
@@ -117,6 +120,12 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
     final fenceAlertTotal = activeByFence.values.fold(0, (a, b) => a + b);
     final involvedFences = activeByFence.length;
     final activeFenceCount = widget.fences.where((f) => f.active).length;
+    // A fence is badged only while it owns the farm's active validation
+    // session; the mapping is kept in this widget so FenceItem stays clean.
+    final activeValidation = ref
+        .watch(fenceValidationListControllerProvider)
+        .value
+        ?.active;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -224,6 +233,11 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
           for (final fence in widget.fences)
             _FenceListItem(
               fence: fence,
+              activeValidation:
+                  activeValidation != null &&
+                      activeValidation.siteFenceId?.toString() == fence.id
+                  ? activeValidation
+                  : null,
               isSelected: fence.id == selectedId,
               isDimmed: selectedId != null && fence.id != selectedId,
               activeAlerts: activeByFence[fence.id] ?? 0,
@@ -387,6 +401,7 @@ List<FenceSandboxDot> _fenceDotsFor(
 class _FenceListItem extends StatelessWidget {
   const _FenceListItem({
     required this.fence,
+    this.activeValidation,
     required this.isSelected,
     required this.isDimmed,
     required this.activeAlerts,
@@ -400,6 +415,7 @@ class _FenceListItem extends StatelessWidget {
   });
 
   final RanchFenceData fence;
+  final ValidationSession? activeValidation;
   final bool isSelected;
   final bool isDimmed;
   final int activeAlerts;
@@ -497,14 +513,47 @@ class _FenceListItem extends StatelessWidget {
                                   fg: AppColors.textSecondary,
                                 ),
                               ],
+                              if (activeValidation != null) ...[
+                                const SizedBox(width: 4),
+                                ValidationStatusChip(
+                                  key: const Key('fence-validation-badge'),
+                                  status: ValidationChipStatus.validating,
+                                  label: l10n.fenceValidationBadge(
+                                    activeValidation!.controlledRounds,
+                                    activeValidation!
+                                        .params
+                                        .minControlledEvents,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 4),
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  '${l10n.ranchFenceInFenceCount(fence.livestockCount)} · ${l10n.alertFenceArea(fence.areaHectares.toStringAsFixed(1))}',
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text:
+                                            '${l10n.ranchFenceInFenceCount(fence.livestockCount)} · ${l10n.alertFenceArea(fence.areaHectares.toStringAsFixed(1))}',
+                                      ),
+                                      if (activeValidation != null) ...[
+                                        const TextSpan(text: ' · '),
+                                        TextSpan(
+                                          text: _validationGpsLabel(
+                                            l10n,
+                                            activeValidation!,
+                                          ),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.successStrong,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -528,6 +577,19 @@ class _FenceListItem extends StatelessWidget {
                                 ),
                             ],
                           ),
+                          if (activeValidation != null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.fenceValidationFenceHint,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.successStrong,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1252,4 +1314,26 @@ class _DetailBtn extends StatelessWidget {
       ),
     );
   }
+}
+
+
+String _validationGpsLabel(
+  AppLocalizations l10n,
+  ValidationSession session,
+) {
+  final median = session.readiness?.gpsAccuracyMedianMeters;
+  if (median != null) {
+    if (median <= 15) return l10n.fenceValidationGpsGood;
+    if (median <= 25) return l10n.fenceValidationGpsFair;
+    return l10n.fenceValidationGpsUnknown;
+  }
+  final label = session.gpsAccuracyLabel;
+  if (label == null) return l10n.fenceValidationGpsUnknown;
+  if (label.contains('良好') || label.toLowerCase().contains('good')) {
+    return l10n.fenceValidationGpsGood;
+  }
+  if (label.contains('一般') || label.toLowerCase().contains('fair')) {
+    return l10n.fenceValidationGpsFair;
+  }
+  return l10n.fenceValidationGpsUnknown;
 }

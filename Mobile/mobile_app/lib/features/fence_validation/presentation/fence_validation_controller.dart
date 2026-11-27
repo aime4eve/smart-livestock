@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/features/fence/domain/fence_item.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/data/fence_validation_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/domain/fence_validation_models.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/domain/fence_validation_repository.dart';
+import 'package:hkt_livestock_agentic/features/livestock/data/map_api_repository.dart';
 
 final fenceValidationRepositoryProvider = Provider<FenceValidationRepository>((
   ref,
@@ -387,3 +388,440 @@ final fenceValidationWizardControllerProvider =
     NotifierProvider<FenceValidationWizardController, ValidationWizardState>(
       FenceValidationWizardController.new,
     );
+
+/// Data needed by the detail page (process + report tabs).
+class FenceValidationDetailState {
+  const FenceValidationDetailState({
+    this.session,
+    this.report,
+    this.fence,
+    this.trajectory = const [],
+    this.alerts = const [],
+    this.reviewVerdicts = const {},
+    this.busy = false,
+  });
+
+  final ValidationSession? session;
+  final ValidationReport? report;
+  final FenceItem? fence;
+  final List<GpsPoint> trajectory;
+  final List<ValidationAlertCandidate> alerts;
+  final Map<int, String> reviewVerdicts;
+  final bool busy;
+
+  ValidationSession? get currentSession => session ?? report?.session;
+
+  bool get isActive => currentSession?.isActive ?? false;
+
+  List<ValidationParticipant> get participants {
+    final rows = report?.participants ?? const <ValidationParticipant>[];
+    if (rows.isNotEmpty) return rows;
+    // Fallback for sessions whose report is not available yet.
+    return (currentSession?.participantLivestockIds ?? const <int>[])
+        .map((id) => ValidationParticipant(livestockId: id, livestockCode: ''))
+        .toList(growable: false);
+  }
+
+  FenceValidationDetailState copyWith({
+    ValidationSession? session,
+    ValidationReport? report,
+    FenceItem? fence,
+    List<GpsPoint>? trajectory,
+    List<ValidationAlertCandidate>? alerts,
+    Map<int, String>? reviewVerdicts,
+    bool? busy,
+  }) {
+    return FenceValidationDetailState(
+      session: session ?? this.session,
+      report: report ?? this.report,
+      fence: fence ?? this.fence,
+      trajectory: trajectory ?? this.trajectory,
+      alerts: alerts ?? this.alerts,
+      reviewVerdicts: reviewVerdicts ?? this.reviewVerdicts,
+      busy: busy ?? this.busy,
+    );
+  }
+}
+
+/// Map/GPS access for the detail map card. Tests override this provider.
+final fenceValidationMapRepositoryProvider = Provider<MapApiRepository>(
+  (ref) => const MapApiRepository(),
+);
+
+class FenceValidationDetailController
+    extends FarmScopedAsyncNotifier<FenceValidationDetailState> {
+  FenceValidationDetailController(this.sessionId);
+
+  final int sessionId;
+
+  @override
+  Future<FenceValidationDetailState> build() async {
+    final farmId = watchActiveFarmId();
+    if (farmId == null) return const FenceValidationDetailState();
+    return _load();
+  }
+
+  Future<FenceValidationDetailState> _load() async {
+    final repository = ref.read(fenceValidationRepositoryProvider);
+    final session = await repository.sessionDetail(sessionId);
+    ValidationReport? report;
+    try {
+      report = await repository.report(sessionId);
+    } catch (_) {
+      // A missing/500 report must not hide the process tab.
+      report = null;
+    }
+    FenceItem? fence;
+    try {
+      final fences = await repository.listFences();
+      for (final row in fences) {
+        if (row.id == session.siteFenceId?.toString()) {
+          fence = row;
+          break;
+        }
+      }
+    } catch (_) {
+      fence = null;
+    }
+    var trajectory = const <GpsPoint>[];
+    final latestExit = _latestExit(report?.events ?? const []);
+    if (latestExit?.livestockId != null) {
+      try {
+        final points = await ref
+            .read(fenceValidationMapRepositoryProvider)
+            .loadTrajectory(latestExit!.livestockId.toString());
+        trajectory = points.length > 80
+            ? points.sublist(points.length - 80)
+            : points;
+      } catch (_) {
+        trajectory = const [];
+      }
+    }
+    var alerts = const <ValidationAlertCandidate>[];
+    if (session.status == ValidationSessionStatus.natural ||
+        session.status == ValidationSessionStatus.completed) {
+      try {
+        alerts = await repository.sessionAlerts(sessionId);
+      } catch (_) {
+        alerts = const [];
+      }
+    }
+    final verdicts = <int, String>{};
+    for (final event in report?.events ?? const <ValidationEvent>[]) {
+      final alertId = event.matchedAlertId;
+      final verdict = event.reviewVerdict;
+      if (alertId != null && verdict != null) verdicts[alertId] = verdict;
+    }
+    // The session-scoped alert list already carries the saved verdicts, so
+    // reviews survive a refresh even when no matching report event exists.
+    for (final alert in alerts) {
+      final verdict = alert.reviewVerdict;
+      if (verdict != null) verdicts[alert.alertId] = verdict;
+    }
+    return FenceValidationDetailState(
+      session: session,
+      report: report,
+      fence: fence,
+      trajectory: trajectory,
+      alerts: alerts,
+      reviewVerdicts: verdicts,
+    );
+  }
+
+  ValidationEvent? _latestExit(List<ValidationEvent> events) {
+    for (final event in events) {
+      if (event.isExit && event.livestockId != null) return event;
+    }
+    return null;
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(_load);
+  }
+
+  Future<void> _reload() async {
+    final next = await _load();
+    ref.invalidate(fenceValidationListControllerProvider);
+    state = AsyncData(next);
+  }
+
+  Future<String?> registerEvent({
+    required String kind,
+    required int livestockId,
+  }) async {
+    final current = state.value;
+    if (current == null) return null;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await ref
+          .read(fenceValidationRepositoryProvider)
+          .registerEvent(
+            sessionId: sessionId,
+            kind: kind,
+            livestockId: livestockId,
+          );
+      await _reload();
+      return null;
+    } catch (error) {
+      state = AsyncData(current.copyWith(busy: false));
+      return error.toString();
+    }
+  }
+
+  Future<String?> reviewL3({
+    required int eventId,
+    required String l3Verdict,
+  }) async {
+    final current = state.value;
+    if (current == null) return null;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await ref
+          .read(fenceValidationRepositoryProvider)
+          .l3Review(
+            sessionId: sessionId,
+            eventId: eventId,
+            l3Verdict: l3Verdict,
+          );
+      await _reload();
+      return null;
+    } catch (error) {
+      state = AsyncData(current.copyWith(busy: false));
+      return error.toString();
+    }
+  }
+
+  Future<String?> reviewAlert({
+    required int alertId,
+    required String verdict,
+  }) async {
+    final current = state.value;
+    if (current == null) return null;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await ref
+          .read(fenceValidationRepositoryProvider)
+          .alertReview(
+            sessionId: sessionId,
+            alertId: alertId,
+            verdict: verdict,
+          );
+      state = AsyncData(
+        current.copyWith(
+          busy: false,
+          reviewVerdicts: {...current.reviewVerdicts, alertId: verdict},
+          alerts: [
+            for (final alert in current.alerts)
+              alert.alertId == alertId ? alert.copyWithReview(verdict) : alert,
+          ],
+        ),
+      );
+      return null;
+    } catch (error) {
+      state = AsyncData(current.copyWith(busy: false));
+      return error.toString();
+    }
+  }
+
+  Future<String?> enterNatural() async {
+    return _lifecycle(
+      (repository) => repository.enterNatural(sessionId),
+    );
+  }
+
+  Future<String?> complete() async {
+    return _lifecycle(
+      (repository) => repository.completeSession(sessionId),
+    );
+  }
+
+  Future<String?> abort() async {
+    final current = state.value;
+    if (current == null) return null;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await ref.read(fenceValidationRepositoryProvider).abortSession(sessionId);
+      await _reload();
+      return null;
+    } catch (error) {
+      state = AsyncData(current.copyWith(busy: false));
+      return error.toString();
+    }
+  }
+
+  Future<String?> _lifecycle(
+    Future<ValidationSession> Function(FenceValidationRepository repository)
+    action,
+  ) async {
+    final current = state.value;
+    if (current == null) return null;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await action(ref.read(fenceValidationRepositoryProvider));
+      await _reload();
+      return null;
+    } catch (error) {
+      state = AsyncData(current.copyWith(busy: false));
+      return error.toString();
+    }
+  }
+
+  Future<({String? path, String? error})> exportCsv() async {
+    try {
+      final path = await ref
+          .read(fenceValidationRepositoryProvider)
+          .reportCsv(sessionId);
+      return (path: path, error: null);
+    } catch (error) {
+      return (path: null, error: error.toString());
+    }
+  }
+}
+
+final fenceValidationDetailControllerProvider =
+    AsyncNotifierProvider.family<
+      FenceValidationDetailController,
+      FenceValidationDetailState,
+      int
+    >(FenceValidationDetailController.new);
+
+/// State of the two-session report comparison page.
+class FenceValidationCompareState {
+  const FenceValidationCompareState({
+    this.sessions = const [],
+    this.sessionA,
+    this.sessionB,
+    this.result,
+    this.busy = false,
+  });
+
+  final List<ValidationSession> sessions;
+  final ValidationSession? sessionA;
+  final ValidationSession? sessionB;
+  final ValidationCompareResult? result;
+  final bool busy;
+
+  FenceValidationCompareState copyWith({
+    List<ValidationSession>? sessions,
+    ValidationSession? sessionA,
+    ValidationSession? sessionB,
+    ValidationCompareResult? result,
+    bool? busy,
+  }) {
+    return FenceValidationCompareState(
+      sessions: sessions ?? this.sessions,
+      sessionA: sessionA ?? this.sessionA,
+      sessionB: sessionB ?? this.sessionB,
+      result: result ?? this.result,
+      busy: busy ?? this.busy,
+    );
+  }
+
+  bool get canCompare => sessionA != null && sessionB != null;
+}
+
+class FenceValidationCompareController
+    extends FarmScopedAsyncNotifier<FenceValidationCompareState> {
+  @override
+  Future<FenceValidationCompareState> build() async {
+    final farmId = watchActiveFarmId();
+    if (farmId == null) return const FenceValidationCompareState();
+    final repository = ref.read(fenceValidationRepositoryProvider);
+    final page = await repository.listSessions(pageSize: 50);
+    final rows = [...page.items]
+      ..sort((a, b) {
+        final left = a.displayStart;
+        final right = b.displayStart;
+        if (left == null && right == null) return 0;
+        if (left == null) return 1;
+        if (right == null) return -1;
+        return right.compareTo(left);
+      });
+    final active = rows.where((row) => row.isActive).firstOrNull;
+    final history = rows.where((row) => row.isHistory).toList(growable: false);
+    final current = active ?? history.firstOrNull;
+    ValidationSession? previous;
+    if (current != null) {
+      for (final row in history) {
+        if (row.id != current.id) {
+          previous = row;
+          break;
+        }
+      }
+    }
+    ValidationCompareResult? result;
+    if (current != null && previous != null) {
+      try {
+        result = await repository.compare(a: previous.id, b: current.id);
+      } catch (_) {
+        result = null;
+      }
+    }
+    return FenceValidationCompareState(
+      sessions: rows,
+      sessionA: previous,
+      sessionB: current,
+      result: result,
+    );
+  }
+
+  Future<String?> selectA(int sessionId) =>
+      _select(sessionAId: sessionId, sessionBId: state.value?.sessionB?.id);
+
+  Future<String?> selectB(int sessionId) =>
+      _select(sessionAId: state.value?.sessionA?.id, sessionBId: sessionId);
+
+  Future<String?> _select({
+    required int? sessionAId,
+    required int? sessionBId,
+  }) async {
+    final current = state.value;
+    if (current == null) return null;
+    final rows = current.sessions;
+    ValidationSession? find(int? id) {
+      if (id == null) return null;
+      for (final row in rows) {
+        if (row.id == id) return row;
+      }
+      return null;
+    }
+
+    final a = find(sessionAId);
+    final b = find(sessionBId);
+    if (a == null || b == null || a.id == b.id) {
+      return null;
+    }
+    state = AsyncData(
+      current.copyWith(sessionA: a, sessionB: b, busy: true),
+    );
+    try {
+      final result = await ref
+          .read(fenceValidationRepositoryProvider)
+          .compare(a: a.id, b: b.id);
+      state = AsyncData(
+        current.copyWith(
+          sessionA: a,
+          sessionB: b,
+          result: result,
+          busy: false,
+        ),
+      );
+      return null;
+    } catch (error) {
+      state = AsyncData(current.copyWith(busy: false));
+      return error.toString();
+    }
+  }
+
+  Future<String?> refreshComparison() => _select(
+    sessionAId: state.value?.sessionA?.id,
+    sessionBId: state.value?.sessionB?.id,
+  );
+}
+
+final fenceValidationCompareControllerProvider =
+    AsyncNotifierProvider<
+      FenceValidationCompareController,
+      FenceValidationCompareState
+    >(FenceValidationCompareController.new);

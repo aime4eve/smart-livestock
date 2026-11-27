@@ -232,6 +232,7 @@ class ValidationSession {
     this.abortReason,
     this.conclusion,
     this.summary,
+    this.gpsAccuracyLabel,
   });
 
   final int id;
@@ -251,6 +252,11 @@ class ValidationSession {
   final DateTime? createdAt;
   final String? abortReason;
   final String? conclusion;
+
+  /// Qualitative GPS label returned by the active-session endpoint
+  /// (`良好` / `一般` / `差` / `未知`, localised by the backend). Only used by
+  /// the fence-list badge; the report keeps the numeric median instead.
+  final String? gpsAccuracyLabel;
 
   /// Headline metrics from the frozen conclusion snapshot; only completed
   /// sessions carry them. Null means "no snapshot yet / aborted".
@@ -308,6 +314,7 @@ class ValidationSession {
       summary: json['summary'] is Map<String, dynamic>
           ? ValidationSummary.fromJson(json['summary'] as Map<String, dynamic>)
           : null,
+      gpsAccuracyLabel: _asNullableString(json['gpsAccuracyLabel']),
     );
   }
 }
@@ -379,6 +386,7 @@ class ValidationMetric {
     this.value,
     this.threshold,
     this.unit,
+    this.direction,
     this.met,
     this.insufficientSample = false,
   });
@@ -387,6 +395,7 @@ class ValidationMetric {
   final double? value;
   final double? threshold;
   final String? unit;
+  final String? direction;
   final bool? met;
   final bool insufficientSample;
 
@@ -396,41 +405,256 @@ class ValidationMetric {
         value: _asNullableDouble(json['value']),
         threshold: _asNullableDouble(json['threshold']),
         unit: _asNullableString(json['unit']),
+        direction: _asNullableString(json['direction']),
         met: json['met'] is bool ? json['met'] as bool : null,
         insufficientSample: _asBool(json['insufficientSample']),
       );
 }
 
+/// One controlled ground-truth event registered by an operator (L1 truth).
+///
+/// `outcome` is `PENDING` / `HIT` / `MISS` / `VOID`; `kind` is `EXIT` or
+/// `RETURN`. `l3Verdict` is set by the manual trajectory review and is only
+/// meaningful on MISS events.
 class ValidationEvent {
-  const ValidationEvent({this.outcome, this.kind});
+  const ValidationEvent({
+    this.id = 0,
+    this.occurredAt,
+    this.round = 0,
+    this.livestockId,
+    this.outcome,
+    this.kind,
+    this.matchedAlertId,
+    this.matchedAlertType,
+    this.latencySeconds,
+    this.l3Verdict,
+    this.reviewVerdict,
+    this.note,
+    this.voidReason,
+  });
 
+  final int id;
+  final DateTime? occurredAt;
+  final int round;
+  final int? livestockId;
   final String? outcome;
   final String? kind;
+  final int? matchedAlertId;
+  final String? matchedAlertType;
+  final int? latencySeconds;
+  final String? l3Verdict;
+  final String? reviewVerdict;
+  final String? note;
+  final String? voidReason;
 
-  factory ValidationEvent.fromJson(Map<String, dynamic> json) =>
-      ValidationEvent(
-        outcome: _asNullableString(json['outcome']),
-        kind: _asNullableString(json['kind']),
-      );
+  bool get isExit => kind == 'EXIT';
+  bool get isReturn => kind == 'RETURN';
+  bool get isHit => outcome == 'HIT';
+  bool get isMiss => outcome == 'MISS';
+  bool get isVoid => outcome == 'VOID';
+
+  /// True when a human L3 review has already been recorded.
+  bool get hasL3Verdict => l3Verdict != null && l3Verdict != 'NONE';
+
+  factory ValidationEvent.fromJson(Map<String, dynamic> json) {
+    return ValidationEvent(
+      id: _asInt(json['id'], 0),
+      occurredAt: _asDateTime(json['occurredAt']),
+      round: _asInt(json['round'], 0),
+      livestockId: json['livestockId'] == null
+          ? null
+          : _asInt(json['livestockId'], 0),
+      outcome: _asNullableString(json['outcome']),
+      kind: _asNullableString(json['kind']),
+      matchedAlertId: json['matchedAlertId'] == null
+          ? null
+          : _asInt(json['matchedAlertId'], 0),
+      matchedAlertType: _asNullableString(json['matchedAlertType']),
+      latencySeconds: json['latencySeconds'] == null
+          ? null
+          : _asInt(json['latencySeconds'], 0),
+      l3Verdict: _asNullableString(json['l3Verdict']),
+      reviewVerdict: _asNullableString(json['reviewVerdict']),
+      note: _asNullableString(json['note']),
+      voidReason: _asNullableString(json['voidReason']),
+    );
+  }
 }
 
-/// Live report used by the list page's in-progress card. The backend computes
-/// a snapshot on demand for RUNNING/NATURAL sessions, so this is safe to call
-/// before completion.
+/// Participant row (`livestockId` + display code) from the report payload.
+class ValidationParticipant {
+  const ValidationParticipant({
+    required this.livestockId,
+    required this.livestockCode,
+  });
+
+  final int livestockId;
+  final String livestockCode;
+
+  String get displayCode =>
+      livestockCode.isEmpty ? '#$livestockId' : livestockCode;
+
+  factory ValidationParticipant.fromJson(Map<String, dynamic> json) {
+    return ValidationParticipant(
+      livestockId: _asInt(json['livestockId'], 0),
+      livestockCode: _asString(json['livestockCode']),
+    );
+  }
+}
+
+/// A metric that missed its threshold, as computed by the backend.
+class ValidationFailedMetric {
+  const ValidationFailedMetric({
+    required this.key,
+    this.actual,
+    this.threshold,
+    this.direction,
+  });
+
+  final String key;
+  final double? actual;
+  final double? threshold;
+  final String? direction;
+
+  factory ValidationFailedMetric.fromJson(Map<String, dynamic> json) {
+    return ValidationFailedMetric(
+      key: _asString(json['key']),
+      actual: _asNullableDouble(json['actual']),
+      threshold: _asNullableDouble(json['threshold']),
+      direction: _asNullableString(json['direction']),
+    );
+  }
+}
+
+/// Reporting window of a validation session.
+class ValidationWindow {
+  const ValidationWindow({
+    this.startedAt,
+    this.controlledEndedAt,
+    this.naturalStartedAt,
+    this.completedAt,
+  });
+
+  final DateTime? startedAt;
+  final DateTime? controlledEndedAt;
+  final DateTime? naturalStartedAt;
+  final DateTime? completedAt;
+
+  DateTime? get displayStart => startedAt;
+  DateTime? get displayEnd => completedAt ?? naturalStartedAt;
+
+  factory ValidationWindow.fromJson(Map<String, dynamic> json) {
+    return ValidationWindow(
+      startedAt: _asDateTime(json['startedAt']),
+      controlledEndedAt: _asDateTime(json['controlledEndedAt']),
+      naturalStartedAt: _asDateTime(json['naturalStartedAt']),
+      completedAt: _asDateTime(json['completedAt']),
+    );
+  }
+}
+
+/// One natural-period alert attributed to the session, joined with its L2
+/// review by the backend (`GET /sessions/{id}/alerts`).
+class ValidationAlertCandidate {
+  const ValidationAlertCandidate({
+    required this.alertId,
+    required this.type,
+    this.severity,
+    this.status,
+    this.livestockId,
+    this.livestockCode,
+    this.occurredAt,
+    this.resolvedAt,
+    this.message,
+    this.source,
+    this.reviewVerdict,
+    this.reviewNote,
+    this.reviewedAt,
+  });
+
+  factory ValidationAlertCandidate.fromJson(Map<String, dynamic> json) {
+    return ValidationAlertCandidate(
+      alertId: _asInt(json['alertId'], 0),
+      type: json['type'] as String? ?? '',
+      severity: json['severity'] as String?,
+      status: json['status'] as String?,
+      livestockId: json['livestockId']?.toString(),
+      livestockCode: json['livestockCode'] as String?,
+      occurredAt: _asDateTime(json['createdAt']),
+      resolvedAt: _asDateTime(json['resolvedAt']),
+      message: json['message'] as String?,
+      source: json['source'] as String?,
+      reviewVerdict: json['reviewVerdict'] as String?,
+      reviewNote: json['reviewNote'] as String?,
+      reviewedAt: _asDateTime(json['reviewedAt']),
+    );
+  }
+
+  final int alertId;
+  final String type;
+  final String? severity;
+  final String? status;
+  final String? livestockId;
+  final String? livestockCode;
+  final DateTime? occurredAt;
+  final DateTime? resolvedAt;
+  final String? message;
+  final String? source;
+  final String? reviewVerdict;
+  final String? reviewNote;
+  final DateTime? reviewedAt;
+
+  ValidationAlertCandidate copyWithReview(String verdict) {
+    return ValidationAlertCandidate(
+      alertId: alertId,
+      type: type,
+      severity: severity,
+      status: status,
+      livestockId: livestockId,
+      livestockCode: livestockCode,
+      occurredAt: occurredAt,
+      resolvedAt: resolvedAt,
+      message: message,
+      source: source,
+      reviewVerdict: verdict,
+      reviewNote: reviewNote,
+      reviewedAt: reviewedAt,
+    );
+  }
+}
+
+/// Full `GET /sessions/{id}/report` payload.
+///
+/// The backend computes a snapshot on demand for RUNNING/NATURAL sessions, so
+/// calling this before completion is safe.
 class ValidationReport {
   const ValidationReport({
     required this.metrics,
     required this.events,
+    this.session,
+    this.participants = const [],
     this.conclusion,
     this.forced = false,
     this.aborted = false,
+    this.failed = const [],
+    this.insufficientReasons = const [],
+    this.datagenExcluded = 0,
+    this.window,
+    this.fromSnapshot = false,
   });
 
   final List<ValidationMetric> metrics;
   final List<ValidationEvent> events;
+  final ValidationSession? session;
+  final List<ValidationParticipant> participants;
   final String? conclusion;
   final bool forced;
   final bool aborted;
+  final List<ValidationFailedMetric> failed;
+  final List<String> insufficientReasons;
+  final int datagenExcluded;
+  final ValidationWindow? window;
+  final bool fromSnapshot;
 
   ValidationMetric? metric(String key) {
     for (final metric in metrics) {
@@ -442,9 +666,38 @@ class ValidationReport {
   int get unalertedCount =>
       events.where((event) => event.outcome == 'MISS').length;
 
+  /// Display code for a livestock id, or null when the report has no
+  /// participant list (older snapshots).
+  String? participantCode(int? livestockId) {
+    if (livestockId == null) return null;
+    for (final participant in participants) {
+      if (participant.livestockId == livestockId) {
+        return participant.displayCode;
+      }
+    }
+    return null;
+  }
+
+  /// Review verdict already recorded for a matched alert, if any. Used to
+  /// pre-fill the L2 review list because the backend exposes no
+  /// review-queue endpoint.
+  String? reviewVerdictForAlert(int alertId) {
+    for (final event in events) {
+      if (event.matchedAlertId == alertId && event.reviewVerdict != null) {
+        return event.reviewVerdict;
+      }
+    }
+    return null;
+  }
+
   factory ValidationReport.fromJson(Map<String, dynamic> json) {
     final rawMetrics = json['metrics'];
     final rawEvents = json['events'];
+    final rawParticipants = json['participants'];
+    final rawFailed = json['failed'];
+    final rawReasons = json['insufficientReasons'];
+    final rawWindow = json['window'];
+    final rawSession = json['session'];
     return ValidationReport(
       metrics: rawMetrics is List
           ? rawMetrics
@@ -458,9 +711,113 @@ class ValidationReport {
                 .map(ValidationEvent.fromJson)
                 .toList(growable: false)
           : const <ValidationEvent>[],
+      session: rawSession is Map<String, dynamic>
+          ? ValidationSession.fromJson(rawSession)
+          : null,
+      participants: rawParticipants is List
+          ? rawParticipants
+                .whereType<Map<String, dynamic>>()
+                .map(ValidationParticipant.fromJson)
+                .toList(growable: false)
+          : const <ValidationParticipant>[],
       conclusion: _asNullableString(json['conclusion']),
       forced: _asBool(json['forced']),
       aborted: _asBool(json['aborted']),
+      failed: rawFailed is List
+          ? rawFailed
+                .whereType<Map<String, dynamic>>()
+                .map(ValidationFailedMetric.fromJson)
+                .toList(growable: false)
+          : const <ValidationFailedMetric>[],
+      insufficientReasons: rawReasons is List
+          ? rawReasons.map((e) => e.toString()).toList(growable: false)
+          : const <String>[],
+      datagenExcluded: _asInt(json['datagenExcluded'], 0),
+      window: rawWindow is Map<String, dynamic>
+          ? ValidationWindow.fromJson(rawWindow)
+          : null,
+      fromSnapshot: _asBool(json['fromSnapshot']),
+    );
+  }
+}
+
+/// One metric row of `GET /sessions/compare`.
+class ValidationMetricComparison {
+  const ValidationMetricComparison({
+    required this.key,
+    this.a,
+    this.b,
+    this.delta,
+  });
+
+  final String key;
+  final double? a;
+  final double? b;
+  final double? delta;
+
+  factory ValidationMetricComparison.fromJson(Map<String, dynamic> json) {
+    return ValidationMetricComparison(
+      key: _asString(json['key']),
+      a: _asNullableDouble(json['a']),
+      b: _asNullableDouble(json['b']),
+      delta: _asNullableDouble(json['delta']),
+    );
+  }
+}
+
+/// Result of `GET /sessions/compare?a={id}&b={id}`.
+class ValidationCompareResult {
+  const ValidationCompareResult({
+    required this.sessionIdA,
+    required this.sessionIdB,
+    this.conclusionA,
+    this.conclusionB,
+    this.conclusionChanged = false,
+    this.metrics = const [],
+    this.crossSite = false,
+    this.containsForced = false,
+  });
+
+  final int sessionIdA;
+  final int sessionIdB;
+  final String? conclusionA;
+  final String? conclusionB;
+  final bool conclusionChanged;
+  final List<ValidationMetricComparison> metrics;
+  final bool crossSite;
+  final bool containsForced;
+
+  ValidationMetricComparison? metric(String key) {
+    for (final metric in metrics) {
+      if (metric.key == key) return metric;
+    }
+    return null;
+  }
+
+  factory ValidationCompareResult.fromJson(Map<String, dynamic> json) {
+    final rawMetrics = json['metrics'];
+    final rawFlags = json['flags'];
+    bool flag(String name) {
+      if (rawFlags is Map<String, dynamic>) {
+        return _asBool(rawFlags[name]);
+      }
+      return false;
+    }
+
+    return ValidationCompareResult(
+      sessionIdA: _asInt(json['sessionIdA'], 0),
+      sessionIdB: _asInt(json['sessionIdB'], 0),
+      conclusionA: _asNullableString(json['conclusionA']),
+      conclusionB: _asNullableString(json['conclusionB']),
+      conclusionChanged: _asBool(json['conclusionChanged']),
+      metrics: rawMetrics is List
+          ? rawMetrics
+                .whereType<Map<String, dynamic>>()
+                .map(ValidationMetricComparison.fromJson)
+                .toList(growable: false)
+          : const <ValidationMetricComparison>[],
+      crossSite: flag('crossSite'),
+      containsForced: flag('containsForced'),
     );
   }
 }

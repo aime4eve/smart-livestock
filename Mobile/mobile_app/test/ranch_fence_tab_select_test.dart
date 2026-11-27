@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:hkt_livestock_agentic/app/session/app_session.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/models/user_role.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/fence_validation_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/ranch_fence_tab.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+
+import 'features/fence_validation/fake_fence_validation_repository.dart';
 
 RanchFenceData _fence(String id, String name) => RanchFenceData(
   id: id,
@@ -22,10 +29,24 @@ RanchFenceData _fence(String id, String name) => RanchFenceData(
   version: 1,
 );
 
-Widget _wrap(Widget child) => MaterialApp(
-  localizationsDelegates: const [AppLocalizations.delegate],
-  supportedLocales: const [Locale('en'), Locale('zh')],
-  home: Scaffold(body: child),
+Widget _wrap(Widget child) => ProviderScope(
+  overrides: [
+    initialSessionProvider.overrideWithValue(
+      const AppSession.authenticated(
+        role: UserRole.owner,
+        accessToken: 'test-token',
+        activeFarmId: '7',
+      ),
+    ),
+    fenceValidationRepositoryProvider.overrideWithValue(
+      FakeFenceValidationRepository(),
+    ),
+  ],
+  child: MaterialApp(
+    localizationsDelegates: const [AppLocalizations.delegate],
+    supportedLocales: const [Locale('en'), Locale('zh')],
+    home: Scaffold(body: child),
+  ),
 );
 
 void main() {
