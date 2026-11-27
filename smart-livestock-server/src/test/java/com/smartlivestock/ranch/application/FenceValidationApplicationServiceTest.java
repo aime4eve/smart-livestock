@@ -412,6 +412,33 @@ class FenceValidationApplicationServiceTest {
     }
 
     @Test
+    void listToleratesNullMetricValueInFrozenSnapshot() {
+        // Regression: a metric judged INSUFFICIENT_SAMPLE freezes a null value.
+        // Stream.findFirst() wraps null in Optional.of(null) and throws NPE, which
+        // used to break both the session list and the complete() response.
+        FenceValidationSession completed = status(ValidationSessionStatus.COMPLETED);
+        completed.setConclusion("INSUFFICIENT_SAMPLE");
+        completed.setConclusionSnapshot(snapshotJson("INSUFFICIENT_SAMPLE", List.of(
+                metric("detectRate", 50.0, 95.0),
+                insufficientMetric("p95Latency", 90.0),
+                insufficientMetric("falseAlarmRate", 5.0))));
+        when(sessionRepository.findPageByFarmId(FARM_ID, null, 1, 20))
+                .thenReturn(List.of(completed));
+        when(sessionRepository.countByFarmId(FARM_ID, null)).thenReturn(1L);
+        when(fenceRepository.findById(FENCE_ID))
+                .thenReturn(Optional.of(activeFence(FARM_ID)));
+
+        Map<String, Object> page = service.list(FARM_ID, null, 1, 20);
+
+        FenceValidationSessionDto.Summary summary =
+                ((List<FenceValidationSessionDto>) page.get("items")).get(0).summary();
+        assertThat(summary).isNotNull();
+        assertThat(summary.detectRate()).isEqualTo(50.0);
+        assertThat(summary.p95LatencySeconds()).isNull();
+        assertThat(summary.falseAlarmRate()).isNull();
+    }
+
+    @Test
     void listHasNoSummaryForSessionWithoutSnapshot() {
         FenceValidationSession running = status(ValidationSessionStatus.RUNNING);
         when(sessionRepository.findPageByFarmId(FARM_ID, null, 1, 20))
@@ -428,6 +455,12 @@ class FenceValidationApplicationServiceTest {
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private FenceValidationMetricsCalculator.MetricItem insufficientMetric(
+            String key, double threshold) {
+        return new FenceValidationMetricsCalculator.MetricItem(
+                key, null, threshold, "GTE", null, true, "PERCENT");
+    }
 
     private FenceValidationMetricsCalculator.MetricItem metric(
             String key, double value, double threshold) {

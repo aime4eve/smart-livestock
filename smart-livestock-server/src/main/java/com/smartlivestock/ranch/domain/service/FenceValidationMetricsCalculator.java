@@ -298,7 +298,11 @@ public final class FenceValidationMetricsCalculator {
             conclusion = INSUFFICIENT_SAMPLE;
         } else {
             for (MetricItem metric : metrics) {
-                if (metric.threshold() != null && !Boolean.TRUE.equals(metric.met())) {
+                // A metric without enough samples judges nothing: keep it out of the
+                // failed list so the report never says "— % over by 5 pts".
+                if (metric.threshold() != null
+                        && !metric.insufficientSample()
+                        && !Boolean.TRUE.equals(metric.met())) {
                     failed.add(new FailedItem(metric.key(), metric.value(), metric.threshold(),
                             metric.direction()));
                 }

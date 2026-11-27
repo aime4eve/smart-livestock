@@ -199,6 +199,37 @@ class FenceValidationMetricsCalculatorTest {
                         FenceValidationMetricsCalculator.REASON_HITS);
     }
 
+    // ── FAIL must not blame a metric that had no samples ────────────────────
+
+    @Test
+    void failedListExcludesMetricsJudgedInsufficientSample() {
+        List<FenceValidationEvent> events = new ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            events.add(event(800 + i, LIVESTOCK_ID, ValidationEventKind.EXIT,
+                    BASE.plusSeconds(i * 3600L), ValidationOutcome.HIT, null,
+                    500L + i, 10, "FENCE_BREACH"));
+            events.add(event(850 + i, LIVESTOCK_ID, ValidationEventKind.RETURN,
+                    BASE.plusSeconds(i * 3600L + 120), ValidationOutcome.MISS, null,
+                    null, null, null));
+        }
+        events.add(event(900, LIVESTOCK_ID, ValidationEventKind.EXIT,
+                BASE.plusSeconds(12 * 3600L), ValidationOutcome.MISS, null, null, null,
+                "FENCE_BREACH"));
+
+        FenceValidationMetricsCalculator.Result result = evaluate(events, List.of(), List.of(),
+                List.of(), List.of());
+
+        assertThat(result.conclusion()).isEqualTo(FenceValidationMetricsCalculator.FAIL);
+        assertThat(metric(result, FenceValidationMetricsCalculator.KEY_FALSE_ALARM_RATE)
+                .insufficientSample()).isTrue();
+        assertThat(result.failed())
+                .extracting(FenceValidationMetricsCalculator.FailedItem::key)
+                .doesNotContain(FenceValidationMetricsCalculator.KEY_FALSE_ALARM_RATE);
+        assertThat(result.failed())
+                .extracting(FenceValidationMetricsCalculator.FailedItem::key)
+                .contains(FenceValidationMetricsCalculator.KEY_DETECT_RATE);
+    }
+
     // ── empty session: every denominator is zero ───────────────────────────
 
     @Test

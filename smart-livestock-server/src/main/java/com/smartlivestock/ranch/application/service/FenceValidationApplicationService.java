@@ -559,6 +559,9 @@ public class FenceValidationApplicationService {
         return metrics.stream()
                 .filter(item -> key.equals(item.key()))
                 .map(FenceValidationMetricsCalculator.MetricItem::value)
+                // A null value (e.g. a metric judged INSUFFICIENT_SAMPLE) would make
+                // Stream.findFirst() wrap it in Optional.of(null) and throw NPE.
+                .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
     }
