@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.dto.ActiveSessionDto;
 import com.smartlivestock.ranch.application.dto.CreateFenceValidationSessionRequest;
+import com.smartlivestock.ranch.application.dto.FenceValidationConclusionSnapshot;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.PatchFenceValidationSessionRequest;
 import com.smartlivestock.ranch.application.dto.ReadinessCheckDto;
@@ -40,8 +41,10 @@ import java.util.Objects;
 
 /**
  * Application service for the fence-validation pilot session lifecycle
- * (spec §5.2 / §6.1). Event pairing, alert review, report and metrics are
- * owned by later tasks and deliberately absent here.
+ * (spec §5.2 / §6.1). Event pairing lives in {@code FenceValidationPairingService};
+ * metrics, report, CSV export and alert reviews live in
+ * {@link FenceValidationReportService}, which {@link #complete} calls to freeze
+ * the conclusion snapshot (spec §7.2).
  */
 @Slf4j
 @Service
@@ -66,6 +69,7 @@ public class FenceValidationApplicationService {
     private final FenceValidationTimeoutSweeper timeoutSweeper;
     private final ObjectMapper objectMapper;
     private final MessageResolver messageResolver;
+    private final FenceValidationReportService reportService;
 
     // ── create / read ────────────────────────────────────────────────────────
 
@@ -299,6 +303,14 @@ public class FenceValidationApplicationService {
         }
         session.setStatus(ValidationSessionStatus.COMPLETED);
         session.setCompletedAt(now);
+
+        // Freeze the eight metrics and the tri-state conclusion at completion time
+        // (spec §7.2); the report reads this snapshot instead of recomputing, so a
+        // historical conclusion never drifts when alert reviews arrive later.
+        FenceValidationConclusionSnapshot snapshot = reportService.computeSnapshot(session);
+        session.setConclusion(snapshot.conclusion());
+        session.setConclusionSnapshot(writeConclusionSnapshot(snapshot));
+
         FenceValidationSession saved = sessionRepository.save(session);
         return toDto(saved, fenceName(saved.getSiteFenceId()));
     }
@@ -517,6 +529,14 @@ public class FenceValidationApplicationService {
             return null;
         }
         return fenceRepository.findById(fenceId).map(Fence::getName).orElse(null);
+    }
+
+    private String writeConclusionSnapshot(FenceValidationConclusionSnapshot snapshot) {
+        try {
+            return objectMapper.writeValueAsString(snapshot);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize conclusion snapshot", e);
+        }
     }
 
     private String writeSnapshot(ReadinessCheckDto dto) {

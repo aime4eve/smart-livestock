@@ -106,6 +106,18 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
                         @Param("unreadOnly") boolean unreadOnly,
                         @Param("readerId") Long readerId);
 
+    /** Fence-validation window query: RULE + DATAGEN rows of one fence and participant set. */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.farmId = :farmId AND a.fenceId = :fenceId "
+            + "AND a.livestockId IN :livestockIds AND a.type IN :types "
+            + "AND a.createdAt >= :from AND a.createdAt <= :to "
+            + "ORDER BY a.createdAt ASC, a.id ASC")
+    List<AlertJpaEntity> findFenceValidationAlerts(@Param("farmId") Long farmId,
+                                                   @Param("fenceId") Long fenceId,
+                                                   @Param("livestockIds") Collection<Long> livestockIds,
+                                                   @Param("types") Collection<String> types,
+                                                   @Param("from") java.time.Instant from,
+                                                   @Param("to") java.time.Instant to);
+
     @Modifying
     @Query("DELETE FROM AlertJpaEntity a WHERE a.fenceId = :fenceId")
     int deleteByFenceId(@Param("fenceId") Long fenceId);

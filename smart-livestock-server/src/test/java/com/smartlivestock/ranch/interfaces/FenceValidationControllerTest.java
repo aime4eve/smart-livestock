@@ -1,12 +1,19 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.dto.ActiveSessionDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationAlertReviewDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationCompareDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationConclusionSnapshot;
+import com.smartlivestock.ranch.application.dto.FenceValidationReportDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.ReadinessCheckDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationEventDto;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.application.service.FenceValidationEventService;
+import com.smartlivestock.ranch.application.service.FenceValidationReportService;
+import com.smartlivestock.ranch.domain.model.FenceValidationAlertReview;
 import com.smartlivestock.ranch.domain.model.FenceValidationSession;
+import com.smartlivestock.ranch.domain.model.ReviewVerdict;
 import com.smartlivestock.ranch.domain.model.ValidationSessionStatus;
 import com.smartlivestock.ranch.domain.service.ReadinessCheckResult;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
@@ -45,6 +52,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -66,6 +74,8 @@ class FenceValidationControllerTest {
     @Mock
     private FenceValidationEventService eventService;
     @Mock
+    private FenceValidationReportService reportService;
+    @Mock
     private IdentityQueryPort identityQueryPort;
 
     private AnnotationConfigApplicationContext context;
@@ -78,9 +88,11 @@ class FenceValidationControllerTest {
         context.register(MethodSecurityConfiguration.class);
         context.registerBean(FenceValidationApplicationService.class, () -> service);
         context.registerBean(FenceValidationEventService.class, () -> eventService);
+        context.registerBean(FenceValidationReportService.class, () -> reportService);
         context.registerBean(IdentityQueryPort.class, () -> identityQueryPort);
         context.registerBean(FenceValidationController.class,
-                () -> new FenceValidationController(service, eventService, identityQueryPort));
+                () -> new FenceValidationController(
+                        service, eventService, reportService, identityQueryPort));
         context.refresh();
 
         mvc = MockMvcBuilders
@@ -217,7 +229,98 @@ class FenceValidationControllerTest {
                 .andExpect(jsonPath("$.data.total").value(0));
     }
 
+
+    // ── T4: report / csv / alert reviews / compare ──────────────────────────
+
+    @Test
+    void reportIsReadableByWorker() throws Exception {
+        givenFarmOwned();
+        loginAs(3L, "ROLE_WORKER");
+        when(reportService.report(FARM_ID, 21L)).thenReturn(reportDto());
+
+        mvc.perform(get(BASE + "/sessions/21/report"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.conclusion").value("INSUFFICIENT_SAMPLE"))
+                .andExpect(jsonPath("$.data.metrics.length()").value(0));
+    }
+
+    @Test
+    void csvExportReturnsAttachment() throws Exception {
+        givenFarmOwned();
+        loginAs(1L, "ROLE_OWNER");
+        byte[] body = new byte[]{'a'};
+        when(reportService.exportCsv(anyLong(), anyLong(), any()))
+                .thenReturn(new FenceValidationReportService.CsvExport(
+                        body, "fence-validation-21.csv"));
+
+        mvc.perform(get(BASE + "/sessions/21/report.csv"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=\"fence-validation-21.csv\""));
+    }
+
+    @Test
+    void workerCanSubmitAlertReview() throws Exception {
+        givenFarmOwned();
+        loginAs(3L, "ROLE_WORKER");
+        when(reportService.reviewAlert(anyLong(), anyLong(), any(), anyLong()))
+                .thenReturn(FenceValidationAlertReviewDto.of(review(ReviewVerdict.FALSE)));
+
+        mvc.perform(post(BASE + "/sessions/21/alert-reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"alertId\":55,\"verdict\":\"FALSE\",\"note\":\"goat crossed\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.alertId").value(55))
+                .andExpect(jsonPath("$.data.verdict").value("FALSE"));
+    }
+
+    @Test
+    void unprivilegedRoleCannotSubmitAlertReview() throws Exception {
+        loginAs(9L, "ROLE_VET");
+
+        mvc.perform(post(BASE + "/sessions/21/alert-reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"alertId\":55,\"verdict\":\"TRUE\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void compareReturnsDeltasAndFlags() throws Exception {
+        givenFarmOwned();
+        loginAs(1L, "ROLE_OWNER");
+        when(reportService.compare(FARM_ID, 21L, 22L)).thenReturn(
+                new FenceValidationCompareDto(21L, 22L, "PASS", "FAIL", true,
+                        List.of(), new FenceValidationCompareDto.Flags(true, true)));
+
+        mvc.perform(get(BASE + "/sessions/compare").param("a", "21").param("b", "22"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conclusionChanged").value(true))
+                .andExpect(jsonPath("$.data.flags.crossSite").value(true))
+                .andExpect(jsonPath("$.data.flags.containsForced").value(true));
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private FenceValidationReportDto reportDto() {
+        return new FenceValidationReportDto(
+                sessionDto(ValidationSessionStatus.COMPLETED),
+                List.of(), false, false, "INSUFFICIENT_SAMPLE",
+                List.of(), List.of(), List.of("returns"), 0,
+                new FenceValidationConclusionSnapshot.Window(null, null, null, null),
+                List.of(), true);
+    }
+
+    private FenceValidationAlertReview review(ReviewVerdict verdict) {
+        FenceValidationAlertReview review = new FenceValidationAlertReview();
+        review.setSessionId(21L);
+        review.setAlertId(55L);
+        review.setVerdict(verdict);
+        review.setReviewedBy(3L);
+        review.setReviewedAt(Instant.parse("2026-11-27T09:00:00Z"));
+        return review;
+    }
+
 
     private FenceValidationSessionDto sessionDto(ValidationSessionStatus status) {
         FenceValidationSession session = new FenceValidationSession();

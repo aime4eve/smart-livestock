@@ -67,6 +67,15 @@ public interface AlertRepository {
     int deleteReadStatusByFenceId(Long fenceId);
 
     /**
+     * Alerts of one fence and livestock set created in the inclusive window
+     * {@code [from, to]}, regardless of {@code source}. Fence-validation reports
+     * need the RULE rows for the metrics and the DATAGEN rows for the exclusion
+     * counter (spec §6.6 / §7.1).
+     */
+    List<Alert> findFenceValidationAlerts(Long farmId, Long fenceId, Collection<Long> livestockIds,
+                                          Collection<AlertType> types, Instant from, Instant to);
+
+    /**
      * Keeps alert rows but detaches them from the given fence
      * (alerts.fence_id = NULL) so the fence can be removed.
      *

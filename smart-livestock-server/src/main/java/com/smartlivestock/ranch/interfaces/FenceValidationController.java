@@ -3,7 +3,11 @@ package com.smartlivestock.ranch.interfaces;
 import com.smartlivestock.ranch.application.dto.AbortFenceValidationSessionRequest;
 import com.smartlivestock.ranch.application.dto.ActiveSessionDto;
 import com.smartlivestock.ranch.application.dto.CreateFenceValidationSessionRequest;
+import com.smartlivestock.ranch.application.dto.FenceValidationAlertReviewDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationAlertReviewRequest;
+import com.smartlivestock.ranch.application.dto.FenceValidationCompareDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationEventDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationReportDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.L3ReviewRequest;
 import com.smartlivestock.ranch.application.dto.PatchFenceValidationSessionRequest;
@@ -12,13 +16,17 @@ import com.smartlivestock.ranch.application.dto.RegisterFenceValidationEventRequ
 import com.smartlivestock.ranch.application.dto.VoidFenceValidationEventRequest;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.application.service.FenceValidationEventService;
+import com.smartlivestock.ranch.application.service.FenceValidationReportService;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -26,6 +34,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,8 +43,8 @@ import java.util.stream.Collectors;
 /**
  * Fence-validation pilot API (spec §5.2). T2 covers session CRUD, readiness,
  * the lifecycle transitions and the active-session banner; T3 adds the
- * controlled event ledger (register / void / manual L3 review). Alert reviews,
- * report and csv export belong to T4.
+ * controlled event ledger (register / void / manual L3 review). T4 adds the
+ * report, CSV export, natural-alert review queue and cross-session comparison.
  */
 @RestController
 @RequestMapping("/api/v1/farms/{farmId}/fence-validation")
@@ -43,6 +53,7 @@ public class FenceValidationController {
 
     private final FenceValidationApplicationService service;
     private final FenceValidationEventService eventService;
+    private final FenceValidationReportService reportService;
     private final IdentityQueryPort identityQueryPort;
 
     private void verifyFarmOwnership(Long farmId) {
@@ -207,6 +218,54 @@ public class FenceValidationController {
         verifyFarmOwnership(farmId);
         return ResponseEntity.ok(ApiResponse.ok(
                 eventService.reviewL3(farmId, sessionId, eventId, request)));
+    }
+
+    /** Full pilot report: 8 metrics, thresholds, conclusion and event details (§5.2 #14). */
+    @GetMapping("/sessions/{sessionId}/report")
+    public ResponseEntity<ApiResponse<FenceValidationReportDto>> getReport(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId) {
+        verifyFarmOwnership(farmId);
+        return ResponseEntity.ok(ApiResponse.ok(reportService.report(farmId, sessionId)));
+    }
+
+    /** Synchronous CSV export, capped at 10 000 detail rows (§5.2 #15). */
+    @GetMapping("/sessions/{sessionId}/report.csv")
+    public ResponseEntity<byte[]> exportCsv(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId) {
+        verifyFarmOwnership(farmId);
+        Locale locale = LocaleContextHolder.getLocale();
+        FenceValidationReportService.CsvExport export =
+                reportService.exportCsv(farmId, sessionId, locale);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        headers.set(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"" + export.filename() + "\"");
+        headers.setContentLength(export.body().length);
+        return new ResponseEntity<>(export.body(), headers, HttpStatus.OK);
+    }
+
+    /** Natural-period alert review queue; repeated submissions upsert (§5.2 #9). */
+    @PostMapping("/sessions/{sessionId}/alert-reviews")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
+    public ResponseEntity<ApiResponse<FenceValidationAlertReviewDto>> reviewAlert(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId,
+            @RequestBody FenceValidationAlertReviewRequest request) {
+        verifyFarmOwnership(farmId);
+        return ResponseEntity.ok(ApiResponse.ok(
+                reportService.reviewAlert(farmId, sessionId, request, getCurrentUserId())));
+    }
+
+    /** Side-by-side metric deltas between two sessions of the same farm (§7.3). */
+    @GetMapping("/sessions/compare")
+    public ResponseEntity<ApiResponse<FenceValidationCompareDto>> compare(
+            @PathVariable Long farmId,
+            @RequestParam(required = false) Long a,
+            @RequestParam(required = false) Long b) {
+        verifyFarmOwnership(farmId);
+        return ResponseEntity.ok(ApiResponse.ok(reportService.compare(farmId, a, b)));
     }
 
     /**

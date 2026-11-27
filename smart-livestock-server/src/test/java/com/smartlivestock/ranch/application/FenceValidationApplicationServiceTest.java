@@ -3,10 +3,12 @@ package com.smartlivestock.ranch.application;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.smartlivestock.ranch.application.dto.CreateFenceValidationSessionRequest;
+import com.smartlivestock.ranch.application.dto.FenceValidationConclusionSnapshot;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.PatchFenceValidationSessionRequest;
 import com.smartlivestock.ranch.application.dto.ReadinessCheckDto;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
+import com.smartlivestock.ranch.application.service.FenceValidationReportService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.FenceValidationSession;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -69,6 +71,8 @@ class FenceValidationApplicationServiceTest {
     private FenceValidationReadinessChecker readinessChecker;
     @Mock
     private FenceValidationTimeoutSweeper timeoutSweeper;
+    @Mock
+    private FenceValidationReportService reportService;
 
     private ObjectMapper objectMapper;
     private FenceValidationApplicationService service;
@@ -84,7 +88,7 @@ class FenceValidationApplicationServiceTest {
         service = new FenceValidationApplicationService(
                 sessionRepository, eventRepository, fenceRepository,
                 livestockRepository, readinessChecker, timeoutSweeper,
-                objectMapper, new MessageResolver(messageSource));
+                objectMapper, new MessageResolver(messageSource), reportService);
         LocaleContextHolder.setLocale(Locale.ENGLISH);
     }
 
@@ -335,6 +339,28 @@ class FenceValidationApplicationServiceTest {
                 .isInstanceOf(ApiException.class)
                 .satisfies(e -> assertThat(((ApiException) e).getCode())
                         .isEqualTo(ErrorCode.FENCE_VALIDATION_ILLEGAL_STATE));
+    }
+
+    @Test
+    void completeFreezesConclusionAndSnapshot() {
+        FenceValidationSession natural = status(ValidationSessionStatus.NATURAL);
+        natural.setObservationHours(72);
+        natural.setNaturalStartedAt(Instant.now().minusSeconds(73 * 3600L));
+        givenSession(natural);
+        when(reportService.computeSnapshot(natural)).thenReturn(
+                new FenceValidationConclusionSnapshot(
+                        "PASS", List.of(), List.of(), List.of(), 2, false, 72, null, null));
+        when(sessionRepository.save(natural)).thenReturn(natural);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(activeFence(FARM_ID)));
+
+        FenceValidationSessionDto dto = service.complete(FARM_ID, SESSION_ID);
+
+        // Spec §7.2 / A8: the conclusion is frozen with the session, not recomputed later.
+        assertThat(dto.conclusion()).isEqualTo("PASS");
+        assertThat(natural.getConclusion()).isEqualTo("PASS");
+        assertThat(natural.getConclusionSnapshot()).contains("\"conclusion\":\"PASS\"");
+        assertThat(natural.getStatus()).isEqualTo(ValidationSessionStatus.COMPLETED);
+        assertThat(natural.getCompletedAt()).isNotNull();
     }
 
     @Test

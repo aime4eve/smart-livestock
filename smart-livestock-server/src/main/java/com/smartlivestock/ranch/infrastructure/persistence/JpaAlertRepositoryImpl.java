@@ -139,6 +139,21 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public List<Alert> findFenceValidationAlerts(Long farmId, Long fenceId, Collection<Long> livestockIds,
+                                                 Collection<AlertType> types, Instant from, Instant to) {
+        if (farmId == null || fenceId == null || livestockIds == null || livestockIds.isEmpty()
+                || types == null || types.isEmpty() || from == null || to == null) {
+            return List.of();
+        }
+        List<String> typeNames = types.stream().map(AlertType::name).toList();
+        return springDataRepo
+                .findFenceValidationAlerts(farmId, fenceId, livestockIds, typeNames, from, to)
+                .stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public int deleteByFenceId(Long fenceId) {
         return springDataRepo.deleteByFenceId(fenceId);
     }
