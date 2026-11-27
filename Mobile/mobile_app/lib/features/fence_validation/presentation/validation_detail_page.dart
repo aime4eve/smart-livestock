@@ -1146,7 +1146,7 @@ class _TrajectoryCard extends StatelessWidget {
     if (!hasFence && !hasTrack) {
       return Container(
         key: const Key('fence-validation-map-empty'),
-        height: 96,
+        height: 160,
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           borderRadius: AppRadius.mdAll,
@@ -1184,7 +1184,7 @@ class _TrajectoryCard extends StatelessWidget {
         ClipRRect(
           borderRadius: AppRadius.mdAll,
           child: SizedBox(
-            height: 132,
+            height: 220,
             child: Stack(
               children: [
                 FlutterMap(

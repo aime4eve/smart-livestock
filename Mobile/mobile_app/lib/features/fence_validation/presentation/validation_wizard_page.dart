@@ -988,7 +988,8 @@ class _FencePreview extends StatelessWidget {
     return ClipRRect(
       borderRadius: AppRadius.mdAll,
       child: SizedBox(
-        height: 112,
+        // Taller preview so the fence silhouette is readable at a glance.
+        height: 220,
         child: valid
             ? FlutterMap(
                 options: MapOptions(
