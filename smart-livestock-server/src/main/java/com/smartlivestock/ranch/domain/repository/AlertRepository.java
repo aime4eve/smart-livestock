@@ -76,6 +76,12 @@ public interface AlertRepository {
                                           Collection<AlertType> types, Instant from, Instant to);
 
     /**
+     * Alerts attributed to one validation session, newest first. Backs the L2
+     * review list so the client no longer has to re-filter farm alerts.
+     */
+    List<Alert> findByValidationSessionId(Long validationSessionId);
+
+    /**
      * Keeps alert rows but detaches them from the given fence
      * (alerts.fence_id = NULL) so the fence can be removed.
      *

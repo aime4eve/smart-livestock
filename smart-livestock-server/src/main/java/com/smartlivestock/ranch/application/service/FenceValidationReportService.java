@@ -7,6 +7,7 @@ import com.smartlivestock.ranch.application.dto.FenceValidationAlertReviewReques
 import com.smartlivestock.ranch.application.dto.FenceValidationCompareDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationConclusionSnapshot;
 import com.smartlivestock.ranch.application.dto.FenceValidationReportDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationSessionAlertDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.ReadinessCheckDto;
 import com.smartlivestock.ranch.domain.model.Alert;
@@ -49,6 +50,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Report, CSV export, natural-alert review and cross-session comparison for the
@@ -223,6 +225,25 @@ public class FenceValidationReportService {
         review.setReviewedBy(reviewedBy);
         review.setReviewedAt(Instant.now());
         return FenceValidationAlertReviewDto.of(reviewRepository.save(review));
+    }
+
+    /**
+     * Session-scoped alert list for the L2 review panel. Reviews are joined in
+     * by alert id so the app can render the saved verdict without a second call
+     * (spec §6.6).
+     */
+    @Transactional(readOnly = true)
+    public List<FenceValidationSessionAlertDto> sessionAlerts(Long farmId, Long sessionId) {
+        requireSession(farmId, sessionId);
+        Map<Long, FenceValidationAlertReview> reviews = reviewRepository
+                .findBySessionId(sessionId).stream()
+                .collect(Collectors.toMap(FenceValidationAlertReview::getAlertId, r -> r, (a, b) -> a));
+        List<Alert> alerts = alertRepository.findByValidationSessionId(sessionId);
+        Map<Long, String> codes = livestockCodes(alerts);
+        return alerts.stream()
+                .map(alert -> FenceValidationSessionAlertDto.of(
+                        alert, reviews.get(alert.getId()), codes.get(alert.getLivestockId())))
+                .toList();
     }
 
     // ── compare ──
@@ -416,6 +437,25 @@ public class FenceValidationReportService {
             return null;
         }
         return fenceRepository.findById(fenceId).map(Fence::getName).orElse(null);
+    }
+
+    /** Livestock codes for the alerts of one session, so the review list shows ear tags. */
+    private Map<Long, String> livestockCodes(List<Alert> alerts) {
+        List<Long> ids = alerts.stream()
+                .map(Alert::getLivestockId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> codes = new HashMap<>();
+        for (Livestock livestock : livestockRepository.findAllByIdIn(ids)) {
+            if (livestock.getId() != null) {
+                codes.put(livestock.getId(), livestock.getLivestockCode());
+            }
+        }
+        return codes;
     }
 
     private List<FenceValidationReportDto.Participant> participants(FenceValidationSession session) {

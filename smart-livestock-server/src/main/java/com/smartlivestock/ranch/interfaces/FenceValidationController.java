@@ -8,6 +8,7 @@ import com.smartlivestock.ranch.application.dto.FenceValidationAlertReviewReques
 import com.smartlivestock.ranch.application.dto.FenceValidationCompareDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationEventDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationReportDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationSessionAlertDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.L3ReviewRequest;
 import com.smartlivestock.ranch.application.dto.PatchFenceValidationSessionRequest;
@@ -35,6 +36,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -244,6 +246,15 @@ public class FenceValidationController {
                 "attachment; filename=\"" + export.filename() + "\"");
         headers.setContentLength(export.body().length);
         return new ResponseEntity<>(export.body(), headers, HttpStatus.OK);
+    }
+
+    /** Alerts attributed to this session, joined with their L2 reviews (§5.2 #9). */
+    @GetMapping("/sessions/{sessionId}/alerts")
+    public ResponseEntity<ApiResponse<List<FenceValidationSessionAlertDto>>> sessionAlerts(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId) {
+        verifyFarmOwnership(farmId);
+        return ResponseEntity.ok(ApiResponse.ok(reportService.sessionAlerts(farmId, sessionId)));
     }
 
     /** Natural-period alert review queue; repeated submissions upsert (§5.2 #9). */

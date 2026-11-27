@@ -118,6 +118,12 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
                                                    @Param("from") java.time.Instant from,
                                                    @Param("to") java.time.Instant to);
 
+    /**
+     * Alerts attributed to one validation session (T3 stamps
+     * {@code alerts.validation_session_id}); newest first for the L2 review list.
+     */
+    List<AlertJpaEntity> findByValidationSessionIdOrderByCreatedAtDesc(Long validationSessionId);
+
     @Modifying
     @Query("DELETE FROM AlertJpaEntity a WHERE a.fenceId = :fenceId")
     int deleteByFenceId(@Param("fenceId") Long fenceId);

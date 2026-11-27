@@ -154,6 +154,17 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public List<Alert> findByValidationSessionId(Long validationSessionId) {
+        if (validationSessionId == null) {
+            return List.of();
+        }
+        return springDataRepo.findByValidationSessionIdOrderByCreatedAtDesc(validationSessionId)
+                .stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public int deleteByFenceId(Long fenceId) {
         return springDataRepo.deleteByFenceId(fenceId);
     }

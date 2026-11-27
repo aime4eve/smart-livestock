@@ -132,6 +132,27 @@ class FenceValidationReportServiceTest {
     }
 
     @Test
+    void sessionAlertsJoinStoredReviews() {
+        when(sessionRepository.findByIdAndFarmId(SESSION_ID, FARM_ID))
+                .thenReturn(Optional.of(completedSession()));
+        when(alertRepository.findByValidationSessionId(SESSION_ID))
+                .thenReturn(List.of(alert(ALERT_ID), alert(ALERT_ID + 1)));
+        FenceValidationAlertReview review = new FenceValidationAlertReview();
+        review.setSessionId(SESSION_ID);
+        review.setAlertId(ALERT_ID);
+        review.setVerdict(ReviewVerdict.FALSE);
+        when(reviewRepository.findBySessionId(SESSION_ID)).thenReturn(List.of(review));
+
+        var alerts = service.sessionAlerts(FARM_ID, SESSION_ID);
+
+        // The saved verdict comes back inline so the panel needs no second call.
+        assertThat(alerts).hasSize(2);
+        assertThat(alerts.get(0).alertId()).isEqualTo(ALERT_ID);
+        assertThat(alerts.get(0).reviewVerdict()).isEqualTo("FALSE");
+        assertThat(alerts.get(1).reviewVerdict()).isNull();
+    }
+
+    @Test
     void reportFallsBackToLiveComputationWhenSnapshotMissing() {
         FenceValidationSession session = completedSession();
         session.setConclusionSnapshot(null);
