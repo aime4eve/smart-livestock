@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围栏预警试商用验证 · 高保真原型（issue #28）</title>
+<style>
+:root{
+  /* ── Color tokens — mirrored 1:1 from AppColors ── */
+  --primary:#2F6B3B;--primary-dark:#244F2D;--primary-soft:#E3F0E4;--accent:#8BA95A;
+  --surface:#F8F6F0;--surface-alt:#FFFFFF;--surface-muted:#F2F0EA;--border:#D7D2C6;
+  --text-primary:#263126;--text-secondary:#617061;
+  --success:#4C9A5F;--success-strong:#2F7D44;--success-soft:#E4F3E8;
+  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;
+  --danger:#C2564B;--danger-strong:#B3352C;--danger-soft:#FBE8E6;
+  --info:#4A7F9D;--info-strong:#315F79;--info-soft:#E7F1F6;
+  --map-green:#DCE8D5;
+  --hero-g1:#1C3F25;--hero-g2:#2F6B3B;--hero-g3:#3E7F4C;
+  /* ── Space tokens — mirrored from AppSpacing ── */
+  --xs:4px;--sm:8px;--md:12px;--lg:16px;--xl:24px;--xxl:32px;
+  /* ── Radius tokens ── */
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-pill:999px;
+  /* ── Shadow tokens ── */
+  --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
+  --shadow-elev:0 4px 16px rgba(38,49,38,.12);
+  /* ── Phone frame ── */
+  --phone-w:390px;--phone-h:844px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
+.page-head{max-width:1240px;margin:0 auto 8px;text-align:center}
+.page-head h1{font-size:20px;font-weight:800;color:var(--primary-dark)}
+.page-head p{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.6}
+.flow-grid{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;margin:24px auto 0;max-width:1240px}
+.screen-group{display:flex;flex-direction:column;align-items:center;gap:10px}
+.screen-label{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:6px}
+.screen-label .num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.screen-sublabel{font-size:11px;color:var(--text-secondary);max-width:340px;text-align:center;line-height:1.5}
+.phone{width:var(--phone-w);height:var(--phone-h);background:var(--surface);border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1a1a1a,0 0 0 9px #2a2a2a,0 20px 50px rgba(0,0,0,.25);position:relative;display:flex;flex-direction:column;flex-shrink:0}
+
+/* ── Shell ── */
+.status-bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;flex-shrink:0}
+.status-bar .right{display:flex;align-items:center;gap:5px;font-size:11px}
+.appbar{padding:2px 14px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.appbar h1{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.appbar .back{font-size:18px;color:var(--text-primary);width:24px}
+.appbar .spacer{flex:1}
+.appbar .action{font-size:16px;color:var(--text-secondary);padding:2px 4px}
+.appbar .sub{font-size:10px;color:var(--text-secondary);margin-top:1px;font-weight:500}
+.screen-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:0 14px}
+.scroll::-webkit-scrollbar{width:0}
+.bottom-nav{display:flex;border-top:1px solid var(--border);background:var(--surface-alt);flex-shrink:0;padding:8px 12px 22px;gap:6px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;font-weight:600;color:var(--text-secondary)}
+.nav-item .ico{font-size:17px;line-height:1}
+.nav-item.active{color:var(--primary)}
+.home-bar{height:5px;width:134px;border-radius:3px;background:var(--text-primary);opacity:.85;margin:0 auto 8px;flex-shrink:0}
+
+/* ── Section head ── */
+.sec-head{display:flex;align-items:center;gap:6px;margin:2px 0 9px}
+.sec-head .dot{width:3px;height:12px;border-radius:2px;background:var(--primary)}
+.sec-head .dot.red{background:var(--danger)}
+.sec-head .t{font-size:13px;font-weight:700}
+.sec-head .sub{margin-left:auto;font-size:10px;color:var(--text-secondary);font-weight:600}
+
+/* ── Screen 1: fence tab entry ── */
+.farm-bar{display:flex;align-items:center;gap:6px;padding:0 14px 8px;flex-shrink:0}
+.farm-pill{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:5px 11px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px}
+.farm-pill .caret{font-size:8px;color:var(--text-secondary)}
+.farm-bar .spacer{flex:1}
+.farm-bar .bell{font-size:16px;position:relative}
+.farm-bar .bell .badge{position:absolute;top:-3px;right:-5px;background:var(--danger);color:#fff;font-size:8px;font-weight:800;min-width:14px;height:14px;border-radius:7px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.tab-row{display:flex;gap:18px;padding:0 14px 8px;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab-item{font-size:13px;font-weight:600;color:var(--text-secondary);padding:4px 0 7px;position:relative}
+.tab-item.active{color:var(--primary-dark);font-weight:800}
+.tab-item.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;border-radius:2px;background:var(--primary)}
+.entry-card{display:flex;align-items:center;gap:11px;background:linear-gradient(135deg,var(--hero-g1),var(--hero-g2) 60%,var(--hero-g3));border-radius:var(--radius-lg);padding:13px 14px;color:#fff;box-shadow:var(--shadow-elev);margin:12px 0 14px}
+.entry-card .ic{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.entry-card .body{flex:1;min-width:0}
+.entry-card .ttl{font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
+.entry-card .live{font-size:8.5px;font-weight:800;background:#8FD694;color:var(--hero-g1);padding:1.5px 6px;border-radius:var(--radius-pill);letter-spacing:.3px}
+.entry-card .desc{font-size:10.5px;color:rgba(255,255,255,.85);margin-top:3px;line-height:1.4}
+.entry-card .arrow{font-size:16px;opacity:.9}
+.entry-card.empty{background:var(--surface-alt);border:1px dashed var(--border);color:var(--text-primary);box-shadow:var(--shadow-card)}
+.entry-card.empty .ic{background:var(--primary-soft);color:var(--primary-dark)}
+.entry-card.empty .desc{color:var(--text-secondary)}
+.fence-list{display:flex;flex-direction:column;gap:8px;padding-bottom:14px}
+.fence-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);display:flex;overflow:hidden}
+.fence-card.is-site{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary),var(--shadow-card)}
+.fence-card .spine{width:3px;background:var(--primary);flex-shrink:0}
+.fence-card .spine.muted{background:var(--border)}
+.fence-card .body{flex:1;padding:10px 11px;min-width:0}
+.fence-card.dim{opacity:.55}
+.fence-row1{display:flex;align-items:center;gap:6px}
+.fence-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.fence-name{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:9px;font-weight:700;padding:1.5px 6px;border-radius:5px;flex-shrink:0}
+.tag.pilot{background:var(--success-soft);color:var(--success-strong)}
+.tag.type{background:rgba(74,127,157,.1);color:var(--info)}
+.tag.off{background:rgba(97,112,97,.1);color:var(--text-secondary)}
+.fence-row2{display:flex;align-items:center;margin-top:5px;font-size:10.5px;color:var(--text-secondary);gap:5px}
+.fence-row2 .sep{opacity:.5}
+.fence-row2 b{color:var(--text-primary);font-weight:700}
+.alert-chip{margin-left:auto;display:flex;align-items:center;gap:3px;background:var(--danger-soft);color:var(--danger);font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:var(--radius-pill);flex-shrink:0}
+.alert-chip.ok{background:var(--success-soft);color:var(--success-strong)}
+.add-btn{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:var(--radius-pill);padding:4px 9px}
+
+/* ── Screen 2: session list ── */
+.live-card{background:linear-gradient(150deg,var(--hero-g1),var(--hero-g2) 65%,var(--hero-g3));border-radius:var(--radius-lg);padding:14px;color:#fff;box-shadow:var(--shadow-elev);margin:12px 0 16px}
+.live-top{display:flex;align-items:center;gap:7px}
+.live-top .badge{font-size:9px;font-weight:800;background:#8FD694;color:var(--hero-g1);padding:2px 7px;border-radius:var(--radius-pill);letter-spacing:.3px}
+.live-top .fence{font-size:15px;font-weight:800}
+.live-top .more{margin-left:auto;font-size:15px;opacity:.8}
+.stage-bar{display:flex;align-items:center;margin:12px 0 11px}
+.stage{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:700;color:rgba(255,255,255,.65)}
+.stage .dot{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:7px}
+.stage.done .dot{background:rgba(143,214,148,.95);border-color:transparent;color:var(--hero-g1);font-weight:900}
+.stage.done{color:#CFEBD3}
+.stage.now .dot{background:#fff;border-color:#fff;color:var(--primary-dark);font-weight:900}
+.stage.now{color:#fff}
+.stage-line{flex:1;height:1.5px;background:rgba(255,255,255,.28);margin:0 5px}
+.stage-line.done{background:rgba(143,214,148,.9)}
+.round-line{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.85);margin-bottom:5px}
+.round-line b{font-size:13px;font-weight:800;color:#fff}
+.pbar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.pbar > i{display:block;height:100%;background:#8FD694;border-radius:3px}
+.mini-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:11px}
+.mm{background:rgba(255,255,255,.12);border-radius:var(--radius-sm);padding:7px 8px}
+.mm .l{font-size:8.5px;color:rgba(255,255,255,.75);font-weight:600}
+.mm .v{font-size:16px;font-weight:800;margin-top:1px;line-height:1.1}
+.mm .v small{font-size:9px;font-weight:600;opacity:.85}
+.mm .v .warnc{color:#F5C97B}
+.live-cta{margin-top:12px;background:#fff;color:var(--primary-dark);border-radius:var(--radius-sm);text-align:center;padding:9px;font-size:12px;font-weight:800}
+.hist-item{display:flex;align-items:center;gap:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px 12px;box-shadow:var(--shadow-card);margin-bottom:8px}
+.verdict-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.v-pass{background:var(--success)}.v-fail{background:var(--danger)}.v-insuff{background:var(--warning)}
+.hist-item .body{flex:1;min-width:0}
+.hist-item .r1{display:flex;align-items:center;gap:6px}
+.hist-item .name{font-size:13px;font-weight:700}
+.hist-item .verdict-txt{font-size:9px;font-weight:700;padding:1.5px 6px;border-radius:5px}
+.vt-pass{background:var(--success-soft);color:var(--success-strong)}
+.vt-fail{background:var(--danger-soft);color:var(--danger-strong)}
+.vt-insuff{background:var(--warning-soft);color:var(--warning-strong)}
+.hist-item .r2{font-size:10px;color:var(--text-secondary);margin-top:4px}
+.hist-item .r2 b{color:var(--text-primary);font-weight:700}
+.hist-item .arrow{font-size:13px;color:var(--border)}
+.new-fab{margin:4px 0 16px;border:1.5px dashed var(--primary);color:var(--primary-dark);background:var(--primary-soft);border-radius:var(--radius-md);text-align:center;padding:12px;font-size:12.5px;font-weight:800}
+
+/* ── Screen 3: wizard ── */
+.steps{display:flex;align-items:center;padding:6px 14px 14px;flex-shrink:0}
+.step{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--text-secondary)}
+.step .n{width:17px;height:17px;border-radius:50%;background:var(--surface-muted);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800}
+.step.done .n{background:var(--success-soft);color:var(--success-strong)}
+.step.now{color:var(--primary-dark)}
+.step.now .n{background:var(--primary);color:#fff}
+.step-line{flex:1;height:1.5px;background:var(--border);margin:0 7px}
+.step-line.done{background:var(--success)}
+.h2{font-size:15px;font-weight:800;margin:2px 0 4px}
+.hint{font-size:10.5px;color:var(--text-secondary);line-height:1.5;margin-bottom:11px}
+.option{border:1.5px solid var(--border);background:var(--surface-alt);border-radius:var(--radius-md);padding:12px;display:flex;gap:11px;margin-bottom:9px;box-shadow:var(--shadow-card)}
+.option.sel{border-color:var(--primary);background:linear-gradient(0deg,rgba(227,240,228,.55),rgba(227,240,228,.55)),var(--surface-alt);box-shadow:0 0 0 1px var(--primary)}
+.option .ic{width:34px;height:34px;border-radius:10px;background:var(--primary-soft);color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.option .body{flex:1;min-width:0}
+.option .ttl{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+.option .rec{font-size:8.5px;font-weight:800;background:var(--success-soft);color:var(--success-strong);padding:1.5px 5px;border-radius:4px}
+.option .desc{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:3px}
+.option .radio{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
+.option.sel .radio{background:var(--primary);border-color:var(--primary)}
+.preview{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);margin:12px 0}
+.preview svg{display:block;width:100%;height:112px}
+.preview .meta{padding:9px 11px;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+.preview .meta div{font-size:10px;color:var(--text-secondary)}
+.preview .meta b{color:var(--text-primary);font-weight:700;font-size:10.5px}
+.tip{display:flex;gap:7px;background:var(--info-soft);border-radius:var(--radius-sm);padding:9px 10px;font-size:10px;color:var(--info-strong);line-height:1.5;margin-bottom:12px}
+.tip .ic{flex-shrink:0}
+.wizard-foot{padding:9px 14px 22px;border-top:1px solid var(--border);background:var(--surface-alt);display:flex;gap:9px;flex-shrink:0}
+.btn{flex:1;border-radius:var(--radius-sm);text-align:center;padding:12px;font-size:13px;font-weight:800}
+.btn.primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-card)}
+.btn.ghost{background:var(--surface);color:var(--text-secondary);border:1px solid var(--border)}
+.btn.disabled{background:var(--surface-muted);color:#A9AFA9;border:1px solid var(--border)}
+
+/* ── Screen 4: readiness ── */
+.check-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.check{display:flex;gap:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px 12px;box-shadow:var(--shadow-card)}
+.check.fail{border-color:rgba(194,86,75,.45);background:linear-gradient(0deg,rgba(251,232,230,.5),rgba(251,232,230,.5)),var(--surface-alt)}
+.check .ic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0;margin-top:1px}
+.check .ic.ok{background:var(--success-soft);color:var(--success-strong)}
+.check .ic.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.check .body{flex:1;min-width:0}
+.check .r1{display:flex;align-items:center;gap:6px}
+.check .ttl{font-size:12.5px;font-weight:800}
+.check .val{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--success-strong)}
+.check.fail .val{color:var(--danger-strong)}
+.check .desc{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:3px}
+.check .fix{font-size:10px;color:var(--danger-strong);font-weight:700;margin-top:4px}
+.verdict{display:flex;align-items:center;gap:9px;border-radius:var(--radius-md);padding:11px 12px;margin-bottom:12px}
+.verdict.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.verdict.good{background:var(--success-soft);color:var(--success-strong)}
+.verdict .ic{font-size:16px}
+.verdict .t{font-size:12.5px;font-weight:800}
+.verdict .d{font-size:10px;opacity:.85;margin-top:1px}
+
+/* ── Screen 5: process tab ── */
+.detail-tabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.dtab{font-size:12.5px;font-weight:700;color:var(--text-secondary);padding:6px 10px 9px;position:relative}
+.dtab.active{color:var(--primary-dark)}
+.dtab.active::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2.5px;border-radius:2px;background:var(--primary)}
+.dtab .n{font-size:9px;background:var(--danger);color:#fff;border-radius:var(--radius-pill);padding:0 4px;margin-left:3px;font-weight:800}
+.stage-strip{display:flex;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 11px;margin:11px 0 10px;box-shadow:var(--shadow-card)}
+.ss{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;font-size:8.5px;font-weight:700;color:var(--text-secondary)}
+.ss .dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:7.5px;color:var(--text-secondary)}
+.ss.done .dot{background:var(--success-soft);border-color:transparent;color:var(--success-strong);font-weight:900}
+.ss.now .dot{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:900}
+.ss.now{color:var(--primary-dark)}
+.ss-line{height:1.5px;width:14px;background:var(--border);margin-bottom:11px}
+.ss-line.done{background:var(--success)}
+.round-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px 12px;box-shadow:var(--shadow-card);margin-bottom:10px}
+.round-card .r1{display:flex;align-items:baseline;justify-content:space-between}
+.round-card .r1 .t{font-size:12px;font-weight:800}
+.round-card .r1 .t b{font-size:18px;color:var(--primary-dark)}
+.round-card .r1 .s{font-size:10px;color:var(--text-secondary);font-weight:600}
+.pbar2{height:6px;border-radius:3px;background:var(--surface-muted);overflow:hidden;margin-top:7px}
+.pbar2 > i{display:block;height:100%;background:var(--primary);border-radius:3px}
+.action-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.act{border-radius:var(--radius-md);text-align:center;padding:13px 8px;font-size:12.5px;font-weight:800}
+.act.exit{background:var(--primary);color:#fff;box-shadow:var(--shadow-card)}
+.act.return{background:var(--surface-alt);color:var(--primary-dark);border:1.5px solid var(--primary)}
+.act .ic{font-size:15px;display:block;margin-bottom:2px}
+.act .s{font-size:8.5px;font-weight:600;opacity:.8;display:block;margin-top:1px}
+.ev{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 11px;box-shadow:var(--shadow-card);margin-bottom:8px;border-left:3px solid var(--success)}
+.ev.miss{border-left-color:var(--danger);background:linear-gradient(0deg,rgba(251,232,230,.42),rgba(251,232,230,.42)),var(--surface-alt)}
+.ev.return-ev{border-left-color:var(--info)}
+.ev .r1{display:flex;align-items:center;gap:6px}
+.ev .rn{font-size:9px;font-weight:800;color:var(--text-secondary);background:var(--surface-muted);padding:1.5px 5px;border-radius:4px}
+.ev .tl{font-size:11.5px;font-weight:800}
+.ev .badge{margin-left:auto;font-size:9px;font-weight:800;padding:2px 6px;border-radius:var(--radius-pill)}
+.ev .badge.hit{background:var(--success-soft);color:var(--success-strong)}
+.ev .badge.over{background:var(--danger-soft);color:var(--danger-strong)}
+.ev .badge.recover{background:var(--info-soft);color:var(--info-strong)}
+.ev .chain{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:10px;color:var(--text-secondary)}
+.ev .chain b{color:var(--text-primary);font-weight:700}
+.ev .chain .arw{color:var(--border)}
+.ev .lat{font-size:10px;font-weight:800;color:var(--success-strong);margin-left:auto}
+.ev.miss .lat{color:var(--danger-strong)}
+.ev .lnk{font-size:10px;font-weight:700;color:var(--info-strong);margin-top:5px;display:inline-block}
+.mini-map{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);margin:4px 0 14px}
+.mini-map svg{display:block;width:100%;height:96px}
+.mini-map .cap{padding:7px 10px;font-size:9.5px;color:var(--text-secondary);display:flex;gap:8px;align-items:center}
+.mini-map .cap b{color:var(--text-primary)}
+.lg{display:inline-flex;align-items:center;gap:3px}
+.lg i{width:7px;height:7px;border-radius:2px;display:inline-block}
+
+/* ── Screen 6: report tab ── */
+.verdict-card{border-radius:var(--radius-lg);padding:14px;margin:11px 0 12px;box-shadow:var(--shadow-card);border:1px solid}
+.verdict-card.fail{background:linear-gradient(0deg,rgba(251,232,230,.55),rgba(251,232,230,.55)),var(--surface-alt);border-color:rgba(194,86,75,.4)}
+.verdict-card .r1{display:flex;align-items:center;gap:8px}
+.verdict-card .big{font-size:22px;font-weight:900;color:var(--danger-strong);letter-spacing:-.4px}
+.verdict-card .pill{font-size:9px;font-weight:800;background:var(--danger);color:#fff;padding:2px 7px;border-radius:var(--radius-pill);margin-left:auto}
+.verdict-card .d{font-size:10.5px;color:var(--text-secondary);margin-top:5px;line-height:1.5}
+.gap-list{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+.gap{display:flex;gap:6px;font-size:10px;color:var(--danger-strong);font-weight:700;background:rgba(255,255,255,.6);border-radius:var(--radius-sm);padding:6px 8px}
+.gap .x{flex-shrink:0}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.metric{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 10px;box-shadow:var(--shadow-card)}
+.metric .l{font-size:9px;color:var(--text-secondary);font-weight:600}
+.metric .v{font-size:17px;font-weight:800;margin-top:2px;line-height:1.1}
+.metric .v small{font-size:9.5px;font-weight:600;color:var(--text-secondary)}
+.metric .t{font-size:8.5px;font-weight:700;margin-top:3px}
+.metric.good .v{color:var(--success-strong)}.metric.good .t{color:var(--success-strong)}
+.metric.bad .v{color:var(--danger-strong)}.metric.bad .t{color:var(--danger-strong)}
+.metric.warn .v{color:var(--warning-strong)}.metric.warn .t{color:var(--warning-strong)}
+.tbl{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);margin-bottom:14px}
+.tbl .hd{display:grid;grid-template-columns:1.1fr .9fr .8fr .8fr;font-size:9px;font-weight:700;color:var(--text-secondary);background:var(--surface-muted);padding:7px 10px}
+.tbl .row{display:grid;grid-template-columns:1.1fr .9fr .8fr .8fr;font-size:10px;padding:8px 10px;border-top:1px solid var(--border);align-items:center}
+.tbl .row .ok{color:var(--success-strong);font-weight:800}
+.tbl .row .no{color:var(--danger-strong);font-weight:800}
+.report-foot{padding:9px 14px 22px;border-top:1px solid var(--border);background:var(--surface-alt);display:flex;gap:9px;flex-shrink:0}
+
+/* ── How-it-works block (screen 1) ── */
+.how{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.how-step{display:flex;gap:9px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:9px 10px;box-shadow:var(--shadow-card)}
+.how-step .n{width:19px;height:19px;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.how-step b{font-size:12px;font-weight:800}
+.how-step .d{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:2px}
+
+/* ── Param preview grid (screen 3) ── */
+.param-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
+.param{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 9px;box-shadow:var(--shadow-card)}
+.param .l{font-size:8.5px;color:var(--text-secondary);font-weight:600}
+.param .v{font-size:13px;font-weight:800;margin-top:2px;color:var(--primary-dark)}
+
+body.only-mode{padding:0;display:flex;justify-content:center;align-items:flex-start;background:var(--surface)}
+body.only-mode .page-head,body.only-mode .screen-label,body.only-mode .screen-sublabel{display:none}
+body.only-mode .flow-grid{margin:0;max-width:none;display:block}
+body.only-mode .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>围栏预警试商用验证 · 高保真原型</h1>
+  <p>issue #28 · D1–D12 已锁定 · D9:A 独立页面<br>屏幕 1 围栏页入口 · 2 会话列表 · 3 选场地 · 4 就绪检查（失败态）· 5 过程看板 · 6 报告</p>
+</div>
+
+<div class="flow-grid">
+
+<!-- ══════════ SCREEN 1 · 围栏页入口 ══════════ -->
+<div class="screen-group" data-idx="1">
+  <div class="screen-label"><span class="num">1</span>围栏页 · 入口与我标</div>
+  <div class="screen-sublabel">入口卡展示进行中会话；被设为验证场地的围栏卡带绿色边 + 「验证中」徽标</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="farm-bar">
+      <div class="farm-pill">华宽通示范牧场 <span class="caret">▼</span></div>
+      <div class="spacer"></div>
+      <div class="bell">🔔<span class="badge">3</span></div>
+    </div>
+    <div class="tab-row">
+      <div class="tab-item">概览</div>
+      <div class="tab-item active">围栏</div>
+      <div class="tab-item">告警</div>
+    </div>
+    <div class="scroll">
+      <div class="entry-card">
+        <div class="ic">🎯</div>
+        <div class="body">
+          <div class="ttl">试商用验证 <span class="live">进行中</span></div>
+          <div class="desc">东区 3 号栏 · 受控验证第 7 轮 · 检出率 92%</div>
+        </div>
+        <div class="arrow">›</div>
+      </div>
+
+      <div class="sec-head">
+        <span class="dot"></span><span class="t">围栏 (3)</span>
+        <span class="sub"><span class="add-btn">+ 新建</span></span>
+      </div>
+      <div class="fence-list">
+        <div class="fence-card is-site">
+          <div class="spine"></div>
+          <div class="body">
+            <div class="fence-row1">
+              <span class="fence-dot" style="background:#2F6B3B"></span>
+              <span class="fence-name">东区 3 号栏</span>
+              <span class="tag pilot">验证中</span>
+              <span class="alert-chip ok">🐄 3 头</span>
+            </div>
+            <div class="fence-row2">多边形<span class="sep">·</span>3.2 公顷<span class="sep">·</span>周长 720 m<span class="sep">·</span><b>CEP 6.8 m</b></div>
+          </div>
+        </div>
+        <div class="fence-card">
+          <div class="spine muted"></div>
+          <div class="body">
+            <div class="fence-row1">
+              <span class="fence-dot" style="background:#4A7F9D"></span>
+              <span class="fence-name">东区 4 号栏</span>
+              <span class="alert-chip">🐄 2 头</span>
+            </div>
+            <div class="fence-row2">多边形<span class="sep">·</span>2.8 公顷<span class="sep">·</span>周长 640 m</div>
+          </div>
+        </div>
+        <div class="fence-card">
+          <div class="spine muted"></div>
+          <div class="body">
+            <div class="fence-row1">
+              <span class="fence-dot" style="background:#8BA95A"></span>
+              <span class="fence-name">西区 1 号栏</span>
+              <span class="tag off">已停用</span>
+            </div>
+            <div class="fence-row2">多边形<span class="sep">·</span>5.1 公顷<span class="sep">·</span>周长 980 m</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><span class="t">验证怎么做</span></div>
+      <div class="how">
+        <div class="how-step">
+          <span class="n">1</span>
+          <div><b>选场地</b><div class="d">指定一块真实围栏，过 5 项就绪检查（几何 / 独立性 / 设备在线 / GPS 精度）</div></div>
+        </div>
+        <div class="how-step">
+          <span class="n">2</span>
+          <div><b>受控验证 + 自然观察</b><div class="d">人工赶出 / 带回并登记真值，系统自动配对告警与延迟；随后 72 h 不干预观察误报</div></div>
+        </div>
+        <div class="how-step">
+          <span class="n">3</span>
+          <div><b>出报告</b><div class="d">检出率 / 误报率 / 延迟 / 恢复率，三态结论（通过 / 不通过 / 样本不足）可导出</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active"><span class="ico">🐄</span>牧场</div>
+      <div class="nav-item"><span class="ico">🛰</span>孪生</div>
+      <div class="nav-item"><span class="ico">🔔</span>告警</div>
+      <div class="nav-item"><span class="ico">👤</span>我的</div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 2 · 会话列表 ══════════ -->
+<div class="screen-group" data-idx="2">
+  <div class="screen-label"><span class="num">2</span>验证会话列表</div>
+  <div class="screen-sublabel">进行中会话（阶段条 + 轮次 + 迷你指标）+ 历史会话（结论色块）；底部新建入口</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="appbar"><span class="back">‹</span><h1>试商用验证</h1><span class="spacer"></span><span class="action">⋯</span></div>
+    <div class="scroll">
+      <div class="live-card">
+        <div class="live-top">
+          <span class="badge">进行中</span>
+          <span class="fence">东区 3 号栏</span>
+          <span class="more">›</span>
+        </div>
+        <div class="stage-bar">
+          <div class="stage done"><span class="dot">✓</span>就绪</div>
+          <span class="stage-line done"></span>
+          <div class="stage now"><span class="dot">●</span>受控</div>
+          <span class="stage-line"></span>
+          <div class="stage"><span class="dot">3</span>自然</div>
+          <span class="stage-line"></span>
+          <div class="stage"><span class="dot">4</span>报告</div>
+        </div>
+        <div class="round-line"><span>受控验证轮次</span><span><b>7</b> / 10 有效事件</span></div>
+        <div class="pbar"><i style="width:70%"></i></div>
+        <div class="mini-metrics">
+          <div class="mm"><div class="l">检出率</div><div class="v">92<small>%</small></div></div>
+          <div class="mm"><div class="l">P95 延迟</div><div class="v">78<small>s</small></div></div>
+          <div class="mm"><div class="l">未告警</div><div class="v"><span class="warnc">1</span><small> 次</small></div></div>
+        </div>
+        <div class="live-cta">继续验证 ›</div>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><span class="t">历史会话 (2)</span></div>
+      <div class="hist-item">
+        <span class="verdict-dot v-pass"></span>
+        <div class="body">
+          <div class="r1"><span class="name">西区 1 号栏</span><span class="verdict-txt vt-pass">通过</span></div>
+          <div class="r2">11-18 ~ 11-21 · 检出 <b>96%</b> · P95 <b>52s</b> · 误报 <b>1.2%</b></div>
+        </div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="hist-item">
+        <span class="verdict-dot v-insuff"></span>
+        <div class="body">
+          <div class="r1"><span class="name">东区 4 号栏</span><span class="verdict-txt vt-insuff">样本不足</span></div>
+          <div class="r2">11-10 ~ 11-12 · 有效事件 <b>6/10</b> · 检出 <b>100%</b></div>
+        </div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="new-fab">+ 新建验证</div>
+
+      <div class="sec-head"><span class="dot"></span><span class="t">进行中会话 · 接下来</span></div>
+      <div class="how">
+        <div class="how-step">
+          <span class="n">→</span>
+          <div><b>还差 3 轮受控验证</b><div class="d">每次把牛赶出栏再带回并登记，10 轮有效事件后进入自然观察</div></div>
+        </div>
+        <div class="how-step">
+          <span class="n">→</span>
+          <div><b>观察期 72 h 不干预</b><div class="d">告警照常推送，操作员逐条确认「真 / 假」用于计算误报率</div></div>
+        </div>
+        <div class="how-step">
+          <span class="n">→</span>
+          <div><b>结束后自动出报告</b><div class="d">检出率 / 误报率 / 延迟 / 恢复率 + 三态结论，可导出签字</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 3 · 选场地 ══════════ -->
+<div class="screen-group" data-idx="3">
+  <div class="screen-label"><span class="num">3</span>新建向导 · 选场地</div>
+  <div class="screen-sublabel">双入口：选已有围栏 / 新建围栏（轨迹采集、设备轨迹、手绘、GPX）；选中后展示场地预览与独立性提示</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="appbar"><span class="back">✕</span><h1>新建验证</h1></div>
+    <div class="steps">
+      <div class="step now"><span class="n">1</span>选场地</div><span class="step-line"></span>
+      <div class="step"><span class="n">2</span>参数</div><span class="step-line"></span>
+      <div class="step"><span class="n">3</span>就绪</div>
+    </div>
+    <div class="scroll">
+      <div class="h2">选择验证场地</div>
+      <div class="hint">验证场地必须是一块真实围栏，全牧场同时只能有 1 个进行中的验证会话。</div>
+
+      <div class="option sel">
+        <div class="ic">📍</div>
+        <div class="body">
+          <div class="ttl">选择已有围栏 <span class="rec">牧场已创建</span></div>
+          <div class="desc">从本牧场围栏中指定一个，判定参数保持不变</div>
+        </div>
+        <div class="radio">✓</div>
+      </div>
+      <div class="option">
+        <div class="ic">🧭</div>
+        <div class="body">
+          <div class="ttl">新建围栏</div>
+          <div class="desc">现场走一圈轨迹采集 / 选设备轨迹拟合 / 手绘 / GPX 导入</div>
+        </div>
+        <div class="radio"></div>
+      </div>
+
+      <div class="preview">
+        <svg viewBox="0 0 340 112" preserveAspectRatio="none">
+          <rect width="340" height="112" fill="#DCE8D5"/>
+          <g stroke="#C6D6BE" stroke-width="1">
+            <line x1="0" y1="28" x2="340" y2="28"/><line x1="0" y1="56" x2="340" y2="56"/><line x1="0" y1="84" x2="340" y2="84"/>
+            <line x1="68" y1="0" x2="68" y2="112"/><line x1="136" y1="0" x2="136" y2="112"/><line x1="204" y1="0" x2="204" y2="112"/><line x1="272" y1="0" x2="272" y2="112"/>
+          </g>
+          <polygon points="70,24 210,16 268,52 240,94 108,98 56,62" fill="rgba(47,107,59,.13)" stroke="#2F6B3B" stroke-width="2.5"/>
+          <polygon points="70,24 210,16 268,52 240,94 108,98 56,62" fill="none" stroke="#8BA95A" stroke-width="9" stroke-dasharray="5 4" opacity=".8"/>
+          <circle cx="150" cy="58" r="6" fill="#2F6B3B" stroke="#fff" stroke-width="2"/>
+          <circle cx="188" cy="66" r="6" fill="#2F6B3B" stroke="#fff" stroke-width="2"/>
+          <circle cx="132" cy="76" r="6" fill="#2F6B3B" stroke="#fff" stroke-width="2"/>
+          <circle cx="222" cy="46" r="5.5" fill="#D28A2D" stroke="#fff" stroke-width="2"/>
+        </svg>
+        <div class="meta">
+          <div>围栏 <b>东区 3 号栏</b></div>
+          <div>面积 <b>3.2 公顷</b></div>
+          <div>周长 <b>720 m</b></div>
+          <div>缓冲区 <b>50 m</b></div>
+          <div>判定模式 <b>标准模式</b></div>
+          <div>场地来源 <b>已有围栏</b></div>
+        </div>
+      </div>
+
+      <div class="tip"><span class="ic">ℹ️</span><span>该围栏与相邻围栏无重叠、间距 ≥ 50 m。牛越出后不会进入其它围栏，可避免「结构性未告警」影响验证结论。</span></div>
+
+      <div class="sec-head"><span class="dot"></span><span class="t">判定参数</span><span class="sub">下一步可改</span></div>
+      <div class="param-grid">
+        <div class="param"><div class="l">告警超时</div><div class="v">90 s</div></div>
+        <div class="param"><div class="l">检出率门槛</div><div class="v">≥ 95%</div></div>
+        <div class="param"><div class="l">误报率门槛</div><div class="v">≤ 5%</div></div>
+        <div class="param"><div class="l">最少有效轮次</div><div class="v">10 轮</div></div>
+        <div class="param"><div class="l">自然观察</div><div class="v">72 h</div></div>
+        <div class="param"><div class="l">延迟门槛</div><div class="v">≤ 90 s</div></div>
+      </div>
+    </div>
+    <div class="wizard-foot">
+      <div class="btn ghost">上一步</div>
+      <div class="btn primary">下一步</div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 4 · 就绪检查 ══════════ -->
+<div class="screen-group" data-idx="4">
+  <div class="screen-label"><span class="num">4</span>就绪检查 · 1 项未通过</div>
+  <div class="screen-sublabel">5 项检查：几何 / 面积 / 围栏独立性 / 设备在线 / GPS 精度；未通过时开始按钮禁用并给出修复指引</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="appbar"><span class="back">‹</span><h1>就绪检查</h1><span class="spacer"></span><span class="action" style="font-size:12px;font-weight:700">重新检查</span></div>
+    <div class="steps">
+      <div class="step done"><span class="n">✓</span>选场地</div><span class="step-line done"></span>
+      <div class="step done"><span class="n">✓</span>参数</div><span class="step-line done"></span>
+      <div class="step now"><span class="n">3</span>就绪</div>
+    </div>
+    <div class="scroll">
+      <div class="h2">开验前检查</div>
+      <div class="hint">4 项通过、1 项未通过。设备上线后点「重新检查」。</div>
+
+      <div class="check-list">
+        <div class="check">
+          <div class="ic ok">✓</div>
+          <div class="body">
+            <div class="r1"><span class="ttl">几何合法</span><span class="val">通过</span></div>
+            <div class="desc">多边形无自交，闭合 6 个顶点，面积 3.2 公顷</div>
+          </div>
+        </div>
+        <div class="check">
+          <div class="ic ok">✓</div>
+          <div class="body">
+            <div class="r1"><span class="ttl">面积达标</span><span class="val">通过</span></div>
+            <div class="desc">3.2 公顷 ≥ 2 公顷门槛，可容纳 ≥ 3 头牛的活动空间</div>
+          </div>
+        </div>
+        <div class="check">
+          <div class="ic ok">✓</div>
+          <div class="body">
+            <div class="r1"><span class="ttl">围栏独立性</span><span class="val">通过</span></div>
+            <div class="desc">与相邻围栏无重叠，最小间距 68 m（门槛 50 m）</div>
+          </div>
+        </div>
+        <div class="check fail">
+          <div class="ic bad">!</div>
+          <div class="body">
+            <div class="r1"><span class="ttl">设备在线</span><span class="val">2 / 3</span></div>
+            <div class="desc">2103 号设备离线 4 小时 12 分，无法保证 3 头牛都有定位</div>
+            <div class="fix">修复：检查设备电量或网关信号后重新检查</div>
+          </div>
+        </div>
+        <div class="check">
+          <div class="ic ok">✓</div>
+          <div class="body">
+            <div class="r1"><span class="ttl">GPS 精度</span><span class="val">CEP 6.8 m</span></div>
+            <div class="desc">近 24h 静置样本 412 条，精度中位数 6.8 m ≤ 15 m 门槛</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict bad">
+        <span class="ic">⛔</span>
+        <div>
+          <div class="t">1 项未通过，暂不能开始验证</div>
+          <div class="d">设备 2103 上线后重新检查通过即可开始</div>
+        </div>
+      </div>
+    </div>
+    <div class="wizard-foot">
+      <div class="btn ghost">重新检查</div>
+      <div class="btn disabled">开始验证</div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 5 · 过程看板 ══════════ -->
+<div class="screen-group" data-idx="5">
+  <div class="screen-label"><span class="num">5</span>会话详情 · 过程</div>
+  <div class="screen-sublabel">阶段条 + 轮次进度 + 真值登记按钮 + 事件流（真值 T0 → 告警 T1 + 延迟 / 超时未告警）+ 实时地图</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="appbar"><span class="back">‹</span><h1>东区 3 号栏</h1><span class="spacer"></span><span class="action">⋯</span></div>
+    <div class="detail-tabs">
+      <div class="dtab active">过程</div>
+      <div class="dtab">报告</div>
+    </div>
+    <div class="scroll">
+      <div class="stage-strip">
+        <div class="ss done"><span class="dot">✓</span>就绪</div><span class="ss-line done"></span>
+        <div class="ss now"><span class="dot">●</span>受控</div><span class="ss-line"></span>
+        <div class="ss"><span class="dot">3</span>自然</div><span class="ss-line"></span>
+        <div class="ss"><span class="dot">4</span>报告</div>
+      </div>
+
+      <div class="round-card">
+        <div class="r1"><span class="t">第 <b>8</b> 轮</span><span class="s">有效事件 7 / 10</span></div>
+        <div class="pbar2"><i style="width:70%"></i></div>
+      </div>
+
+      <div class="action-pair">
+        <div class="act exit"><span class="ic">🐄</span>已赶出围栏<span class="s">记录越栏真值</span></div>
+        <div class="act return"><span class="ic">↩</span>已带回围栏<span class="s">记录归栏真值</span></div>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><span class="t">事件流</span><span class="sub">今天</span></div>
+      <div class="ev">
+        <div class="r1"><span class="rn">第 7 轮</span><span class="tl">14:02:31 已赶出</span><span class="badge hit">检出</span></div>
+        <div class="chain">🛰 14:03:05 触发越栏告警<span class="arw">→</span><b>FENCE_BREACH</b><span class="lat">34 s</span></div>
+      </div>
+      <div class="ev miss">
+        <div class="r1"><span class="rn">第 6 轮</span><span class="tl">13:20:12 已赶出</span><span class="badge over">超时未告警</span></div>
+        <div class="chain">90 s 内未收到告警<span class="arw">→</span>已自动判漏报</div>
+        <div class="lnk">查看轨迹复核 ›</div>
+      </div>
+      <div class="ev">
+        <div class="r1"><span class="rn">第 5 轮</span><span class="tl">11:48:03 已赶出</span><span class="badge hit">检出</span></div>
+        <div class="chain">🛰 11:48:41 触发越栏告警<span class="arw">→</span><b>FENCE_BREACH</b><span class="lat">38 s</span></div>
+      </div>
+      <div class="ev return-ev">
+        <div class="r1"><span class="rn">第 5 轮</span><span class="tl">12:02:20 已带回</span><span class="badge recover">已解除</span></div>
+        <div class="chain">12:02:55 告警自动解除<span class="arw">→</span>恢复用时 35 s</div>
+      </div>
+
+      <div class="mini-map">
+        <svg viewBox="0 0 340 96" preserveAspectRatio="none">
+          <rect width="340" height="96" fill="#DCE8D5"/>
+          <g stroke="#C6D6BE" stroke-width="1">
+            <line x1="0" y1="32" x2="340" y2="32"/><line x1="0" y1="64" x2="340" y2="64"/>
+            <line x1="85" y1="0" x2="85" y2="96"/><line x1="170" y1="0" x2="170" y2="96"/><line x1="255" y1="0" x2="255" y2="96"/>
+          </g>
+          <polygon points="72,18 214,12 272,46 244,84 110,86 58,54" fill="rgba(47,107,59,.13)" stroke="#2F6B3B" stroke-width="2.5"/>
+          <polygon points="72,18 214,12 272,46 244,84 110,86 58,54" fill="none" stroke="#8BA95A" stroke-width="8" stroke-dasharray="5 4" opacity=".75"/>
+          <polyline points="146,54 186,60 230,50 258,62 276,58" fill="none" stroke="#C2564B" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <circle cx="146" cy="54" r="5.5" fill="#2F6B3B" stroke="#fff" stroke-width="1.8"/>
+          <circle cx="186" cy="60" r="5.5" fill="#2F6B3B" stroke="#fff" stroke-width="1.8"/>
+          <circle cx="230" cy="50" r="5.5" fill="#2F6B3B" stroke="#fff" stroke-width="1.8"/>
+          <circle cx="276" cy="58" r="6" fill="#C2564B" stroke="#fff" stroke-width="2"/>
+        </svg>
+        <div class="cap"><span class="lg"><i style="background:#2F6B3B"></i>栏内</span><span class="lg"><i style="background:#C2564B"></i>越界中</span><span class="lg"><i style="background:#8BA95A"></i>50 m 缓冲</span><b style="margin-left:auto">2101 号牛</b></div>
+      </div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 6 · 报告 ══════════ -->
+<div class="screen-group" data-idx="6">
+  <div class="screen-label"><span class="num">6</span>会话详情 · 报告</div>
+  <div class="screen-sublabel">三态结论 + 未达标项 + 归因；6 项指标卡；事件配对明细（行可下钻轨迹复核）；导出</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▮▮▮ 100%</span></div>
+    <div class="appbar"><span class="back">‹</span><h1>东区 3 号栏</h1><span class="spacer"></span><span class="action">⋯</span></div>
+    <div class="detail-tabs">
+      <div class="dtab">过程</div>
+      <div class="dtab active">报告</div>
+    </div>
+    <div class="scroll">
+      <div class="verdict-card fail">
+        <div class="r1"><span class="big">未通过</span><span class="pill">2 项未达标</span></div>
+        <div class="d">受控 10 轮 + 自然观察 72 h · 2026-11-25 08:00 ~ 11-28 08:00</div>
+        <div class="gap-list">
+          <div class="gap"><span class="x">✕</span>检出率 92% &lt; 95%（差 3 个百分点）</div>
+          <div class="gap"><span class="x">✕</span>自然期日均误报 2.4 次/天 &gt; 2.0 次/天</div>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric bad"><div class="l">检出率</div><div class="v">92<small>%</small></div><div class="t">门槛 ≥95%</div></div>
+        <div class="metric warn"><div class="l">漏报率</div><div class="v">8<small>%</small></div><div class="t">1 次结构性</div></div>
+        <div class="metric good"><div class="l">受控误报率</div><div class="v">3.8<small>%</small></div><div class="t">门槛 ≤5%</div></div>
+        <div class="metric good"><div class="l">P95 延迟</div><div class="v">78<small>s</small></div><div class="t">门槛 ≤90s</div></div>
+        <div class="metric good"><div class="l">恢复确认率</div><div class="v">96<small>%</small></div><div class="t">10/10 轮</div></div>
+        <div class="metric good"><div class="l">类型正确率</div><div class="v">100<small>%</small></div><div class="t">全部 BREACH</div></div>
+      </div>
+
+      <div class="sec-head"><span class="dot red"></span><span class="t">事件配对明细</span><span class="sub">共 10 轮</span></div>
+      <div class="tbl">
+        <div class="hd"><span>时间</span><span>真值</span><span>结果</span><span>延迟</span></div>
+        <div class="row"><span>14:02</span><span>已赶出</span><span class="ok">检出</span><span>34 s</span></div>
+        <div class="row"><span>13:20</span><span>已赶出</span><span class="no">漏报</span><span>—</span></div>
+        <div class="row"><span>11:48</span><span>已赶出</span><span class="ok">检出</span><span>38 s</span></div>
+        <div class="row"><span>10:12</span><span>已赶出</span><span class="ok">检出</span><span>41 s</span></div>
+      </div>
+
+      <div class="tip"><span class="ic">🧭</span><span>13:20 漏报经轨迹复核为「结构性未告警」：牛越出后进入了东区 4 号栏，系统按规则不触发告警。不算算法漏报。</span></div>
+    </div>
+    <div class="report-foot">
+      <div class="btn ghost">导出 CSV</div>
+      <div class="btn primary">打印结论页</div>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const only = new URLSearchParams(location.search).get('only');
+if (only) {
+  document.body.classList.add('only-mode');
+  document.querySelectorAll('.screen-group').forEach(g => {
+    if (g.dataset.idx !== only) g.remove();
+  });
+}
+</script>
+</body>
+</html>
