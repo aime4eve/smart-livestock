@@ -27,6 +27,7 @@ public record FenceValidationSessionDto(
         OffsetDateTime completedAt,
         String abortReason,
         String conclusion,
+        Summary summary,
         Long createdBy,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
@@ -44,12 +45,35 @@ public record FenceValidationSessionDto(
     ) {
     }
 
+    /**
+     * Headline metrics lifted from the frozen conclusion snapshot. The history
+     * list needs three numbers per completed session; reading them from the
+     * snapshot avoids one report request per row (N+1).
+     */
+    public record Summary(
+            String conclusion,
+            Double detectRate,
+            Double p95LatencySeconds,
+            Double falseAlarmRate
+    ) {
+    }
+
     public static FenceValidationSessionDto of(
             FenceValidationSession session,
             String siteFenceName,
             ReadinessCheckDto readiness,
             long controlledRounds,
             long validControlledExits) {
+        return of(session, siteFenceName, readiness, controlledRounds, validControlledExits, null);
+    }
+
+    public static FenceValidationSessionDto of(
+            FenceValidationSession session,
+            String siteFenceName,
+            ReadinessCheckDto readiness,
+            long controlledRounds,
+            long validControlledExits,
+            Summary summary) {
         return new FenceValidationSessionDto(
                 session.getId(),
                 session.getFarmId(),
@@ -76,6 +100,7 @@ public record FenceValidationSessionDto(
                 toOffset(session.getCompletedAt()),
                 session.getAbortReason(),
                 session.getConclusion(),
+                summary,
                 session.getCreatedBy(),
                 toOffset(session.getCreatedAt()),
                 toOffset(session.getUpdatedAt()));

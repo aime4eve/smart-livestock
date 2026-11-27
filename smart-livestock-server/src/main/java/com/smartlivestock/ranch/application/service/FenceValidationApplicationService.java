@@ -18,6 +18,7 @@ import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.FenceValidationEventRepository;
 import com.smartlivestock.ranch.domain.repository.FenceValidationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.service.FenceValidationMetricsCalculator;
 import com.smartlivestock.ranch.domain.service.FenceValidationReadinessChecker;
 import com.smartlivestock.ranch.domain.service.FenceValidationTimeoutSweeper;
 import com.smartlivestock.ranch.domain.service.ReadinessCheckResult;
@@ -521,7 +522,45 @@ public class FenceValidationApplicationService {
                 siteFenceName,
                 readSnapshot(session.getReadinessSnapshot()),
                 controlledRounds,
-                validExits);
+                validExits,
+                summarizeConclusion(session));
+    }
+
+    /**
+     * Lifts the three headline metrics out of the frozen conclusion snapshot so
+     * the history list can render them without a report call per row. Returns
+     * {@code null} for sessions that never completed (nothing frozen yet).
+     */
+    private FenceValidationSessionDto.Summary summarizeConclusion(FenceValidationSession session) {
+        String json = session.getConclusionSnapshot();
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            FenceValidationConclusionSnapshot snapshot =
+                    objectMapper.readValue(json, FenceValidationConclusionSnapshot.class);
+            if (snapshot == null || snapshot.metrics() == null) {
+                return null;
+            }
+            return new FenceValidationSessionDto.Summary(
+                    snapshot.conclusion(),
+                    metricValue(snapshot.metrics(), FenceValidationMetricsCalculator.KEY_DETECT_RATE),
+                    metricValue(snapshot.metrics(), FenceValidationMetricsCalculator.KEY_P95_LATENCY),
+                    metricValue(snapshot.metrics(),
+                            FenceValidationMetricsCalculator.KEY_FALSE_ALARM_RATE));
+        } catch (JsonProcessingException e) {
+            // A corrupt snapshot must not break the session list.
+            return null;
+        }
+    }
+
+    private static Double metricValue(
+            List<FenceValidationMetricsCalculator.MetricItem> metrics, String key) {
+        return metrics.stream()
+                .filter(item -> key.equals(item.key()))
+                .map(FenceValidationMetricsCalculator.MetricItem::value)
+                .findFirst()
+                .orElse(null);
     }
 
     private String fenceName(Long fenceId) {

@@ -17,6 +17,7 @@ import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.FenceValidationEventRepository;
 import com.smartlivestock.ranch.domain.repository.FenceValidationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.service.FenceValidationMetricsCalculator;
 import com.smartlivestock.ranch.domain.service.FenceValidationReadinessChecker;
 import com.smartlivestock.ranch.domain.service.FenceValidationTimeoutSweeper;
 import com.smartlivestock.shared.common.ApiException;
@@ -37,6 +38,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -381,7 +383,68 @@ class FenceValidationApplicationServiceTest {
         assertThat(service.getActive(FARM_ID)).isNull();
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void listLiftsHeadlineMetricsFromFrozenSnapshot() {
+        FenceValidationSession completed = status(ValidationSessionStatus.COMPLETED);
+        completed.setConclusion("FAIL");
+        completed.setConclusionSnapshot(snapshotJson("FAIL", List.of(
+                metric("detectRate", 92.0, 95.0),
+                metric("p95Latency", 78.0, 90.0),
+                metric("falseAlarmRate", 3.8, 5.0),
+                metric("recoveryRate", 96.0, 90.0))));
+        when(sessionRepository.findPageByFarmId(FARM_ID, null, 1, 20))
+                .thenReturn(List.of(completed));
+        when(sessionRepository.countByFarmId(FARM_ID, null)).thenReturn(1L);
+        when(fenceRepository.findById(FENCE_ID))
+                .thenReturn(Optional.of(activeFence(FARM_ID)));
+
+        Map<String, Object> page = service.list(FARM_ID, null, 1, 20);
+
+        List<FenceValidationSessionDto> items =
+                (List<FenceValidationSessionDto>) page.get("items");
+        FenceValidationSessionDto.Summary summary = items.get(0).summary();
+        assertThat(summary).isNotNull();
+        assertThat(summary.conclusion()).isEqualTo("FAIL");
+        assertThat(summary.detectRate()).isEqualTo(92.0);
+        assertThat(summary.p95LatencySeconds()).isEqualTo(78.0);
+        assertThat(summary.falseAlarmRate()).isEqualTo(3.8);
+    }
+
+    @Test
+    void listHasNoSummaryForSessionWithoutSnapshot() {
+        FenceValidationSession running = status(ValidationSessionStatus.RUNNING);
+        when(sessionRepository.findPageByFarmId(FARM_ID, null, 1, 20))
+                .thenReturn(List.of(running));
+        when(sessionRepository.countByFarmId(FARM_ID, null)).thenReturn(1L);
+        when(fenceRepository.findById(FENCE_ID))
+                .thenReturn(Optional.of(activeFence(FARM_ID)));
+
+        @SuppressWarnings("unchecked")
+        List<FenceValidationSessionDto> items =
+                (List<FenceValidationSessionDto>) service.list(FARM_ID, null, 1, 20).get("items");
+
+        assertThat(items.get(0).summary()).isNull();
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private FenceValidationMetricsCalculator.MetricItem metric(
+            String key, double value, double threshold) {
+        return new FenceValidationMetricsCalculator.MetricItem(
+                key, value, threshold, "GTE", value >= threshold, false, "PERCENT");
+    }
+
+    private String snapshotJson(
+            String conclusion, List<FenceValidationMetricsCalculator.MetricItem> metrics) {
+        FenceValidationConclusionSnapshot snapshot = new FenceValidationConclusionSnapshot(
+                conclusion, metrics, List.of(), List.of(), 0, false, 72, null, null);
+        try {
+            return objectMapper.writeValueAsString(snapshot);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private void givenSession(FenceValidationSession session) {
         when(sessionRepository.findByIdAndFarmId(SESSION_ID, FARM_ID))
