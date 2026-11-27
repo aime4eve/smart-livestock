@@ -18,6 +18,7 @@ import com.smartlivestock.ranch.domain.repository.FenceValidationEventRepository
 import com.smartlivestock.ranch.domain.repository.FenceValidationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.FenceValidationReadinessChecker;
+import com.smartlivestock.ranch.domain.service.FenceValidationTimeoutSweeper;
 import com.smartlivestock.ranch.domain.service.ReadinessCheckResult;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -62,6 +63,7 @@ public class FenceValidationApplicationService {
     private final FenceRepository fenceRepository;
     private final LivestockRepository livestockRepository;
     private final FenceValidationReadinessChecker readinessChecker;
+    private final FenceValidationTimeoutSweeper timeoutSweeper;
     private final ObjectMapper objectMapper;
     private final MessageResolver messageResolver;
 
@@ -260,6 +262,10 @@ public class FenceValidationApplicationService {
         FenceValidationSession session = requireSession(farmId, sessionId);
         requireStatusIn(session, "ENTER_NATURAL", ValidationSessionStatus.RUNNING);
 
+        // Force a timeout pass first: expired PENDING rounds must be judged
+        // MISS/STRUCTURAL_MISS before the controlled phase closes (spec §6.4).
+        timeoutSweeper.sweepSession(session.getId());
+
         long validExits = eventRepository.countValidControlledExits(session.getId());
         int threshold = session.getMinControlledEvents();
         if (validExits < threshold) {
@@ -305,6 +311,12 @@ public class FenceValidationApplicationService {
                 ValidationSessionStatus.READY,
                 ValidationSessionStatus.RUNNING,
                 ValidationSessionStatus.NATURAL);
+        if (session.getStatus() == ValidationSessionStatus.RUNNING
+                || session.getStatus() == ValidationSessionStatus.NATURAL) {
+            // Same forced sweep as enter-natural: no PENDING event may outlive
+            // the session it belongs to (spec §6.4).
+            timeoutSweeper.sweepSession(session.getId());
+        }
         session.setStatus(ValidationSessionStatus.ABORTED);
         session.setAbortReason(reason);
         FenceValidationSession saved = sessionRepository.save(session);

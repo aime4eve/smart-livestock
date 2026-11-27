@@ -230,6 +230,27 @@ public class IoTQueryPortImpl implements IoTQueryPort {
         return gpsLogRepository.findAccuraciesByDeviceIds(deviceIds, from, to);
     }
 
+    @Override
+    public List<TrackDraftPoint> findGpsPointsByLivestockId(Long livestockId, Instant from, Instant to) {
+        if (livestockId == null || from == null || to == null) {
+            return List.of();
+        }
+        List<Long> deviceIds = installationRepository.findByLivestockId(livestockId).stream()
+                .filter(i -> i.getRemovedAt() == null)
+                .map(Installation::getDeviceId)
+                .distinct()
+                .toList();
+        if (deviceIds.isEmpty()) {
+            return List.of();
+        }
+        List<TrackDraftPoint> points = new ArrayList<>();
+        for (Long deviceId : deviceIds) {
+            gpsLogRepository.findByDeviceIdAndRecordedAtBetween(deviceId, from, to)
+                    .forEach(log -> points.add(toTrackDraftPoint(log)));
+        }
+        return points;
+    }
+
     private static TrackDraftPoint toTrackDraftPoint(GpsLog log) {
         return new TrackDraftPoint(
                 log.getLatitude(),

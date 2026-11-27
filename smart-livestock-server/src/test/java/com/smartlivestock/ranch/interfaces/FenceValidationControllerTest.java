@@ -3,7 +3,9 @@ package com.smartlivestock.ranch.interfaces;
 import com.smartlivestock.ranch.application.dto.ActiveSessionDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
 import com.smartlivestock.ranch.application.dto.ReadinessCheckDto;
+import com.smartlivestock.ranch.application.dto.FenceValidationEventDto;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
+import com.smartlivestock.ranch.application.service.FenceValidationEventService;
 import com.smartlivestock.ranch.domain.model.FenceValidationSession;
 import com.smartlivestock.ranch.domain.model.ValidationSessionStatus;
 import com.smartlivestock.ranch.domain.service.ReadinessCheckResult;
@@ -62,6 +64,8 @@ class FenceValidationControllerTest {
     @Mock
     private FenceValidationApplicationService service;
     @Mock
+    private FenceValidationEventService eventService;
+    @Mock
     private IdentityQueryPort identityQueryPort;
 
     private AnnotationConfigApplicationContext context;
@@ -73,9 +77,10 @@ class FenceValidationControllerTest {
         context = new AnnotationConfigApplicationContext();
         context.register(MethodSecurityConfiguration.class);
         context.registerBean(FenceValidationApplicationService.class, () -> service);
+        context.registerBean(FenceValidationEventService.class, () -> eventService);
         context.registerBean(IdentityQueryPort.class, () -> identityQueryPort);
         context.registerBean(FenceValidationController.class,
-                () -> new FenceValidationController(service, identityQueryPort));
+                () -> new FenceValidationController(service, eventService, identityQueryPort));
         context.refresh();
 
         mvc = MockMvcBuilders

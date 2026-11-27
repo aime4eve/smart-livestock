@@ -71,4 +71,16 @@ public interface IoTQueryPort {
      */
     List<java.math.BigDecimal> findGpsAccuraciesByLivestockIds(
             List<Long> livestockIds, Instant from, Instant to);
+
+    /**
+     * Raw GPS points of one livestock inside [from, to] — used by the
+     * structural-miss detector to decide whether the animal was already
+     * inside another active fence when the alert window expired (spec §6.5).
+     *
+     * @param livestockId livestock whose bound devices are resolved
+     * @param from inclusive start of the window
+     * @param to inclusive end of the window
+     * @return points ordered by device, unknown livestock returns empty list
+     */
+    List<TrackDraftPoint> findGpsPointsByLivestockId(Long livestockId, Instant from, Instant to);
 }

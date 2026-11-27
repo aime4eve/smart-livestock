@@ -16,6 +16,7 @@ import com.smartlivestock.ranch.domain.repository.FenceValidationEventRepository
 import com.smartlivestock.ranch.domain.repository.FenceValidationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.FenceValidationReadinessChecker;
+import com.smartlivestock.ranch.domain.service.FenceValidationTimeoutSweeper;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.common.MessageResolver;
@@ -66,6 +67,8 @@ class FenceValidationApplicationServiceTest {
     private LivestockRepository livestockRepository;
     @Mock
     private FenceValidationReadinessChecker readinessChecker;
+    @Mock
+    private FenceValidationTimeoutSweeper timeoutSweeper;
 
     private ObjectMapper objectMapper;
     private FenceValidationApplicationService service;
@@ -80,8 +83,8 @@ class FenceValidationApplicationServiceTest {
         messageSource.setUseCodeAsDefaultMessage(true);
         service = new FenceValidationApplicationService(
                 sessionRepository, eventRepository, fenceRepository,
-                livestockRepository, readinessChecker, objectMapper,
-                new MessageResolver(messageSource));
+                livestockRepository, readinessChecker, timeoutSweeper,
+                objectMapper, new MessageResolver(messageSource));
         LocaleContextHolder.setLocale(Locale.ENGLISH);
     }
 

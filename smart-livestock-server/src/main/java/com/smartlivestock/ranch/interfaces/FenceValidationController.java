@@ -3,10 +3,15 @@ package com.smartlivestock.ranch.interfaces;
 import com.smartlivestock.ranch.application.dto.AbortFenceValidationSessionRequest;
 import com.smartlivestock.ranch.application.dto.ActiveSessionDto;
 import com.smartlivestock.ranch.application.dto.CreateFenceValidationSessionRequest;
+import com.smartlivestock.ranch.application.dto.FenceValidationEventDto;
 import com.smartlivestock.ranch.application.dto.FenceValidationSessionDto;
+import com.smartlivestock.ranch.application.dto.L3ReviewRequest;
 import com.smartlivestock.ranch.application.dto.PatchFenceValidationSessionRequest;
 import com.smartlivestock.ranch.application.dto.ReadinessCheckDto;
+import com.smartlivestock.ranch.application.dto.RegisterFenceValidationEventRequest;
+import com.smartlivestock.ranch.application.dto.VoidFenceValidationEventRequest;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
+import com.smartlivestock.ranch.application.service.FenceValidationEventService;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
@@ -17,15 +22,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Fence-validation pilot API (spec §5.2). T2 covers session CRUD, readiness,
- * the lifecycle transitions and the active-session banner; events, alert
- * reviews, report and csv export belong to T3/T4.
+ * the lifecycle transitions and the active-session banner; T3 adds the
+ * controlled event ledger (register / void / manual L3 review). Alert reviews,
+ * report and csv export belong to T4.
  */
 @RestController
 @RequestMapping("/api/v1/farms/{farmId}/fence-validation")
@@ -33,6 +42,7 @@ import java.util.Map;
 public class FenceValidationController {
 
     private final FenceValidationApplicationService service;
+    private final FenceValidationEventService eventService;
     private final IdentityQueryPort identityQueryPort;
 
     private void verifyFarmOwnership(Long farmId) {
@@ -51,6 +61,23 @@ public class FenceValidationController {
             throw new ApiException(ErrorCode.AUTH_INVALID_TOKEN, "未认证");
         }
         return (Long) authentication.getPrincipal();
+    }
+
+    /** Role check for the request thread; the service makes the final call. */
+    private boolean hasAnyRole(String... roles) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getAuthorities() == null) {
+            return false;
+        }
+        Set<String> granted = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
+        for (String role : roles) {
+            if (granted.contains(role)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @GetMapping("/sessions")
@@ -136,6 +163,50 @@ public class FenceValidationController {
         verifyFarmOwnership(farmId);
         String reason = request == null ? null : request.reason();
         return ResponseEntity.ok(ApiResponse.ok(service.abort(farmId, sessionId, reason)));
+    }
+
+    /** Register a controlled EXIT/RETURN observation (spec §5.3). */
+    @PostMapping("/sessions/{sessionId}/events")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
+    public ResponseEntity<ApiResponse<FenceValidationEventDto>> registerEvent(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId,
+            @RequestBody RegisterFenceValidationEventRequest request) {
+        verifyFarmOwnership(farmId);
+        FenceValidationEventDto event =
+                eventService.register(farmId, sessionId, request, getCurrentUserId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(event));
+    }
+
+    /**
+     * Void an event. WORKER cannot void an already-paired HIT — that erases a
+     * real detection from the metrics, so OWNER/B2B_ADMIN is required (§9).
+     */
+    @PostMapping("/sessions/{sessionId}/events/{eventId}/void")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
+    public ResponseEntity<ApiResponse<FenceValidationEventDto>> voidEvent(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId,
+            @PathVariable Long eventId,
+            @RequestBody(required = false) VoidFenceValidationEventRequest request) {
+        verifyFarmOwnership(farmId);
+        boolean privileged = hasAnyRole("ROLE_OWNER", "ROLE_B2B_ADMIN");
+        String reason = request == null ? null : request.reason();
+        return ResponseEntity.ok(ApiResponse.ok(
+                eventService.voidEvent(farmId, sessionId, eventId, reason, privileged)));
+    }
+
+    /** Manual L3 verdict correction for a MISS event (spec §6.5). */
+    @PatchMapping("/sessions/{sessionId}/events/{eventId}/l3")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
+    public ResponseEntity<ApiResponse<FenceValidationEventDto>> reviewL3(
+            @PathVariable Long farmId,
+            @PathVariable Long sessionId,
+            @PathVariable Long eventId,
+            @RequestBody(required = false) L3ReviewRequest request) {
+        verifyFarmOwnership(farmId);
+        return ResponseEntity.ok(ApiResponse.ok(
+                eventService.reviewL3(farmId, sessionId, eventId, request)));
     }
 
     /**
