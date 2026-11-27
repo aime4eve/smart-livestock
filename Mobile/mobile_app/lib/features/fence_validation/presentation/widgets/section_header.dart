@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 
-/// Section title used by the fence-validation screens: a 3x12 primary bar,
+/// Section title used by the fence-validation screens: a 4x12 primary bar,
 /// the title, and an optional text action on the right.
 ///
-/// Mirrors the prototype `.sec-head` (bar 3x12, radius 2, gap 6).
+/// Width follows the task book (4px); height/radius/gap mirror the prototype
+/// `.sec-head` (bar 3x12, radius 2, gap 6).
 /// Examples: `围栏 (3)`, `事件流`, `判定参数`.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
