@@ -18,6 +18,12 @@ public class Alert extends AggregateRoot {
     private Long livestockId;
     private Long fenceId;
     private Long deviceId;
+    /**
+     * Fence validation session this alert was raised for, if any. Only
+     * {@code source='RULE'} alerts inside a RUNNING/NATURAL session are
+     * attributed; NULL for everything else (spec §4.4).
+     */
+    private Long validationSessionId;
     private AlertType type;
     private AlertStatus status;
     private Severity severity;
@@ -150,6 +156,9 @@ public class Alert extends AggregateRoot {
 
     public Long getDeviceId() { return deviceId; }
     public void setDeviceId(Long deviceId) { this.deviceId = deviceId; }
+
+    public Long getValidationSessionId() { return validationSessionId; }
+    public void setValidationSessionId(Long validationSessionId) { this.validationSessionId = validationSessionId; }
 
     public AlertType getType() { return type; }
     public void setType(AlertType type) { this.type = type; }
