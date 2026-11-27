@@ -10,11 +10,15 @@ import 'package:hkt_livestock_agentic/core/utils/timezone_options.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_shadows.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/widgets/phone_field.dart';
 import 'package:hkt_livestock_agentic/features/auth/presentation/acting_as_banner.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/fence_validation_controller.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/widgets/validation_status_chip.dart';
 import 'package:hkt_livestock_agentic/features/mine/presentation/mine_controller.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets/subscription_status_card.dart';
 
@@ -26,6 +30,13 @@ class MinePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final asyncProfile = ref.watch(mineControllerProvider);
     final role = ref.watch(sessionControllerProvider).role;
+    // A non-terminal session is enough for the entry badge; the list page owns
+    // the full state and its own error surface.
+    final hasActiveValidation = ref
+            .watch(fenceValidationListControllerProvider)
+            .value
+            ?.active !=
+        null;
     
     return SingleChildScrollView(
       key: const Key('page-mine'),
@@ -55,15 +66,25 @@ class MinePage extends ConsumerWidget {
           ],
 
           // 业务管理功能（owner 亦需订阅入口——NIX-219 误收回后恢复，NIX-324 验收回归项）
+          // 围栏验证入口对 WORKER 开放（spec §8.3 屏 1），订阅卡仍只对
+          // owner/platformAdmin/b2bAdmin 展示。
           if (role == UserRole.owner ||
               role == UserRole.platformAdmin ||
-              role == UserRole.b2bAdmin) ...[
+              role == UserRole.b2bAdmin ||
+              role == UserRole.worker) ...[
             Text(
               l10n.mineBusinessManagement,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.md),
-            const SubscriptionStatusCard(),
+            if (role != UserRole.worker) ...[
+              const SubscriptionStatusCard(),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            _FenceValidationEntry(
+              hasActiveSession: hasActiveValidation,
+              onTap: () => context.push(AppRoute.fenceValidation.path),
+            ),
             const SizedBox(height: AppSpacing.xl),
           ],
 
@@ -604,6 +625,106 @@ class MinePage extends ConsumerWidget {
         const SizedBox(height: 8),
         logoutCard,
       ],
+    );
+  }
+}
+
+
+/// Menu entry for the fence-validation pilot (prototype screen 1): soft green
+/// row with a 3px primary bar, a 28x28 white icon tile and an in-progress badge.
+class _FenceValidationEntry extends StatelessWidget {
+  const _FenceValidationEntry({
+    required this.hasActiveSession,
+    required this.onTap,
+  });
+
+  final bool hasActiveSession;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return GestureDetector(
+      key: const Key('mine-fence-validation'),
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: AppRadius.mdAll,
+          boxShadow: AppShadows.card,
+        ),
+        child: Row(
+          children: [
+            Container(width: 3, height: 56, color: AppColors.primary),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: AppColors.surfaceAlt,
+                        borderRadius: AppRadius.smAll,
+                      ),
+                      child: const Icon(
+                        Icons.track_changes,
+                        size: 16,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.mineFenceValidation,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            l10n.mineFenceValidationDesc,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    if (hasActiveSession)
+                      ValidationStatusChip(
+                        status: ValidationChipStatus.validating,
+                        label: l10n.mineFenceValidationInProgress,
+                      )
+                    else
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: AppColors.border,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

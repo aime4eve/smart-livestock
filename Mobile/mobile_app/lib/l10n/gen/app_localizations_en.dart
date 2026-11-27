@@ -8376,4 +8376,348 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fenceTrackAdvNote =>
       'These apply to concave candidates only; convex hull is unaffected';
+
+  @override
+  String get mineFenceValidation => 'Fence validation';
+
+  @override
+  String get mineFenceValidationDesc =>
+      'Pilot site setup, controlled validation and reports';
+
+  @override
+  String get mineFenceValidationInProgress => 'In progress';
+
+  @override
+  String get fenceValidationTitle => 'Fence validation';
+
+  @override
+  String get fenceValidationNew => 'New validation';
+
+  @override
+  String get fenceValidationContinue => 'Continue validation';
+
+  @override
+  String get fenceValidationHistory => 'Past sessions';
+
+  @override
+  String get fenceValidationEmptyTitle => 'No validation sessions yet';
+
+  @override
+  String get fenceValidationEmptyDesc =>
+      'Pick a real fence to start your first pilot validation.';
+
+  @override
+  String get fenceValidationLoadFailed => 'Failed to load fence validation';
+
+  @override
+  String get fenceValidationRetry => 'Retry';
+
+  @override
+  String get fenceValidationDetectRate => 'Detection rate';
+
+  @override
+  String get fenceValidationP95Latency => 'P95 latency';
+
+  @override
+  String get fenceValidationUnalerted => 'Missed alerts';
+
+  @override
+  String get fenceValidationTimes => 'times';
+
+  @override
+  String get fenceValidationControlledRounds => 'Controlled rounds';
+
+  @override
+  String get fenceValidationValidEvents => 'valid events';
+
+  @override
+  String get fenceValidationStageReady => 'Ready';
+
+  @override
+  String get fenceValidationStageControlled => 'Controlled';
+
+  @override
+  String get fenceValidationStageNatural => 'Natural';
+
+  @override
+  String get fenceValidationStageReport => 'Report';
+
+  @override
+  String get fenceValidationHowTitle => 'Live session · what is next';
+
+  @override
+  String get fenceValidationHow1Title => 'Finish controlled validation';
+
+  @override
+  String fenceValidationHow1Desc(int remaining, int total) {
+    return 'Complete $remaining more controlled exits to reach $total valid events.';
+  }
+
+  @override
+  String get fenceValidationHow2Title => 'Enter natural observation';
+
+  @override
+  String get fenceValidationHow2Desc =>
+      'After controlled validation passes, keep the fence and devices online for 72 hours of natural observation.';
+
+  @override
+  String get fenceValidationHow3Title => 'Generate the report';
+
+  @override
+  String get fenceValidationHow3Desc =>
+      'After natural observation, review the 8 metrics and final conclusion.';
+
+  @override
+  String get fenceValidationDetailComing =>
+      'Validation detail is coming in the next phase';
+
+  @override
+  String fenceValidationHistoryEvents(int valid, int min) {
+    return 'Valid events $valid/$min';
+  }
+
+  @override
+  String get fenceValidationAborted => 'Aborted';
+
+  @override
+  String get fenceValidationInsufficient => 'Insufficient sample';
+
+  @override
+  String get fenceValidationPassed => 'Passed';
+
+  @override
+  String get fenceValidationFailed => 'Failed';
+
+  @override
+  String get fenceValidationCompleted => 'Completed';
+
+  @override
+  String get fenceValidationStarted =>
+      'Validation started — continue tracking controlled rounds';
+
+  @override
+  String fenceValidationStartSessionFailed(String error) {
+    return 'Failed to start validation: $error';
+  }
+
+  @override
+  String get fenceValidationNewTitle => 'New validation';
+
+  @override
+  String get fenceValidationStepSite => 'Site';
+
+  @override
+  String get fenceValidationStepParams => 'Params';
+
+  @override
+  String get fenceValidationStepReadiness => 'Readiness';
+
+  @override
+  String get fenceValidationSelectSiteTitle => 'Choose the validation site';
+
+  @override
+  String get fenceValidationSelectSiteHint =>
+      'The site must be a real fence; a farm can have only one active validation session at a time.';
+
+  @override
+  String get fenceValidationExistingFence => 'Use an existing fence';
+
+  @override
+  String get fenceValidationExistingFenceDesc =>
+      'Pick one of this farm\'s fences as the validation site';
+
+  @override
+  String get fenceValidationNewFence => 'Create a new fence';
+
+  @override
+  String get fenceValidationNewFenceDesc =>
+      'Create the fence first, then come back and select it here';
+
+  @override
+  String get fenceValidationFenceListTitle => 'Farm fences';
+
+  @override
+  String get fenceValidationNoFence =>
+      'No fence available yet. Create one first.';
+
+  @override
+  String get fenceValidationReloadFences => 'Refresh';
+
+  @override
+  String get fenceValidationPickFence => 'Select';
+
+  @override
+  String get fenceValidationFenceLabel => 'Fence';
+
+  @override
+  String get fenceValidationAreaLabel => 'Area';
+
+  @override
+  String get fenceValidationPerimeterLabel => 'Perimeter';
+
+  @override
+  String get fenceValidationBufferLabel => 'Buffer';
+
+  @override
+  String get fenceValidationModeLabel => 'Mode';
+
+  @override
+  String get fenceValidationModeStandard => 'Standard';
+
+  @override
+  String get fenceValidationSourceLabel => 'Site source';
+
+  @override
+  String get fenceValidationSourceExisting => 'Existing fence';
+
+  @override
+  String get fenceValidationIndependenceTip =>
+      'The site must stay at least 50 m away from neighbouring fences to avoid structural misses skewing the conclusion.';
+
+  @override
+  String get fenceValidationParamsTitle => 'Thresholds';
+
+  @override
+  String get fenceValidationParamsHint =>
+      'Pilot defaults; edits trigger a fresh readiness check.';
+
+  @override
+  String get fenceValidationAlertTimeout => 'Alert timeout';
+
+  @override
+  String get fenceValidationMinDetectRate => 'Detection target';
+
+  @override
+  String get fenceValidationMaxFalseAlarmRate => 'False-alarm cap';
+
+  @override
+  String get fenceValidationMaxFalseAlarmsPerDay => 'False alarms per day';
+
+  @override
+  String get fenceValidationMinControlledEvents => 'Min valid events';
+
+  @override
+  String get fenceValidationObservationHours => 'Natural observation';
+
+  @override
+  String get fenceValidationMaxLatency => 'Latency cap';
+
+  @override
+  String get fenceValidationHourUnit => 'h';
+
+  @override
+  String get fenceValidationSecondUnit => 's';
+
+  @override
+  String get fenceValidationEventUnit => 'events';
+
+  @override
+  String get fenceValidationParticipantsTitle => 'Participants';
+
+  @override
+  String get fenceValidationParticipantsHint =>
+      'Select the animals participating in this validation (multi-select)';
+
+  @override
+  String get fenceValidationParticipantsEmpty =>
+      'No livestock available for validation';
+
+  @override
+  String get fenceValidationNext => 'Next';
+
+  @override
+  String get fenceValidationPrev => 'Back';
+
+  @override
+  String get fenceValidationCheckReadiness => 'Check readiness';
+
+  @override
+  String get fenceValidationReadinessTitle => 'Pre-flight checks';
+
+  @override
+  String get fenceValidationReadinessHint =>
+      'All 3 hard gates must pass; soft-gate failures may be force-started and are flagged in the report.';
+
+  @override
+  String get fenceValidationRecheck => 'Re-check';
+
+  @override
+  String get fenceValidationStart => 'Start validation';
+
+  @override
+  String get fenceValidationForceStart => 'Force start';
+
+  @override
+  String get fenceValidationHardGate => 'Hard gate';
+
+  @override
+  String get fenceValidationSoftGate => 'Soft gate';
+
+  @override
+  String get fenceValidationNotPassed => 'Not passed';
+
+  @override
+  String get fenceValidationGpsInsufficient => 'Insufficient samples';
+
+  @override
+  String get fenceValidationAllPassedBanner =>
+      'All checks passed — ready to start';
+
+  @override
+  String fenceValidationHardBlockedBanner(int count) {
+    return '$count hard gate(s) failed — cannot start yet';
+  }
+
+  @override
+  String fenceValidationSoftForcedBanner(int count) {
+    return '$count soft gate(s) failed — you may force start; the report will flag it';
+  }
+
+  @override
+  String fenceValidationCheckFailed(String error) {
+    return 'Check failed: $error';
+  }
+
+  @override
+  String get fenceValidationSiteRequired => 'Select a validation site';
+
+  @override
+  String get fenceValidationParticipantsRequired =>
+      'Select at least one animal';
+
+  @override
+  String get fenceValidationReadinessRequired =>
+      'Run the readiness check first';
+
+  @override
+  String get fenceValidationReadinessBlocked =>
+      'Hard gates failed — cannot start validation';
+
+  @override
+  String get fenceValidationParamInvalid =>
+      'A parameter is out of the allowed range';
+
+  @override
+  String get fenceValidationBackfillNotice =>
+      'Fence created? Re-select it after returning';
+
+  @override
+  String fenceValidationHistoryCount(int count) {
+    return 'Past sessions ($count)';
+  }
+
+  @override
+  String fenceValidationHistoryDetect(String value) {
+    return 'Detect $value%';
+  }
+
+  @override
+  String fenceValidationHistoryP95(String value) {
+    return 'P95 ${value}s';
+  }
+
+  @override
+  String fenceValidationHistoryFalseAlarm(String value) {
+    return 'False $value%';
+  }
 }

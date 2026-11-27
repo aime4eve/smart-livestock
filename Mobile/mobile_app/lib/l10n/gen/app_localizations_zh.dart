@@ -8158,4 +8158,329 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceTrackAdvNote => '以上参数作用于凹包类候选；凸包不受影响';
+
+  @override
+  String get mineFenceValidation => '围栏验证';
+
+  @override
+  String get mineFenceValidationDesc => '试商用场地指定、受控验证与验证报告';
+
+  @override
+  String get mineFenceValidationInProgress => '进行中';
+
+  @override
+  String get fenceValidationTitle => '围栏验证';
+
+  @override
+  String get fenceValidationNew => '新建验证';
+
+  @override
+  String get fenceValidationContinue => '继续验证';
+
+  @override
+  String get fenceValidationHistory => '历史会话';
+
+  @override
+  String get fenceValidationEmptyTitle => '还没有验证会话';
+
+  @override
+  String get fenceValidationEmptyDesc => '指定一块真实围栏，开始第一次试商用验证。';
+
+  @override
+  String get fenceValidationLoadFailed => '加载围栏验证失败';
+
+  @override
+  String get fenceValidationRetry => '重试';
+
+  @override
+  String get fenceValidationDetectRate => '检出率';
+
+  @override
+  String get fenceValidationP95Latency => 'P95 延迟';
+
+  @override
+  String get fenceValidationUnalerted => '未告警';
+
+  @override
+  String get fenceValidationTimes => '次';
+
+  @override
+  String get fenceValidationControlledRounds => '受控验证轮次';
+
+  @override
+  String get fenceValidationValidEvents => '有效事件';
+
+  @override
+  String get fenceValidationStageReady => '就绪';
+
+  @override
+  String get fenceValidationStageControlled => '受控';
+
+  @override
+  String get fenceValidationStageNatural => '自然';
+
+  @override
+  String get fenceValidationStageReport => '报告';
+
+  @override
+  String get fenceValidationHowTitle => '进行中会话 · 接下来';
+
+  @override
+  String get fenceValidationHow1Title => '完成受控验证';
+
+  @override
+  String fenceValidationHow1Desc(int remaining, int total) {
+    return '在围栏内牵出 $remaining 次，凑满 $total 次有效事件。';
+  }
+
+  @override
+  String get fenceValidationHow2Title => '进入自然观察';
+
+  @override
+  String get fenceValidationHow2Desc => '受控验证达标后，保持围栏与设备在线，进入 72 小时自然观察。';
+
+  @override
+  String get fenceValidationHow3Title => '生成验证报告';
+
+  @override
+  String get fenceValidationHow3Desc => '自然观察结束后即可查看 8 项指标与最终结论。';
+
+  @override
+  String get fenceValidationDetailComing => '验证详情页将在下一阶段上线';
+
+  @override
+  String fenceValidationHistoryEvents(int valid, int min) {
+    return '有效事件 $valid/$min';
+  }
+
+  @override
+  String get fenceValidationAborted => '已中止';
+
+  @override
+  String get fenceValidationInsufficient => '样本不足';
+
+  @override
+  String get fenceValidationPassed => '通过';
+
+  @override
+  String get fenceValidationFailed => '未通过';
+
+  @override
+  String get fenceValidationCompleted => '已完成';
+
+  @override
+  String get fenceValidationStarted => '验证已开始，可继续跟踪受控轮次';
+
+  @override
+  String fenceValidationStartSessionFailed(String error) {
+    return '开始验证失败：$error';
+  }
+
+  @override
+  String get fenceValidationNewTitle => '新建验证';
+
+  @override
+  String get fenceValidationStepSite => '选场地';
+
+  @override
+  String get fenceValidationStepParams => '参数';
+
+  @override
+  String get fenceValidationStepReadiness => '就绪';
+
+  @override
+  String get fenceValidationSelectSiteTitle => '选择验证场地';
+
+  @override
+  String get fenceValidationSelectSiteHint =>
+      '验证场地必须是一块真实围栏，全牧场同时只能有 1 个进行中的验证会话。';
+
+  @override
+  String get fenceValidationExistingFence => '选择已有围栏';
+
+  @override
+  String get fenceValidationExistingFenceDesc => '从本牧场围栏中指定一个作为验证场地';
+
+  @override
+  String get fenceValidationNewFence => '新建围栏';
+
+  @override
+  String get fenceValidationNewFenceDesc => '先创建围栏，返回后在这里选择它';
+
+  @override
+  String get fenceValidationFenceListTitle => '本牧场围栏';
+
+  @override
+  String get fenceValidationNoFence => '本牧场暂无可用围栏，请先新建围栏';
+
+  @override
+  String get fenceValidationReloadFences => '刷新';
+
+  @override
+  String get fenceValidationPickFence => '选择';
+
+  @override
+  String get fenceValidationFenceLabel => '围栏';
+
+  @override
+  String get fenceValidationAreaLabel => '面积';
+
+  @override
+  String get fenceValidationPerimeterLabel => '周长';
+
+  @override
+  String get fenceValidationBufferLabel => '缓冲区';
+
+  @override
+  String get fenceValidationModeLabel => '判定模式';
+
+  @override
+  String get fenceValidationModeStandard => '标准';
+
+  @override
+  String get fenceValidationSourceLabel => '场地来源';
+
+  @override
+  String get fenceValidationSourceExisting => '已有围栏';
+
+  @override
+  String get fenceValidationIndependenceTip =>
+      '验证要求围栏与相邻围栏保持 ≥ 50 m 间距，避免结构性漏告警影响结论。';
+
+  @override
+  String get fenceValidationParamsTitle => '判定参数';
+
+  @override
+  String get fenceValidationParamsHint => '试商用默认值，可按场地调整；返回修改后会重新做就绪检查。';
+
+  @override
+  String get fenceValidationAlertTimeout => '告警超时';
+
+  @override
+  String get fenceValidationMinDetectRate => '检出率门槛';
+
+  @override
+  String get fenceValidationMaxFalseAlarmRate => '误报率门槛';
+
+  @override
+  String get fenceValidationMaxFalseAlarmsPerDay => '每日误报上限';
+
+  @override
+  String get fenceValidationMinControlledEvents => '最少有效轮次';
+
+  @override
+  String get fenceValidationObservationHours => '自然观察时长';
+
+  @override
+  String get fenceValidationMaxLatency => '延迟门槛';
+
+  @override
+  String get fenceValidationHourUnit => '小时';
+
+  @override
+  String get fenceValidationSecondUnit => '秒';
+
+  @override
+  String get fenceValidationEventUnit => '次';
+
+  @override
+  String get fenceValidationParticipantsTitle => '参与牲畜';
+
+  @override
+  String get fenceValidationParticipantsHint => '手动选择参与本次验证的牲畜（可多选）';
+
+  @override
+  String get fenceValidationParticipantsEmpty => '本牧场还没有牲畜可参与验证';
+
+  @override
+  String get fenceValidationNext => '下一步';
+
+  @override
+  String get fenceValidationPrev => '上一步';
+
+  @override
+  String get fenceValidationCheckReadiness => '检查就绪';
+
+  @override
+  String get fenceValidationReadinessTitle => '开验前检查';
+
+  @override
+  String get fenceValidationReadinessHint => '硬门禁 3 项必须通过；软门禁失败可强制开验，并在报告中标注。';
+
+  @override
+  String get fenceValidationRecheck => '重新检查';
+
+  @override
+  String get fenceValidationStart => '开始验证';
+
+  @override
+  String get fenceValidationForceStart => '强制开验';
+
+  @override
+  String get fenceValidationHardGate => '硬门禁';
+
+  @override
+  String get fenceValidationSoftGate => '软门禁';
+
+  @override
+  String get fenceValidationNotPassed => '未通过';
+
+  @override
+  String get fenceValidationGpsInsufficient => '样本不足';
+
+  @override
+  String get fenceValidationAllPassedBanner => '全部检查通过，可以开始验证';
+
+  @override
+  String fenceValidationHardBlockedBanner(int count) {
+    return '$count 项硬门禁未通过，暂不能开始验证';
+  }
+
+  @override
+  String fenceValidationSoftForcedBanner(int count) {
+    return '$count 项软门禁未通过，可强制开验并在报告中标注';
+  }
+
+  @override
+  String fenceValidationCheckFailed(String error) {
+    return '检查失败：$error';
+  }
+
+  @override
+  String get fenceValidationSiteRequired => '请选择验证场地';
+
+  @override
+  String get fenceValidationParticipantsRequired => '请至少选择 1 头牲畜';
+
+  @override
+  String get fenceValidationReadinessRequired => '请先完成就绪检查';
+
+  @override
+  String get fenceValidationReadinessBlocked => '硬门禁未通过，不能开始验证';
+
+  @override
+  String get fenceValidationParamInvalid => '参数超出允许范围';
+
+  @override
+  String get fenceValidationBackfillNotice => '围栏已创建？返回后请重新选择围栏';
+
+  @override
+  String fenceValidationHistoryCount(int count) {
+    return '历史会话 ($count)';
+  }
+
+  @override
+  String fenceValidationHistoryDetect(String value) {
+    return '检出 $value%';
+  }
+
+  @override
+  String fenceValidationHistoryP95(String value) {
+    return 'P95 ${value}s';
+  }
+
+  @override
+  String fenceValidationHistoryFalseAlarm(String value) {
+    return '误报 $value%';
+  }
 }
