@@ -105,6 +105,15 @@ public class JpaGpsLogRepositoryImpl implements GpsLogRepository {
                 .map(GpsLogJpaEntity::getRecordedAt);
     }
 
+    @Override
+    public List<BigDecimal> findAccuraciesByDeviceIds(
+            List<Long> deviceIds, Instant from, Instant to) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return List.of();
+        }
+        return springDataRepo.findAccuraciesByDeviceIds(deviceIds, from, to);
+    }
+
     private static BigDecimal toBigDecimal(Object o) {
         if (o == null) return null;
         if (o instanceof BigDecimal bd) return bd;

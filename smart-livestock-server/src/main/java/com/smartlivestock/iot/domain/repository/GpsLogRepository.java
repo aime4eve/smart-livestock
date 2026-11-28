@@ -22,4 +22,11 @@ public interface GpsLogRepository {
 
     /** Latest recorded_at of a device at/after a moment (index backward scan, no aggregate). */
     Optional<Instant> findLastRecordedAtAtOrAfter(Long deviceId, Instant from);
+
+    /**
+     * Non-null accuracy samples for several devices inside a time window.
+     * Used by the fence-validation readiness check (GPS CEP median).
+     */
+    List<java.math.BigDecimal> findAccuraciesByDeviceIds(
+            List<Long> deviceIds, Instant from, Instant to);
 }

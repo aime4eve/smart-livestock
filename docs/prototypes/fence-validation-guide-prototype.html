@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围栏验证 · 使用指南页原型（issue #28 收尾）</title>
+<style>
+:root{
+  --primary:#2F6B3B;--primary-dark:#244F2D;--primary-soft:#E3F0E4;--accent:#8BA95A;
+  --surface:#F8F6F0;--surface-alt:#FFFFFF;--surface-muted:#F2F0EA;--border:#D7D2C6;
+  --text-primary:#263126;--text-secondary:#617061;
+  --success:#4C9A5F;--success-strong:#2F7D44;--success-soft:#E4F3E8;
+  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;
+  --danger:#C2564B;--danger-strong:#B3352C;--danger-soft:#FBE8E6;
+  --info:#4A7F9D;--info-strong:#315F79;--info-soft:#E7F1F6;
+  --hero-g1:#1C3F25;--hero-g2:#2F6B3B;--hero-g3:#3E7F4C;
+  --xs:4px;--sm:8px;--md:12px;--lg:16px;--xl:24px;--xxl:32px;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-pill:999px;
+  --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
+  --shadow-dock:0 -2px 12px rgba(38,49,38,.10);
+  --phone-w:390px;--phone-h:844px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
+.flow-grid{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;margin:24px auto 0;max-width:1240px}
+.screen-group{display:flex;flex-direction:column;align-items:center;gap:10px}
+.screen-label{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:6px}
+.screen-label .num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.phone{width:var(--phone-w);height:var(--phone-h);background:var(--surface);border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1a1a1a,0 0 0 9px #2a2a2a,0 20px 50px rgba(0,0,0,.25);position:relative;display:flex;flex-direction:column;flex-shrink:0}
+.status-bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;flex-shrink:0}
+.status-bar .right{display:flex;align-items:center;gap:5px;font-size:11px}
+.appbar{padding:2px 14px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.appbar h1{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.appbar .back{font-size:18px;color:var(--text-primary);width:24px}
+.appbar .spacer{flex:1}
+.scroll{flex:1;overflow-y:auto;padding:0 14px 20px;position:relative}
+.scroll::-webkit-scrollbar{width:0}
+.home-bar{height:5px;width:134px;border-radius:3px;background:var(--text-primary);opacity:.85;margin:0 auto 8px;flex-shrink:0}
+
+.sec-head{display:flex;align-items:center;gap:6px;margin:18px 0 8px}
+.sec-head .dot{width:3px;height:12px;border-radius:2px;background:var(--primary)}
+.sec-head h2{font-size:13px;font-weight:700;color:var(--text-primary)}
+.sec-head .cnt{font-size:10px;color:var(--text-secondary);font-weight:600}
+
+/* hero intro */
+.intro{margin-top:6px;background:linear-gradient(150deg,var(--hero-g1) 0%,var(--hero-g2) 65%,var(--hero-g3) 100%);border-radius:16px;padding:14px;color:#fff;box-shadow:var(--shadow-card)}
+.intro p{font-size:11px;line-height:1.7;opacity:.92}
+.intro .q{font-size:14px;font-weight:800;margin-bottom:6px}
+
+/* stage flow */
+.flow4{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 0}
+.flow4 .node{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px}
+.flow4 .cir{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;background:var(--primary)}
+.flow4 .node.dim .cir{background:var(--surface-muted);color:var(--text-secondary);border:1px solid var(--border)}
+.flow4 .lbl{font-size:9.5px;font-weight:700;color:var(--text-primary)}
+.flow4 .node.dim .lbl{color:var(--text-secondary)}
+.flow4 .ln{flex:1;height:1.5px;background:var(--border);margin:0 -2px 14px}
+
+/* stage card */
+.stage{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:var(--shadow-card);margin-bottom:10px}
+.stage .head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.stage .badge{font-size:9px;font-weight:800;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.stage h3{font-size:12.5px;font-weight:800;color:var(--text-primary);flex:1}
+.stage .row{display:flex;gap:8px;margin-top:6px}
+.stage .row .k{width:52px;flex-shrink:0;font-size:10px;font-weight:800;padding-top:1px}
+.stage .row .k.you{color:var(--primary)}
+.stage .row .k.sys{color:var(--info-strong)}
+.stage .row .k.bar{color:var(--warning-strong)}
+.stage .row .v{flex:1;font-size:10.5px;line-height:1.6;color:var(--text-secondary)}
+.stage .row .v b{color:var(--text-primary);font-weight:700}
+
+/* metric cards */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mcell{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:10px 10px 9px;box-shadow:var(--shadow-card)}
+.mcell .nm{font-size:11px;font-weight:800;color:var(--text-primary)}
+.mcell .th{font-size:9px;font-weight:700;color:var(--success-strong);margin-top:1px}
+.mcell .ex{font-size:9.5px;line-height:1.55;color:var(--text-secondary);margin-top:5px}
+
+/* faq */
+.faq{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-card);margin-bottom:8px;overflow:hidden}
+.faq .q-row{display:flex;align-items:center;gap:8px;padding:11px 12px}
+.faq .q-row .qi{font-size:12px}
+.faq .q-row .qt{flex:1;font-size:11.5px;font-weight:700;color:var(--text-primary)}
+.faq .q-row .chev{font-size:11px;color:var(--text-secondary)}
+.faq .a{border-top:1px dashed var(--border);padding:9px 12px 11px 34px;font-size:10.5px;line-height:1.65;color:var(--text-secondary)}
+.faq .a b{color:var(--text-primary)}
+
+/* dock */
+.dock{border-top:1px solid var(--border);background:var(--surface-alt);padding:16px 14px 12px;box-shadow:var(--shadow-dock);flex-shrink:0}
+.dock .btn{height:46px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;gap:6px}
+</style>
+</head>
+<body>
+<div class="flow-grid">
+
+<!-- Screen G1: guide page -->
+<div class="screen-group">
+  <div class="screen-label"><span class="num">G1</span>使用指南（列表页 ❓ / 空态「查看指南」进入）</div>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">5G ▂▄▆ 100%</span></div>
+    <div class="appbar"><span class="back">←</span><h1>围栏验证 · 使用指南</h1><span class="spacer"></span></div>
+    <div class="scroll">
+      <div class="intro">
+        <div class="q">这个功能帮你回答一个问题</div>
+        <p>「这块围栏的告警，到底准不准、快不快？」你带着牛真实地进出围栏几次，系统自动比对每一次"你做了什么"和"它报了什么"，最后给一份可签字的验证报告。</p>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><h2>四阶段流程</h2><span class="cnt">全程约 3～5 天</span></div>
+      <div class="flow4">
+        <div class="node"><div class="cir">1</div><div class="lbl">就绪检查</div></div><div class="ln"></div>
+        <div class="node"><div class="cir">2</div><div class="lbl">受控验证</div></div><div class="ln"></div>
+        <div class="node"><div class="cir">3</div><div class="lbl">自然观察</div></div><div class="ln"></div>
+        <div class="node"><div class="cir">4</div><div class="lbl">验证报告</div></div>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><h2>每个阶段做什么</h2></div>
+
+      <div class="stage">
+        <div class="head"><span class="badge">阶段 1 · 准备</span><h3>选场地 + 就绪检查</h3></div>
+        <div class="row"><div class="k you">你做</div><div class="v">从牧场围栏里<b>选一块真实围栏</b>作为验证场地（离其它围栏 ≥ 50 m），勾选参与验证的牛，点「开始检查」。</div></div>
+        <div class="row"><div class="k sys">系统查</div><div class="v">围栏形状/面积/独立性（<b>硬门禁</b>，不过不能开始）；设备在线、GPS 精度（<b>软提示</b>，可强制开始但报告会标注）。</div></div>
+      </div>
+
+      <div class="stage">
+        <div class="head"><span class="badge">阶段 2 · 受控验证</span><h3>带牛进出，登记真值（核心）</h3></div>
+        <div class="row"><div class="k you">你做</div><div class="v">每轮三步：<b>① 把牛赶出围栏</b> → 在 App 点「赶出」→ <b>② 在栏外观察 ≥ 2 分钟</b>（等告警）→ <b>③ 把牛赶回</b>，点「赶回」。系统要求至少 <b>10 个有效轮次</b>。</div></div>
+        <div class="row"><div class="k sys">系统做</div><div class="v">每次「赶出」后开一个 <b>90 秒告警窗口</b>：窗口内收到越界告警 = 检出（绿色）；没收到 = 自动判漏报（红色，可点「查看轨迹」复核）；登记错了可长按作废。</div></div>
+        <div class="row"><div class="k bar">注意</div><div class="v">上一条告警还没消失时<b>不要开始下一轮</b>，否则会误判漏报。</div></div>
+      </div>
+
+      <div class="stage">
+        <div class="head"><span class="badge">阶段 3 · 自然观察</span><h3>无人为干预跑 72 小时</h3></div>
+        <div class="row"><div class="k you">你做</div><div class="v">受控轮次够 10 个后，点 ⋯ 菜单「<b>进入自然观察</b>」→ 之后<b>正常放牧，什么都不用做</b>，期间手机偶尔打开 App 标一下自然告警是真是假（复核）。</div></div>
+        <div class="row"><div class="k sys">系统做</div><div class="v">自动记录 72 小时内的自然告警，计算<b>每天误报次数</b>。到时间后点「完成验证」出报告。</div></div>
+      </div>
+
+      <div class="stage">
+        <div class="head"><span class="badge">阶段 4 · 结论</span><h3>看报告，签字归档</h3></div>
+        <div class="row"><div class="k sys">系统给</div><div class="v"><b>通过 / 未通过 / 样本不足</b> 三种结论 + 8 项指标，可导出 CSV 或对比上次验证。</div></div>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><h2>8 项指标怎么看</h2><span class="cnt">达标 = 绿色</span></div>
+      <div class="mgrid">
+        <div class="mcell"><div class="nm">检出率</div><div class="th">≥ 95%</div><div class="ex">我们登记的每次赶牛，系统告警了多少次。最重要的指标。</div></div>
+        <div class="mcell"><div class="nm">漏报率</div><div class="th">—</div><div class="ex">100% − 检出率。漏报可在事件上复核原因（没信号 or 算法问题）。</div></div>
+        <div class="mcell"><div class="nm">受控误报率</div><div class="th">≤ 5%</div><div class="ex">受控期间牛明明在栏外却没登记就报警的比例。</div></div>
+        <div class="mcell"><div class="nm">自然误报/天</div><div class="th">≤ 2 次/天</div><div class="ex">自然观察期每天平均多少条假告警。</div></div>
+        <div class="mcell"><div class="nm">P95 延迟</div><div class="th">≤ 90s</div><div class="ex">从牛出栏到收到告警，95% 的次数不超过这个时间。</div></div>
+        <div class="mcell"><div class="nm">恢复确认率</div><div class="th">≥ 90%</div><div class="ex">牛回栏后，告警是否自动解除。</div></div>
+        <div class="mcell"><div class="nm">类型正确率</div><div class="th">100%</div><div class="ex">告警类型对不对（越界报越界、接近报接近）。</div></div>
+        <div class="mcell"><div class="nm">重复告警率</div><div class="th">≤ 10%</div><div class="ex">同一件事有没有反复轰炸告警。</div></div>
+      </div>
+
+      <div class="sec-head"><span class="dot"></span><h2>常见问题</h2></div>
+      <div class="faq"><div class="q-row"><span class="qi">❓</span><span class="qt">为什么我的轮次被判成"漏报"？</span><span class="chev">›</span></div>
+        <div class="a">最常见原因：<b>上一轮告警还是进行中就开始了下一轮</b>，或栏外观察时间太短（&lt;2 分钟）。点事件上的「查看轨迹」可确认牛当时的位置。</div>
+      </div>
+      <div class="faq"><div class="q-row"><span class="qi">❓</span><span class="qt">点错了「赶出」怎么办？</span><span class="chev">›</span></div>
+        <div class="a">在事件流里<b>长按该事件 → 作废</b>。作废的事件不进任何指标，重新登记即可。</div>
+      </div>
+      <div class="faq"><div class="q-row"><span class="qi">❓</span><span class="qt">「进入自然观察」是灰的？</span><span class="chev">›</span></div>
+        <div class="a">有效轮次还不够 <b>10 个</b>。继续做受控验证，够数后自动变绿。</div>
+      </div>
+      <div class="faq"><div class="q-row"><span class="qi">❓</span><span class="qt">中途想放弃怎么办？</span><span class="chev">›</span></div>
+        <div class="a">⋯ 菜单 →「<b>中止验证</b>」。中止的会话进历史列表，不影响以后重新发起。</div>
+      </div>
+    </div>
+    <div class="dock"><div class="btn">📋 返回列表，开始验证</div></div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

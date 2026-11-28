@@ -31,6 +31,10 @@ public class AlertJpaEntity {
     @Column(name = "device_id")
     private Long deviceId;
 
+    /** Nullable: only RULE alerts raised inside a validation session are attributed. */
+    @Column(name = "validation_session_id")
+    private Long validationSessionId;
+
     @Column(name = "type", nullable = false, length = 30)
     private String type;
 
@@ -105,6 +109,9 @@ public class AlertJpaEntity {
 
     public Long getDeviceId() { return deviceId; }
     public void setDeviceId(Long deviceId) { this.deviceId = deviceId; }
+
+    public Long getValidationSessionId() { return validationSessionId; }
+    public void setValidationSessionId(Long validationSessionId) { this.validationSessionId = validationSessionId; }
 
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }

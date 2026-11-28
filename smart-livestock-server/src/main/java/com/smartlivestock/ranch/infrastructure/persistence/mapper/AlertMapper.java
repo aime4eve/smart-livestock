@@ -17,6 +17,7 @@ public final class AlertMapper {
         jpa.setLivestockId(alert.getLivestockId());
         jpa.setFenceId(alert.getFenceId());
         jpa.setDeviceId(alert.getDeviceId());
+        jpa.setValidationSessionId(alert.getValidationSessionId());
         jpa.setType(alert.getType().name());
         jpa.setStatus(alert.getStatus().name());
         jpa.setSeverity(alert.getSeverity().name());
@@ -39,6 +40,7 @@ public final class AlertMapper {
         jpa.setLivestockId(alert.getLivestockId());
         jpa.setFenceId(alert.getFenceId());
         jpa.setDeviceId(alert.getDeviceId());
+        jpa.setValidationSessionId(alert.getValidationSessionId());
         jpa.setType(alert.getType().name());
         jpa.setStatus(alert.getStatus().name());
         jpa.setSeverity(alert.getSeverity().name());
@@ -62,6 +64,7 @@ public final class AlertMapper {
         alert.setLivestockId(jpa.getLivestockId());
         alert.setFenceId(jpa.getFenceId());
         alert.setDeviceId(jpa.getDeviceId());
+        alert.setValidationSessionId(jpa.getValidationSessionId());
         alert.setType(AlertType.valueOf(jpa.getType()));
         alert.setStatus(AlertStatus.valueOf(jpa.getStatus()));
         alert.setSeverity(Severity.valueOf(jpa.getSeverity()));

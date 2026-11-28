@@ -36,6 +36,11 @@ import 'package:hkt_livestock_agentic/features/pages/calving_page.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/scene_locked_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_compare_page.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_guide_page.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_list_page.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_wizard_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fever_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fever_warning_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/livestock_detail_page.dart';
@@ -334,6 +339,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               final id = state.uri.queryParameters['fenceId'];
               return FenceFormPage(fenceId: id);
             },
+          ),
+          // Static fence-validation paths must be registered before the
+          // dynamic `/fence-validation/:sessionId` detail route.
+          GoRoute(
+            path: AppRoute.fenceValidationNew.path,
+            name: AppRoute.fenceValidationNew.routeName,
+            builder: (context, state) => const ValidationWizardPage(),
+          ),
+          GoRoute(
+            path: AppRoute.fenceValidationCompare.path,
+            name: AppRoute.fenceValidationCompare.routeName,
+            builder: (context, state) => const ValidationComparePage(),
+          ),
+          GoRoute(
+            path: AppRoute.fenceValidationGuide.path,
+            name: AppRoute.fenceValidationGuide.routeName,
+            builder: (context, state) => const ValidationGuidePage(),
+          ),
+          GoRoute(
+            path: AppRoute.fenceValidationDetail.path,
+            name: AppRoute.fenceValidationDetail.routeName,
+            redirect: (context, state) {
+              final sessionId = int.tryParse(
+                state.pathParameters['sessionId'] ?? '',
+              );
+              return sessionId == null
+                  ? AppRoute.fenceValidation.path
+                  : null;
+            },
+            builder: (context, state) => ValidationDetailPage(
+              sessionId: int.parse(state.pathParameters['sessionId']!),
+            ),
+          ),
+          GoRoute(
+            path: AppRoute.fenceValidation.path,
+            name: AppRoute.fenceValidation.routeName,
+            builder: (context, state) => const ValidationListPage(),
           ),
           GoRoute(
             path: AppRoute.platformAdmin.path,

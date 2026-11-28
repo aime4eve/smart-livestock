@@ -5536,6 +5536,8 @@
   "@signalSyncStale": {},
   "signalSyncRetry": "立即重试",
   "@signalSyncRetry": {},
+  "signalSyncForbidden": "当前账号无权获取该牧场的实时信号，实时位置与状态不可用",
+  "@signalSyncForbidden": {},
   "epidemicNoSourceTitle": "暂无标记的疑似源头",
   "@epidemicNoSourceTitle": {},
   "epidemicNoSourceBodyV2": "当前牧场还没有确认染病的牲畜。从围栏页选择牛只，在详情页即可标记疑似患病，系统将自动生成接触追踪与处置建议。",
@@ -6684,7 +6686,9 @@
   "fenceTrackDraftSuggestedName": "轨迹围栏 {date}",
   "@fenceTrackDraftSuggestedName": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "fenceTrackDraftSourceCardTitle": "生成来源",
@@ -6696,7 +6700,9 @@
   "fenceTrackDraftSourceDeviceCount": "{n} 台设备",
   "@fenceTrackDraftSourceDeviceCount": {
     "placeholders": {
-      "n": {"type": "int"}
+      "n": {
+        "type": "int"
+      }
     }
   },
   "fenceTrackDraftSourceTimeRange": "时间范围",
@@ -6714,5 +6720,717 @@
   "fenceTrackAdvRestore": "恢复默认",
   "@fenceTrackAdvRestore": {},
   "fenceTrackAdvNote": "以上参数作用于凹包类候选；凸包不受影响",
-  "@fenceTrackAdvNote": {}
+  "@fenceTrackAdvNote": {},
+  "mineFenceValidation": "围栏验证",
+  "@mineFenceValidation": {},
+  "mineFenceValidationDesc": "试商用场地指定、受控验证与验证报告",
+  "@mineFenceValidationDesc": {},
+  "mineFenceValidationInProgress": "进行中",
+  "@mineFenceValidationInProgress": {},
+  "fenceValidationTitle": "围栏验证",
+  "@fenceValidationTitle": {},
+  "fenceValidationNew": "新建验证",
+  "@fenceValidationNew": {},
+  "fenceValidationContinue": "继续验证",
+  "@fenceValidationContinue": {},
+  "fenceValidationEmptyTitle": "还没有验证会话",
+  "@fenceValidationEmptyTitle": {},
+  "fenceValidationEmptyDesc": "指定一块真实围栏，开始第一次试商用验证。",
+  "@fenceValidationEmptyDesc": {},
+  "fenceValidationLoadFailed": "加载围栏验证失败",
+  "@fenceValidationLoadFailed": {},
+  "fenceValidationRetry": "重试",
+  "@fenceValidationRetry": {},
+  "fenceValidationDetectRate": "检出率",
+  "@fenceValidationDetectRate": {},
+  "fenceValidationP95Latency": "P95 延迟",
+  "@fenceValidationP95Latency": {},
+  "fenceValidationUnalerted": "未告警",
+  "@fenceValidationUnalerted": {},
+  "fenceValidationTimes": "次",
+  "@fenceValidationTimes": {},
+  "fenceValidationControlledRounds": "受控验证轮次",
+  "@fenceValidationControlledRounds": {},
+  "fenceValidationValidEvents": "有效事件",
+  "@fenceValidationValidEvents": {},
+  "fenceValidationStageReady": "就绪",
+  "@fenceValidationStageReady": {},
+  "fenceValidationStageControlled": "受控",
+  "@fenceValidationStageControlled": {},
+  "fenceValidationStageNatural": "自然",
+  "@fenceValidationStageNatural": {},
+  "fenceValidationStageReport": "报告",
+  "@fenceValidationStageReport": {},
+  "fenceValidationHowTitle": "进行中会话 · 接下来",
+  "@fenceValidationHowTitle": {},
+  "fenceValidationHow1Title": "完成受控验证",
+  "@fenceValidationHow1Title": {},
+  "fenceValidationHow1Desc": "在围栏内牵出 {remaining} 次，凑满 {total} 次有效事件。",
+  "@fenceValidationHow1Desc": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationHow2Title": "进入自然观察",
+  "@fenceValidationHow2Title": {},
+  "fenceValidationHow2Desc": "受控验证达标后，保持围栏与设备在线，进入 72 小时自然观察。",
+  "@fenceValidationHow2Desc": {},
+  "fenceValidationHow3Title": "生成验证报告",
+  "@fenceValidationHow3Title": {},
+  "fenceValidationHow3Desc": "自然观察结束后即可查看 8 项指标与最终结论。",
+  "@fenceValidationHow3Desc": {},
+  "fenceValidationHistoryEvents": "有效事件 {valid}/{min}",
+  "@fenceValidationHistoryEvents": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationAborted": "已中止",
+  "@fenceValidationAborted": {},
+  "fenceValidationInsufficient": "样本不足",
+  "@fenceValidationInsufficient": {},
+  "fenceValidationPassed": "通过",
+  "@fenceValidationPassed": {},
+  "fenceValidationFailed": "未通过",
+  "@fenceValidationFailed": {},
+  "fenceValidationCompleted": "已完成",
+  "@fenceValidationCompleted": {},
+  "fenceValidationStarted": "验证已开始，可继续跟踪受控轮次",
+  "@fenceValidationStarted": {},
+  "fenceValidationStartSessionFailed": "开始验证失败：{error}",
+  "@fenceValidationStartSessionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNewTitle": "新建验证",
+  "@fenceValidationNewTitle": {},
+  "fenceValidationStepSite": "选场地",
+  "@fenceValidationStepSite": {},
+  "fenceValidationStepParams": "参数",
+  "@fenceValidationStepParams": {},
+  "fenceValidationStepReadiness": "就绪",
+  "@fenceValidationStepReadiness": {},
+  "fenceValidationSelectSiteTitle": "选择验证场地",
+  "@fenceValidationSelectSiteTitle": {},
+  "fenceValidationSelectSiteHint": "验证场地必须是一块真实围栏，全牧场同时只能有 1 个进行中的验证会话。",
+  "@fenceValidationSelectSiteHint": {},
+  "fenceValidationExistingFence": "选择已有围栏",
+  "@fenceValidationExistingFence": {},
+  "fenceValidationExistingFenceDesc": "从本牧场围栏中指定一个作为验证场地",
+  "@fenceValidationExistingFenceDesc": {},
+  "fenceValidationNewFence": "新建围栏",
+  "@fenceValidationNewFence": {},
+  "fenceValidationNewFenceDesc": "先创建围栏，返回后在这里选择它",
+  "@fenceValidationNewFenceDesc": {},
+  "fenceValidationFenceListTitle": "本牧场围栏",
+  "@fenceValidationFenceListTitle": {},
+  "fenceValidationNoFence": "本牧场暂无可用围栏，请先新建围栏",
+  "@fenceValidationNoFence": {},
+  "fenceValidationReloadFences": "刷新",
+  "@fenceValidationReloadFences": {},
+  "fenceValidationFenceLabel": "围栏",
+  "@fenceValidationFenceLabel": {},
+  "fenceValidationAreaLabel": "面积",
+  "@fenceValidationAreaLabel": {},
+  "fenceValidationPerimeterLabel": "周长",
+  "@fenceValidationPerimeterLabel": {},
+  "fenceValidationBufferLabel": "缓冲区",
+  "@fenceValidationBufferLabel": {},
+  "fenceValidationModeLabel": "判定模式",
+  "@fenceValidationModeLabel": {},
+  "fenceValidationModeStandard": "标准",
+  "@fenceValidationModeStandard": {},
+  "fenceValidationSourceLabel": "场地来源",
+  "@fenceValidationSourceLabel": {},
+  "fenceValidationSourceExisting": "已有围栏",
+  "@fenceValidationSourceExisting": {},
+  "fenceValidationIndependenceTip": "验证要求围栏与相邻围栏保持 ≥ 50 m 间距，避免结构性漏告警影响结论。",
+  "@fenceValidationIndependenceTip": {},
+  "fenceValidationParamsTitle": "判定参数",
+  "@fenceValidationParamsTitle": {},
+  "fenceValidationParamsHint": "试商用默认值，可按场地调整；返回修改后会重新做就绪检查。",
+  "@fenceValidationParamsHint": {},
+  "fenceValidationAlertTimeout": "告警超时",
+  "@fenceValidationAlertTimeout": {},
+  "fenceValidationMinDetectRate": "检出率门槛",
+  "@fenceValidationMinDetectRate": {},
+  "fenceValidationMaxFalseAlarmRate": "误报率门槛",
+  "@fenceValidationMaxFalseAlarmRate": {},
+  "fenceValidationMaxFalseAlarmsPerDay": "每日误报上限",
+  "@fenceValidationMaxFalseAlarmsPerDay": {},
+  "fenceValidationMinControlledEvents": "最少有效轮次",
+  "@fenceValidationMinControlledEvents": {},
+  "fenceValidationObservationHours": "自然观察时长",
+  "@fenceValidationObservationHours": {},
+  "fenceValidationMaxLatency": "延迟门槛",
+  "@fenceValidationMaxLatency": {},
+  "fenceValidationEventUnit": "次",
+  "@fenceValidationEventUnit": {},
+  "fenceValidationParticipantsTitle": "参与牲畜",
+  "@fenceValidationParticipantsTitle": {},
+  "fenceValidationParticipantsHint": "手动选择参与本次验证的牲畜（可多选）",
+  "@fenceValidationParticipantsHint": {},
+  "fenceValidationParticipantsEmpty": "本牧场还没有牲畜可参与验证",
+  "@fenceValidationParticipantsEmpty": {},
+  "fenceValidationNext": "下一步",
+  "@fenceValidationNext": {},
+  "fenceValidationPrev": "上一步",
+  "@fenceValidationPrev": {},
+  "fenceValidationReadinessTitle": "开验前检查",
+  "@fenceValidationReadinessTitle": {},
+  "fenceValidationReadinessHint": "硬门禁 3 项必须通过；软门禁失败可强制开验，并在报告中标注。",
+  "@fenceValidationReadinessHint": {},
+  "fenceValidationRecheck": "重新检查",
+  "@fenceValidationRecheck": {},
+  "fenceValidationStart": "开始验证",
+  "@fenceValidationStart": {},
+  "fenceValidationForceStart": "强制开验",
+  "@fenceValidationForceStart": {},
+  "fenceValidationHardGate": "硬门禁",
+  "@fenceValidationHardGate": {},
+  "fenceValidationSoftGate": "软门禁",
+  "@fenceValidationSoftGate": {},
+  "fenceValidationNotPassed": "未通过",
+  "@fenceValidationNotPassed": {},
+  "fenceValidationGpsInsufficient": "样本不足",
+  "@fenceValidationGpsInsufficient": {},
+  "fenceValidationAllPassedBanner": "全部检查通过，可以开始验证",
+  "@fenceValidationAllPassedBanner": {},
+  "fenceValidationHardBlockedBanner": "{count} 项硬门禁未通过，暂不能开始验证",
+  "@fenceValidationHardBlockedBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationSoftForcedBanner": "{count} 项软门禁未通过，可强制开验并在报告中标注",
+  "@fenceValidationSoftForcedBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationCheckFailed": "检查失败：{error}",
+  "@fenceValidationCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationBackfillNotice": "围栏已创建？返回后请重新选择围栏",
+  "@fenceValidationBackfillNotice": {},
+  "fenceValidationHistoryCount": "历史会话 ({count})",
+  "@fenceValidationHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationHistoryDetect": "检出 {value}%",
+  "@fenceValidationHistoryDetect": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationHistoryP95": "P95 {value}s",
+  "@fenceValidationHistoryP95": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationHistoryFalseAlarm": "误报 {value}%",
+  "@fenceValidationHistoryFalseAlarm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationDetailTitle": "验证详情",
+  "fenceValidationProcessTab": "过程",
+  "fenceValidationReportTab": "报告",
+  "fenceValidationRoundN": "第 {round} 轮",
+  "@fenceValidationRoundN": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationValidProgress": "有效事件 {valid} / {min}",
+  "@fenceValidationValidProgress": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationEventStream": "事件流",
+  "fenceValidationToday": "今天",
+  "fenceValidationExitTruth": "已赶出",
+  "fenceValidationReturnTruth": "已带回",
+  "fenceValidationOutcomeHit": "检出",
+  "fenceValidationOutcomeMiss": "超时未告警",
+  "fenceValidationOutcomeRecovered": "已解除",
+  "fenceValidationOutcomePending": "待配对",
+  "fenceValidationOutcomeVoid": "已作废",
+  "fenceValidationAlertTriggered": "{time} 触发越栏告警 → {type}",
+  "@fenceValidationAlertTriggered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoAlertInWindow": "{timeout} s 内未收到告警 → 已自动判漏报",
+  "@fenceValidationNoAlertInWindow": {
+    "placeholders": {
+      "timeout": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationRecoveredIn": "告警自动解除 → 恢复用时 {seconds} s",
+  "@fenceValidationRecoveredIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationLatency": "延迟 {seconds} s",
+  "@fenceValidationLatency": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationReviewTrajectory": "查看轨迹复核 ›",
+  "fenceValidationL3Title": "轨迹复核",
+  "fenceValidationL3Desc": "选择这次漏报的原因，帮助区分数据缺失与算法问题。",
+  "fenceValidationL3DataGap": "数据缺失（DATA_GAP）",
+  "fenceValidationL3Algorithm": "算法漏报（ALGORITHM）",
+  "fenceValidationL3Saved": "已复核：{verdict}",
+  "@fenceValidationL3Saved": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCancel": "取消",
+  "fenceValidationConfirm": "确定",
+  "fenceValidationMapTitle": "轨迹回放",
+  "fenceValidationMapEmpty": "暂无本轮 GPS 轨迹",
+  "fenceValidationMapInside": "栏内",
+  "fenceValidationMapOutside": "越界中",
+  "fenceValidationMapBuffer": "50 m 缓冲",
+  "fenceValidationDockExit": "已赶出围栏",
+  "fenceValidationDockExitHint": "记录越栏真值",
+  "fenceValidationDockReturn": "已带回围栏",
+  "fenceValidationDockReturnHint": "记录归栏真值",
+  "fenceValidationPickLivestock": "选择牛只",
+  "fenceValidationPickLivestockHint": "本次事件对应哪一头牛？",
+  "fenceValidationEventRegistered": "事件已记录",
+  "fenceValidationEventFailed": "记录失败：{error}",
+  "@fenceValidationEventFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoEvents": "还没有事件记录",
+  "fenceValidationNoEventsHint": "用底部按钮记录第一次越栏/归栏真值。",
+  "fenceValidationEnterNatural": "进入自然观察",
+  "fenceValidationEnterNaturalConfirm": "确认结束受控验证并进入 72 小时自然观察？",
+  "fenceValidationComplete": "完成验证",
+  "fenceValidationCompleteConfirm": "确认结束自然观察并生成最终报告？",
+  "fenceValidationAbort": "中止会话",
+  "fenceValidationAbortConfirm": "中止后该会话不再计入报告，确定中止？",
+  "fenceValidationActionFailed": "操作失败：{error}",
+  "@fenceValidationActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationConclusionTitle": "验证结论",
+  "fenceValidationFailedCount": "{count} 项未达标",
+  "@fenceValidationFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationForcedBadge": "强制开验",
+  "fenceValidationControlledRoundsCount": "受控 {rounds} 轮",
+  "@fenceValidationControlledRoundsCount": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationNaturalObserved": "自然观察 {hours} h",
+  "@fenceValidationNaturalObserved": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationInsufficientReasons": "样本不足原因",
+  "fenceValidationGapBelow": "{label} {actual} < {threshold}（差 {diff}）",
+  "@fenceValidationGapBelow": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationGapAbove": "{label} {actual} > {threshold}（超 {diff}）",
+  "@fenceValidationGapAbove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationDeltaPoints": "{value} 个百分点",
+  "@fenceValidationDeltaPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationMetricMissRate": "漏报率",
+  "fenceValidationMetricFalseAlarmRate": "受控误报率",
+  "fenceValidationMetricFalseAlarmsPerDay": "自然日均误报",
+  "fenceValidationMetricRecoveryRate": "恢复确认率",
+  "fenceValidationMetricTypeAccuracy": "类型正确率",
+  "fenceValidationMetricDuplicateRate": "重复告警率",
+  "fenceValidationUnitSeconds": "s",
+  "fenceValidationUnitPerDay": "次/天",
+  "fenceValidationThresholdGte": "门槛 ≥ {value}",
+  "@fenceValidationThresholdGte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationThresholdLte": "门槛 ≤ {value}",
+  "@fenceValidationThresholdLte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationPairingTitle": "事件配对明细",
+  "fenceValidationPairingRounds": "共 {count} 轮",
+  "@fenceValidationPairingRounds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationColTime": "时间",
+  "fenceValidationColTruth": "真值",
+  "fenceValidationColResult": "结果",
+  "fenceValidationColLatency": "延迟",
+  "fenceValidationViewAll": "查看全部",
+  "fenceValidationPairingEmpty": "还没有可配对的事件",
+  "fenceValidationL2Title": "L2 复核 · 自然期告警",
+  "fenceValidationL2Hint": "人工判断自然期告警是否真实，帮助校准误报指标。",
+  "fenceValidationL2Empty": "自然期暂无可复核告警",
+  "fenceValidationVerdictTrue": "真实",
+  "fenceValidationVerdictFalse": "误报",
+  "fenceValidationVerdictUnsure": "不确定",
+  "fenceValidationReviewSaved": "复核已保存",
+  "fenceValidationExportCsv": "导出 CSV",
+  "fenceValidationExportDone": "已导出到 {path}",
+  "@fenceValidationExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationExportFailed": "导出失败：{error}",
+  "@fenceValidationExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCopySummary": "复制结论摘要",
+  "fenceValidationCopied": "结论摘要已复制到剪贴板",
+  "fenceValidationNoPrintHint": "当前版本未集成打印能力，已改为复制结论文本",
+  "fenceValidationReportEmpty": "报告尚未生成",
+  "fenceValidationReportEmptyHint": "完成受控验证并进入自然观察后，这里会显示 8 项指标与最终结论。",
+  "fenceValidationDatagenExcluded": "已排除 {count} 条仿真数据",
+  "@fenceValidationDatagenExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationFromSnapshot": "来自结论快照",
+  "fenceValidationNoReportFallback": "报告加载失败，仍可继续记录事件",
+  "fenceValidationDetailLoadFailed": "加载验证详情失败",
+  "fenceValidationCompareTitle": "报告对比",
+  "fenceValidationCompareA": "上一次 · A",
+  "fenceValidationCompareB": "本次 · B",
+  "fenceValidationCompareEmpty": "至少需要两次会话才能对比",
+  "fenceValidationCompareEmptyHint": "完成第二次验证后，可在这里对比两次结论与 8 项指标变化。",
+  "fenceValidationCompareTableTitle": "指标变化",
+  "fenceValidationColMetric": "指标",
+  "fenceValidationColA": "A 上次",
+  "fenceValidationColB": "B 本次",
+  "fenceValidationColDelta": "变化",
+  "fenceValidationCompareImproved": "检出率 {delta}，{gap}",
+  "@fenceValidationCompareImproved": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareStillShort": "仍差 {value}pt",
+  "@fenceValidationCompareStillShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareReached": "已达标",
+  "fenceValidationCompareChanged": "结论由 {from} 变为 {to}",
+  "@fenceValidationCompareChanged": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareCrossSite": "两次会话不在同一场地，对比仅供参考",
+  "fenceValidationCompareContainsForced": "其中包含强制开验会话",
+  "fenceValidationPickSession": "选择对比会话",
+  "fenceValidationCompareExportDone": "对比结果已复制到剪贴板",
+  "fenceValidationCompareCurrent": "仅看本次",
+  "fenceValidationBadge": "验证中 · {round}/{min}",
+  "@fenceValidationBadge": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationGpsGood": "定位精度 良好",
+  "fenceValidationGpsFair": "定位精度 一般",
+  "fenceValidationGpsUnknown": "定位精度 待确认",
+  "fenceValidationFenceHint": "受控验证进行中 · 见「我的 › 围栏验证」",
+  "fenceValidationInsufficientExits": "有效受控越栏样本不足",
+  "fenceValidationInsufficientReturns": "归栏事件不足",
+  "fenceValidationInsufficientReview": "自然期告警复核覆盖不足",
+  "fenceValidationInsufficientHits": "检出样本不足",
+  "fenceValidationCompareExport": "导出对比",
+  "fenceValidationSiteRequired": "请选择验证场地",
+  "@fenceValidationSiteRequired": {},
+  "fenceValidationParticipantsRequired": "请至少选择 1 头牲畜",
+  "@fenceValidationParticipantsRequired": {},
+  "fenceValidationReadinessRequired": "请先完成就绪检查",
+  "@fenceValidationReadinessRequired": {},
+  "fenceValidationReadinessBlocked": "硬门禁未通过，不能开始验证",
+  "@fenceValidationReadinessBlocked": {},
+  "fenceValidationParamInvalid": "参数超出允许范围",
+  "@fenceValidationParamInvalid": {},
+  "fenceValidationPendingSection": "{count} 项待开始",
+  "fenceValidationPendingSubtitle": "就绪检查已通过，尚未开始受控验证",
+  "fenceValidationGuideTitle": "围栏验证 · 使用指南",
+  "@fenceValidationGuideTitle": {},
+  "fenceValidationGuideHeroQuestion": "这个功能帮你回答一个问题",
+  "@fenceValidationGuideHeroQuestion": {},
+  "fenceValidationGuideHeroIntro": "「这块围栏的告警，到底准不准、快不快？」你带着牛真实地进出围栏几次，系统自动比对每一次「你做了什么」和「它报了什么」，最后给一份可签字的验证报告。",
+  "@fenceValidationGuideHeroIntro": {},
+  "fenceValidationGuideFlowSection": "四阶段流程",
+  "@fenceValidationGuideFlowSection": {},
+  "fenceValidationGuideFlowCaption": "全程约 3～5 天",
+  "@fenceValidationGuideFlowCaption": {},
+  "fenceValidationGuideStage1Name": "就绪检查",
+  "@fenceValidationGuideStage1Name": {},
+  "fenceValidationGuideStage2Name": "受控验证",
+  "@fenceValidationGuideStage2Name": {},
+  "fenceValidationGuideStage3Name": "自然观察",
+  "@fenceValidationGuideStage3Name": {},
+  "fenceValidationGuideStage4Name": "验证报告",
+  "@fenceValidationGuideStage4Name": {},
+  "fenceValidationGuideStageSection": "每个阶段做什么",
+  "@fenceValidationGuideStageSection": {},
+  "fenceValidationGuideStage1Badge": "阶段 1 · 准备",
+  "@fenceValidationGuideStage1Badge": {},
+  "fenceValidationGuideStage1Title": "选场地 + 就绪检查",
+  "@fenceValidationGuideStage1Title": {},
+  "fenceValidationGuideStage1You": "从牧场围栏里选一块真实围栏作为验证场地（离其它围栏 ≥ 50 m），勾选参与验证的牛，点「开始检查」。",
+  "@fenceValidationGuideStage1You": {},
+  "fenceValidationGuideStage1Sys": "围栏形状/面积/独立性（硬门禁，不过不能开始）；设备在线、GPS 精度（软提示，可强制开始但报告会标注）。",
+  "@fenceValidationGuideStage1Sys": {},
+  "fenceValidationGuideStage2Badge": "阶段 2 · 受控验证",
+  "@fenceValidationGuideStage2Badge": {},
+  "fenceValidationGuideStage2Title": "带牛进出，登记真值（核心）",
+  "@fenceValidationGuideStage2Title": {},
+  "fenceValidationGuideStage2You": "每轮三步：① 把牛赶出围栏 → 在 App 点「赶出」→ ② 在栏外观察 ≥ 2 分钟（等告警）→ ③ 把牛赶回，点「赶回」。系统要求至少 10 个有效轮次。",
+  "@fenceValidationGuideStage2You": {},
+  "fenceValidationGuideStage2Sys": "每次「赶出」后开一个 90 秒告警窗口：窗口内收到越界告警 = 检出（绿色）；没收到 = 自动判漏报（红色，可点「查看轨迹」复核）；登记错了可长按作废。",
+  "@fenceValidationGuideStage2Sys": {},
+  "fenceValidationGuideStage2Notice": "上一条告警还没消失时不要开始下一轮，否则会误判漏报。",
+  "@fenceValidationGuideStage2Notice": {},
+  "fenceValidationGuideStage3Badge": "阶段 3 · 自然观察",
+  "@fenceValidationGuideStage3Badge": {},
+  "fenceValidationGuideStage3Title": "无人为干预跑 72 小时",
+  "@fenceValidationGuideStage3Title": {},
+  "fenceValidationGuideStage3You": "受控轮次够 10 个后，点 ⋯ 菜单「进入自然观察」→ 之后正常放牧，什么都不用做，期间手机偶尔打开 App 标一下自然告警是真是假（复核）。",
+  "@fenceValidationGuideStage3You": {},
+  "fenceValidationGuideStage3Sys": "自动记录 72 小时内的自然告警，计算每天误报次数。到时间后点「完成验证」出报告。",
+  "@fenceValidationGuideStage3Sys": {},
+  "fenceValidationGuideStage4Badge": "阶段 4 · 结论",
+  "@fenceValidationGuideStage4Badge": {},
+  "fenceValidationGuideStage4Title": "看报告，签字归档",
+  "@fenceValidationGuideStage4Title": {},
+  "fenceValidationGuideStage4Sys": "通过 / 未通过 / 样本不足 三种结论 + 8 项指标，可导出 CSV 或对比上次验证。",
+  "@fenceValidationGuideStage4Sys": {},
+  "fenceValidationGuideLabelYou": "你做",
+  "@fenceValidationGuideLabelYou": {},
+  "fenceValidationGuideLabelSysCheck": "系统查",
+  "@fenceValidationGuideLabelSysCheck": {},
+  "fenceValidationGuideLabelSysDo": "系统做",
+  "@fenceValidationGuideLabelSysDo": {},
+  "fenceValidationGuideLabelSysGive": "系统给",
+  "@fenceValidationGuideLabelSysGive": {},
+  "fenceValidationGuideLabelNotice": "注意",
+  "@fenceValidationGuideLabelNotice": {},
+  "fenceValidationGuideMetricSection": "8 项指标怎么看",
+  "@fenceValidationGuideMetricSection": {},
+  "fenceValidationGuideMetricCaption": "达标 = 绿色",
+  "@fenceValidationGuideMetricCaption": {},
+  "fenceValidationGuideMetricDetectRateTh": "≥ 95%",
+  "@fenceValidationGuideMetricDetectRateTh": {},
+  "fenceValidationGuideMetricDetectRateEx": "我们登记的每次赶牛，系统告警了多少次。最重要的指标。",
+  "@fenceValidationGuideMetricDetectRateEx": {},
+  "fenceValidationGuideMetricMissRateTh": "—",
+  "@fenceValidationGuideMetricMissRateTh": {},
+  "fenceValidationGuideMetricMissRateEx": "100% − 检出率。漏报可在事件上复核原因（没信号 or 算法问题）。",
+  "@fenceValidationGuideMetricMissRateEx": {},
+  "fenceValidationGuideMetricFalseAlarmRateTh": "≤ 5%",
+  "@fenceValidationGuideMetricFalseAlarmRateTh": {},
+  "fenceValidationGuideMetricFalseAlarmRateEx": "受控期间牛明明在栏外却没登记就报警的比例。",
+  "@fenceValidationGuideMetricFalseAlarmRateEx": {},
+  "fenceValidationGuideMetricFalseAlarmsPerDayTh": "≤ 2 次/天",
+  "@fenceValidationGuideMetricFalseAlarmsPerDayTh": {},
+  "fenceValidationGuideMetricFalseAlarmsPerDayEx": "自然观察期每天平均多少条假告警。",
+  "@fenceValidationGuideMetricFalseAlarmsPerDayEx": {},
+  "fenceValidationGuideMetricP95Th": "≤ 90s",
+  "@fenceValidationGuideMetricP95Th": {},
+  "fenceValidationGuideMetricP95Ex": "从牛出栏到收到告警，95% 的次数不超过这个时间。",
+  "@fenceValidationGuideMetricP95Ex": {},
+  "fenceValidationGuideMetricRecoveryRateTh": "≥ 90%",
+  "@fenceValidationGuideMetricRecoveryRateTh": {},
+  "fenceValidationGuideMetricRecoveryRateEx": "牛回栏后，告警是否自动解除。",
+  "@fenceValidationGuideMetricRecoveryRateEx": {},
+  "fenceValidationGuideMetricTypeAccuracyTh": "100%",
+  "@fenceValidationGuideMetricTypeAccuracyTh": {},
+  "fenceValidationGuideMetricTypeAccuracyEx": "告警类型对不对（越界报越界、接近报接近）。",
+  "@fenceValidationGuideMetricTypeAccuracyEx": {},
+  "fenceValidationGuideMetricDuplicateRateTh": "≤ 10%",
+  "@fenceValidationGuideMetricDuplicateRateTh": {},
+  "fenceValidationGuideMetricDuplicateRateEx": "同一件事有没有反复轰炸告警。",
+  "@fenceValidationGuideMetricDuplicateRateEx": {},
+  "fenceValidationGuideFaqSection": "常见问题",
+  "@fenceValidationGuideFaqSection": {},
+  "fenceValidationGuideFaq1Q": "为什么我的轮次被判成「漏报」？",
+  "@fenceValidationGuideFaq1Q": {},
+  "fenceValidationGuideFaq1A": "最常见原因：上一轮告警还是进行中就开始了下一轮，或栏外观察时间太短（<2 分钟）。点事件上的「查看轨迹」可确认牛当时的位置。",
+  "@fenceValidationGuideFaq1A": {},
+  "fenceValidationGuideFaq2Q": "点错了「赶出」怎么办？",
+  "@fenceValidationGuideFaq2Q": {},
+  "fenceValidationGuideFaq2A": "在事件流里长按该事件 → 作废。作废的事件不进任何指标，重新登记即可。",
+  "@fenceValidationGuideFaq2A": {},
+  "fenceValidationGuideFaq3Q": "「进入自然观察」是灰的？",
+  "@fenceValidationGuideFaq3Q": {},
+  "fenceValidationGuideFaq3A": "有效轮次还不够 10 个。继续做受控验证，够数后自动变绿。",
+  "@fenceValidationGuideFaq3A": {},
+  "fenceValidationGuideFaq4Q": "中途想放弃怎么办？",
+  "@fenceValidationGuideFaq4Q": {},
+  "fenceValidationGuideFaq4A": "⋯ 菜单 →「中止验证」。中止的会话进历史列表，不影响以后重新发起。",
+  "@fenceValidationGuideFaq4A": {},
+  "fenceValidationGuideDockButton": "返回列表，开始验证",
+  "@fenceValidationGuideDockButton": {},
+  "fenceValidationGuideEmptyEntry": "查看指南",
+  "@fenceValidationGuideEmptyEntry": {},
+  "fenceValidationDockExitTip": "确认牛已离开场地，开始 90 秒告警窗口",
+  "@fenceValidationDockExitTip": {},
+  "fenceValidationDockReturnTip": "确认牛已回到场地，用于核对告警解除"
 }

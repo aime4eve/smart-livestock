@@ -94,4 +94,13 @@ public interface SpringDataGpsLogRepository extends JpaRepository<GpsLogJpaEntit
 
     /** Paged read for full-farm data export (NIX-325); keeps memory bounded. */
     Page<GpsLogJpaEntity> findByDeviceId(Long deviceId, Pageable pageable);
+
+    @Query("SELECT g.accuracy FROM GpsLogJpaEntity g "
+            + "WHERE g.deviceId IN :deviceIds "
+            + "AND g.recordedAt BETWEEN :from AND :to "
+            + "AND g.accuracy IS NOT NULL")
+    List<BigDecimal> findAccuraciesByDeviceIds(
+            @Param("deviceIds") List<Long> deviceIds,
+            @Param("from") Instant from,
+            @Param("to") Instant to);
 }
