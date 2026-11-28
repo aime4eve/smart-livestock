@@ -51,6 +51,13 @@ class ValidationListPage extends ConsumerWidget {
           onPressed: () => context.go(AppRoute.mine.path),
         ),
         actions: [
+          IconButton(
+            key: const Key('fence-validation-guide-entry'),
+            tooltip: l10n.fenceValidationGuideTitle,
+            onPressed: () => context.push(AppRoute.fenceValidationGuide.path),
+            icon: const Icon(Icons.help_outline, size: 20),
+            color: AppColors.primary,
+          ),
           // Compare needs at least two past sessions to be meaningful.
           if ((loaded?.history.length ?? 0) >= 2)
             TextButton.icon(
@@ -97,6 +104,8 @@ class ValidationListPage extends ConsumerWidget {
             return _EmptyState(
               canCreate: canCreate,
               onCreate: () => _openWizard(context),
+              onGuide: () =>
+                  context.push(AppRoute.fenceValidationGuide.path),
             );
           }
           return ListView(
@@ -751,10 +760,15 @@ class _HistoryTile extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.canCreate, required this.onCreate});
+  const _EmptyState({
+    required this.canCreate,
+    required this.onCreate,
+    required this.onGuide,
+  });
 
   final bool canCreate;
   final VoidCallback onCreate;
+  final VoidCallback onGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -798,8 +812,14 @@ class _EmptyState extends StatelessWidget {
                 height: 1.5,
               ),
             ),
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton(
+              key: const Key('fence-validation-guide-empty'),
+              onPressed: onGuide,
+              child: Text(l10n.fenceValidationGuideEmptyEntry),
+            ),
             if (canCreate) ...[
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.sm),
               _NewValidationButton(
                 label: l10n.fenceValidationNew,
                 onTap: onCreate,

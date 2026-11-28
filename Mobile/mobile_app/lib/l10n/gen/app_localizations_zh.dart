@@ -8903,4 +8903,204 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationPendingSubtitle => '就绪检查已通过，尚未开始受控验证';
+
+  @override
+  String get fenceValidationGuideTitle => '围栏验证 · 使用指南';
+
+  @override
+  String get fenceValidationGuideHeroQuestion => '这个功能帮你回答一个问题';
+
+  @override
+  String get fenceValidationGuideHeroIntro =>
+      '「这块围栏的告警，到底准不准、快不快？」你带着牛真实地进出围栏几次，系统自动比对每一次「你做了什么」和「它报了什么」，最后给一份可签字的验证报告。';
+
+  @override
+  String get fenceValidationGuideFlowSection => '四阶段流程';
+
+  @override
+  String get fenceValidationGuideFlowCaption => '全程约 3～5 天';
+
+  @override
+  String get fenceValidationGuideStage1Name => '就绪检查';
+
+  @override
+  String get fenceValidationGuideStage2Name => '受控验证';
+
+  @override
+  String get fenceValidationGuideStage3Name => '自然观察';
+
+  @override
+  String get fenceValidationGuideStage4Name => '验证报告';
+
+  @override
+  String get fenceValidationGuideStageSection => '每个阶段做什么';
+
+  @override
+  String get fenceValidationGuideStage1Badge => '阶段 1 · 准备';
+
+  @override
+  String get fenceValidationGuideStage1Title => '选场地 + 就绪检查';
+
+  @override
+  String get fenceValidationGuideStage1You =>
+      '从牧场围栏里选一块真实围栏作为验证场地（离其它围栏 ≥ 50 m），勾选参与验证的牛，点「开始检查」。';
+
+  @override
+  String get fenceValidationGuideStage1Sys =>
+      '围栏形状/面积/独立性（硬门禁，不过不能开始）；设备在线、GPS 精度（软提示，可强制开始但报告会标注）。';
+
+  @override
+  String get fenceValidationGuideStage2Badge => '阶段 2 · 受控验证';
+
+  @override
+  String get fenceValidationGuideStage2Title => '带牛进出，登记真值（核心）';
+
+  @override
+  String get fenceValidationGuideStage2You =>
+      '每轮三步：① 把牛赶出围栏 → 在 App 点「赶出」→ ② 在栏外观察 ≥ 2 分钟（等告警）→ ③ 把牛赶回，点「赶回」。系统要求至少 10 个有效轮次。';
+
+  @override
+  String get fenceValidationGuideStage2Sys =>
+      '每次「赶出」后开一个 90 秒告警窗口：窗口内收到越界告警 = 检出（绿色）；没收到 = 自动判漏报（红色，可点「查看轨迹」复核）；登记错了可长按作废。';
+
+  @override
+  String get fenceValidationGuideStage2Notice => '上一条告警还没消失时不要开始下一轮，否则会误判漏报。';
+
+  @override
+  String get fenceValidationGuideStage3Badge => '阶段 3 · 自然观察';
+
+  @override
+  String get fenceValidationGuideStage3Title => '无人为干预跑 72 小时';
+
+  @override
+  String get fenceValidationGuideStage3You =>
+      '受控轮次够 10 个后，点 ⋯ 菜单「进入自然观察」→ 之后正常放牧，什么都不用做，期间手机偶尔打开 App 标一下自然告警是真是假（复核）。';
+
+  @override
+  String get fenceValidationGuideStage3Sys =>
+      '自动记录 72 小时内的自然告警，计算每天误报次数。到时间后点「完成验证」出报告。';
+
+  @override
+  String get fenceValidationGuideStage4Badge => '阶段 4 · 结论';
+
+  @override
+  String get fenceValidationGuideStage4Title => '看报告，签字归档';
+
+  @override
+  String get fenceValidationGuideStage4Sys =>
+      '通过 / 未通过 / 样本不足 三种结论 + 8 项指标，可导出 CSV 或对比上次验证。';
+
+  @override
+  String get fenceValidationGuideLabelYou => '你做';
+
+  @override
+  String get fenceValidationGuideLabelSysCheck => '系统查';
+
+  @override
+  String get fenceValidationGuideLabelSysDo => '系统做';
+
+  @override
+  String get fenceValidationGuideLabelSysGive => '系统给';
+
+  @override
+  String get fenceValidationGuideLabelNotice => '注意';
+
+  @override
+  String get fenceValidationGuideMetricSection => '8 项指标怎么看';
+
+  @override
+  String get fenceValidationGuideMetricCaption => '达标 = 绿色';
+
+  @override
+  String get fenceValidationGuideMetricDetectRateTh => '≥ 95%';
+
+  @override
+  String get fenceValidationGuideMetricDetectRateEx =>
+      '我们登记的每次赶牛，系统告警了多少次。最重要的指标。';
+
+  @override
+  String get fenceValidationGuideMetricMissRateTh => '—';
+
+  @override
+  String get fenceValidationGuideMetricMissRateEx =>
+      '100% − 检出率。漏报可在事件上复核原因（没信号 or 算法问题）。';
+
+  @override
+  String get fenceValidationGuideMetricFalseAlarmRateTh => '≤ 5%';
+
+  @override
+  String get fenceValidationGuideMetricFalseAlarmRateEx =>
+      '受控期间牛明明在栏外却没登记就报警的比例。';
+
+  @override
+  String get fenceValidationGuideMetricFalseAlarmsPerDayTh => '≤ 2 次/天';
+
+  @override
+  String get fenceValidationGuideMetricFalseAlarmsPerDayEx =>
+      '自然观察期每天平均多少条假告警。';
+
+  @override
+  String get fenceValidationGuideMetricP95Th => '≤ 90s';
+
+  @override
+  String get fenceValidationGuideMetricP95Ex => '从牛出栏到收到告警，95% 的次数不超过这个时间。';
+
+  @override
+  String get fenceValidationGuideMetricRecoveryRateTh => '≥ 90%';
+
+  @override
+  String get fenceValidationGuideMetricRecoveryRateEx => '牛回栏后，告警是否自动解除。';
+
+  @override
+  String get fenceValidationGuideMetricTypeAccuracyTh => '100%';
+
+  @override
+  String get fenceValidationGuideMetricTypeAccuracyEx =>
+      '告警类型对不对（越界报越界、接近报接近）。';
+
+  @override
+  String get fenceValidationGuideMetricDuplicateRateTh => '≤ 10%';
+
+  @override
+  String get fenceValidationGuideMetricDuplicateRateEx => '同一件事有没有反复轰炸告警。';
+
+  @override
+  String get fenceValidationGuideFaqSection => '常见问题';
+
+  @override
+  String get fenceValidationGuideFaq1Q => '为什么我的轮次被判成「漏报」？';
+
+  @override
+  String get fenceValidationGuideFaq1A =>
+      '最常见原因：上一轮告警还是进行中就开始了下一轮，或栏外观察时间太短（<2 分钟）。点事件上的「查看轨迹」可确认牛当时的位置。';
+
+  @override
+  String get fenceValidationGuideFaq2Q => '点错了「赶出」怎么办？';
+
+  @override
+  String get fenceValidationGuideFaq2A => '在事件流里长按该事件 → 作废。作废的事件不进任何指标，重新登记即可。';
+
+  @override
+  String get fenceValidationGuideFaq3Q => '「进入自然观察」是灰的？';
+
+  @override
+  String get fenceValidationGuideFaq3A => '有效轮次还不够 10 个。继续做受控验证，够数后自动变绿。';
+
+  @override
+  String get fenceValidationGuideFaq4Q => '中途想放弃怎么办？';
+
+  @override
+  String get fenceValidationGuideFaq4A => '⋯ 菜单 →「中止验证」。中止的会话进历史列表，不影响以后重新发起。';
+
+  @override
+  String get fenceValidationGuideDockButton => '返回列表，开始验证';
+
+  @override
+  String get fenceValidationGuideEmptyEntry => '查看指南';
+
+  @override
+  String get fenceValidationDockExitTip => '确认牛已离开场地，开始 90 秒告警窗口';
+
+  @override
+  String get fenceValidationDockReturnTip => '确认牛已回到场地，用于核对告警解除';
 }

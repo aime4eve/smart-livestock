@@ -46,6 +46,7 @@ extension AppRouteL10n on AppRoute {
       case AppRoute.fenceValidationNew:
       case AppRoute.fenceValidationDetail:
       case AppRoute.fenceValidationCompare:
+      case AppRoute.fenceValidationGuide:
         // Not a bottom-nav destination; the page AppBar carries the localized
         // title. Keep the stable Chinese fallback for route metadata.
         return label;

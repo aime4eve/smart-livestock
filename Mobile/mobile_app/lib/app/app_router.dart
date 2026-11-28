@@ -38,6 +38,7 @@ import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_compare_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_guide_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_list_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_wizard_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fever_detail_page.dart';
@@ -350,6 +351,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoute.fenceValidationCompare.path,
             name: AppRoute.fenceValidationCompare.routeName,
             builder: (context, state) => const ValidationComparePage(),
+          ),
+          GoRoute(
+            path: AppRoute.fenceValidationGuide.path,
+            name: AppRoute.fenceValidationGuide.routeName,
+            builder: (context, state) => const ValidationGuidePage(),
           ),
           GoRoute(
             path: AppRoute.fenceValidationDetail.path,

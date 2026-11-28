@@ -1030,6 +1030,7 @@ class _DockActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: _DockButton(
@@ -1038,6 +1039,7 @@ class _DockActions extends StatelessWidget {
             icon: Icons.pets,
             title: l10n.fenceValidationDockExit,
             subtitle: l10n.fenceValidationDockExitHint,
+            hint: l10n.fenceValidationDockExitTip,
             onTap: onExit,
           ),
         ),
@@ -1049,6 +1051,7 @@ class _DockActions extends StatelessWidget {
             icon: Icons.u_turn_left,
             title: l10n.fenceValidationDockReturn,
             subtitle: l10n.fenceValidationDockReturnHint,
+            hint: l10n.fenceValidationDockReturnTip,
             onTap: onReturn,
           ),
         ),
@@ -1064,6 +1067,7 @@ class _DockButton extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.hint,
     required this.onTap,
   });
 
@@ -1071,62 +1075,79 @@ class _DockButton extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// Instant-action hint shown right below the button (guide copy).
+  final String hint;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final foreground = primary ? Colors.white : AppColors.primaryDark;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.mdAll,
-      child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: primary ? AppColors.primary : AppColors.surfaceAlt,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: onTap,
           borderRadius: AppRadius.mdAll,
-          border: primary
-              ? null
-              : Border.all(color: AppColors.primary, width: 1.5),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 16, color: foreground),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: foreground,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w500,
-                      color: primary
-                          ? Colors.white.withValues(alpha: 0.8)
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
+          child: Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: primary ? AppColors.primary : AppColors.surfaceAlt,
+              borderRadius: AppRadius.mdAll,
+              border: primary
+                  ? null
+                  : Border.all(color: AppColors.primary, width: 1.5),
             ),
-          ],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 16, color: foreground),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: foreground,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w500,
+                          color: primary
+                              ? Colors.white.withValues(alpha: 0.8)
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 3),
+        Text(
+          hint,
+          style: const TextStyle(
+            fontSize: 10.5,
+            height: 1.35,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }
