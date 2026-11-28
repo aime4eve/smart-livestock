@@ -50,6 +50,28 @@ class ValidationListPage extends ConsumerWidget {
           key: const Key('fence-validation-back'),
           onPressed: () => context.go(AppRoute.mine.path),
         ),
+        actions: [
+          // Compare needs at least two past sessions to be meaningful.
+          if ((loaded?.history.length ?? 0) >= 2)
+            TextButton.icon(
+              key: const Key('fence-validation-compare-entry'),
+              onPressed: () =>
+                  context.push(AppRoute.fenceValidationCompare.path),
+              icon: const Icon(
+                Icons.compare_arrows,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              label: Text(
+                l10n.fenceValidationCompareTitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+        ],
       ),
       bottomNavigationBar: showDock && canCreate
           ? BottomDock(

@@ -91,6 +91,11 @@ class ValidationDetailPage extends ConsumerWidget {
                 if (session?.status == ValidationSessionStatus.running)
                   PopupMenuItem(
                     value: 'natural',
+                    // Gate on effective exits: the backend rejects enter-natural
+                    // with 409 until validControlledExits reaches the minimum,
+                    // so gray the item out instead of letting the tap fail.
+                    enabled: (session?.validControlledExits ?? 0) >=
+                        (session?.params.minControlledEvents ?? 0),
                     child: Text(l10n.fenceValidationEnterNatural),
                   ),
                 if (session?.status == ValidationSessionStatus.natural)
