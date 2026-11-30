@@ -157,8 +157,10 @@ class _LivestockMovementCardState extends State<LivestockMovementCard> {
 
   /// 今天与自身近 7 日均值比较；差异不足 5% 视为持平。
   String? _baselineText(AppLocalizations l10n, int? today, double? baseline, bool reported) {
+    // 今天没有步数就没有可比的：不显示基线行（设备今天离线时全天如此，
+    // 历史基线仍在，不应写成"暂无自身基线"）。
     if (today == null) {
-      return reported ? l10n.livestockMovementNoBaseline : null;
+      return null;
     }
     if (baseline == null || baseline <= 0) return l10n.livestockMovementNoBaseline;
     final percent = ((today - baseline) / baseline * 100).round();

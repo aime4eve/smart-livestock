@@ -66,8 +66,19 @@ public final class MovementPhysics {
         return EARTH_RADIUS_METERS * c;
     }
 
-    /** Initial compass bearing of the step from one point to the next (0 = north, 90 = east). */
+    /** Below this displacement a step has no heading (GPS jitter; same point reported again). */
+    public static final double MIN_HEADING_DISPLACEMENT_METERS = 5.0;
+
+    /**
+     * Initial compass bearing of the step from one point to the next (0 = north,
+     * 90 = east). NaN when the two points are less than
+     * {@link #MIN_HEADING_DISPLACEMENT_METERS} apart: a step that goes nowhere
+     * has no direction, and {@code atan2(0, 0)} would otherwise call it "north".
+     */
     public static double bearingDegrees(double lat1, double lng1, double lat2, double lng2) {
+        if (haversineMeters(lat1, lng1, lat2, lng2) < MIN_HEADING_DISPLACEMENT_METERS) {
+            return Double.NaN;
+        }
         double p1 = Math.toRadians(lat1);
         double p2 = Math.toRadians(lat2);
         double dLng = Math.toRadians(lng2 - lng1);
@@ -80,6 +91,11 @@ public final class MovementPhysics {
     public static double headingDifference(double bearingA, double bearingB) {
         double diff = Math.abs(bearingA - bearingB) % 360.0;
         return diff > 180.0 ? 360.0 - diff : diff;
+    }
+
+    /** A usable fix: both coordinates present and in range, and not the (0,0) null fix. */
+    public static boolean isValidCoordinate(BigDecimal latitude, BigDecimal longitude) {
+        return isValid(latitude, longitude);
     }
 
     private static boolean isValid(BigDecimal latitude, BigDecimal longitude) {

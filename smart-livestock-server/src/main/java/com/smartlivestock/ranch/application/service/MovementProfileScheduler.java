@@ -78,15 +78,22 @@ public class MovementProfileScheduler {
                     || local.toLocalDate().equals(lastNightBatchByFarm.get(farmId))) {
                 continue;
             }
-            lastNightBatchByFarm.put(farmId, local.toLocalDate());
             Instant windowStart = profileService.windowStart(zone);
             Map<Long, Instant> latest = movementLogRepository.findLatestTrustedPairPerLivestock(farmId, windowStart);
             int recomputed = 0;
+            // One animal failing must not cost the rest of the farm its batch.
             for (Long livestockId : latest.keySet()) {
-                if (profileService.recalculate(livestockId).isPresent()) {
-                    recomputed++;
+                try {
+                    if (profileService.recalculate(livestockId).isPresent()) {
+                        recomputed++;
+                    }
+                } catch (RuntimeException e) {
+                    log.error("Movement profile night batch: livestock {} failed (farm {}): {}",
+                            livestockId, farmId, e.getMessage(), e);
                 }
             }
+            // Marked once every animal was attempted, so a crash mid-batch reruns it.
+            lastNightBatchByFarm.put(farmId, local.toLocalDate());
             log.info("Movement profile night batch for farm {} at {} {}: {} animal(s) recomputed",
                     farmId, local.toLocalDate(), zone, recomputed);
         }
@@ -97,17 +104,28 @@ public class MovementProfileScheduler {
         Duration throttle = Duration.ofMinutes(properties.getRecalcThrottleMinutes());
         // The bound counts attempts, not only successful recomputations: an
         // animal that no longer exists must not let the loop run unbounded.
+        Instant now = Instant.now();
         int attempted = 0;
         for (Map.Entry<Long, Instant> e : movementLogRepository.findLatestTrustedPairPerLivestock(null, since).entrySet()) {
             if (attempted >= properties.getMaxPerPoll()) {
                 break;
             }
             Optional<MovementProfile> profile = profileRepository.findById(e.getKey());
+            // Due when new trusted pairs arrived since the last pass AND at
+            // least one throttle interval has elapsed on the wall clock. The
+            // second gate keeps the rate bounded whatever the data timestamps
+            // say (some channels stamp fixes hours ahead of UTC).
             boolean due = profile.isEmpty()
-                    || e.getValue().isAfter(profile.get().getComputedAt().plus(throttle));
+                    || (e.getValue().isAfter(profile.get().getComputedAt())
+                        && now.isAfter(profile.get().getComputedAt().plus(throttle)));
             if (due) {
                 attempted++;
-                profileService.recalculate(e.getKey());
+                try {
+                    profileService.recalculate(e.getKey());
+                } catch (RuntimeException ex) {
+                    log.error("Movement profile recalculation failed for livestock {}: {}",
+                            e.getKey(), ex.getMessage(), ex);
+                }
             }
         }
         if (attempted > 0) {

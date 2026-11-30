@@ -114,6 +114,14 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 return;
             }
 
+            // A null or out-of-range fix is no position at all (GpsNoFixRule):
+            // it must neither move the animal nor count as a re-baseline.
+            if (!MovementPhysics.isValidCoordinate(latitude, longitude)) {
+                log.debug("Skipping GPS log for device [{}] - invalid coordinates ({}, {})",
+                        deviceId, latitude, longitude);
+                return;
+            }
+
             log.debug("Processing GPS log for device [{}]", deviceId);
 
             InstallationInfo installation = ioTQueryPort.findActiveInstallation(deviceId).orElse(null);
@@ -136,11 +144,14 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
 
             // Stale (out-of-order) or redelivered fix: a fix at or past this
             // moment was already processed. Compared against the raw latest
-            // fix so a redelivered drift fix is dropped as well.
+            // fix so a redelivered drift fix is dropped as well. Only that
+            // clock: the credible position's time was stamped with the SERVER
+            // clock before issue #23, and a device whose clock runs behind it
+            // would otherwise lose every frame after the upgrade.
             Instant previousAt = livestock.getLastPositionAt();
-            Instant latestProcessedAt = livestock.getLastFixAt() != null ? livestock.getLastFixAt() : previousAt;
+            Instant latestProcessedAt = livestock.getLastFixAt();
             if (latestProcessedAt != null && !recordedAt.isAfter(latestProcessedAt)) {
-                log.debug("Skipping stale GPS log for livestock [{}] at {} (already processed through {})",
+                log.info("Skipping stale GPS log for livestock [{}] at {} (already processed through {})",
                         livestockId, recordedAt, latestProcessedAt);
                 return;
             }
@@ -164,9 +175,12 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             // advancing while the credible position is held).
             Double stepBearing = null;
             if (!trusted && livestock.getLastFixLatitude() != null && livestock.getLastFixLongitude() != null) {
-                stepBearing = MovementPhysics.bearingDegrees(
+                double bearing = MovementPhysics.bearingDegrees(
                         livestock.getLastFixLatitude().doubleValue(), livestock.getLastFixLongitude().doubleValue(),
                         latitude.doubleValue(), longitude.doubleValue());
+                // NaN: the same point reported again. It has no direction, so it
+                // never satisfies the three-fixes-same-heading rule.
+                stepBearing = Double.isNaN(bearing) ? null : bearing;
             }
             int streak = trusted ? 0 : livestock.getDriftStreak() + 1;
             Double previousBearing = livestock.getDriftPrevBearing();
@@ -323,17 +337,25 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                                 BigDecimal previousLatitude, BigDecimal previousLongitude,
                                 Instant previousAt, Instant recordedAt,
                                 MovementPhysics.Assessment assessment, MovementState state, String source) {
-        // An untrusted fix covers no ground: the distance is withheld, the
-        // implied speed is kept for analysis.
-        BigDecimal distance = assessment.trusted()
-                ? scale(assessment.distanceMeters(), 2) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        BigDecimal speed = assessment.speedMps() == null
-                ? null : scale(assessment.speedMps(), 2);
+        // A re-baseline frame (no speed could be inferred: first fix or a gap
+        // over 12 h) has no segment, and an untrusted fix covers no ground:
+        // the distance is withheld, the implied speed is kept for analysis.
+        // Both are capped to what the columns hold, so a fix a thousand
+        // kilometres away or a millisecond apart can never overflow the row.
+        boolean segment = assessment.speedMps() != null;
+        BigDecimal distance = segment && assessment.trusted()
+                ? scale(Math.min(assessment.distanceMeters(), MAX_DISTANCE_M), 2)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal speed = segment ? scale(Math.min(assessment.speedMps(), MAX_SPEED_MPS), 2) : null;
         movementLogRepository.save(new LivestockMovementLog(
                 livestockId, deviceId, farmId,
-                previousLatitude != null && previousLongitude != null ? previousAt : null,
+                segment && previousLatitude != null && previousLongitude != null ? previousAt : null,
                 recordedAt, distance, speed, state, source));
     }
+
+    /** Column bounds: distance_m NUMERIC(8,2) and speed_mps NUMERIC(6,2). */
+    static final double MAX_DISTANCE_M = 999_999.99;
+    static final double MAX_SPEED_MPS = 9_999.99;
 
     private static BigDecimal scale(double value, int scale) {
         return BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP);

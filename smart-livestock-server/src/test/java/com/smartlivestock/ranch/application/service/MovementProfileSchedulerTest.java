@@ -114,6 +114,34 @@ class MovementProfileSchedulerTest {
     }
 
     @Test
+    void eventPath_isThrottledOnTheWallClock_evenWhenDataIsStampedAhead() {
+        // Some channels stamp fixes hours ahead of UTC; "new data since the
+        // last pass" is then always true. The wall clock still bounds the rate.
+        Instant now = Instant.now();
+        when(movementLogRepository.findLatestTrustedPairPerLivestock(isNull(), any(Instant.class)))
+                .thenReturn(Map.of(10L, now.plus(Duration.ofHours(8))));
+        when(profileRepository.findById(10L)).thenReturn(Optional.of(profileAt(now.minus(Duration.ofMinutes(1)))));
+
+        scheduler.dueAnimals();
+
+        verify(profileService, never()).recalculate(anyLong());
+    }
+
+    @Test
+    void nightBatch_isolatesAFailingAnimal_andRerunsAfterACrash() {
+        Map<Long, Instant> animals = new LinkedHashMap<>(Map.of(10L, Instant.now(), 11L, Instant.now()));
+        when(movementLogRepository.findLatestTrustedPairPerLivestock(eq(1L), any(Instant.class))).thenReturn(animals);
+        when(movementLogRepository.findLatestTrustedPairPerLivestock(eq(2L), any(Instant.class))).thenReturn(Map.of());
+        when(profileService.windowStart(any(ZoneId.class))).thenReturn(Instant.now());
+        when(profileService.recalculate(10L)).thenThrow(new IllegalStateException("db down"));
+        when(profileService.recalculate(11L)).thenReturn(Optional.empty());
+
+        scheduler.nightBatches(LocalDateTime.of(2026, 12, 1, 3, 10));
+
+        verify(profileService).recalculate(11L);   // the next animal still runs
+    }
+
+    @Test
     void eventPath_stopsAtMaxPerPoll() {
         Map<Long, Instant> latest = new LinkedHashMap<>();
         for (long id = 1; id <= 5; id++) {

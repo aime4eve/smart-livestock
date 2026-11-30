@@ -114,6 +114,13 @@ class MovementPhysicsTest {
     }
 
     @Test
+    void aStepThatGoesNowhereHasNoHeading() {
+        assertThat(MovementPhysics.bearingDegrees(28.0, 112.0, 28.0, 112.0)).isNaN();
+        assertThat(MovementPhysics.bearingDegrees(28.0, 112.0, 28.00001, 112.0)).isNaN();   // ~1 m: jitter
+        assertThat(Double.isNaN(MovementPhysics.bearingDegrees(28.0, 112.0, 28.0001, 112.0))).isFalse(); // ~11 m
+    }
+
+    @Test
     void headingDifferenceIsTheSmallestAngleBetweenBearings() {
         assertThat(MovementPhysics.headingDifference(85, 95)).isCloseTo(10.0, within(1e-9));    // a bending road
         assertThat(MovementPhysics.headingDifference(350, 10)).isCloseTo(20.0, within(1e-9));   // across north

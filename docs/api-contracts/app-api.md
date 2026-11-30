@@ -432,7 +432,7 @@ Response 200:
   "data": {
     "currentSpeedMps": 0.41,          // 最近一条可信定位点的隐含速度 m/s；无法推断（首个定位点/间隔>12h）为 null
     "speedAt": "2026-11-30T02:00:00Z",
-    "movementState": "NORMAL",       // NORMAL / SUSPECT / TRANSPORT / RECOVERING；非 NORMAL 表示围栏预警暂缓
+    "movementState": "NORMAL",       // NORMAL / DRIFT / TRANSPORT / RECOVERING；非 NORMAL 表示围栏预警暂缓
     "todayDistanceM": 3210.50,        // 可信里程（米），自牧场当地日起
     "todaySteps": 4200,               // 今日步数；今日无步数上报为 null
     "baselineDailyAvgSteps": 5100.0,  // 此前 7 天中有步数记录的日均；不足为 null

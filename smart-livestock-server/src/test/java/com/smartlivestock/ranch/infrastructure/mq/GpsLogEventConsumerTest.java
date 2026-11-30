@@ -376,6 +376,29 @@ class GpsLogEventConsumerTest {
     }
 
     @Test
+    void theSameBadPointReportedThreeTimesInARow_isNotATransport() {
+        // B B B: the second and third steps go nowhere, so they have no
+        // heading. "Three fixes heading the same way" needs a direction; a
+        // point repeated is not a vehicle (review finding on the first pass:
+        // atan2(0, 0) used to call a zero step "north").
+        // (15.5, 7.7 and 5.2 m/s from the held A: every B is beyond the ceiling)
+        Instant t = T0;
+        for (int i = 0; i < 3; i++) {
+            t = t.plusSeconds(14);
+            fix("28.2460", "112.8532", t);
+        }
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertEquals(3, livestock.getDriftStreak());
+        assertNull(livestock.getDriftPrevBearing(), "the last step went nowhere: no heading kept");
+        assertEquals(new BigDecimal(LNG), livestock.getLastLongitude(), "credible position still held at A");
+        assertTrue(alertStore.isEmpty());
+
+        fix("28.2460", t.plusSeconds(14), "AGENTIC_PLATFORM");   // back home: trusted, no alert
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
     void jumpAndReturn_neverBecomesTransport_evenWithLongRuns() {
         // East, west, east, west... for many fixes: three drift fixes in a row
         // never head the same way, so the animal is never "transported".
@@ -516,6 +539,22 @@ class GpsLogEventConsumerTest {
         assertEquals(new BigDecimal("28.2490"), livestock.getLastLatitude(), "position re-baselined");
         assertTrue(alertStore.isEmpty());
         assertNull(movementStore.get(0).getSpeedMps(), "no speed can be inferred across the gap");
+        assertEquals(0, movementStore.get(0).getDistanceM().signum(), "no segment across the gap");
+        assertNull(movementStore.get(0).getPrevRecordedAt());
+    }
+
+    @Test
+    void aReappearanceAThousandKilometresAway_doesNotOverflowTheMovementRow() {
+        // 9 degrees of latitude south after a day offline: the distance is
+        // real but no segment can be inferred, so nothing is written that
+        // the NUMERIC(8,2) column could not hold (a failed insert would
+        // roll the fix back and retry forever).
+        fix("19.2460", T0.plus(Duration.ofHours(26)), "AGENTIC_PLATFORM");
+
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertEquals(0, movementStore.get(0).getDistanceM().signum());
+        assertEquals(new BigDecimal("19.2460"), livestock.getLastLatitude());
+        assertTrue(alertStore.isEmpty());
     }
 
     // ── per-animal threshold (rulings R7 / D2) ───────────────────────────
@@ -556,14 +595,49 @@ class GpsLogEventConsumerTest {
 
     @Test
     void staleOrRedeliveredFix_isSkippedEntirely() {
-        fix("28.2490", T0, "AGENTIC_PLATFORM");                    // same recordedAt as the position
-        fix("28.2495", T0.minusSeconds(60), "AGENTIC_PLATFORM");    // older than the position
+        // The raw fix clock (T0) is what frames are compared against.
+        livestock.recordFix(new BigDecimal("28.2460"), new BigDecimal(LNG), T0);
+        fix("28.2490", T0, "AGENTIC_PLATFORM");                    // same recordedAt as the last fix
+        fix("28.2495", T0.minusSeconds(60), "AGENTIC_PLATFORM");    // older than the last fix
 
         assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude());
         assertEquals(T0, livestock.getLastPositionAt());
         assertTrue(alertStore.isEmpty());
         assertTrue(movementStore.isEmpty());
         verify(livestockRepository, never()).save(any());
+    }
+
+    @Test
+    void aSlowClockedDevice_isNotDroppedAfterTheUpgrade() {
+        // Before issue #23 the credible position was stamped with the SERVER
+        // clock; the raw fix clock did not exist. A device whose clock runs
+        // behind the server must not have every frame dropped as "stale" on
+        // the strength of that server stamp (review finding).
+        livestock.reconstitutePosition(new BigDecimal("28.2460"), new BigDecimal(LNG), Instant.now());
+        assertNull(livestock.getLastFixAt(), "pre-upgrade row: no raw fix clock yet");
+
+        fix("28.2460", Instant.now().minus(Duration.ofMinutes(5)), "AGENTIC_PLATFORM");
+
+        assertEquals(1, movementStore.size(), "the frame is processed, not dropped");
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        // Its own clock gap could not be inferred (the server stamp is ahead), so
+        // it re-baselined silently; the next frame is judged normally.
+        fix("28.2462", Instant.now().minus(Duration.ofMinutes(4)), "AGENTIC_PLATFORM");
+        assertEquals(2, movementStore.size());
+        assertTrue(movementStore.get(1).getSpeedMps() != null);
+    }
+
+    @Test
+    void anInvalidFix_isSkippedEntirely() {
+        // (0,0) is the "no fix" marker: it must not move the animal, count as
+        // a re-baseline, or be recorded.
+        consumer.onMessage(message("0", "0", T0.plus(STEP), "AGENTIC_PLATFORM"));
+        consumer.onMessage(message("95.0", LNG, T0.plus(STEP), "AGENTIC_PLATFORM"));
+
+        assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude());
+        assertEquals(T0, livestock.getLastPositionAt());
+        assertTrue(movementStore.isEmpty());
+        assertTrue(alertStore.isEmpty());
     }
 
     @Test

@@ -65,7 +65,10 @@ class SynthesisState {
     }
 
     boolean isInEvent(Instant now) {
-        return activeType != null && now.isAfter(eventStart) && now.isBefore(eventEnd);
+        // Inclusive at the start: the event begins on the tick that starts it,
+        // so that tick already applies its overlay. A 30-minute event on a
+        // device reporting every 30 minutes would otherwise never move.
+        return activeType != null && !now.isBefore(eventStart) && now.isBefore(eventEnd);
     }
 
     double eventProgress(Instant now) {

@@ -166,8 +166,10 @@ public class Livestock extends AggregateRoot {
 
     /**
      * Book-keeping of a fix: a trusted fix resets the drift streak; a
-     * drift fix extends it and remembers the compass bearing of its step
-     * (from the previous raw fix) for the three-fixes-same-heading rule.
+     * drift fix extends it and, when it actually moved, remembers the
+     * compass bearing of its step (from the previous raw fix) for the
+     * three-fixes-same-heading rule. The same point reported again has no
+     * direction and never makes a transport (issue #23 review).
      */
     public void recordDrift(boolean trusted, Double stepBearing) {
         if (trusted) {
@@ -175,9 +177,7 @@ public class Livestock extends AggregateRoot {
             this.driftPrevBearing = null;
         } else {
             this.driftStreak = this.driftStreak + 1;
-            if (stepBearing != null) {
-                this.driftPrevBearing = stepBearing;
-            }
+            this.driftPrevBearing = stepBearing;
         }
     }
 }
