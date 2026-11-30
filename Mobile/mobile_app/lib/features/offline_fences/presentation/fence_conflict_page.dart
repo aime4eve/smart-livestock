@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/features/offline_fences/domain/cached_fence.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
@@ -83,13 +84,20 @@ class FenceConflictPage extends StatelessWidget {
     required Color color,
     required LatLng center,
   }) {
+    // This page pins 高德 GCJ-02 tiles directly (the only such page in the
+    // app — it predates SmartTileProvider and has no datum routing). Fence
+    // data (local cache & server) is WGS-84, so screen-space conversion is
+    // required or both polygons sit ~660 m off the basemap (issue #38).
+    // Data itself is untouched; conversion is display-only.
+    final screenPoints = CoordTransform.wgs84ToGcj02All(points);
+    final screenCenter = CoordTransform.wgs84ToGcj02(center);
     return Expanded(
       child: Column(
         children: [
           Text(title, style: const TextStyle(fontSize: 13)),
           Expanded(
             child: FlutterMap(
-              options: MapOptions(initialCenter: center, initialZoom: 14),
+              options: MapOptions(initialCenter: screenCenter, initialZoom: 14),
               children: [
                 TileLayer(
                   urlTemplate: 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scl=1&style=8&x={x}&y={y}&z={z}',
@@ -98,7 +106,7 @@ class FenceConflictPage extends StatelessWidget {
                 ),
                 PolygonLayer(polygons: [
                   Polygon(
-                    points: points,
+                    points: screenPoints,
                     color: color.withValues(alpha: 0.3),
                     borderColor: color,
                     borderStrokeWidth: 2,
