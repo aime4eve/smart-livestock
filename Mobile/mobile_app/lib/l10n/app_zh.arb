@@ -7072,6 +7072,17 @@
   "fenceValidationNoEventsHint": "用底部按钮记录第一次越栏/归栏真值。",
   "fenceValidationEnterNatural": "进入自然观察",
   "fenceValidationEnterNaturalConfirm": "确认结束受控验证并进入 72 小时自然观察？",
+  "fenceValidationNaturalRoundHint": "当前有效赶出 {valid} 轮，最低要求 {min} 轮。",
+  "@fenceValidationNaturalRoundHint": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
   "fenceValidationComplete": "完成验证",
   "fenceValidationCompleteConfirm": "确认结束自然观察并生成最终报告？",
   "fenceValidationAbort": "中止会话",
