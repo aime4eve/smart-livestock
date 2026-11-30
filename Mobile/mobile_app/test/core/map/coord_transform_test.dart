@@ -4,6 +4,25 @@ import 'package:latlong2/latlong.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 
 void main() {
+  group('isOutsideGcjCoverage', () {
+    test('境内点（长沙/乌鲁木齐）在覆盖内', () {
+      expect(CoordTransform.isOutsideGcjCoverage(28.2282, 112.9388), isFalse);
+      expect(CoordTransform.isOutsideGcjCoverage(43.8256, 87.6168), isFalse);
+    });
+    test('境外点（墨尔本/布宜诺斯艾利斯/南非）在覆盖外', () {
+      // farm 4 墨尔本（含修正后的南纬）
+      expect(CoordTransform.isOutsideGcjCoverage(-37.8136, 144.9631), isTrue);
+      // farm 2 阿根廷潘帕斯
+      expect(CoordTransform.isOutsideGcjCoverage(-34.9203, -57.9696), isTrue);
+      // farm 3 南非
+      expect(CoordTransform.isOutsideGcjCoverage(-28.5, 24.5), isTrue);
+    });
+    test('覆盖边界外沿（经度>137.8347 / 纬度<0.8293）判覆盖外', () {
+      expect(CoordTransform.isOutsideGcjCoverage(20.0, 138.0), isTrue);
+      expect(CoordTransform.isOutsideGcjCoverage(0.5, 110.0), isTrue);
+    });
+  });
+
   group('gcj02ToWgs84', () {
     test('round-trip wgs84→gcj02→wgs84 偏差 < 0.5m', () {
       final points = [

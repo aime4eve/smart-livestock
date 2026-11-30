@@ -4,12 +4,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/database/app_database_provider.dart';
+import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/core/map/map_config.dart';
 import 'package:hkt_livestock_agentic/core/map/mbtiles_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/map/tile_source_resolver.dart';
 import 'package:hkt_livestock_agentic/core/timezone/time_zone_controller.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
+
+/// Datum decision for the online tile source (rulings 2026-10-12 / 2026-11-28):
+/// 1. A farm's explicit timezone declares its datum (China zone → GCJ/高德,
+///    else WGS-84/OSM);
+/// 2. Coordinate guard: registered farm coordinates outside GCJ coverage
+///    force OSM — one-way only. GCJ-02 is a geographic coverage, not a
+///    time-zone property; an overseas farm with no explicit timezone viewed
+///    from a China-zone device would otherwise land its WGS-84 data on
+///    blank/unreliable 高德 tiles. Coordinates inside coverage never force
+///    高德 — the timezone declaration still rules there;
+/// 3. Otherwise fall back to the user/device heuristic.
+bool resolveUseChinaTileSource({
+  required String? farmTimezone,
+  required double? farmLatitude,
+  required double? farmLongitude,
+  required bool userDeviceUseChina,
+}) {
+  final outsideGcj = farmLatitude != null &&
+      farmLongitude != null &&
+      CoordTransform.isOutsideGcjCoverage(farmLatitude, farmLongitude);
+  if (outsideGcj) return false;
+  final farmVerdict = farmTimezoneTileDatumIsChina(farmTimezone);
+  return farmVerdict ?? userDeviceUseChina;
+}
 
 /// Builds the app-wide [SmartTileProvider] from explicit inputs.
 ///
@@ -74,17 +99,22 @@ Future<SmartTileProvider> loadSmartTileProvider(
     }
   }
 
-    // Tile source follows the farm's country (ruling 2026-10-12): a farm
-    // with an explicit timezone declares its datum (China zone → GCJ/高德,
-    // else WGS-84/OSM); without one, the user/device heuristic applies.
+    // Tile source follows the farm's country (rulings 2026-10-12 / 2026-11-28,
+    // see [resolveUseChinaTileSource]). Matches strictly by activeFarmId —
+    // no match means "no farm", same as before the coordinate guard.
     final switcher = ref.read(farmSwitcherControllerProvider);
     final activeFarmList = switcher.farms
         .where((f) => f.id == switcher.activeFarmId)
         .toList();
-    final farmTz = activeFarmList.isEmpty ? null : activeFarmList.first.timezone;
-    final farmVerdict = farmTimezoneTileDatumIsChina(farmTz);
-    final useChina = farmVerdict ??
-        ref.read(timeZoneControllerProvider.notifier).useChinaTileSource;
+    final activeFarm = activeFarmList.isEmpty ? null : activeFarmList.first;
+    final useChina = resolveUseChinaTileSource(
+      farmTimezone: activeFarm?.timezone,
+      farmLatitude: activeFarm?.latitude,
+      farmLongitude: activeFarm?.longitude,
+      userDeviceUseChina: ref
+          .read(timeZoneControllerProvider.notifier)
+          .useChinaTileSource,
+    );
 
   return buildSmartTileProvider(
     mbtilesProviders: mbtilesProviders,

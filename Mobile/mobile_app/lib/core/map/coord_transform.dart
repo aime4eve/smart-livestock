@@ -49,6 +49,14 @@ class CoordTransform {
     return points.map(gcj02ToWgs84).toList();
   }
 
+  /// True when the point lies outside GCJ-02 coverage (mainland China
+  /// bounding box). GCJ is a geographic obfuscation applied only inside
+  /// China — points outside it must stay WGS-84 on any tile source
+  /// (ruling 2026-11-28: farm datum guard, see smart_tile_factory).
+  static bool isOutsideGcjCoverage(double lat, double lng) {
+    return _outOfChina(lat, lng);
+  }
+
   static double _transformLat(double x, double y) {
     var ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y +
         0.1 * x * y + 0.2 * sqrt(x.abs());
