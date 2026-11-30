@@ -38,4 +38,11 @@ public interface FenceValidationSessionRepository {
             Long farmId, Collection<ValidationSessionStatus> statuses);
 
     List<FenceValidationSession> findBySiteFenceId(Long siteFenceId);
+
+    /**
+     * Never-started sessions (DRAFT/READY) created before {@code cutoff} —
+     * candidates for the orphan-session sweeper (wizard abandoned mid-way).
+     */
+    List<FenceValidationSession> findOrphansCreatedBefore(
+            Collection<ValidationSessionStatus> statuses, java.time.Instant cutoff);
 }

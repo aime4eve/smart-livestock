@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -93,6 +94,14 @@ public class JpaFenceValidationSessionRepositoryImpl implements FenceValidationS
     @Override
     public List<FenceValidationSession> findBySiteFenceId(Long siteFenceId) {
         return springDataRepo.findBySiteFenceIdOrderByCreatedAtDesc(siteFenceId).stream()
+                .map(jpa -> FenceValidationSessionMapper.toDomain(jpa, objectMapper))
+                .toList();
+    }
+
+    @Override
+    public List<FenceValidationSession> findOrphansCreatedBefore(
+            Collection<ValidationSessionStatus> statuses, Instant cutoff) {
+        return springDataRepo.findByStatusInAndCreatedAtBefore(statuses, cutoff).stream()
                 .map(jpa -> FenceValidationSessionMapper.toDomain(jpa, objectMapper))
                 .toList();
     }

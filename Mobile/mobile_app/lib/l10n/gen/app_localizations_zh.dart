@@ -8597,6 +8597,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceValidationEnterNaturalConfirm => '确认结束受控验证并进入 72 小时自然观察？';
 
   @override
+  String fenceValidationNaturalRoundHint(int valid, int min) {
+    return '当前有效赶出 $valid 轮，最低要求 $min 轮。';
+  }
+
+  @override
   String get fenceValidationComplete => '完成验证';
 
   @override

@@ -43,9 +43,13 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.mockito.ArgumentMatchers;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -452,6 +456,34 @@ class FenceValidationApplicationServiceTest {
                 (List<FenceValidationSessionDto>) service.list(FARM_ID, null, 1, 20).get("items");
 
         assertThat(items.get(0).summary()).isNull();
+    }
+
+    @Test
+    void cleanupOrphanSessionsAbortsOnlyStaleNonStarted() {
+        FenceValidationSession staleDraft = status(ValidationSessionStatus.DRAFT);
+        FenceValidationSession staleReady = status(ValidationSessionStatus.READY);
+        when(sessionRepository.findOrphansCreatedBefore(
+                ArgumentMatchers.eq(List.of(
+                        ValidationSessionStatus.DRAFT, ValidationSessionStatus.READY)),
+                any(Instant.class)))
+                .thenReturn(List.of(staleDraft, staleReady));
+
+        int cleaned = service.cleanupOrphanSessions();
+
+        assertThat(cleaned).isEqualTo(2);
+        assertThat(staleDraft.getStatus()).isEqualTo(ValidationSessionStatus.ABORTED);
+        assertThat(staleReady.getStatus()).isEqualTo(ValidationSessionStatus.ABORTED);
+        assertThat(staleDraft.getAbortReason()).contains("never started");
+        verify(sessionRepository, times(2)).save(any(FenceValidationSession.class));
+    }
+
+    @Test
+    void cleanupOrphanSessionsReturnsZeroWhenNone() {
+        when(sessionRepository.findOrphansCreatedBefore(any(), any(Instant.class)))
+                .thenReturn(List.of());
+
+        assertThat(service.cleanupOrphanSessions()).isZero();
+        verify(sessionRepository, never()).save(any(FenceValidationSession.class));
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
