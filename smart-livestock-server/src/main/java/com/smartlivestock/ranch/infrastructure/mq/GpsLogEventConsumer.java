@@ -2,7 +2,20 @@ package com.smartlivestock.ranch.infrastructure.mq;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.smartlivestock.ranch.domain.model.*;
+import com.smartlivestock.ranch.application.service.MovementProfileService;
+import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
+import com.smartlivestock.ranch.application.signal.SignalEventType;
+import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService;
+import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.AlertStatus;
+import com.smartlivestock.ranch.domain.model.AlertType;
+import com.smartlivestock.ranch.domain.model.Fence;
+import com.smartlivestock.ranch.domain.model.GpsCoordinate;
+import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.LivestockMovementLog;
+import com.smartlivestock.ranch.domain.model.MovementState;
+import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
@@ -10,10 +23,6 @@ import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.FenceBreachDetector;
-import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
-import com.smartlivestock.ranch.application.signal.SignalEventType;
-import com.smartlivestock.ranch.application.signal.SignalRevisionService;
-import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
 import com.smartlivestock.shared.domain.MovementPhysics;
 import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
@@ -32,23 +41,26 @@ import java.util.List;
 /**
  * RocketMQ consumer: listens on "gps-log-updated" and evaluates each GPS fix
  * of an installed animal against the farm's fences under the movement rules
- * confirmed for issue #23 (2026-11-30).
+ * ruled on issue #23 (2026-11-30).
  *
  * <ul>
  *   <li>Safe inside the union: a fix inside any active fence resolves every
  *       fence alert of the animal and raises none.</li>
  *   <li>Exit attribution: a fence alert is only raised for fences the animal
  *       actually left on this fix (previous credible fix inside, current fix
- *       outside). Fences the fix merely happens to be outside no longer fan out.</li>
+ *       outside). Fences the fix merely happens to be outside do not fan out.</li>
  *   <li>Transition: a fix inside some fence's buffer (heading for that
  *       paddock) raises no breach; the breach fires only in open ground,
  *       outside every polygon and buffer.</li>
- *   <li>Untrusted fixes (implied speed above the species ceiling) never move
- *       the credible position nor raise or resolve alerts; a second one that
- *       keeps moving away from it is a transport, tracked but not alerted
- *       until two trusted fixes in a row. The same jump point reported again
- *       stays a suspect fix and keeps the credible position where it was.</li>
- *   <li>Stale or redelivered fixes (not newer than the credible position)
+ *   <li>Plausibility is judged per animal against its own movement profile
+ *       (species ceiling until learned). An implausible fix is GPS DRIFT: it
+ *       never moves the credible position. Three drift fixes in a row whose
+ *       last two steps head the same way make a TRANSPORT, tracked but not
+ *       alerted; anything else stays DRIFT.</li>
+ *   <li>Continuity broken by drift, transport or a gap longer than 12 h
+ *       re-baselines the position without any alert (rulings R8 / D5); only
+ *       a NORMAL → NORMAL trusted fix is evaluated against the fences.</li>
+ *   <li>Stale or redelivered fixes (not newer than the latest processed fix)
  *       are skipped entirely.</li>
  * </ul>
  */
@@ -61,6 +73,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class GpsLogEventConsumer implements RocketMQListener<String> {
 
+    /** How far ahead of real time a fix stamp may hold the stale clock. */
+    static final Duration FUTURE_FIX_TOLERANCE = Duration.ofMinutes(5);
+
+    /** Ruling D4: two drift steps head "the same way" when this close. */
+    static final double HEADING_TOLERANCE_DEGREES = 60.0;
+
+    /** Ruling R5: this many drift fixes in a row, same heading, make a transport. */
+    static final int TRANSPORT_DRIFT_FIXES = 3;
+
     private final ObjectMapper objectMapper;
     private final IoTQueryPort ioTQueryPort;
     private final LivestockRepository livestockRepository;
@@ -71,6 +92,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
     private final SignalLocationProjectionService locationProjectionService;
     private final SignalRevisionService signalRevisionService;
     private final LivestockMovementLogRepository movementLogRepository;
+    private final MovementProfileService movementProfileService;
 
     @Override
     @Transactional
@@ -114,7 +136,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
 
             // Stale (out-of-order) or redelivered fix: a fix at or past this
             // moment was already processed. Compared against the raw latest
-            // fix so a redelivered suspect fix is dropped as well.
+            // fix so a redelivered drift fix is dropped as well.
             Instant previousAt = livestock.getLastPositionAt();
             Instant latestProcessedAt = livestock.getLastFixAt() != null ? livestock.getLastFixAt() : previousAt;
             if (latestProcessedAt != null && !recordedAt.isAfter(latestProcessedAt)) {
@@ -123,23 +145,39 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 return;
             }
 
-            // Assess BEFORE the projection overwrites the credible position.
+            // Assess BEFORE the projection overwrites the credible position. The
+            // ruler is the animal's own threshold: its learned profile, else the
+            // species ceiling. The profile is only ever recomputed by the
+            // scheduler, so this fix is judged by the picture that preceded it.
             BigDecimal previousLatitude = livestock.getLastLatitude();
             BigDecimal previousLongitude = livestock.getLastLongitude();
+            double threshold = movementProfileService.thresholdFor(livestock);
             MovementPhysics.Assessment assessment = MovementPhysics.assess(
                     previousLatitude, previousLongitude, previousAt,
-                    latitude, longitude, recordedAt,
-                    livestock.getSpecies().normalMaxSpeedMps());
-            // A second untrusted fix is a transport only when it keeps moving
-            // away from the held credible point; the same jump point reported
-            // again is not (test device 359: A A B A B B A).
-            boolean continuingAway = !assessment.trusted()
-                    && livestock.getMovementState() == MovementState.SUSPECT
-                    && isFurtherFromCredible(livestock, latitude, longitude);
-            MovementState nextState =
-                    livestock.getMovementState().next(assessment.trusted(), continuingAway);
+                    latitude, longitude, recordedAt, threshold);
+            boolean trusted = assessment.trusted();
+            // A speed can only be inferred from a previous credible fix at most
+            // 12 h old; otherwise continuity is broken.
+            boolean continuous = assessment.speedMps() != null;
 
-            // SUSPECT keeps the credible position where it was; every other state advances it.
+            // Heading of this drift step, from the previous raw fix (which keeps
+            // advancing while the credible position is held).
+            Double stepBearing = null;
+            if (!trusted && livestock.getLastFixLatitude() != null && livestock.getLastFixLongitude() != null) {
+                stepBearing = MovementPhysics.bearingDegrees(
+                        livestock.getLastFixLatitude().doubleValue(), livestock.getLastFixLongitude().doubleValue(),
+                        latitude.doubleValue(), longitude.doubleValue());
+            }
+            int streak = trusted ? 0 : livestock.getDriftStreak() + 1;
+            Double previousBearing = livestock.getDriftPrevBearing();
+            boolean sameHeading = !trusted && streak >= TRANSPORT_DRIFT_FIXES
+                    && previousBearing != null && stepBearing != null
+                    && MovementPhysics.headingDifference(previousBearing, stepBearing) <= HEADING_TOLERANCE_DEGREES;
+
+            MovementState current = livestock.getMovementState();
+            MovementState nextState = MovementState.next(current, trusted, continuous, sameHeading);
+
+            // DRIFT keeps the credible position where it was; every other state advances it.
             if (nextState.advancesPosition()) {
                 locationProjectionService.projectCurrentFix(
                         livestockId, farmId, deviceId, latitude, longitude, null, recordedAt, source);
@@ -152,19 +190,26 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             livestock.recordFix(latitude, longitude,
                     recordedAt.isAfter(clockLimit) ? clockLimit : recordedAt);
             livestock.setMovementState(nextState);
+            livestock.recordDrift(trusted, stepBearing);
             livestockRepository.save(livestock);
 
             recordMovement(livestockId, farmId, deviceId, previousLatitude, previousLongitude,
                     previousAt, recordedAt, assessment, nextState, source);
 
-            if (!nextState.evaluatesAlerts()) {
-                log.debug("Fence alerts suspended for livestock [{}] - movement state {} (speed {} m/s)",
-                        livestockId, nextState,
-                        assessment.speedMps() == null ? "n/a" : String.format("%.1f", assessment.speedMps()));
+            GpsCoordinate position = new GpsCoordinate(latitude, longitude);
+            if (!MovementState.evaluatesAlerts(current, nextState, continuous)) {
+                // Re-baseline: no exit to attribute. An animal that lands back
+                // inside a fence is safe, so its open fence alerts are closed.
+                log.debug("Fence alerts not evaluated for livestock [{}] - {} -> {} (speed {} m/s, threshold {})",
+                        livestockId, current, nextState,
+                        assessment.speedMps() == null ? "n/a" : String.format("%.1f", assessment.speedMps()),
+                        String.format("%.1f", threshold));
+                if (nextState.advancesPosition()) {
+                    resolveIfInsideAnyFence(livestockId, farmId, position);
+                }
                 return;
             }
 
-            GpsCoordinate position = new GpsCoordinate(latitude, longitude);
             boolean hasPrevious = previousLatitude != null && previousLongitude != null;
             GpsCoordinate previous = hasPrevious ? new GpsCoordinate(previousLatitude, previousLongitude) : null;
             evaluateFences(livestock, farmId, previous, hasPrevious, position, source);
@@ -175,20 +220,35 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
         }
     }
 
+    private List<Fence> activeFences(Long farmId) {
+        return fenceRepository.findByFarmId(farmId).stream().filter(Fence::isActive).toList();
+    }
+
+    private boolean insideAny(List<Fence> fences, GpsCoordinate position) {
+        return fences.stream().anyMatch(fence -> fence.contains(position));
+    }
+
+    /** Close the animal's open fence alerts when the fix lands inside an active fence. */
+    private void resolveIfInsideAnyFence(Long livestockId, Long farmId, GpsCoordinate position) {
+        List<Fence> fences = activeFences(farmId);
+        if (!fences.isEmpty() && insideAny(fences, position)) {
+            autoResolveFenceAlerts(livestockId, farmId);
+        }
+    }
+
     /**
-     * Fence evaluation under the exit-attribution rules.
+     * Fence evaluation under the exit-attribution rules. Only called for a
+     * NORMAL → NORMAL trusted, continuous fix.
      *
      * @param previous    credible position before this fix, null on the first fix
      */
     private void evaluateFences(Livestock livestock, Long farmId, GpsCoordinate previous,
                                 boolean hasPrevious, GpsCoordinate position, String source) {
-        List<Fence> fences = fenceRepository.findByFarmId(farmId).stream()
-                .filter(Fence::isActive)
-                .toList();
+        List<Fence> fences = activeFences(farmId);
         if (fences.isEmpty()) return;
 
         // Inside any active fence → safe: resolve everything, raise nothing.
-        if (fences.stream().anyMatch(fence -> fence.contains(position))) {
+        if (insideAny(fences, position)) {
             autoResolveFenceAlerts(livestock.getId(), farmId);
             return;
         }
@@ -251,33 +311,6 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 .filter(fence -> approachFenceIds.contains(fence.getId()))
                 .filter(fence -> previous != null && fence.containsBuffer(previous))
                 .toList();
-    }
-
-    /** Distance margin under which a fix counts as the same place (GPS noise). */
-    static final double TRANSPORT_AWAY_MARGIN_METERS = 50.0;
-
-    /** How far ahead of real time a fix stamp may hold the stale clock. */
-    static final Duration FUTURE_FIX_TOLERANCE = Duration.ofMinutes(5);
-
-    /**
-     * Whether the current fix is further from the held credible position than
-     * the previous (raw) fix was. Without a raw fix to compare against — the
-     * first suspect sequence after the migration — falls back to "yes", which
-     * is the plain two-untrusted-fixes rule.
-     */
-    static boolean isFurtherFromCredible(Livestock livestock, BigDecimal latitude, BigDecimal longitude) {
-        if (livestock.getLastFixLatitude() == null || livestock.getLastFixLongitude() == null
-                || livestock.getLastLatitude() == null || livestock.getLastLongitude() == null) {
-            return true;
-        }
-        double credibleLat = livestock.getLastLatitude().doubleValue();
-        double credibleLng = livestock.getLastLongitude().doubleValue();
-        double previousDistance = MovementPhysics.haversineMeters(
-                credibleLat, credibleLng,
-                livestock.getLastFixLatitude().doubleValue(), livestock.getLastFixLongitude().doubleValue());
-        double currentDistance = MovementPhysics.haversineMeters(
-                credibleLat, credibleLng, latitude.doubleValue(), longitude.doubleValue());
-        return currentDistance > previousDistance + TRANSPORT_AWAY_MARGIN_METERS;
     }
 
     /**

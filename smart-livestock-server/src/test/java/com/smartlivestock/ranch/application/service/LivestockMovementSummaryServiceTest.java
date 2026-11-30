@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,7 +37,17 @@ class LivestockMovementSummaryServiceTest {
     @Mock private LivestockMovementLogRepository movementLogRepository;
     @Mock private HealthQueryPort healthQueryPort;
     @Mock private TenantZoneResolver tenantZoneResolver;
+    @Mock private com.smartlivestock.ranch.domain.repository.MovementProfileRepository movementProfileRepository;
     @InjectMocks private LivestockMovementSummaryService service;
+    private final MovementProfileProperties movementProfileProperties = new MovementProfileProperties();
+
+    @org.junit.jupiter.api.BeforeEach
+    void wireProperties() {
+        // @InjectMocks cannot inject the non-mock properties bean: rebuild the service with it.
+        service = new LivestockMovementSummaryService(livestockRepository, movementLogRepository,
+                healthQueryPort, tenantZoneResolver, movementProfileRepository, movementProfileProperties);
+        lenient().when(movementProfileRepository.findById(any())).thenReturn(Optional.empty());
+    }
 
     @Test
     void assemblesSpeedDistanceAndStepsAgainstTheAnimalsOwnBaseline() {
@@ -61,6 +72,37 @@ class LivestockMovementSummaryServiceTest {
         assertThat(summary.todaySteps()).isEqualTo(4200L);
         assertThat(summary.baselineDailyAvgSteps()).isEqualTo(5100.0);
         assertThat(summary.stepsReported()).isTrue();
+        // no learned profile: the animal is judged by the cattle species ceiling
+        assertThat(summary.profileSource()).isEqualTo("DEFAULT");
+        assertThat(summary.profileQualifiedDays()).isZero();
+        assertThat(summary.profileRequiredDays()).isEqualTo(7);
+        assertThat(summary.profileSpeedP95Mps()).isNull();
+        assertThat(summary.thresholdMps()).isEqualByComparingTo("5.0");
+    }
+
+    @Test
+    void aLearnedProfile_isReportedWithItsOwnThreshold() {
+        Livestock livestock = new Livestock(1L, "C001", "ANGUS", "FEMALE", null, null);
+        livestock.setId(10L);
+        when(livestockRepository.findById(10L)).thenReturn(Optional.of(livestock));
+        when(tenantZoneResolver.zoneForFarm(eq(1L), any())).thenReturn(ZoneId.of("Asia/Shanghai"));
+        when(movementLogRepository.findLatestTrustedByLivestockId(10L)).thenReturn(Optional.empty());
+        when(movementLogRepository.sumDistanceMetersSince(eq(10L), any())).thenReturn(BigDecimal.ZERO);
+        when(healthQueryPort.stepSummary(eq(10L), any(), any(), anyInt()))
+                .thenReturn(new HealthQueryPort.StepSummary(null, null, false));
+        com.smartlivestock.ranch.domain.model.MovementProfile learned = new com.smartlivestock.ranch.domain.model.MovementProfile();
+        learned.setSource(com.smartlivestock.ranch.domain.model.MovementProfile.Source.LEARNED);
+        learned.setQualifiedDays(9);
+        learned.setSpeedP95Mps(new BigDecimal("0.1670"));
+        learned.setThresholdMps(new BigDecimal("2.0000"));
+        when(movementProfileRepository.findById(10L)).thenReturn(Optional.of(learned));
+
+        var summary = service.summarize(10L);
+
+        assertThat(summary.profileSource()).isEqualTo("LEARNED");
+        assertThat(summary.profileQualifiedDays()).isEqualTo(9);
+        assertThat(summary.profileSpeedP95Mps()).isEqualByComparingTo("0.167");
+        assertThat(summary.thresholdMps()).isEqualByComparingTo("2.0");
     }
 
     @Test

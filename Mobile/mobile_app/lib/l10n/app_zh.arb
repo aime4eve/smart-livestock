@@ -7471,5 +7471,11 @@
   "livestockMovementMeters": "{value} 米",
   "@livestockMovementMeters": {"placeholders": {"value": {"type": "String"}}},
   "livestockMovementNoData": "暂无定位记录",
-  "@livestockMovementNoData": {}
+  "@livestockMovementNoData": {},
+  "livestockMovementProfileLearned": "按自身轨迹判定（已学习 {days} 天）",
+  "@livestockMovementProfileLearned": {"placeholders": {"days": {"type": "int"}}},
+  "livestockMovementProfileDefault": "按物种默认阈值（合格日 {days}/{required}，满 {required} 天转个人画像）",
+  "@livestockMovementProfileDefault": {"placeholders": {"days": {"type": "int"}, "required": {"type": "int"}}},
+  "livestockMovementThreshold": "判定阈值 {value} 米/秒",
+  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}}
 }

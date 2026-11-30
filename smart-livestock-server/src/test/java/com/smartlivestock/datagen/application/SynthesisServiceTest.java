@@ -267,6 +267,82 @@ class SynthesisServiceTest {
         assertTrue(longitude >= 112.0 && longitude <= 112.001);
     }
 
+    // ── issue #23 (ruling D6): a fence exit is walked, never teleported ──
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = ScenarioType.class, names = {"FENCE_BREACH", "FENCE_APPROACH"})
+    void fenceScenario_walksOutOfTheFenceInSteps(ScenarioType type) {
+        // A teleport reads as GPS drift and never alerts (issue #23): the animal
+        // walks to its target in steps of at most 40 m per tick instead.
+        Instant now = Instant.now();
+        ActiveInstallationInfo installation = new ActiveInstallationInfo(
+                5L, 1L, DeviceType.TRACKER, 28.0005, 112.0005);   // inside the fence
+        FenceGeometryInfo fence = new FenceGeometryInfo(1L, 1L, "HKT", List.of(
+                new CoordinateInfo(28.0, 112.0),
+                new CoordinateInfo(28.001, 112.0),
+                new CoordinateInfo(28.001, 112.001),
+                new CoordinateInfo(28.0, 112.001)));
+        SynthesisScenario fenceScenario = scenario(now);
+        fenceScenario.setType(type);
+        when(deviceQueryPort.findActiveInstallationsByScenario(fenceScenario.getId()))
+                .thenReturn(List.of(installation));
+        when(fenceQueryPort.findActiveFencesByLivestockId(1L)).thenReturn(List.of(fence));
+        // Starting the event writes a ground-truth label: use a labelled service with a stub.
+        SynthesisService labelled = new SynthesisService(
+                ingestionPort, deviceQueryPort, fenceQueryPort, scenarioRepository,
+                org.mockito.Mockito.mock(GroundTruthLabelService.class));
+
+        for (int tick = 0; tick < 8; tick++) {
+            forceNextDueNow(labelled, 5L);       // every tick is a report of the device
+            labelled.generate(fenceScenario);
+        }
+
+        ArgumentCaptor<Map<String, Object>> readings = ArgumentCaptor.forClass(Map.class);
+        verify(ingestionPort, times(8)).ingest(eq(5L), readings.capture(), any(Instant.class),
+                eq(TelemetrySource.DATAGEN));
+        List<double[]> path = readings.getAllValues().stream()
+                .map(r -> new double[] {
+                        ((Number) r.get("latitude")).doubleValue(),
+                        ((Number) r.get("longitude")).doubleValue()})
+                .toList();
+        double[] start = {28.0005, 112.0005};
+        double[] previous = start;
+        for (double[] point : path) {
+            assertTrue(haversineMeters(previous, point) <= 40.0 + 0.5,
+                    "each tick moves at most 40 m (4 m/s at the 10 s tick), moved "
+                            + haversineMeters(previous, point));
+            previous = point;
+        }
+        double[] end = path.get(path.size() - 1);
+        double expectedLat = type == ScenarioType.FENCE_BREACH ? 28.0015 : 28.0012;
+        assertTrue(Math.abs(end[0] - expectedLat) < 1e-9 && Math.abs(end[1] - 112.0005) < 1e-9,
+                "ends at the target just past the north edge: " + end[0] + "," + end[1]);
+        assertTrue(haversineMeters(start, end) > 70.0, "the whole walk covers the distance to the target");
+        long stepsToReach = path.stream()
+                .filter(pt -> Math.abs(pt[0] - expectedLat) < 1e-9).count();
+        assertTrue(stepsToReach <= 5 && path.size() - stepsToReach >= 3,
+                "the target is reached after a few steps and then held");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void forceNextDueNow(SynthesisService target, Long deviceId) {
+        try {
+            Field nextDueField = SynthesisService.class.getDeclaredField("nextDueByDevice");
+            nextDueField.setAccessible(true);
+            ((Map<Long, Instant>) nextDueField.get(target)).put(deviceId, Instant.now().minusSeconds(1));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static double haversineMeters(double[] a, double[] b) {
+        double p1 = Math.toRadians(a[0]), p2 = Math.toRadians(b[0]);
+        double dLat = Math.toRadians(b[0] - a[0]), dLng = Math.toRadians(b[1] - a[1]);
+        double h = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(p1) * Math.cos(p2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * 6371000 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+
     private static SynthesisScenario scenario(Instant now) {
         SynthesisScenario scenario = new SynthesisScenario();
         scenario.setName("demo");

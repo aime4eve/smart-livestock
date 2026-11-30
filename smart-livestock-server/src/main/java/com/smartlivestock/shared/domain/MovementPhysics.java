@@ -66,6 +66,22 @@ public final class MovementPhysics {
         return EARTH_RADIUS_METERS * c;
     }
 
+    /** Initial compass bearing of the step from one point to the next (0 = north, 90 = east). */
+    public static double bearingDegrees(double lat1, double lng1, double lat2, double lng2) {
+        double p1 = Math.toRadians(lat1);
+        double p2 = Math.toRadians(lat2);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double y = Math.sin(dLng) * Math.cos(p2);
+        double x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLng);
+        return (Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0;
+    }
+
+    /** Smallest angle between two compass bearings, 0 to 180. */
+    public static double headingDifference(double bearingA, double bearingB) {
+        double diff = Math.abs(bearingA - bearingB) % 360.0;
+        return diff > 180.0 ? 360.0 - diff : diff;
+    }
+
     private static boolean isValid(BigDecimal latitude, BigDecimal longitude) {
         return latitude != null && longitude != null
                 && latitude.abs().compareTo(BigDecimal.valueOf(90)) <= 0

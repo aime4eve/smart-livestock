@@ -7342,5 +7342,11 @@
   "livestockMovementMeters": "{value} m",
   "@livestockMovementMeters": {"placeholders": {"value": {"type": "String"}}},
   "livestockMovementNoData": "No position records yet",
-  "@livestockMovementNoData": {}
+  "@livestockMovementNoData": {},
+  "livestockMovementProfileLearned": "Judged against its own tracks ({days} days learned)",
+  "@livestockMovementProfileLearned": {"placeholders": {"days": {"type": "int"}}},
+  "livestockMovementProfileDefault": "Species default threshold ({days}/{required} qualified days; own profile after {required})",
+  "@livestockMovementProfileDefault": {"placeholders": {"days": {"type": "int"}, "required": {"type": "int"}}},
+  "livestockMovementThreshold": "Threshold {value} m/s",
+  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}}
 }

@@ -16782,6 +16782,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无定位记录'**
   String get livestockMovementNoData;
+
+  /// No description provided for @livestockMovementProfileLearned.
+  ///
+  /// In zh, this message translates to:
+  /// **'按自身轨迹判定（已学习 {days} 天）'**
+  String livestockMovementProfileLearned(int days);
+
+  /// No description provided for @livestockMovementProfileDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'按物种默认阈值（合格日 {days}/{required}，满 {required} 天转个人画像）'**
+  String livestockMovementProfileDefault(int days, int required);
+
+  /// No description provided for @livestockMovementThreshold.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定阈值 {value} 米/秒'**
+  String livestockMovementThreshold(String value);
 }
 
 class _AppLocalizationsDelegate

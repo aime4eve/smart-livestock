@@ -35,4 +35,7 @@ public interface LivestockRepository {
 
     /** Count non-deleted livestock matching keyword for a farm. */
     long countByFarmIdAndKeyword(Long farmId, String keyword);
+
+    /** Farms that have at least one active (not deleted) livestock. */
+    List<Long> findDistinctFarmIds();
 }

@@ -69,6 +69,12 @@ public class LivestockJpaEntity {
     @Column(name = "last_fix_at")
     private Instant lastFixAt;
 
+    @Column(name = "drift_streak", nullable = false)
+    private Integer driftStreak = 0;
+
+    @Column(name = "drift_prev_bearing")
+    private Double driftPrevBearing;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -139,6 +145,12 @@ public class LivestockJpaEntity {
 
     public Instant getLastFixAt() { return lastFixAt; }
     public void setLastFixAt(Instant lastFixAt) { this.lastFixAt = lastFixAt; }
+
+    public Integer getDriftStreak() { return driftStreak; }
+    public void setDriftStreak(Integer driftStreak) { this.driftStreak = driftStreak; }
+
+    public Double getDriftPrevBearing() { return driftPrevBearing; }
+    public void setDriftPrevBearing(Double driftPrevBearing) { this.driftPrevBearing = driftPrevBearing; }
 
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }

@@ -423,7 +423,7 @@ Response 200:
 
 #### GET /farms/{farmId}/livestock/{livestockId}/movement-summary
 
-牲畜运动概要（issue #23，2026-11-30）。当前速度与今日行程取自可信定位点之间的运动记录（跳变、运输不计入）；今日活动量是设备加速度计估算的步数，只与该牲畜自身近 7 日均值比较。日界按牧场时区。
+牲畜运动概要（issue #23，2026-11-30）。当前速度与今日行程取自可信定位点之间的运动记录（漂移、运输不计入）；今日活动量是设备加速度计估算的步数，只与该牲畜自身近 7 日均值比较。日界按牧场时区。画像：从该牲畜自身可信点对学习，10 个牧场当地日内满 7 个合格日（当日 ≥2 个可信点对）后，其定位点按 min(max(3 × P95, 2 m/s), 物种上限) 判定是否漂移；不足时沿用物种默认阈值（牛 5 m/s）。
 
 ```
 Response 200:
@@ -436,7 +436,12 @@ Response 200:
     "todayDistanceM": 3210.50,        // 可信里程（米），自牧场当地日起
     "todaySteps": 4200,               // 今日步数；今日无步数上报为 null
     "baselineDailyAvgSteps": 5100.0,  // 此前 7 天中有步数记录的日均；不足为 null
-    "stepsReported": true             // false = 设备从未上报步数（展示“—”，与 0 区分）
+    "stepsReported": true,            // false = 设备从未上报步数（展示“—”，与 0 区分）
+    "profileSource": "LEARNED",       // LEARNED = 已按该牲畜自身轨迹学到画像；DEFAULT = 仍用物种默认阈值
+    "profileQualifiedDays": 9,        // 10 天窗口内的合格日数（当日 ≥2 个可信点对）
+    "profileRequiredDays": 7,         // 满 7 个合格日转个人画像
+    "profileSpeedP95Mps": 0.1670,     // 该牲畜自身可信点对的隐含速度 P95（m/s）；未学到画像为 null
+    "thresholdMps": 2.0               // 判定该牲畜定位点的阈值：min(max(3 × P95, 2), 物种上限)；未学到画像时为物种上限
   }
 }
 

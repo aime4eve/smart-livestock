@@ -68,6 +68,7 @@ class GpsLogEventConsumerRealDataReplayTest {
     @Mock private SignalLocationProjectionService locationProjectionService;
     @Mock private SignalRevisionService signalRevisionService;
     @Mock private LivestockMovementLogRepository movementLogRepository;
+    @Mock private com.smartlivestock.ranch.application.service.MovementProfileService movementProfileService;
 
     private final List<Alert> alertStore = new ArrayList<>();
     private final List<LivestockMovementLog> movementStore = new ArrayList<>();
@@ -79,7 +80,11 @@ class GpsLogEventConsumerRealDataReplayTest {
         consumer = new GpsLogEventConsumer(
                 JSON, ioTQueryPort, livestockRepository, fenceRepository, alertRepository,
                 event -> { }, new FenceBreachDetector(),
-                locationProjectionService, signalRevisionService, movementLogRepository);
+                locationProjectionService, signalRevisionService, movementLogRepository,
+                movementProfileService);
+        // No learned profile for this animal: its ruler is the species ceiling.
+        lenient().when(movementProfileService.thresholdFor(any(Livestock.class)))
+                .thenAnswer(inv -> ((Livestock) inv.getArgument(0)).getSpecies().normalMaxSpeedMps());
 
         livestock = new Livestock(1L, "L26", "ANGUS", "FEMALE", null, null);
         livestock.setId(26L);
@@ -157,7 +162,7 @@ class GpsLogEventConsumerRealDataReplayTest {
     }
 
     @Test
-    void standingAnimalAlternatingFixes_raiseNoAlertUnderTheCattleCeiling() throws Exception {
+    void standingAnimalAlternatingFixes_areDrift_raiseNoAlert() throws Exception {
         List<JsonNode> fixes = fixes();
         assertEquals(45, fixes.size(), "the exported day has 45 fixes");
         assertTrue(loadFences().size() == 4, "farm 1 had four active fences that day");
@@ -172,9 +177,12 @@ class GpsLogEventConsumerRealDataReplayTest {
                 .map(LivestockMovementLog::getDistanceM).reduce(BigDecimal.ZERO, BigDecimal::add);
         // The animal never moved: the only non-zero segments are the withheld jumps.
         assertEquals(0, credited.signum(), "a standing animal covers no ground, credited " + credited);
-        long untrusted = movementStore.stream()
-                .filter(m -> m.getMovementState() == MovementState.SUSPECT).count();
-        assertTrue(untrusted > 0 && untrusted < 45, "the alternation is flagged as suspect fixes, got " + untrusted);
+        long driftFixes = movementStore.stream()
+                .filter(m -> m.getMovementState() == MovementState.DRIFT).count();
+        long transports = movementStore.stream()
+                .filter(m -> m.getMovementState() == MovementState.TRANSPORT).count();
+        assertTrue(driftFixes > 0 && driftFixes < 45, "the alternation is flagged as drift, got " + driftFixes);
+        assertEquals(0, transports, "a jumping device never reads as a vehicle: three fixes never head the same way");
     }
 
     @Test

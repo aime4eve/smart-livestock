@@ -109,6 +109,7 @@ class _LivestockMovementCardState extends State<LivestockMovementCard> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
+                _profileLine(l10n, view),
                 Text(l10n.livestockMovementStepsNote,
                     style: const TextStyle(
                         fontSize: 11, color: AppColors.textSecondary, height: 1.4)),
@@ -128,6 +129,25 @@ class _LivestockMovementCardState extends State<LivestockMovementCard> {
           if (trailing != null) Flexible(child: trailing),
         ],
       );
+
+  /// 这头动物用哪把尺子判定位点：已学到个人画像（自身轨迹），或仍在物种默认阈值。
+  Widget _profileLine(AppLocalizations l10n, Map<String, dynamic> view) {
+    final learned = view['profileSource'] == 'LEARNED';
+    final days = (view['profileQualifiedDays'] as num?)?.toInt() ?? 0;
+    final required = (view['profileRequiredDays'] as num?)?.toInt() ?? 0;
+    final threshold = (view['thresholdMps'] as num?)?.toDouble();
+    final text = learned
+        ? l10n.livestockMovementProfileLearned(days)
+        : l10n.livestockMovementProfileDefault(days, required);
+    final thresholdText = threshold == null
+        ? ''
+        : ' · ${l10n.livestockMovementThreshold(threshold.toStringAsFixed(1))}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Text('$text$thresholdText',
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.4)),
+    );
+  }
 
   String _distanceText(AppLocalizations l10n, double? meters) {
     if (meters == null) return '—';

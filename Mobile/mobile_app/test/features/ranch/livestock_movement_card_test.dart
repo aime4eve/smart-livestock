@@ -168,4 +168,33 @@ void main() {
     expect(find.text('暂无定位记录'), findsOneWidget);
     expect(find.text('运动信息'), findsOneWidget);
   });
+
+  testWidgets('画像行：未学满时显示物种默认阈值与进度', (tester) async {
+    await pumpCard(tester, replyWith({
+      'movementState': 'NORMAL',
+      'todayDistanceM': 0,
+      'stepsReported': false,
+      'profileSource': 'DEFAULT',
+      'profileQualifiedDays': 3,
+      'profileRequiredDays': 7,
+      'thresholdMps': 5.0,
+    }));
+
+    expect(find.text('按物种默认阈值（合格日 3/7，满 7 天转个人画像） · 判定阈值 5.0 米/秒'), findsOneWidget);
+  });
+
+  testWidgets('画像行：已学到个人画像时显示自身轨迹与个性化阈值', (tester) async {
+    await pumpCard(tester, replyWith({
+      'movementState': 'NORMAL',
+      'todayDistanceM': 0,
+      'stepsReported': false,
+      'profileSource': 'LEARNED',
+      'profileQualifiedDays': 9,
+      'profileRequiredDays': 7,
+      'profileSpeedP95Mps': 0.167,
+      'thresholdMps': 2.0,
+    }));
+
+    expect(find.text('按自身轨迹判定（已学习 9 天） · 判定阈值 2.0 米/秒'), findsOneWidget);
+  });
 }

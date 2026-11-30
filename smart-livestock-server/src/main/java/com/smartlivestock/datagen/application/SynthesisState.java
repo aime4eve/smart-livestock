@@ -31,6 +31,14 @@ class SynthesisState {
     Instant demoHealthEventStart;
     Instant demoHealthEventEnd;
     boolean trackerPositionInitialized;
+    /** Position before this tick's baseline wander: the fence overlay steps from here (issue #23). */
+    double preWanderLat;
+    double preWanderLng;
+    /** Fence scenario walked target (issue #23: exits are walked, not teleported). */
+    Instant fenceTargetEventStart;
+    Long fenceTargetFenceId;
+    double fenceTargetLat;
+    double fenceTargetLng;
 
     private SynthesisState() {}
 

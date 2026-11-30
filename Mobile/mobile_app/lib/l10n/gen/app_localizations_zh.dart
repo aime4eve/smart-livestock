@@ -9160,4 +9160,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get livestockMovementNoData => '暂无定位记录';
+
+  @override
+  String livestockMovementProfileLearned(int days) {
+    return '按自身轨迹判定（已学习 $days 天）';
+  }
+
+  @override
+  String livestockMovementProfileDefault(int days, int required) {
+    return '按物种默认阈值（合格日 $days/$required，满 $required 天转个人画像）';
+  }
+
+  @override
+  String livestockMovementThreshold(String value) {
+    return '判定阈值 $value 米/秒';
+  }
 }

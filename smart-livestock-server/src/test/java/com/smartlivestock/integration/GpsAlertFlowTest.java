@@ -52,12 +52,17 @@ class GpsAlertFlowTest {
     @BeforeEach
     void setUp() {
         fenceBreachDetector = new FenceBreachDetector();
+        // No learned profile in this flow: every animal is judged by its species ceiling.
+        var profiles = org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.MovementProfileService.class);
+        org.mockito.Mockito.lenient().when(profiles.thresholdFor(any(Livestock.class)))
+                .thenAnswer(inv -> ((Livestock) inv.getArgument(0)).getSpecies().normalMaxSpeedMps());
         consumer = new GpsLogEventConsumer(objectMapper, ioTQueryPort,
                 livestockRepository, fenceRepository, alertRepository, event -> { },
                 fenceBreachDetector,
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalLocationProjectionService.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
-                org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository.class));
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository.class),
+                profiles);
     }
 
     private String gpsMessage(Long deviceId, String lat, String lon) {

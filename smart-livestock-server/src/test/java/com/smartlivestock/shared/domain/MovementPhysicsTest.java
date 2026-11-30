@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 class MovementPhysicsTest {
 
@@ -100,6 +101,24 @@ class MovementPhysicsTest {
         assertThat(horse.trusted()).isTrue();
         assertThat(LivestockSpecies.SHEEP.normalMaxSpeedMps()).isEqualTo(15.0);
         assertThat(LivestockSpecies.CAMEL.normalMaxSpeedMps()).isEqualTo(15.0);
+    }
+
+    // ── heading (ruling R5 / D4: three drift fixes heading the same way) ──
+
+    @Test
+    void bearingIsACompassAngle() {
+        assertThat(MovementPhysics.bearingDegrees(28.0, 112.0, 28.1, 112.0)).isCloseTo(0.0, within(1e-9));      // north
+        assertThat(MovementPhysics.bearingDegrees(28.0, 112.0, 28.0, 112.1)).isCloseTo(90.0, within(0.1));      // east (along a parallel: 89.98°)
+        assertThat(MovementPhysics.bearingDegrees(28.0, 112.0, 27.9, 112.0)).isCloseTo(180.0, within(1e-9));    // south
+        assertThat(MovementPhysics.bearingDegrees(28.0, 112.0, 28.0, 111.9)).isCloseTo(270.0, within(0.1));     // west
+    }
+
+    @Test
+    void headingDifferenceIsTheSmallestAngleBetweenBearings() {
+        assertThat(MovementPhysics.headingDifference(85, 95)).isCloseTo(10.0, within(1e-9));    // a bending road
+        assertThat(MovementPhysics.headingDifference(350, 10)).isCloseTo(20.0, within(1e-9));   // across north
+        assertThat(MovementPhysics.headingDifference(90, 270)).isCloseTo(180.0, within(1e-9));  // a jump and its return
+        assertThat(MovementPhysics.headingDifference(90, 150)).isCloseTo(60.0, within(1e-9));   // exactly at the tolerance
     }
 
     @Test

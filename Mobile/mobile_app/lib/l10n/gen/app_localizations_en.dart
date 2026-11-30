@@ -9438,4 +9438,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get livestockMovementNoData => 'No position records yet';
+
+  @override
+  String livestockMovementProfileLearned(int days) {
+    return 'Judged against its own tracks ($days days learned)';
+  }
+
+  @override
+  String livestockMovementProfileDefault(int days, int required) {
+    return 'Species default threshold ($days/$required qualified days; own profile after $required)';
+  }
+
+  @override
+  String livestockMovementThreshold(String value) {
+    return 'Threshold $value m/s';
+  }
 }

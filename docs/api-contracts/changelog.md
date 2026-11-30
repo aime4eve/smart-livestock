@@ -9,9 +9,9 @@
 **来源**: GitLab issue #23（设备绑定牲畜后多围栏告警扇出、静止牲畜 GPS 跳变 5 分钟 24 条告警），2026-11-30 用户确认转场/运输/步数三项口径（note_2104）及物种档分层（note_2126）。
 
 **变更**:
-- `app-api.md` §3.1 新增 **`GET /farms/{farmId}/livestock/{livestockId}/movement-summary`**（鉴权与同组既有 GET 一致）：`currentSpeedMps` / `speedAt` / `movementState` / `todayDistanceM` / `todaySteps` / `baselineDailyAvgSteps` / `stepsReported`；未知牲畜 404 `RESOURCE_NOT_FOUND`。
+- `app-api.md` §3.1 新增 **`GET /farms/{farmId}/livestock/{livestockId}/movement-summary`** 的字段表（鉴权与同组既有 GET 一致）：`currentSpeedMps` / `speedAt` / `movementState` / `todayDistanceM` / `todaySteps` / `baselineDailyAvgSteps` / `stepsReported`，以及运动画像 `profileSource` / `profileQualifiedDays` / `profileRequiredDays` / `profileSpeedP95Mps` / `thresholdMps`；未知牲畜 404 `RESOURCE_NOT_FOUND`。
 - `app-api.md` §3.1 牲畜对象新增 **`species`**（`CATTLE` / `SHEEP` / `HORSE` / `CAMEL`，迁移 `V20261130100000`，存量行默认 CATTLE）；`POST /farms/{farmId}/livestock` 请求体 `species` 可选，缺省或未知值按 CATTLE。
-- **行为变更（围栏告警，服务端内部）**：`gps-log-updated` 消费端改为退出归因——仅对"上一可信定位点在内、当前点在外"的围栏报 `FENCE_BREACH`，且仅当当前点落在全部启用围栏多边形+缓冲带之外；栏间转场不告警；隐含速度超过物种上限（牛 5 m/s，其余物种暂沿用 15 m/s 待标定）的定位点不移动可信位置、不触发也不消解告警；乱序/重复帧整体跳过。**首个定位点不再产生围栏告警**（无退出可归因）。新表 `livestock_movement_logs`（月分区）记录每条评估过的定位点。
+- **行为变更（围栏告警，服务端内部，口径见 GitLab issue #23 note_2154 / note_2156）**：`gps-log-updated` 消费端改为退出归因——仅对"上一可信定位点在内、当前点在外"的围栏报 `FENCE_BREACH`，且仅当当前点落在全部启用围栏多边形+缓冲带之外；栏间转场不告警。定位点是否可信按**每头牲畜自己的运动画像**判定（`livestock_movement_profiles`：10 个牧场当地日内满 7 个合格日转个人画像，阈值 min(max(3 × P95, 2 m/s), 物种上限)；不足时用物种上限，牛 5 m/s，其余物种暂沿用 15 m/s 待标定）。不可信点为 GPS 漂移：不移动可信位置；连续 3 个漂移点朝同一方向（相邻两步航向夹角 ≤ 60°）判为运输，位置跟随。**只有"正常 → 正常"的可信连续定位点才做围栏归因**：漂移、运输、或间隔超过 12 小时之后的第一个可信点只重新基线、不告警（回栏则消解既有告警）。首个定位点不告警；乱序/重复帧整体跳过。新表 `livestock_movement_logs`（月分区）与 `livestock_movement_profiles`。datagen 的围栏越界/接近场景由一步瞬移改为分步走出（每拍 ≤40 米）。
 - 语义影响：此前"牲畜在任一启用围栏外即对每个未包含该点的围栏各报一条"的扇出行为不再出现；依赖"新绑定设备首个定位点立即告警"的流程需知悉。
 
 ---

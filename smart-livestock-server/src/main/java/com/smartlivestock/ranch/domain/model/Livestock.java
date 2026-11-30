@@ -31,11 +31,15 @@ public class Livestock extends AggregateRoot {
     private MovementState movementState = MovementState.NORMAL;
     /**
      * Raw latest processed fix (always advances), kept apart from the credible
-     * position above, which stops advancing on a suspect fix.
+     * position above, which stops advancing on a drift fix.
      */
     private BigDecimal lastFixLatitude;
     private BigDecimal lastFixLongitude;
     private Instant lastFixAt;
+    /** Consecutive drift fixes (issue #23); reset by any trusted fix. */
+    private int driftStreak;
+    /** Compass bearing of the latest drift step; null while not drifting. */
+    private Double driftPrevBearing;
 
     public Livestock() {
         this.healthStatus = HealthStatus.HEALTHY;
@@ -149,5 +153,31 @@ public class Livestock extends AggregateRoot {
     /** Advance the raw latest fix (every non-stale fix, trusted or not). */
     public void recordFix(BigDecimal latitude, BigDecimal longitude, Instant recordedAt) {
         reconstituteLastFix(latitude, longitude, recordedAt);
+    }
+
+    public int getDriftStreak() { return driftStreak; }
+    public Double getDriftPrevBearing() { return driftPrevBearing; }
+
+    /** Reconstitute the drift bookkeeping from persistence. */
+    public void reconstituteDrift(int streak, Double previousBearing) {
+        this.driftStreak = streak;
+        this.driftPrevBearing = previousBearing;
+    }
+
+    /**
+     * Book-keeping of a fix: a trusted fix resets the drift streak; a
+     * drift fix extends it and remembers the compass bearing of its step
+     * (from the previous raw fix) for the three-fixes-same-heading rule.
+     */
+    public void recordDrift(boolean trusted, Double stepBearing) {
+        if (trusted) {
+            this.driftStreak = 0;
+            this.driftPrevBearing = null;
+        } else {
+            this.driftStreak = this.driftStreak + 1;
+            if (stepBearing != null) {
+                this.driftPrevBearing = stepBearing;
+            }
+        }
     }
 }

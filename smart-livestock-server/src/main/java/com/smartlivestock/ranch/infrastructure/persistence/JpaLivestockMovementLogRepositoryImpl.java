@@ -9,7 +9,9 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -39,6 +41,23 @@ public class JpaLivestockMovementLogRepositoryImpl implements LivestockMovementL
     public BigDecimal sumDistanceMetersSince(Long livestockId, Instant from) {
         BigDecimal sum = springDataRepo.sumDistanceMetersSince(livestockId, from);
         return sum != null ? sum : BigDecimal.ZERO;
+    }
+
+    @Override
+    public List<TrustedPair> findTrustedPairs(Long livestockId, Instant from) {
+        return springDataRepo.findTrustedSpeeds(livestockId, from).stream()
+                .map(row -> new TrustedPair((Instant) row[0], ((Number) row[1]).doubleValue()))
+                .toList();
+    }
+
+    @Override
+    public Map<Long, Instant> findLatestTrustedPairPerLivestock(Long farmId, Instant since) {
+        List<Object[]> rows = farmId == null
+                ? springDataRepo.findLatestTrustedPairPerLivestock(since)
+                : springDataRepo.findLatestTrustedPairPerLivestockInFarm(farmId, since);
+        Map<Long, Instant> latest = new LinkedHashMap<>();
+        rows.forEach(row -> latest.put(((Number) row[0]).longValue(), (Instant) row[1]));
+        return latest;
     }
 
     // Append-only table: rows are only ever inserted, never updated.

@@ -2,10 +2,12 @@ package com.smartlivestock.ranch.application.service;
 
 import com.smartlivestock.identity.application.TenantZoneResolver;
 import com.smartlivestock.ranch.domain.model.LivestockMovementLog;
+import com.smartlivestock.ranch.domain.model.MovementProfile;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.port.HealthQueryPort;
 import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
+import com.smartlivestock.ranch.domain.repository.MovementProfileRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -36,6 +38,8 @@ public class LivestockMovementSummaryService {
     private final LivestockMovementLogRepository movementLogRepository;
     private final HealthQueryPort healthQueryPort;
     private final TenantZoneResolver tenantZoneResolver;
+    private final MovementProfileRepository movementProfileRepository;
+    private final MovementProfileProperties movementProfileProperties;
 
     /**
      * @param currentSpeedMps       implied speed of the latest TRUSTED fix; null when there is none or it could not be inferred
@@ -45,6 +49,10 @@ public class LivestockMovementSummaryService {
      * @param todaySteps            accelerometer steps since the day start; null when none were reported today
      * @param baselineDailyAvgSteps mean daily steps over the prior {@value #STEP_BASELINE_DAYS} days that carried steps
      * @param stepsReported         false when the device never reported steps (show "—", not 0)
+     * @param profileSource         DEFAULT (species ceiling) or LEARNED (the animal's own picture)
+     * @param profileQualifiedDays  qualified days in the window; {@code profileRequiredDays} make it LEARNED
+     * @param profileSpeedP95Mps    the animal's own P95 implied speed while LEARNED, else null
+     * @param thresholdMps          the ruler applied to this animal's fixes (learned threshold or species ceiling)
      */
     public record MovementSummary(
             BigDecimal currentSpeedMps,
@@ -53,7 +61,12 @@ public class LivestockMovementSummaryService {
             BigDecimal todayDistanceM,
             Long todaySteps,
             Double baselineDailyAvgSteps,
-            boolean stepsReported
+            boolean stepsReported,
+            String profileSource,
+            int profileQualifiedDays,
+            int profileRequiredDays,
+            BigDecimal profileSpeedP95Mps,
+            BigDecimal thresholdMps
     ) {}
 
     @Transactional(readOnly = true)
@@ -70,6 +83,8 @@ public class LivestockMovementSummaryService {
         HealthQueryPort.StepSummary steps =
                 healthQueryPort.stepSummary(livestockId, todayStart, zone, STEP_BASELINE_DAYS);
 
+        MovementProfile profile = movementProfileRepository.findById(livestockId).orElse(null);
+        boolean learned = profile != null && profile.isLearned();
         return new MovementSummary(
                 latest != null ? latest.getSpeedMps() : null,
                 latest != null ? latest.getRecordedAt() : null,
@@ -77,7 +92,13 @@ public class LivestockMovementSummaryService {
                 todayDistance,
                 steps.todaySteps(),
                 steps.baselineDailyAvgSteps(),
-                steps.stepsReported()
+                steps.stepsReported(),
+                learned ? MovementProfile.Source.LEARNED.name() : MovementProfile.Source.DEFAULT.name(),
+                profile != null ? profile.getQualifiedDays() : 0,
+                movementProfileProperties.getMinQualifiedDays(),
+                learned ? profile.getSpeedP95Mps() : null,
+                learned ? profile.getThresholdMps()
+                        : BigDecimal.valueOf(livestock.getSpecies().normalMaxSpeedMps())
         );
     }
 }
