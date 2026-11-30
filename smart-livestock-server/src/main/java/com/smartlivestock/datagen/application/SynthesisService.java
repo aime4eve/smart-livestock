@@ -222,21 +222,29 @@ public class SynthesisService {
 
     // --- FENCE displacement ---
 
-    /** Longest step of a walked fence exit: 40 m per tick (4 m/s at the 10 s tick), under the species ceiling. */
-    private static final double FENCE_EXIT_STEP_METERS = 40.0;
+    /** Walking speed of a simulated fence exit, under the 5 m/s cattle ceiling. */
+    private static final double FENCE_EXIT_SPEED_MPS = 4.0;
+
+    /** Lower bound of one step, so short reporting intervals still make progress. */
+    private static final double FENCE_EXIT_MIN_STEP_METERS = 40.0;
 
     /**
      * A fence exit is walked, not teleported: one step beyond what the animal
      * can reach reads as GPS drift and never alerts (issue #23). The animal
-     * walks in FENCE_EXIT_STEP_METERS steps toward a point just outside the
-     * fence it is in — about 55 m past the north edge for a breach (past the
-     * 50 m buffer), about 22 m past it for an approach (inside the buffer).
+     * walks toward a point just outside the fence it is in — about 55 m past
+     * the north edge for a breach (past the 50 m buffer), about 22 m past it
+     * for an approach (inside the buffer). One step covers
+     * FENCE_EXIT_SPEED_MPS × the tracker's reporting interval (at least
+     * FENCE_EXIT_MIN_STEP_METERS), so the implied speed stays under the
+     * species ceiling at any cadence, and the exit still completes inside
+     * the 30-minute event when the device reports every 30 minutes.
      */
     private void applyFenceDisplacement(Map<String, Object> readings, SynthesisState state,
             SynthesisScenario scenario, Set<Long> targets, ActiveInstallationInfo inst, Instant now) {
         updateEventLifecycle(state, scenario.getType(), inst.livestockId(), targets, now);
         if (!state.isInEvent(now)) return;
         if (inst.deviceType() != com.smartlivestock.iot.domain.model.DeviceType.TRACKER) return;
+        if (inst.rules() == null) return;
 
         List<FenceGeometryInfo> fences = fenceQueryPort.findActiveFencesByLivestockId(inst.livestockId());
         if (fences.isEmpty()) return;
@@ -269,8 +277,10 @@ public class SynthesisService {
         // Step from where the tick began, before the baseline wander: the
         // wander and the walk together must stay within one step, or the
         // combined jump reads as drift.
+        double maxStep = Math.max(FENCE_EXIT_MIN_STEP_METERS,
+                FENCE_EXIT_SPEED_MPS * inst.rules().trackerIntervalSeconds());
         double[] next = stepToward(state.preWanderLat, state.preWanderLng,
-                state.fenceTargetLat, state.fenceTargetLng, FENCE_EXIT_STEP_METERS);
+                state.fenceTargetLat, state.fenceTargetLng, maxStep);
         state.currentLat = next[0];
         state.currentLng = next[1];
         readings.put("latitude", state.currentLat);
