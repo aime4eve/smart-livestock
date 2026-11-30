@@ -17,6 +17,8 @@ public record LivestockDto(
         Long farmId,
         String livestockCode,
         String breed,
+        /** Speed-ceiling profile code: CATTLE / SHEEP / HORSE / CAMEL (issue #23). */
+        String species,
         String gender,
         LocalDate birthDate,
         BigDecimal weight,
@@ -65,6 +67,7 @@ public record LivestockDto(
                 livestock.getFarmId(),
                 livestock.getLivestockCode(),
                 livestock.getBreed(),
+                livestock.getSpecies().name(),
                 livestock.getGender(),
                 livestock.getBirthDate(),
                 livestock.getWeight(),
@@ -103,6 +106,7 @@ public record LivestockDto(
                 livestock.getFarmId(),
                 livestock.getLivestockCode(),
                 livestock.getBreed(),
+                livestock.getSpecies().name(),
                 livestock.getGender(),
                 livestock.getBirthDate(),
                 livestock.getWeight(),
@@ -121,7 +125,7 @@ public record LivestockDto(
      */
     public LivestockDto withDevices(List<DeviceBrief> devices) {
         return new LivestockDto(
-                id, farmId, livestockCode, breed, gender, birthDate, weight,
+                id, farmId, livestockCode, breed, species, gender, birthDate, weight,
                 healthStatus, lastLatitude, lastLongitude, lastPositionAt,
                 bodyTemp, activityLevel, ruminationFreq,
                 devices != null ? devices : List.of(),
@@ -134,7 +138,7 @@ public record LivestockDto(
      */
     public LivestockDto withMarkedSource(HealthQueryPort.MarkedSourceState state) {
         return new LivestockDto(
-                id, farmId, livestockCode, breed, gender, birthDate, weight,
+                id, farmId, livestockCode, breed, species, gender, birthDate, weight,
                 healthStatus, lastLatitude, lastLongitude, lastPositionAt,
                 bodyTemp, activityLevel, ruminationFreq,
                 devices,

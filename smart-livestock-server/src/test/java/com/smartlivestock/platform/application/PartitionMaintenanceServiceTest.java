@@ -83,14 +83,18 @@ class PartitionMaintenanceServiceTest {
 
         service.ensureCurrentAndFuturePartitions();
 
-        // 5 tables, each in its own transaction (5 lock-timeout settings).
-        verify(entityManager, times(5)).createNativeQuery(contains("set_config"));
-        verify(entityManager, times(5)).createNativeQuery(contains("rebalance_default_partition"));
-        verify(entityManager, times(15)).createNativeQuery(contains("ensure_month_partition"));
-        verify(entityManager, times(5)).createNativeQuery(contains("COUNT(*)"));
+        // Every table, each in its own transaction (one lock-timeout setting per table).
+        int tables = PartitionMaintenanceService.PARTITIONED_TABLES.length;
+        verify(entityManager, times(tables)).createNativeQuery(contains("set_config"));
+        verify(entityManager, times(tables)).createNativeQuery(contains("rebalance_default_partition"));
+        // current month + the 2 months ahead configured for the test
+        verify(entityManager, times(tables * 3)).createNativeQuery(contains("ensure_month_partition"));
+        verify(entityManager, times(tables)).createNativeQuery(contains("COUNT(*)"));
         assertEquals(1, sqls.stream().filter(sql -> sql.contains("temperature_logs_default")).count());
         assertEquals(1, sqls.stream().filter(sql -> sql.contains("device_telemetry_logs_default")).count());
         assertEquals(1, sqls.stream().filter(sql -> sql.contains("anomaly_scores_default")).count());
+        // issue #23: the movement records are a monthly-partitioned time series too
+        assertEquals(1, sqls.stream().filter(sql -> sql.contains("livestock_movement_logs_default")).count());
     }
 
     @Test
@@ -112,10 +116,11 @@ class PartitionMaintenanceServiceTest {
 
         assertDoesNotThrow(service::ensureCurrentAndFuturePartitions);
 
-        // Every table was still attempted (5 rebalances, 5 transactions) even
-        // though activity_logs failed.
-        verify(entityManager, times(5)).createNativeQuery(contains("set_config"));
-        verify(entityManager, times(5)).createNativeQuery(contains("rebalance_default_partition"));
+        // Every table was still attempted (one rebalance + one transaction per
+        // table) even though activity_logs failed.
+        int tables = PartitionMaintenanceService.PARTITIONED_TABLES.length;
+        verify(entityManager, times(tables)).createNativeQuery(contains("set_config"));
+        verify(entityManager, times(tables)).createNativeQuery(contains("rebalance_default_partition"));
     }
 
     private static Number raiseDeadlock() {

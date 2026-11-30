@@ -1,9 +1,11 @@
 package com.smartlivestock.ranch.infrastructure.adapter;
 
+import com.smartlivestock.health.domain.model.ActivityLog;
 import com.smartlivestock.health.domain.model.HealthSnapshot;
 import com.smartlivestock.health.domain.model.TempStatus;
 import com.smartlivestock.health.domain.model.MotilityStatus;
 import com.smartlivestock.health.domain.model.ContactTrace;
+import com.smartlivestock.health.domain.repository.ActivityLogRepository;
 import com.smartlivestock.health.domain.repository.ContactTraceRepository;
 import com.smartlivestock.health.domain.repository.HealthSnapshotRepository;
 import com.smartlivestock.ranch.domain.port.HealthQueryPort;
@@ -11,8 +13,14 @@ import com.smartlivestock.health.domain.port.RanchQueryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.Optional;
@@ -24,6 +32,38 @@ public class HealthQueryPortAdapter implements HealthQueryPort {
     private final HealthSnapshotRepository snapshotRepository;
     private final ContactTraceRepository contactTraceRepository;
     private final RanchQueryPort ranchQueryPort;
+    private final ActivityLogRepository activityLogRepository;
+
+    @Override
+    public StepSummary stepSummary(Long livestockId, Instant todayStart, ZoneId zone, int baselineDays) {
+        // One fetch over [today - baselineDays, now): ~10^3 rows at a 5-minute cadence.
+        List<ActivityLog> rows = activityLogRepository.findWindowByLivestockId(
+                livestockId, todayStart.minus(Duration.ofDays(baselineDays)), Instant.now());
+        LocalDate today = todayStart.atZone(zone).toLocalDate();
+        long todaySum = 0;
+        boolean anyToday = false;
+        Map<LocalDate, Long> perDay = new HashMap<>();
+        for (ActivityLog row : rows) {
+            if (row.getStepCount() == null || row.getRecordedAt() == null) {
+                continue;
+            }
+            long steps = row.getStepCount();
+            if (!row.getRecordedAt().isBefore(todayStart)) {
+                todaySum += steps;
+                anyToday = true;
+            }
+            perDay.merge(row.getRecordedAt().atZone(zone).toLocalDate(), steps, Long::sum);
+        }
+        // Only days that actually carried steps enter the average, so a device
+        // that reports steps sporadically is not diluted by empty days.
+        List<Long> baseline = perDay.entrySet().stream()
+                .filter(e -> e.getKey().isBefore(today))
+                .map(Map.Entry::getValue)
+                .toList();
+        Double average = baseline.isEmpty()
+                ? null : baseline.stream().mapToLong(Long::longValue).average().orElse(0.0);
+        return new StepSummary(anyToday ? todaySum : null, average, !perDay.isEmpty());
+    }
 
     @Override
     public Optional<LivestockHealthState> findHealthByLivestockId(Long livestockId) {

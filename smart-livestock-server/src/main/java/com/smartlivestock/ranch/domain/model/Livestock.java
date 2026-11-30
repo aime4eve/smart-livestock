@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.domain.model;
 
 import com.smartlivestock.shared.domain.AggregateRoot;
+import com.smartlivestock.shared.domain.LivestockSpecies;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -24,6 +25,10 @@ public class Livestock extends AggregateRoot {
     private BigDecimal lastLatitude;
     private BigDecimal lastLongitude;
     private Instant lastPositionAt;
+    /** Speed-ceiling profile for movement evaluation; CATTLE unless set. */
+    private LivestockSpecies species = LivestockSpecies.CATTLE;
+    /** Fence-alert movement state machine (issue #23); written only by GpsLogEventConsumer. */
+    private MovementState movementState = MovementState.NORMAL;
 
     public Livestock() {
         this.healthStatus = HealthStatus.HEALTHY;
@@ -116,4 +121,10 @@ public class Livestock extends AggregateRoot {
         this.lastLongitude = longitude;
         this.lastPositionAt = positionAt;
     }
+
+    public LivestockSpecies getSpecies() { return species; }
+    public void setSpecies(LivestockSpecies species) { if (species != null) this.species = species; }
+
+    public MovementState getMovementState() { return movementState; }
+    public void setMovementState(MovementState movementState) { if (movementState != null) this.movementState = movementState; }
 }

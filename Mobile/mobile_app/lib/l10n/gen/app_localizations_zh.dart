@@ -9103,4 +9103,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceValidationDockReturnTip => '确认牛已回到场地，用于核对告警解除';
+
+  @override
+  String get livestockMovementTitle => '运动信息';
+
+  @override
+  String get livestockMovementSpeed => '当前速度';
+
+  @override
+  String get livestockMovementTodayDistance => '今日行程';
+
+  @override
+  String get livestockMovementTodaySteps => '今日活动量（步）';
+
+  @override
+  String get livestockMovementStepsNote => '设备加速度计估算，仅供趋势参考';
+
+  @override
+  String livestockMovementAboveBaseline(int percent) {
+    return '高于自身近 7 日均值 $percent%';
+  }
+
+  @override
+  String livestockMovementBelowBaseline(int percent) {
+    return '低于自身近 7 日均值 $percent%';
+  }
+
+  @override
+  String get livestockMovementOnBaseline => '与自身近 7 日均值持平';
+
+  @override
+  String get livestockMovementNoBaseline => '暂无自身基线';
+
+  @override
+  String get livestockMovementStateSuspended => '定位核实中，围栏预警暂缓';
+
+  @override
+  String livestockMovementSpeedValue(String value) {
+    return '$value 公里/小时';
+  }
+
+  @override
+  String livestockMovementKm(String value) {
+    return '$value 公里';
+  }
+
+  @override
+  String livestockMovementMeters(String value) {
+    return '$value 米';
+  }
+
+  @override
+  String get livestockMovementNoData => '暂无定位记录';
 }

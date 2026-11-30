@@ -56,7 +56,8 @@ class GpsAlertFlowTest {
                 livestockRepository, fenceRepository, alertRepository, event -> { },
                 fenceBreachDetector,
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalLocationProjectionService.class),
-                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class));
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository.class));
     }
 
     private String gpsMessage(Long deviceId, String lat, String lon) {
@@ -82,27 +83,52 @@ class GpsAlertFlowTest {
         return livestock;
     }
 
+    /** Animal whose last credible fix (an hour ago) was at the given point. */
+    private Livestock createLivestockAt(Long id, Long farmId, String code, String lat, String lon) {
+        Livestock livestock = createLivestock(id, farmId, code);
+        livestock.reconstitutePosition(new BigDecimal(lat), new BigDecimal(lon), Instant.now().minusSeconds(3600));
+        return livestock;
+    }
+
+    private void stubInstalled(Long deviceId, Livestock livestock, Long farmId, Fence... fences) {
+        InstallationInfo installInfo = new InstallationInfo(200L, deviceId, livestock.getId());
+        when(ioTQueryPort.findActiveInstallation(deviceId)).thenReturn(Optional.of(installInfo));
+        when(livestockRepository.findById(livestock.getId())).thenReturn(Optional.of(livestock));
+        when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fences));
+    }
+
     @Nested
-    @DisplayName("GPS -> Alert 端到端流程")
+    @DisplayName("GPS -> Alert 端到端流程（issue #23 退出归因口径）")
     class EndToEndFlow {
 
         @Test
-        @DisplayName("当牲畜在围栏外时，应创建告警")
-        void shouldCreateAlertWhenLivestockOutsideFence() {
+        @DisplayName("牲畜从围栏内走到围栏外时，应创建一条该围栏的告警")
+        void shouldCreateAlertWhenLivestockLeavesFence() {
             Long farmId = 1L;
             Fence fence = createSquareFence(farmId, 10L, "牧场围栏",
                     new BigDecimal("28.240"), new BigDecimal("28.250"),
                     new BigDecimal("112.845"), new BigDecimal("112.855"));
-            Livestock livestock = createLivestock(100L, farmId, "LIV-001");
-            InstallationInfo installInfo = new InstallationInfo(200L, 300L, 100L);
-
-            when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(100L)).thenReturn(Optional.of(livestock));
-            when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fence));
+            Livestock livestock = createLivestockAt(100L, farmId, "LIV-001", "28.245", "112.850");
+            stubInstalled(300L, livestock, farmId, fence);
 
             consumer.onMessage(gpsMessage(300L, "28.260", "112.860"));
 
             verify(alertRepository).save(any(Alert.class));
+        }
+
+        @Test
+        @DisplayName("牲畜首个定位点在围栏外时，无退出可归因，不应创建告警")
+        void shouldNotAlertOnFirstFixOutsideFence() {
+            Long farmId = 1L;
+            Fence fence = createSquareFence(farmId, 10L, "牧场围栏",
+                    new BigDecimal("28.240"), new BigDecimal("28.250"),
+                    new BigDecimal("112.845"), new BigDecimal("112.855"));
+            Livestock livestock = createLivestock(100L, farmId, "LIV-001b");
+            stubInstalled(300L, livestock, farmId, fence);
+
+            consumer.onMessage(gpsMessage(300L, "28.260", "112.860"));
+
+            verify(alertRepository, never()).save(any(Alert.class));
         }
 
         @Test
@@ -112,34 +138,47 @@ class GpsAlertFlowTest {
             Fence fence = createSquareFence(farmId, 10L, "牧场围栏",
                     new BigDecimal("28.240"), new BigDecimal("28.250"),
                     new BigDecimal("112.845"), new BigDecimal("112.855"));
-            Livestock livestock = createLivestock(100L, farmId, "LIV-002");
-            InstallationInfo installInfo = new InstallationInfo(200L, 300L, 100L);
-
-            when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(100L)).thenReturn(Optional.of(livestock));
-            when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fence));
+            Livestock livestock = createLivestockAt(100L, farmId, "LIV-002", "28.245", "112.850");
+            stubInstalled(300L, livestock, farmId, fence);
 
             consumer.onMessage(gpsMessage(300L, "28.245", "112.850"));
 
-            verify(alertRepository, never()).save(any());
+            verify(alertRepository, never()).save(any(Alert.class));
         }
 
         @Test
-        @DisplayName("越出多个围栏时，应为每个围栏创建告警")
-        void shouldCreateMultipleAlertsWhenBreachingMultipleFences() {
+        @DisplayName("只走出围栏A时，只报A一条，不再对未经过的围栏B扇出")
+        void shouldAlertOnlyForTheFenceActuallyLeft() {
             Long farmId = 1L;
-            Fence fence1 = createSquareFence(farmId, 10L, "围栏A",
+            Fence fenceA = createSquareFence(farmId, 10L, "围栏A",
                     new BigDecimal("28.240"), new BigDecimal("28.245"),
                     new BigDecimal("112.845"), new BigDecimal("112.850"));
-            Fence fence2 = createSquareFence(farmId, 11L, "围栏B",
+            Fence fenceB = createSquareFence(farmId, 11L, "围栏B",
                     new BigDecimal("28.246"), new BigDecimal("28.250"),
                     new BigDecimal("112.850"), new BigDecimal("112.855"));
-            Livestock livestock = createLivestock(100L, farmId, "LIV-003");
-            InstallationInfo installInfo = new InstallationInfo(200L, 300L, 100L);
+            Livestock livestock = createLivestockAt(100L, farmId, "LIV-003", "28.242", "112.847");
+            stubInstalled(300L, livestock, farmId, fenceA, fenceB);
 
-            when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(100L)).thenReturn(Optional.of(livestock));
-            when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fence1, fence2));
+            consumer.onMessage(gpsMessage(300L, "28.260", "112.860"));
+
+            ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+            verify(alertRepository, times(1)).save(captor.capture());
+            assertThat(captor.getValue().getFenceId()).isEqualTo(10L);
+            assertThat(captor.getValue().getType()).isEqualTo(AlertType.FENCE_BREACH);
+        }
+
+        @Test
+        @DisplayName("上一点同时在重叠的A、B内，走出时A、B各报一条（都是真实走出）")
+        void shouldAlertForEachOverlappingFenceActuallyLeft() {
+            Long farmId = 1L;
+            Fence fenceA = createSquareFence(farmId, 10L, "围栏A",
+                    new BigDecimal("28.240"), new BigDecimal("28.250"),
+                    new BigDecimal("112.845"), new BigDecimal("112.855"));
+            Fence fenceB = createSquareFence(farmId, 11L, "围栏B",
+                    new BigDecimal("28.244"), new BigDecimal("28.252"),
+                    new BigDecimal("112.848"), new BigDecimal("112.858"));
+            Livestock livestock = createLivestockAt(100L, farmId, "LIV-003b", "28.246", "112.850");
+            stubInstalled(300L, livestock, farmId, fenceA, fenceB);
 
             consumer.onMessage(gpsMessage(300L, "28.260", "112.860"));
 
@@ -153,12 +192,8 @@ class GpsAlertFlowTest {
             Fence fence = createSquareFence(farmId, 42L, "重要围栏",
                     new BigDecimal("28.240"), new BigDecimal("28.250"),
                     new BigDecimal("112.845"), new BigDecimal("112.855"));
-            Livestock livestock = createLivestock(100L, farmId, "LIV-004");
-            InstallationInfo installInfo = new InstallationInfo(200L, 300L, 100L);
-
-            when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(100L)).thenReturn(Optional.of(livestock));
-            when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fence));
+            Livestock livestock = createLivestockAt(100L, farmId, "LIV-004", "28.245", "112.850");
+            stubInstalled(300L, livestock, farmId, fence);
 
             consumer.onMessage(gpsMessage(300L, "28.260", "112.860"));
 
@@ -175,16 +210,12 @@ class GpsAlertFlowTest {
                     new BigDecimal("28.240"), new BigDecimal("28.250"),
                     new BigDecimal("112.845"), new BigDecimal("112.855"));
             fence.disable();
-            Livestock livestock = createLivestock(100L, farmId, "LIV-005");
-            InstallationInfo installInfo = new InstallationInfo(200L, 300L, 100L);
-
-            when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(100L)).thenReturn(Optional.of(livestock));
-            when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fence));
+            Livestock livestock = createLivestockAt(100L, farmId, "LIV-005", "28.245", "112.850");
+            stubInstalled(300L, livestock, farmId, fence);
 
             consumer.onMessage(gpsMessage(300L, "28.260", "112.860"));
 
-            verify(alertRepository, never()).save(any());
+            verify(alertRepository, never()).save(any(Alert.class));
         }
     }
 

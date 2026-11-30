@@ -34,7 +34,8 @@ public class PartitionMaintenanceService {
         "rumen_motility_logs",
         "activity_logs",
         "device_telemetry_logs",
-        "anomaly_scores"
+        "anomaly_scores",
+        "livestock_movement_logs"
     };
 
     private final EntityManager entityManager;

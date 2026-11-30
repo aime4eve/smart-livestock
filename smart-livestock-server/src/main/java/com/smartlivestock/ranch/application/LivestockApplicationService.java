@@ -2,6 +2,7 @@ package com.smartlivestock.ranch.application;
 
 import com.smartlivestock.ranch.application.dto.LivestockDto;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.shared.domain.LivestockSpecies;
 import com.smartlivestock.ranch.domain.port.HealthQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTCommandPort;
@@ -49,6 +50,7 @@ public class LivestockApplicationService {
         livestock.setGender(LivestockAttributes.normalizeGender(command.gender()));
         livestock.setBirthDate(command.birthDate());
         livestock.setWeight(command.weight());
+        livestock.setSpecies(LivestockSpecies.fromCode(command.species()));
         Livestock saved = livestockRepository.save(livestock);
         signalRevisionService.bumpStatus(
                 command.farmId(), SignalEventType.LIVESTOCK_CHANGED,

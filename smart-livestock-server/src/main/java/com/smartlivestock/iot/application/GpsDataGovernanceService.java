@@ -27,9 +27,34 @@ public class GpsDataGovernanceService {
 
     static final String RULE_GPS_COORD_RANGE = "gps_coord_range";
     static final String RULE_GPS_NO_FIX = "gps_no_fix";
+    /**
+     * Stateful sibling of the rule set (issue #23): a fix whose implied
+     * speed from the previous fix exceeds the species ceiling. It needs the
+     * previous frame, which the stateless {@link TelemetryValidationRule}
+     * contract does not carry, so the distance derivation reports it here.
+     */
+    static final String RULE_GPS_UNTRUSTED_MOVE = "gps_untrusted_move";
 
     private final List<TelemetryValidationRule> rules;
     private final GpsQualityFlagRepository gpsQualityFlagRepository;
+
+    /** Count one implausible-movement fix on the device's daily quality counter. */
+    public void flagUntrustedMove(TelemetrySource source, Long deviceId, Instant recordedAt,
+                                  double impliedSpeedMps) {
+        if (source == TelemetrySource.DATAGEN) {
+            return;
+        }
+        try {
+            gpsQualityFlagRepository.increment(
+                    deviceId, RULE_GPS_UNTRUSTED_MOVE,
+                    JpaGpsQualityFlagDay.toUtcDay(recordedAt),
+                    "implied speed " + String.format("%.1f", impliedSpeedMps) + " m/s above species ceiling");
+        } catch (RuntimeException e) {
+            // Flag bookkeeping must never break ingestion.
+            log.warn("governance flag persist failed: device={} rule={} err={}",
+                    deviceId, RULE_GPS_UNTRUSTED_MOVE, e.getMessage());
+        }
+    }
 
     /**
      * Evaluate all registered rules for one frame and persist flags.

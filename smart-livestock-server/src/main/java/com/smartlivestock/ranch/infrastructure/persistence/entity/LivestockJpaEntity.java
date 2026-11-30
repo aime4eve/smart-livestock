@@ -54,6 +54,12 @@ public class LivestockJpaEntity {
     @Column(name = "last_position_at")
     private Instant lastPositionAt;
 
+    @Column(name = "species", nullable = false, length = 20)
+    private String species = "CATTLE";
+
+    @Column(name = "movement_state", nullable = false, length = 20)
+    private String movementState = "NORMAL";
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -109,6 +115,12 @@ public class LivestockJpaEntity {
 
     public Instant getLastPositionAt() { return lastPositionAt; }
     public void setLastPositionAt(Instant lastPositionAt) { this.lastPositionAt = lastPositionAt; }
+
+    public String getSpecies() { return species; }
+    public void setSpecies(String species) { this.species = species; }
+
+    public String getMovementState() { return movementState; }
+    public void setMovementState(String movementState) { this.movementState = movementState; }
 
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }

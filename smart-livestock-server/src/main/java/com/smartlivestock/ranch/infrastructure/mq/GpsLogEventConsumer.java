@@ -7,12 +7,14 @@ import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.FenceBreachDetector;
 import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
+import com.smartlivestock.shared.domain.MovementPhysics;
 import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,17 +24,30 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 
 /**
- * RocketMQ consumer: listens on "gps-log-updated" topic.
- * Performs fence breach detection, buffer zone approach detection, and auto-resolve.
+ * RocketMQ consumer: listens on "gps-log-updated" and evaluates each GPS fix
+ * of an installed animal against the farm's fences under the movement rules
+ * confirmed for issue #23 (2026-11-30).
  *
- * Logic:
- * - Livestock outside all fences + in buffer zone → FENCE_APPROACH (WARNING)
- * - Livestock outside all fences + outside buffer → FENCE_BREACH (CRITICAL)
- * - Livestock returned inside fence → auto-resolve existing FENCE_BREACH/FENCE_APPROACH
+ * <ul>
+ *   <li>Safe inside the union: a fix inside any active fence resolves every
+ *       fence alert of the animal and raises none.</li>
+ *   <li>Exit attribution: a fence alert is only raised for fences the animal
+ *       actually left on this fix (previous credible fix inside, current fix
+ *       outside). Fences the fix merely happens to be outside no longer fan out.</li>
+ *   <li>Transition: a fix inside some fence's buffer (heading for that
+ *       paddock) raises no breach; the breach fires only in open ground,
+ *       outside every polygon and buffer.</li>
+ *   <li>Untrusted fixes (implied speed above the species ceiling) never move
+ *       the credible position nor raise or resolve alerts; two in a row are a
+ *       transport, tracked but not alerted until two trusted fixes in a row.</li>
+ *   <li>Stale or redelivered fixes (not newer than the credible position)
+ *       are skipped entirely.</li>
+ * </ul>
  */
 @Slf4j
 @Component
@@ -52,6 +67,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
     private final FenceBreachDetector fenceBreachDetector;
     private final SignalLocationProjectionService locationProjectionService;
     private final SignalRevisionService signalRevisionService;
+    private final LivestockMovementLogRepository movementLogRepository;
 
     @Override
     @Transactional
@@ -92,74 +108,142 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             Instant recordedAt = root.path("recordedAt").isTextual()
                     ? Instant.parse(root.path("recordedAt").asText())
                     : Instant.now();
-            locationProjectionService.projectCurrentFix(
-                    livestockId,
-                    farmId,
-                    deviceId,
-                    latitude,
-                    longitude,
-                    null,
-                    recordedAt,
-                    source
-            );
-            List<Fence> fences = fenceRepository.findByFarmId(farmId);
-            if (fences.isEmpty()) return;
 
-            GpsCoordinate position = new GpsCoordinate(latitude, longitude);
-
-            // Update livestock position
-            livestock.updatePosition(latitude, longitude);
-            livestockRepository.save(livestock);
-
-            // Detect fence status
-            // If point is inside at least one active fence → safe (no alerts)
-            boolean insideAnyFence = fences.stream()
-                    .filter(Fence::isActive)
-                    .anyMatch(fence -> fence.contains(position));
-            if (insideAnyFence) {
-                autoResolveFenceAlerts(livestockId, farmId);
+            // Stale (out-of-order) or redelivered fix: the credible position is
+            // already at or past this moment, so the fix is superseded.
+            Instant previousAt = livestock.getLastPositionAt();
+            if (previousAt != null && !recordedAt.isAfter(previousAt)) {
+                log.debug("Skipping stale GPS log for livestock [{}] at {} (position already at {})",
+                        livestockId, recordedAt, previousAt);
                 return;
             }
 
-            // Point is outside ALL active fences → detect breach or approach
-            List<Fence> breachedFences = fenceBreachDetector.findBreachedFences(fences, position);
-            List<Fence> approachingFences = fenceBreachDetector.findApproachingFences(fences, position);
-            List<Fence> fullyBreachedFences = new java.util.ArrayList<>();
+            // Assess BEFORE the projection overwrites the credible position.
+            BigDecimal previousLatitude = livestock.getLastLatitude();
+            BigDecimal previousLongitude = livestock.getLastLongitude();
+            MovementPhysics.Assessment assessment = MovementPhysics.assess(
+                    previousLatitude, previousLongitude, previousAt,
+                    latitude, longitude, recordedAt,
+                    livestock.getSpecies().normalMaxSpeedMps());
+            MovementState nextState = livestock.getMovementState().next(assessment.trusted());
 
-            if (!breachedFences.isEmpty()) {
-                // Livestock is outside fence boundary
-                // Check if it's in buffer zone (approaching) or fully outside (breach)
-                for (Fence fence : breachedFences) {
-                    boolean inBuffer = fenceBreachDetector.isApproaching(fence, position);
-                    if (inBuffer) {
-                        // In buffer zone but outside fence → FENCE_APPROACH
-                        createAlertIfNeeded(livestock, fence, AlertType.FENCE_APPROACH,
-                                Severity.WARNING, position, source);
-                    } else {
-                        // Fully outside fence and buffer → FENCE_BREACH
-                        createAlertIfNeeded(livestock, fence, AlertType.FENCE_BREACH,
-                                Severity.CRITICAL, position, source);
-                        fullyBreachedFences.add(fence);
-                    }
-                }
-                if (!fullyBreachedFences.isEmpty()) {
-                    // Only escalation to FENCE_BREACH supersedes FENCE_APPROACH.
-                    autoResolveOppositeTypeAlerts(livestockId, fullyBreachedFences);
-                }
-            } else {
-                // Only approaching (in buffer zone but still "outside" fence in the contains check)
-                // This case shouldn't normally happen since approaching = inBuffer && !inFence,
-                // which means isBreaching would also be true. But handle it defensively.
-                for (Fence fence : approachingFences) {
-                    createAlertIfNeeded(livestock, fence, AlertType.FENCE_APPROACH,
-                            Severity.WARNING, position, source);
-                }
+            // SUSPECT keeps the credible position where it was; every other state advances it.
+            if (nextState.advancesPosition()) {
+                locationProjectionService.projectCurrentFix(
+                        livestockId, farmId, deviceId, latitude, longitude, null, recordedAt, source);
+                livestock.updatePosition(latitude, longitude, recordedAt);
             }
+            livestock.setMovementState(nextState);
+            livestockRepository.save(livestock);
+
+            recordMovement(livestockId, farmId, deviceId, previousLatitude, previousLongitude,
+                    previousAt, recordedAt, assessment, nextState, source);
+
+            if (!nextState.evaluatesAlerts()) {
+                log.debug("Fence alerts suspended for livestock [{}] - movement state {} (speed {} m/s)",
+                        livestockId, nextState,
+                        assessment.speedMps() == null ? "n/a" : String.format("%.1f", assessment.speedMps()));
+                return;
+            }
+
+            GpsCoordinate position = new GpsCoordinate(latitude, longitude);
+            boolean hasPrevious = previousLatitude != null && previousLongitude != null;
+            GpsCoordinate previous = hasPrevious ? new GpsCoordinate(previousLatitude, previousLongitude) : null;
+            evaluateFences(livestock, farmId, previous, hasPrevious, position, source);
 
         } catch (Exception e) {
             log.error("Failed to process GPS log message: {}", e.getMessage(), e);
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * Fence evaluation under the exit-attribution rules.
+     *
+     * @param previous    credible position before this fix, null on the first fix
+     */
+    private void evaluateFences(Livestock livestock, Long farmId, GpsCoordinate previous,
+                                boolean hasPrevious, GpsCoordinate position, String source) {
+        List<Fence> fences = fenceRepository.findByFarmId(farmId).stream()
+                .filter(Fence::isActive)
+                .toList();
+        if (fences.isEmpty()) return;
+
+        // Inside any active fence → safe: resolve everything, raise nothing.
+        if (fences.stream().anyMatch(fence -> fence.contains(position))) {
+            autoResolveFenceAlerts(livestock.getId(), farmId);
+            return;
+        }
+
+        // First fix of the animal: nothing has been exited yet.
+        if (!hasPrevious) return;
+
+        // Fences the animal actually left on this fix.
+        List<Fence> exited = fences.stream()
+                .filter(fence -> fence.contains(previous))
+                .toList();
+
+        boolean inAnyBuffer = fences.stream().anyMatch(fence -> fence.containsBuffer(position));
+        if (!inAnyBuffer) {
+            // Open ground. Breach every fence left on this fix; when the exit
+            // itself landed in a buffer on an earlier fix (approach warning),
+            // escalate that warning now that the animal is fully out.
+            List<Fence> breached = exited.isEmpty()
+                    ? fencesWithActiveApproach(livestock.getId(), fences)
+                    : exited;
+            for (Fence fence : breached) {
+                createAlertIfNeeded(livestock, fence, AlertType.FENCE_BREACH,
+                        Severity.CRITICAL, position, source);
+            }
+            if (!breached.isEmpty()) {
+                // Only escalation to FENCE_BREACH supersedes FENCE_APPROACH.
+                autoResolveOppositeTypeAlerts(livestock.getId(), breached);
+            }
+            return;
+        }
+
+        // Still inside some fence's buffer: heading for that paddock is a
+        // transition (no alert); only a fence just left on this fix warns.
+        for (Fence fence : exited) {
+            if (fenceBreachDetector.isApproaching(fence, position)) {
+                createAlertIfNeeded(livestock, fence, AlertType.FENCE_APPROACH,
+                        Severity.WARNING, position, source);
+            }
+        }
+    }
+
+    /** Active fences of the animal carrying an unresolved FENCE_APPROACH alert. */
+    private List<Fence> fencesWithActiveApproach(Long livestockId, List<Fence> fences) {
+        List<Long> approachFenceIds = alertRepository
+                .findByLivestockIdAndTypeAndStatus(livestockId, AlertType.FENCE_APPROACH, AlertStatus.ACTIVE)
+                .stream().map(Alert::getFenceId).toList();
+        return fences.stream().filter(fence -> approachFenceIds.contains(fence.getId())).toList();
+    }
+
+    /**
+     * Same transaction as the position update: a fix either advances the
+     * animal and is recorded, or neither. Never swallowed here — catching a
+     * persistence failure inside the transaction would still leave it
+     * rollback-only, so a failed insert must fail the fix (RocketMQ redelivers).
+     */
+    private void recordMovement(Long livestockId, Long farmId, Long deviceId,
+                                BigDecimal previousLatitude, BigDecimal previousLongitude,
+                                Instant previousAt, Instant recordedAt,
+                                MovementPhysics.Assessment assessment, MovementState state, String source) {
+        // An untrusted fix covers no ground: the distance is withheld, the
+        // implied speed is kept for analysis.
+        BigDecimal distance = assessment.trusted()
+                ? scale(assessment.distanceMeters(), 2) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal speed = assessment.speedMps() == null
+                ? null : scale(assessment.speedMps(), 2);
+        movementLogRepository.save(new LivestockMovementLog(
+                livestockId, deviceId, farmId,
+                previousLatitude != null && previousLongitude != null ? previousAt : null,
+                recordedAt, distance, speed, state, source));
+    }
+
+    private static BigDecimal scale(double value, int scale) {
+        return BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP);
     }
 
     /**
