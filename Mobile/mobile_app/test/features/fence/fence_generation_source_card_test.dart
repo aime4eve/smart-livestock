@@ -35,11 +35,15 @@ void main() {
     'generatedAt': '2026-11-11T08:00:00Z',
   };
 
-  Widget wrap(Widget child) => MaterialApp(
-        locale: const Locale('zh'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: SingleChildScrollView(child: child)),
+  // RanchFenceTab watches the validation list to badge the pilot fence, so the
+  // tree needs a ProviderScope even though these cases assert the source card.
+  Widget wrap(Widget child) => ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
       );
 
   group('fenceItemFromJson generationMetadata passthrough', () {

@@ -14990,6 +14990,1708 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'以上参数作用于凹包类候选；凸包不受影响'**
   String get fenceTrackAdvNote;
+
+  /// No description provided for @mineFenceValidation.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏验证'**
+  String get mineFenceValidation;
+
+  /// No description provided for @mineFenceValidationDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'试商用场地指定、受控验证与验证报告'**
+  String get mineFenceValidationDesc;
+
+  /// No description provided for @mineFenceValidationInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get mineFenceValidationInProgress;
+
+  /// No description provided for @fenceValidationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏验证'**
+  String get fenceValidationTitle;
+
+  /// No description provided for @fenceValidationNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建验证'**
+  String get fenceValidationNew;
+
+  /// No description provided for @fenceValidationContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续验证'**
+  String get fenceValidationContinue;
+
+  /// No description provided for @fenceValidationEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有验证会话'**
+  String get fenceValidationEmptyTitle;
+
+  /// No description provided for @fenceValidationEmptyDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'指定一块真实围栏，开始第一次试商用验证。'**
+  String get fenceValidationEmptyDesc;
+
+  /// No description provided for @fenceValidationLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载围栏验证失败'**
+  String get fenceValidationLoadFailed;
+
+  /// No description provided for @fenceValidationRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get fenceValidationRetry;
+
+  /// No description provided for @fenceValidationDetectRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出率'**
+  String get fenceValidationDetectRate;
+
+  /// No description provided for @fenceValidationP95Latency.
+  ///
+  /// In zh, this message translates to:
+  /// **'P95 延迟'**
+  String get fenceValidationP95Latency;
+
+  /// No description provided for @fenceValidationUnalerted.
+  ///
+  /// In zh, this message translates to:
+  /// **'未告警'**
+  String get fenceValidationUnalerted;
+
+  /// No description provided for @fenceValidationTimes.
+  ///
+  /// In zh, this message translates to:
+  /// **'次'**
+  String get fenceValidationTimes;
+
+  /// No description provided for @fenceValidationControlledRounds.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控验证轮次'**
+  String get fenceValidationControlledRounds;
+
+  /// No description provided for @fenceValidationValidEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效事件'**
+  String get fenceValidationValidEvents;
+
+  /// No description provided for @fenceValidationStageReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'就绪'**
+  String get fenceValidationStageReady;
+
+  /// No description provided for @fenceValidationStageControlled.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控'**
+  String get fenceValidationStageControlled;
+
+  /// No description provided for @fenceValidationStageNatural.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然'**
+  String get fenceValidationStageNatural;
+
+  /// No description provided for @fenceValidationStageReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告'**
+  String get fenceValidationStageReport;
+
+  /// No description provided for @fenceValidationHowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中会话 · 接下来'**
+  String get fenceValidationHowTitle;
+
+  /// No description provided for @fenceValidationHow1Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成受控验证'**
+  String get fenceValidationHow1Title;
+
+  /// No description provided for @fenceValidationHow1Desc.
+  ///
+  /// In zh, this message translates to:
+  /// **'在围栏内牵出 {remaining} 次，凑满 {total} 次有效事件。'**
+  String fenceValidationHow1Desc(int remaining, int total);
+
+  /// No description provided for @fenceValidationHow2Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'进入自然观察'**
+  String get fenceValidationHow2Title;
+
+  /// No description provided for @fenceValidationHow2Desc.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控验证达标后，保持围栏与设备在线，进入 72 小时自然观察。'**
+  String get fenceValidationHow2Desc;
+
+  /// No description provided for @fenceValidationHow3Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成验证报告'**
+  String get fenceValidationHow3Title;
+
+  /// No description provided for @fenceValidationHow3Desc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然观察结束后即可查看 8 项指标与最终结论。'**
+  String get fenceValidationHow3Desc;
+
+  /// No description provided for @fenceValidationHistoryEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效事件 {valid}/{min}'**
+  String fenceValidationHistoryEvents(int valid, int min);
+
+  /// No description provided for @fenceValidationAborted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已中止'**
+  String get fenceValidationAborted;
+
+  /// No description provided for @fenceValidationInsufficient.
+  ///
+  /// In zh, this message translates to:
+  /// **'样本不足'**
+  String get fenceValidationInsufficient;
+
+  /// No description provided for @fenceValidationPassed.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过'**
+  String get fenceValidationPassed;
+
+  /// No description provided for @fenceValidationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未通过'**
+  String get fenceValidationFailed;
+
+  /// No description provided for @fenceValidationCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get fenceValidationCompleted;
+
+  /// No description provided for @fenceValidationStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证已开始，可继续跟踪受控轮次'**
+  String get fenceValidationStarted;
+
+  /// No description provided for @fenceValidationStartSessionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始验证失败：{error}'**
+  String fenceValidationStartSessionFailed(String error);
+
+  /// No description provided for @fenceValidationNewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建验证'**
+  String get fenceValidationNewTitle;
+
+  /// No description provided for @fenceValidationStepSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'选场地'**
+  String get fenceValidationStepSite;
+
+  /// No description provided for @fenceValidationStepParams.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数'**
+  String get fenceValidationStepParams;
+
+  /// No description provided for @fenceValidationStepReadiness.
+  ///
+  /// In zh, this message translates to:
+  /// **'就绪'**
+  String get fenceValidationStepReadiness;
+
+  /// No description provided for @fenceValidationSelectSiteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择验证场地'**
+  String get fenceValidationSelectSiteTitle;
+
+  /// No description provided for @fenceValidationSelectSiteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证场地必须是一块真实围栏，全牧场同时只能有 1 个进行中的验证会话。'**
+  String get fenceValidationSelectSiteHint;
+
+  /// No description provided for @fenceValidationExistingFence.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已有围栏'**
+  String get fenceValidationExistingFence;
+
+  /// No description provided for @fenceValidationExistingFenceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'从本牧场围栏中指定一个作为验证场地'**
+  String get fenceValidationExistingFenceDesc;
+
+  /// No description provided for @fenceValidationNewFence.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建围栏'**
+  String get fenceValidationNewFence;
+
+  /// No description provided for @fenceValidationNewFenceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'先创建围栏，返回后在这里选择它'**
+  String get fenceValidationNewFenceDesc;
+
+  /// No description provided for @fenceValidationFenceListTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本牧场围栏'**
+  String get fenceValidationFenceListTitle;
+
+  /// No description provided for @fenceValidationNoFence.
+  ///
+  /// In zh, this message translates to:
+  /// **'本牧场暂无可用围栏，请先新建围栏'**
+  String get fenceValidationNoFence;
+
+  /// No description provided for @fenceValidationReloadFences.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get fenceValidationReloadFences;
+
+  /// No description provided for @fenceValidationFenceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏'**
+  String get fenceValidationFenceLabel;
+
+  /// No description provided for @fenceValidationAreaLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'面积'**
+  String get fenceValidationAreaLabel;
+
+  /// No description provided for @fenceValidationPerimeterLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'周长'**
+  String get fenceValidationPerimeterLabel;
+
+  /// No description provided for @fenceValidationBufferLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓冲区'**
+  String get fenceValidationBufferLabel;
+
+  /// No description provided for @fenceValidationModeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定模式'**
+  String get fenceValidationModeLabel;
+
+  /// No description provided for @fenceValidationModeStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get fenceValidationModeStandard;
+
+  /// No description provided for @fenceValidationSourceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'场地来源'**
+  String get fenceValidationSourceLabel;
+
+  /// No description provided for @fenceValidationSourceExisting.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有围栏'**
+  String get fenceValidationSourceExisting;
+
+  /// No description provided for @fenceValidationIndependenceTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证要求围栏与相邻围栏保持 ≥ 50 m 间距，避免结构性漏告警影响结论。'**
+  String get fenceValidationIndependenceTip;
+
+  /// No description provided for @fenceValidationParamsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定参数'**
+  String get fenceValidationParamsTitle;
+
+  /// No description provided for @fenceValidationParamsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'试商用默认值，可按场地调整；返回修改后会重新做就绪检查。'**
+  String get fenceValidationParamsHint;
+
+  /// No description provided for @fenceValidationAlertTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警超时'**
+  String get fenceValidationAlertTimeout;
+
+  /// No description provided for @fenceValidationMinDetectRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出率门槛'**
+  String get fenceValidationMinDetectRate;
+
+  /// No description provided for @fenceValidationMaxFalseAlarmRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'误报率门槛'**
+  String get fenceValidationMaxFalseAlarmRate;
+
+  /// No description provided for @fenceValidationMaxFalseAlarmsPerDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日误报上限'**
+  String get fenceValidationMaxFalseAlarmsPerDay;
+
+  /// No description provided for @fenceValidationMinControlledEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'最少有效轮次'**
+  String get fenceValidationMinControlledEvents;
+
+  /// No description provided for @fenceValidationObservationHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然观察时长'**
+  String get fenceValidationObservationHours;
+
+  /// No description provided for @fenceValidationMaxLatency.
+  ///
+  /// In zh, this message translates to:
+  /// **'延迟门槛'**
+  String get fenceValidationMaxLatency;
+
+  /// No description provided for @fenceValidationEventUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'次'**
+  String get fenceValidationEventUnit;
+
+  /// No description provided for @fenceValidationParticipantsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'参与牲畜'**
+  String get fenceValidationParticipantsTitle;
+
+  /// No description provided for @fenceValidationParticipantsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动选择参与本次验证的牲畜（可多选）'**
+  String get fenceValidationParticipantsHint;
+
+  /// No description provided for @fenceValidationParticipantsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'本牧场还没有牲畜可参与验证'**
+  String get fenceValidationParticipantsEmpty;
+
+  /// No description provided for @fenceValidationNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get fenceValidationNext;
+
+  /// No description provided for @fenceValidationPrev.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一步'**
+  String get fenceValidationPrev;
+
+  /// No description provided for @fenceValidationReadinessTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开验前检查'**
+  String get fenceValidationReadinessTitle;
+
+  /// No description provided for @fenceValidationReadinessHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'硬门禁 3 项必须通过；软门禁失败可强制开验，并在报告中标注。'**
+  String get fenceValidationReadinessHint;
+
+  /// No description provided for @fenceValidationRecheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查'**
+  String get fenceValidationRecheck;
+
+  /// No description provided for @fenceValidationStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始验证'**
+  String get fenceValidationStart;
+
+  /// No description provided for @fenceValidationForceStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制开验'**
+  String get fenceValidationForceStart;
+
+  /// No description provided for @fenceValidationHardGate.
+  ///
+  /// In zh, this message translates to:
+  /// **'硬门禁'**
+  String get fenceValidationHardGate;
+
+  /// No description provided for @fenceValidationSoftGate.
+  ///
+  /// In zh, this message translates to:
+  /// **'软门禁'**
+  String get fenceValidationSoftGate;
+
+  /// No description provided for @fenceValidationNotPassed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未通过'**
+  String get fenceValidationNotPassed;
+
+  /// No description provided for @fenceValidationGpsInsufficient.
+  ///
+  /// In zh, this message translates to:
+  /// **'样本不足'**
+  String get fenceValidationGpsInsufficient;
+
+  /// No description provided for @fenceValidationAllPassedBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部检查通过，可以开始验证'**
+  String get fenceValidationAllPassedBanner;
+
+  /// No description provided for @fenceValidationHardBlockedBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项硬门禁未通过，暂不能开始验证'**
+  String fenceValidationHardBlockedBanner(int count);
+
+  /// No description provided for @fenceValidationSoftForcedBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项软门禁未通过，可强制开验并在报告中标注'**
+  String fenceValidationSoftForcedBanner(int count);
+
+  /// No description provided for @fenceValidationCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查失败：{error}'**
+  String fenceValidationCheckFailed(String error);
+
+  /// No description provided for @fenceValidationBackfillNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏已创建？返回后请重新选择围栏'**
+  String get fenceValidationBackfillNotice;
+
+  /// No description provided for @fenceValidationHistoryCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史会话 ({count})'**
+  String fenceValidationHistoryCount(int count);
+
+  /// No description provided for @fenceValidationHistoryDetect.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出 {value}%'**
+  String fenceValidationHistoryDetect(String value);
+
+  /// No description provided for @fenceValidationHistoryP95.
+  ///
+  /// In zh, this message translates to:
+  /// **'P95 {value}s'**
+  String fenceValidationHistoryP95(String value);
+
+  /// No description provided for @fenceValidationHistoryFalseAlarm.
+  ///
+  /// In zh, this message translates to:
+  /// **'误报 {value}%'**
+  String fenceValidationHistoryFalseAlarm(String value);
+
+  /// No description provided for @fenceValidationDetailTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证详情'**
+  String get fenceValidationDetailTitle;
+
+  /// No description provided for @fenceValidationProcessTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'过程'**
+  String get fenceValidationProcessTab;
+
+  /// No description provided for @fenceValidationReportTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告'**
+  String get fenceValidationReportTab;
+
+  /// No description provided for @fenceValidationRoundN.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {round} 轮'**
+  String fenceValidationRoundN(int round);
+
+  /// No description provided for @fenceValidationValidProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效事件 {valid} / {min}'**
+  String fenceValidationValidProgress(int valid, int min);
+
+  /// No description provided for @fenceValidationEventStream.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件流'**
+  String get fenceValidationEventStream;
+
+  /// No description provided for @fenceValidationToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get fenceValidationToday;
+
+  /// No description provided for @fenceValidationExitTruth.
+  ///
+  /// In zh, this message translates to:
+  /// **'已赶出'**
+  String get fenceValidationExitTruth;
+
+  /// No description provided for @fenceValidationReturnTruth.
+  ///
+  /// In zh, this message translates to:
+  /// **'已带回'**
+  String get fenceValidationReturnTruth;
+
+  /// No description provided for @fenceValidationOutcomeHit.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出'**
+  String get fenceValidationOutcomeHit;
+
+  /// No description provided for @fenceValidationOutcomeMiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'超时未告警'**
+  String get fenceValidationOutcomeMiss;
+
+  /// No description provided for @fenceValidationOutcomeRecovered.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解除'**
+  String get fenceValidationOutcomeRecovered;
+
+  /// No description provided for @fenceValidationOutcomePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待配对'**
+  String get fenceValidationOutcomePending;
+
+  /// No description provided for @fenceValidationOutcomeVoid.
+  ///
+  /// In zh, this message translates to:
+  /// **'已作废'**
+  String get fenceValidationOutcomeVoid;
+
+  /// No description provided for @fenceValidationAlertTriggered.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time} 触发越栏告警 → {type}'**
+  String fenceValidationAlertTriggered(String time, String type);
+
+  /// No description provided for @fenceValidationNoAlertInWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'{timeout} s 内未收到告警 → 已自动判漏报'**
+  String fenceValidationNoAlertInWindow(int timeout);
+
+  /// No description provided for @fenceValidationRecoveredIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警自动解除 → 恢复用时 {seconds} s'**
+  String fenceValidationRecoveredIn(int seconds);
+
+  /// No description provided for @fenceValidationLatency.
+  ///
+  /// In zh, this message translates to:
+  /// **'延迟 {seconds} s'**
+  String fenceValidationLatency(int seconds);
+
+  /// No description provided for @fenceValidationReviewTrajectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看轨迹复核 ›'**
+  String get fenceValidationReviewTrajectory;
+
+  /// No description provided for @fenceValidationL3Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'轨迹复核'**
+  String get fenceValidationL3Title;
+
+  /// No description provided for @fenceValidationL3Desc.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择这次漏报的原因，帮助区分数据缺失与算法问题。'**
+  String get fenceValidationL3Desc;
+
+  /// No description provided for @fenceValidationL3DataGap.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据缺失（DATA_GAP）'**
+  String get fenceValidationL3DataGap;
+
+  /// No description provided for @fenceValidationL3Algorithm.
+  ///
+  /// In zh, this message translates to:
+  /// **'算法漏报（ALGORITHM）'**
+  String get fenceValidationL3Algorithm;
+
+  /// No description provided for @fenceValidationL3Saved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复核：{verdict}'**
+  String fenceValidationL3Saved(String verdict);
+
+  /// No description provided for @fenceValidationCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get fenceValidationCancel;
+
+  /// No description provided for @fenceValidationConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定'**
+  String get fenceValidationConfirm;
+
+  /// No description provided for @fenceValidationMapTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'轨迹回放'**
+  String get fenceValidationMapTitle;
+
+  /// No description provided for @fenceValidationMapEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无本轮 GPS 轨迹'**
+  String get fenceValidationMapEmpty;
+
+  /// No description provided for @fenceValidationMapInside.
+  ///
+  /// In zh, this message translates to:
+  /// **'栏内'**
+  String get fenceValidationMapInside;
+
+  /// No description provided for @fenceValidationMapOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'越界中'**
+  String get fenceValidationMapOutside;
+
+  /// No description provided for @fenceValidationMapBuffer.
+  ///
+  /// In zh, this message translates to:
+  /// **'50 m 缓冲'**
+  String get fenceValidationMapBuffer;
+
+  /// No description provided for @fenceValidationDockExit.
+  ///
+  /// In zh, this message translates to:
+  /// **'已赶出围栏'**
+  String get fenceValidationDockExit;
+
+  /// No description provided for @fenceValidationDockExitHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录越栏真值'**
+  String get fenceValidationDockExitHint;
+
+  /// No description provided for @fenceValidationDockReturn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已带回围栏'**
+  String get fenceValidationDockReturn;
+
+  /// No description provided for @fenceValidationDockReturnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录归栏真值'**
+  String get fenceValidationDockReturnHint;
+
+  /// No description provided for @fenceValidationPickLivestock.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择牛只'**
+  String get fenceValidationPickLivestock;
+
+  /// No description provided for @fenceValidationPickLivestockHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次事件对应哪一头牛？'**
+  String get fenceValidationPickLivestockHint;
+
+  /// No description provided for @fenceValidationEventRegistered.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件已记录'**
+  String get fenceValidationEventRegistered;
+
+  /// No description provided for @fenceValidationEventFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录失败：{error}'**
+  String fenceValidationEventFailed(String error);
+
+  /// No description provided for @fenceValidationNoEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有事件记录'**
+  String get fenceValidationNoEvents;
+
+  /// No description provided for @fenceValidationNoEventsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用底部按钮记录第一次越栏/归栏真值。'**
+  String get fenceValidationNoEventsHint;
+
+  /// No description provided for @fenceValidationEnterNatural.
+  ///
+  /// In zh, this message translates to:
+  /// **'进入自然观察'**
+  String get fenceValidationEnterNatural;
+
+  /// No description provided for @fenceValidationEnterNaturalConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认结束受控验证并进入 72 小时自然观察？'**
+  String get fenceValidationEnterNaturalConfirm;
+
+  /// No description provided for @fenceValidationComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成验证'**
+  String get fenceValidationComplete;
+
+  /// No description provided for @fenceValidationCompleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认结束自然观察并生成最终报告？'**
+  String get fenceValidationCompleteConfirm;
+
+  /// No description provided for @fenceValidationAbort.
+  ///
+  /// In zh, this message translates to:
+  /// **'中止会话'**
+  String get fenceValidationAbort;
+
+  /// No description provided for @fenceValidationAbortConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'中止后该会话不再计入报告，确定中止？'**
+  String get fenceValidationAbortConfirm;
+
+  /// No description provided for @fenceValidationActionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败：{error}'**
+  String fenceValidationActionFailed(String error);
+
+  /// No description provided for @fenceValidationConclusionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证结论'**
+  String get fenceValidationConclusionTitle;
+
+  /// No description provided for @fenceValidationFailedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项未达标'**
+  String fenceValidationFailedCount(int count);
+
+  /// No description provided for @fenceValidationForcedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制开验'**
+  String get fenceValidationForcedBadge;
+
+  /// No description provided for @fenceValidationControlledRoundsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控 {rounds} 轮'**
+  String fenceValidationControlledRoundsCount(int rounds);
+
+  /// No description provided for @fenceValidationNaturalObserved.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然观察 {hours} h'**
+  String fenceValidationNaturalObserved(String hours);
+
+  /// No description provided for @fenceValidationInsufficientReasons.
+  ///
+  /// In zh, this message translates to:
+  /// **'样本不足原因'**
+  String get fenceValidationInsufficientReasons;
+
+  /// No description provided for @fenceValidationGapBelow.
+  ///
+  /// In zh, this message translates to:
+  /// **'{label} {actual} < {threshold}（差 {diff}）'**
+  String fenceValidationGapBelow(
+    String label,
+    String actual,
+    String threshold,
+    String diff,
+  );
+
+  /// No description provided for @fenceValidationGapAbove.
+  ///
+  /// In zh, this message translates to:
+  /// **'{label} {actual} > {threshold}（超 {diff}）'**
+  String fenceValidationGapAbove(
+    String label,
+    String actual,
+    String threshold,
+    String diff,
+  );
+
+  /// No description provided for @fenceValidationDeltaPoints.
+  ///
+  /// In zh, this message translates to:
+  /// **'{value} 个百分点'**
+  String fenceValidationDeltaPoints(String value);
+
+  /// No description provided for @fenceValidationMetricMissRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'漏报率'**
+  String get fenceValidationMetricMissRate;
+
+  /// No description provided for @fenceValidationMetricFalseAlarmRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控误报率'**
+  String get fenceValidationMetricFalseAlarmRate;
+
+  /// No description provided for @fenceValidationMetricFalseAlarmsPerDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然日均误报'**
+  String get fenceValidationMetricFalseAlarmsPerDay;
+
+  /// No description provided for @fenceValidationMetricRecoveryRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复确认率'**
+  String get fenceValidationMetricRecoveryRate;
+
+  /// No description provided for @fenceValidationMetricTypeAccuracy.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型正确率'**
+  String get fenceValidationMetricTypeAccuracy;
+
+  /// No description provided for @fenceValidationMetricDuplicateRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'重复告警率'**
+  String get fenceValidationMetricDuplicateRate;
+
+  /// No description provided for @fenceValidationUnitSeconds.
+  ///
+  /// In zh, this message translates to:
+  /// **'s'**
+  String get fenceValidationUnitSeconds;
+
+  /// No description provided for @fenceValidationUnitPerDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'次/天'**
+  String get fenceValidationUnitPerDay;
+
+  /// No description provided for @fenceValidationThresholdGte.
+  ///
+  /// In zh, this message translates to:
+  /// **'门槛 ≥ {value}'**
+  String fenceValidationThresholdGte(String value);
+
+  /// No description provided for @fenceValidationThresholdLte.
+  ///
+  /// In zh, this message translates to:
+  /// **'门槛 ≤ {value}'**
+  String fenceValidationThresholdLte(String value);
+
+  /// No description provided for @fenceValidationPairingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件配对明细'**
+  String get fenceValidationPairingTitle;
+
+  /// No description provided for @fenceValidationPairingRounds.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 轮'**
+  String fenceValidationPairingRounds(int count);
+
+  /// No description provided for @fenceValidationColTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间'**
+  String get fenceValidationColTime;
+
+  /// No description provided for @fenceValidationColTruth.
+  ///
+  /// In zh, this message translates to:
+  /// **'真值'**
+  String get fenceValidationColTruth;
+
+  /// No description provided for @fenceValidationColResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'结果'**
+  String get fenceValidationColResult;
+
+  /// No description provided for @fenceValidationColLatency.
+  ///
+  /// In zh, this message translates to:
+  /// **'延迟'**
+  String get fenceValidationColLatency;
+
+  /// No description provided for @fenceValidationViewAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部'**
+  String get fenceValidationViewAll;
+
+  /// No description provided for @fenceValidationPairingEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可配对的事件'**
+  String get fenceValidationPairingEmpty;
+
+  /// No description provided for @fenceValidationL2Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'L2 复核 · 自然期告警'**
+  String get fenceValidationL2Title;
+
+  /// No description provided for @fenceValidationL2Hint.
+  ///
+  /// In zh, this message translates to:
+  /// **'人工判断自然期告警是否真实，帮助校准误报指标。'**
+  String get fenceValidationL2Hint;
+
+  /// No description provided for @fenceValidationL2Empty.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然期暂无可复核告警'**
+  String get fenceValidationL2Empty;
+
+  /// No description provided for @fenceValidationVerdictTrue.
+  ///
+  /// In zh, this message translates to:
+  /// **'真实'**
+  String get fenceValidationVerdictTrue;
+
+  /// No description provided for @fenceValidationVerdictFalse.
+  ///
+  /// In zh, this message translates to:
+  /// **'误报'**
+  String get fenceValidationVerdictFalse;
+
+  /// No description provided for @fenceValidationVerdictUnsure.
+  ///
+  /// In zh, this message translates to:
+  /// **'不确定'**
+  String get fenceValidationVerdictUnsure;
+
+  /// No description provided for @fenceValidationReviewSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'复核已保存'**
+  String get fenceValidationReviewSaved;
+
+  /// No description provided for @fenceValidationExportCsv.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 CSV'**
+  String get fenceValidationExportCsv;
+
+  /// No description provided for @fenceValidationExportDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出到 {path}'**
+  String fenceValidationExportDone(String path);
+
+  /// No description provided for @fenceValidationExportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败：{error}'**
+  String fenceValidationExportFailed(String error);
+
+  /// No description provided for @fenceValidationCopySummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制结论摘要'**
+  String get fenceValidationCopySummary;
+
+  /// No description provided for @fenceValidationCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'结论摘要已复制到剪贴板'**
+  String get fenceValidationCopied;
+
+  /// No description provided for @fenceValidationNoPrintHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本未集成打印能力，已改为复制结论文本'**
+  String get fenceValidationNoPrintHint;
+
+  /// No description provided for @fenceValidationReportEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告尚未生成'**
+  String get fenceValidationReportEmpty;
+
+  /// No description provided for @fenceValidationReportEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成受控验证并进入自然观察后，这里会显示 8 项指标与最终结论。'**
+  String get fenceValidationReportEmptyHint;
+
+  /// No description provided for @fenceValidationDatagenExcluded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已排除 {count} 条仿真数据'**
+  String fenceValidationDatagenExcluded(int count);
+
+  /// No description provided for @fenceValidationFromSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'来自结论快照'**
+  String get fenceValidationFromSnapshot;
+
+  /// No description provided for @fenceValidationNoReportFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告加载失败，仍可继续记录事件'**
+  String get fenceValidationNoReportFallback;
+
+  /// No description provided for @fenceValidationDetailLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载验证详情失败'**
+  String get fenceValidationDetailLoadFailed;
+
+  /// No description provided for @fenceValidationCompareTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告对比'**
+  String get fenceValidationCompareTitle;
+
+  /// No description provided for @fenceValidationCompareA.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一次 · A'**
+  String get fenceValidationCompareA;
+
+  /// No description provided for @fenceValidationCompareB.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次 · B'**
+  String get fenceValidationCompareB;
+
+  /// No description provided for @fenceValidationCompareEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少需要两次会话才能对比'**
+  String get fenceValidationCompareEmpty;
+
+  /// No description provided for @fenceValidationCompareEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成第二次验证后，可在这里对比两次结论与 8 项指标变化。'**
+  String get fenceValidationCompareEmptyHint;
+
+  /// No description provided for @fenceValidationCompareTableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'指标变化'**
+  String get fenceValidationCompareTableTitle;
+
+  /// No description provided for @fenceValidationColMetric.
+  ///
+  /// In zh, this message translates to:
+  /// **'指标'**
+  String get fenceValidationColMetric;
+
+  /// No description provided for @fenceValidationColA.
+  ///
+  /// In zh, this message translates to:
+  /// **'A 上次'**
+  String get fenceValidationColA;
+
+  /// No description provided for @fenceValidationColB.
+  ///
+  /// In zh, this message translates to:
+  /// **'B 本次'**
+  String get fenceValidationColB;
+
+  /// No description provided for @fenceValidationColDelta.
+  ///
+  /// In zh, this message translates to:
+  /// **'变化'**
+  String get fenceValidationColDelta;
+
+  /// No description provided for @fenceValidationCompareImproved.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出率 {delta}，{gap}'**
+  String fenceValidationCompareImproved(String delta, String gap);
+
+  /// No description provided for @fenceValidationCompareStillShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍差 {value}pt'**
+  String fenceValidationCompareStillShort(String value);
+
+  /// No description provided for @fenceValidationCompareReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达标'**
+  String get fenceValidationCompareReached;
+
+  /// No description provided for @fenceValidationCompareChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'结论由 {from} 变为 {to}'**
+  String fenceValidationCompareChanged(String from, String to);
+
+  /// No description provided for @fenceValidationCompareCrossSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'两次会话不在同一场地，对比仅供参考'**
+  String get fenceValidationCompareCrossSite;
+
+  /// No description provided for @fenceValidationCompareContainsForced.
+  ///
+  /// In zh, this message translates to:
+  /// **'其中包含强制开验会话'**
+  String get fenceValidationCompareContainsForced;
+
+  /// No description provided for @fenceValidationPickSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择对比会话'**
+  String get fenceValidationPickSession;
+
+  /// No description provided for @fenceValidationCompareExportDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'对比结果已复制到剪贴板'**
+  String get fenceValidationCompareExportDone;
+
+  /// No description provided for @fenceValidationCompareCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅看本次'**
+  String get fenceValidationCompareCurrent;
+
+  /// No description provided for @fenceValidationBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证中 · {round}/{min}'**
+  String fenceValidationBadge(int round, int min);
+
+  /// No description provided for @fenceValidationGpsGood.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位精度 良好'**
+  String get fenceValidationGpsGood;
+
+  /// No description provided for @fenceValidationGpsFair.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位精度 一般'**
+  String get fenceValidationGpsFair;
+
+  /// No description provided for @fenceValidationGpsUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位精度 待确认'**
+  String get fenceValidationGpsUnknown;
+
+  /// No description provided for @fenceValidationFenceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控验证进行中 · 见「我的 › 围栏验证」'**
+  String get fenceValidationFenceHint;
+
+  /// No description provided for @fenceValidationInsufficientExits.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效受控越栏样本不足'**
+  String get fenceValidationInsufficientExits;
+
+  /// No description provided for @fenceValidationInsufficientReturns.
+  ///
+  /// In zh, this message translates to:
+  /// **'归栏事件不足'**
+  String get fenceValidationInsufficientReturns;
+
+  /// No description provided for @fenceValidationInsufficientReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然期告警复核覆盖不足'**
+  String get fenceValidationInsufficientReview;
+
+  /// No description provided for @fenceValidationInsufficientHits.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出样本不足'**
+  String get fenceValidationInsufficientHits;
+
+  /// No description provided for @fenceValidationCompareExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出对比'**
+  String get fenceValidationCompareExport;
+
+  /// No description provided for @fenceValidationSiteRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择验证场地'**
+  String get fenceValidationSiteRequired;
+
+  /// No description provided for @fenceValidationParticipantsRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请至少选择 1 头牲畜'**
+  String get fenceValidationParticipantsRequired;
+
+  /// No description provided for @fenceValidationReadinessRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先完成就绪检查'**
+  String get fenceValidationReadinessRequired;
+
+  /// No description provided for @fenceValidationReadinessBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'硬门禁未通过，不能开始验证'**
+  String get fenceValidationReadinessBlocked;
+
+  /// No description provided for @fenceValidationParamInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数超出允许范围'**
+  String get fenceValidationParamInvalid;
+
+  /// No description provided for @fenceValidationPendingSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项待开始'**
+  String fenceValidationPendingSection(Object count);
+
+  /// No description provided for @fenceValidationPendingSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'就绪检查已通过，尚未开始受控验证'**
+  String get fenceValidationPendingSubtitle;
+
+  /// No description provided for @fenceValidationGuideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏验证 · 使用指南'**
+  String get fenceValidationGuideTitle;
+
+  /// No description provided for @fenceValidationGuideHeroQuestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个功能帮你回答一个问题'**
+  String get fenceValidationGuideHeroQuestion;
+
+  /// No description provided for @fenceValidationGuideHeroIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'「这块围栏的告警，到底准不准、快不快？」你带着牛真实地进出围栏几次，系统自动比对每一次「你做了什么」和「它报了什么」，最后给一份可签字的验证报告。'**
+  String get fenceValidationGuideHeroIntro;
+
+  /// No description provided for @fenceValidationGuideFlowSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'四阶段流程'**
+  String get fenceValidationGuideFlowSection;
+
+  /// No description provided for @fenceValidationGuideFlowCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'全程约 3～5 天'**
+  String get fenceValidationGuideFlowCaption;
+
+  /// No description provided for @fenceValidationGuideStage1Name.
+  ///
+  /// In zh, this message translates to:
+  /// **'就绪检查'**
+  String get fenceValidationGuideStage1Name;
+
+  /// No description provided for @fenceValidationGuideStage2Name.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控验证'**
+  String get fenceValidationGuideStage2Name;
+
+  /// No description provided for @fenceValidationGuideStage3Name.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然观察'**
+  String get fenceValidationGuideStage3Name;
+
+  /// No description provided for @fenceValidationGuideStage4Name.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证报告'**
+  String get fenceValidationGuideStage4Name;
+
+  /// No description provided for @fenceValidationGuideStageSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'每个阶段做什么'**
+  String get fenceValidationGuideStageSection;
+
+  /// No description provided for @fenceValidationGuideStage1Badge.
+  ///
+  /// In zh, this message translates to:
+  /// **'阶段 1 · 准备'**
+  String get fenceValidationGuideStage1Badge;
+
+  /// No description provided for @fenceValidationGuideStage1Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'选场地 + 就绪检查'**
+  String get fenceValidationGuideStage1Title;
+
+  /// No description provided for @fenceValidationGuideStage1You.
+  ///
+  /// In zh, this message translates to:
+  /// **'从牧场围栏里选一块真实围栏作为验证场地（离其它围栏 ≥ 50 m），勾选参与验证的牛，点「开始检查」。'**
+  String get fenceValidationGuideStage1You;
+
+  /// No description provided for @fenceValidationGuideStage1Sys.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏形状/面积/独立性（硬门禁，不过不能开始）；设备在线、GPS 精度（软提示，可强制开始但报告会标注）。'**
+  String get fenceValidationGuideStage1Sys;
+
+  /// No description provided for @fenceValidationGuideStage2Badge.
+  ///
+  /// In zh, this message translates to:
+  /// **'阶段 2 · 受控验证'**
+  String get fenceValidationGuideStage2Badge;
+
+  /// No description provided for @fenceValidationGuideStage2Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'带牛进出，登记真值（核心）'**
+  String get fenceValidationGuideStage2Title;
+
+  /// No description provided for @fenceValidationGuideStage2You.
+  ///
+  /// In zh, this message translates to:
+  /// **'每轮三步：① 把牛赶出围栏 → 在 App 点「赶出」→ ② 在栏外观察 ≥ 2 分钟（等告警）→ ③ 把牛赶回，点「赶回」。系统要求至少 10 个有效轮次。'**
+  String get fenceValidationGuideStage2You;
+
+  /// No description provided for @fenceValidationGuideStage2Sys.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次「赶出」后开一个 90 秒告警窗口：窗口内收到越界告警 = 检出（绿色）；没收到 = 自动判漏报（红色，可点「查看轨迹」复核）；登记错了可长按作废。'**
+  String get fenceValidationGuideStage2Sys;
+
+  /// No description provided for @fenceValidationGuideStage2Notice.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一条告警还没消失时不要开始下一轮，否则会误判漏报。'**
+  String get fenceValidationGuideStage2Notice;
+
+  /// No description provided for @fenceValidationGuideStage3Badge.
+  ///
+  /// In zh, this message translates to:
+  /// **'阶段 3 · 自然观察'**
+  String get fenceValidationGuideStage3Badge;
+
+  /// No description provided for @fenceValidationGuideStage3Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'无人为干预跑 72 小时'**
+  String get fenceValidationGuideStage3Title;
+
+  /// No description provided for @fenceValidationGuideStage3You.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控轮次够 10 个后，点 ⋯ 菜单「进入自然观察」→ 之后正常放牧，什么都不用做，期间手机偶尔打开 App 标一下自然告警是真是假（复核）。'**
+  String get fenceValidationGuideStage3You;
+
+  /// No description provided for @fenceValidationGuideStage3Sys.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动记录 72 小时内的自然告警，计算每天误报次数。到时间后点「完成验证」出报告。'**
+  String get fenceValidationGuideStage3Sys;
+
+  /// No description provided for @fenceValidationGuideStage4Badge.
+  ///
+  /// In zh, this message translates to:
+  /// **'阶段 4 · 结论'**
+  String get fenceValidationGuideStage4Badge;
+
+  /// No description provided for @fenceValidationGuideStage4Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'看报告，签字归档'**
+  String get fenceValidationGuideStage4Title;
+
+  /// No description provided for @fenceValidationGuideStage4Sys.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过 / 未通过 / 样本不足 三种结论 + 8 项指标，可导出 CSV 或对比上次验证。'**
+  String get fenceValidationGuideStage4Sys;
+
+  /// No description provided for @fenceValidationGuideLabelYou.
+  ///
+  /// In zh, this message translates to:
+  /// **'你做'**
+  String get fenceValidationGuideLabelYou;
+
+  /// No description provided for @fenceValidationGuideLabelSysCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统查'**
+  String get fenceValidationGuideLabelSysCheck;
+
+  /// No description provided for @fenceValidationGuideLabelSysDo.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统做'**
+  String get fenceValidationGuideLabelSysDo;
+
+  /// No description provided for @fenceValidationGuideLabelSysGive.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统给'**
+  String get fenceValidationGuideLabelSysGive;
+
+  /// No description provided for @fenceValidationGuideLabelNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'注意'**
+  String get fenceValidationGuideLabelNotice;
+
+  /// No description provided for @fenceValidationGuideMetricSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'8 项指标怎么看'**
+  String get fenceValidationGuideMetricSection;
+
+  /// No description provided for @fenceValidationGuideMetricCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'达标 = 绿色'**
+  String get fenceValidationGuideMetricCaption;
+
+  /// No description provided for @fenceValidationGuideMetricDetectRateTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'≥ 95%'**
+  String get fenceValidationGuideMetricDetectRateTh;
+
+  /// No description provided for @fenceValidationGuideMetricDetectRateEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'我们登记的每次赶牛，系统告警了多少次。最重要的指标。'**
+  String get fenceValidationGuideMetricDetectRateEx;
+
+  /// No description provided for @fenceValidationGuideMetricMissRateTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'—'**
+  String get fenceValidationGuideMetricMissRateTh;
+
+  /// No description provided for @fenceValidationGuideMetricMissRateEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'100% − 检出率。漏报可在事件上复核原因（没信号 or 算法问题）。'**
+  String get fenceValidationGuideMetricMissRateEx;
+
+  /// No description provided for @fenceValidationGuideMetricFalseAlarmRateTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'≤ 5%'**
+  String get fenceValidationGuideMetricFalseAlarmRateTh;
+
+  /// No description provided for @fenceValidationGuideMetricFalseAlarmRateEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'受控期间牛明明在栏外却没登记就报警的比例。'**
+  String get fenceValidationGuideMetricFalseAlarmRateEx;
+
+  /// No description provided for @fenceValidationGuideMetricFalseAlarmsPerDayTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'≤ 2 次/天'**
+  String get fenceValidationGuideMetricFalseAlarmsPerDayTh;
+
+  /// No description provided for @fenceValidationGuideMetricFalseAlarmsPerDayEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然观察期每天平均多少条假告警。'**
+  String get fenceValidationGuideMetricFalseAlarmsPerDayEx;
+
+  /// No description provided for @fenceValidationGuideMetricP95Th.
+  ///
+  /// In zh, this message translates to:
+  /// **'≤ 90s'**
+  String get fenceValidationGuideMetricP95Th;
+
+  /// No description provided for @fenceValidationGuideMetricP95Ex.
+  ///
+  /// In zh, this message translates to:
+  /// **'从牛出栏到收到告警，95% 的次数不超过这个时间。'**
+  String get fenceValidationGuideMetricP95Ex;
+
+  /// No description provided for @fenceValidationGuideMetricRecoveryRateTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'≥ 90%'**
+  String get fenceValidationGuideMetricRecoveryRateTh;
+
+  /// No description provided for @fenceValidationGuideMetricRecoveryRateEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'牛回栏后，告警是否自动解除。'**
+  String get fenceValidationGuideMetricRecoveryRateEx;
+
+  /// No description provided for @fenceValidationGuideMetricTypeAccuracyTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'100%'**
+  String get fenceValidationGuideMetricTypeAccuracyTh;
+
+  /// No description provided for @fenceValidationGuideMetricTypeAccuracyEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警类型对不对（越界报越界、接近报接近）。'**
+  String get fenceValidationGuideMetricTypeAccuracyEx;
+
+  /// No description provided for @fenceValidationGuideMetricDuplicateRateTh.
+  ///
+  /// In zh, this message translates to:
+  /// **'≤ 10%'**
+  String get fenceValidationGuideMetricDuplicateRateTh;
+
+  /// No description provided for @fenceValidationGuideMetricDuplicateRateEx.
+  ///
+  /// In zh, this message translates to:
+  /// **'同一件事有没有反复轰炸告警。'**
+  String get fenceValidationGuideMetricDuplicateRateEx;
+
+  /// No description provided for @fenceValidationGuideFaqSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'常见问题'**
+  String get fenceValidationGuideFaqSection;
+
+  /// No description provided for @fenceValidationGuideFaq1Q.
+  ///
+  /// In zh, this message translates to:
+  /// **'为什么我的轮次被判成「漏报」？'**
+  String get fenceValidationGuideFaq1Q;
+
+  /// No description provided for @fenceValidationGuideFaq1A.
+  ///
+  /// In zh, this message translates to:
+  /// **'最常见原因：上一轮告警还是进行中就开始了下一轮，或栏外观察时间太短（<2 分钟）。点事件上的「查看轨迹」可确认牛当时的位置。'**
+  String get fenceValidationGuideFaq1A;
+
+  /// No description provided for @fenceValidationGuideFaq2Q.
+  ///
+  /// In zh, this message translates to:
+  /// **'点错了「赶出」怎么办？'**
+  String get fenceValidationGuideFaq2Q;
+
+  /// No description provided for @fenceValidationGuideFaq2A.
+  ///
+  /// In zh, this message translates to:
+  /// **'在事件流里长按该事件 → 作废。作废的事件不进任何指标，重新登记即可。'**
+  String get fenceValidationGuideFaq2A;
+
+  /// No description provided for @fenceValidationGuideFaq3Q.
+  ///
+  /// In zh, this message translates to:
+  /// **'「进入自然观察」是灰的？'**
+  String get fenceValidationGuideFaq3Q;
+
+  /// No description provided for @fenceValidationGuideFaq3A.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效轮次还不够 10 个。继续做受控验证，够数后自动变绿。'**
+  String get fenceValidationGuideFaq3A;
+
+  /// No description provided for @fenceValidationGuideFaq4Q.
+  ///
+  /// In zh, this message translates to:
+  /// **'中途想放弃怎么办？'**
+  String get fenceValidationGuideFaq4Q;
+
+  /// No description provided for @fenceValidationGuideFaq4A.
+  ///
+  /// In zh, this message translates to:
+  /// **'⋯ 菜单 →「中止验证」。中止的会话进历史列表，不影响以后重新发起。'**
+  String get fenceValidationGuideFaq4A;
+
+  /// No description provided for @fenceValidationGuideDockButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回列表，开始验证'**
+  String get fenceValidationGuideDockButton;
+
+  /// No description provided for @fenceValidationGuideEmptyEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看指南'**
+  String get fenceValidationGuideEmptyEntry;
+
+  /// No description provided for @fenceValidationDockExitTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认牛已离开场地，开始 90 秒告警窗口'**
+  String get fenceValidationDockExitTip;
+
+  /// No description provided for @fenceValidationDockReturnTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认牛已回到场地，用于核对告警解除'**
+  String get fenceValidationDockReturnTip;
 }
 
 class _AppLocalizationsDelegate

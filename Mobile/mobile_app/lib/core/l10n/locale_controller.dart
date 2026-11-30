@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +22,16 @@ class LocaleController extends Notifier<Locale?> {
   static Future<Locale?> restore() async {
     final prefs = await SharedPreferences.getInstance();
     final code = prefs.getString(_prefsKey);
-    if (code == null) return null;
+    if (code == null) {
+      // No explicit preference: the UI follows the system locale, so the
+      // backend header must follow it too. Otherwise server-rendered copy
+      // (readiness item names, validation messages) arrives in the default
+      // language and the screen mixes two languages.
+      ApiClient.instance.setLocale(
+        localeToHeader(ui.PlatformDispatcher.instance.locale),
+      );
+      return null;
+    }
     final locale = Locale(code);
     L10n.update(locale);
     ApiClient.instance.setLocale(localeToHeader(locale));

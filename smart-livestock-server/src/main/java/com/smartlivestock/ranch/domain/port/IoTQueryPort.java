@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.domain.port;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.DeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.port.dto.TrackerCandidate;
 
@@ -56,4 +57,30 @@ public interface IoTQueryPort {
      * days. Sorted by lastFixAt descending (nulls last).
      */
     List<TrackerCandidate> findTrackerCandidates(Long farmId, int days);
+
+    /**
+     * Bound device state for the fence-validation readiness check.
+     * Includes only active installations; livestock without a device are
+     * simply absent from the result.
+     */
+    List<ReadinessDeviceInfo> findReadinessDevicesByLivestockIds(List<Long> livestockIds);
+
+    /**
+     * GPS accuracy samples (metres) for the bound devices of the livestock
+     * inside [from, to]. Null accuracies are excluded.
+     */
+    List<java.math.BigDecimal> findGpsAccuraciesByLivestockIds(
+            List<Long> livestockIds, Instant from, Instant to);
+
+    /**
+     * Raw GPS points of one livestock inside [from, to] — used by the
+     * structural-miss detector to decide whether the animal was already
+     * inside another active fence when the alert window expired (spec §6.5).
+     *
+     * @param livestockId livestock whose bound devices are resolved
+     * @param from inclusive start of the window
+     * @param to inclusive end of the window
+     * @return points ordered by device, unknown livestock returns empty list
+     */
+    List<TrackDraftPoint> findGpsPointsByLivestockId(Long livestockId, Instant from, Instant to);
 }

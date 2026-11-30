@@ -6690,7 +6690,9 @@
   "fenceTrackDraftSuggestedName": "Track fence {date}",
   "@fenceTrackDraftSuggestedName": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "fenceTrackDraftSourceCardTitle": "Generation source",
@@ -6702,7 +6704,9 @@
   "fenceTrackDraftSourceDeviceCount": "{n} devices",
   "@fenceTrackDraftSourceDeviceCount": {
     "placeholders": {
-      "n": {"type": "int"}
+      "n": {
+        "type": "int"
+      }
     }
   },
   "fenceTrackDraftSourceTimeRange": "Time range",
@@ -6720,5 +6724,584 @@
   "fenceTrackAdvRestore": "Restore defaults",
   "@fenceTrackAdvRestore": {},
   "fenceTrackAdvNote": "These apply to concave candidates only; convex hull is unaffected",
-  "@fenceTrackAdvNote": {}
+  "@fenceTrackAdvNote": {},
+  "mineFenceValidation": "Fence validation",
+  "mineFenceValidationDesc": "Pilot site setup, controlled validation and reports",
+  "mineFenceValidationInProgress": "In progress",
+  "fenceValidationTitle": "Fence validation",
+  "fenceValidationNew": "New validation",
+  "fenceValidationContinue": "Continue validation",
+  "fenceValidationEmptyTitle": "No validation sessions yet",
+  "fenceValidationEmptyDesc": "Pick a real fence to start your first pilot validation.",
+  "fenceValidationLoadFailed": "Failed to load fence validation",
+  "fenceValidationRetry": "Retry",
+  "fenceValidationDetectRate": "Detection rate",
+  "fenceValidationP95Latency": "P95 latency",
+  "fenceValidationUnalerted": "Missed alerts",
+  "fenceValidationTimes": "times",
+  "fenceValidationControlledRounds": "Controlled rounds",
+  "fenceValidationValidEvents": "valid events",
+  "fenceValidationStageReady": "Ready",
+  "fenceValidationStageControlled": "Controlled",
+  "fenceValidationStageNatural": "Natural",
+  "fenceValidationStageReport": "Report",
+  "fenceValidationHowTitle": "Live session · what is next",
+  "fenceValidationHow1Title": "Finish controlled validation",
+  "fenceValidationHow1Desc": "Complete {remaining} more controlled exits to reach {total} valid events.",
+  "fenceValidationHow2Title": "Enter natural observation",
+  "fenceValidationHow2Desc": "After controlled validation passes, keep the fence and devices online for 72 hours of natural observation.",
+  "fenceValidationHow3Title": "Generate the report",
+  "fenceValidationHow3Desc": "After natural observation, review the 8 metrics and final conclusion.",
+  "fenceValidationHistoryEvents": "Valid events {valid}/{min}",
+  "fenceValidationAborted": "Aborted",
+  "fenceValidationInsufficient": "Insufficient sample",
+  "fenceValidationPassed": "Passed",
+  "fenceValidationFailed": "Failed",
+  "fenceValidationCompleted": "Completed",
+  "fenceValidationStarted": "Validation started — continue tracking controlled rounds",
+  "fenceValidationStartSessionFailed": "Failed to start validation: {error}",
+  "fenceValidationNewTitle": "New validation",
+  "fenceValidationStepSite": "Site",
+  "fenceValidationStepParams": "Params",
+  "fenceValidationStepReadiness": "Readiness",
+  "fenceValidationSelectSiteTitle": "Choose the validation site",
+  "fenceValidationSelectSiteHint": "The site must be a real fence; a farm can have only one active validation session at a time.",
+  "fenceValidationExistingFence": "Use an existing fence",
+  "fenceValidationExistingFenceDesc": "Pick one of this farm's fences as the validation site",
+  "fenceValidationNewFence": "Create a new fence",
+  "fenceValidationNewFenceDesc": "Create the fence first, then come back and select it here",
+  "fenceValidationFenceListTitle": "Farm fences",
+  "fenceValidationNoFence": "No fence available yet. Create one first.",
+  "fenceValidationReloadFences": "Refresh",
+  "fenceValidationFenceLabel": "Fence",
+  "fenceValidationAreaLabel": "Area",
+  "fenceValidationPerimeterLabel": "Perimeter",
+  "fenceValidationBufferLabel": "Buffer",
+  "fenceValidationModeLabel": "Mode",
+  "fenceValidationModeStandard": "Standard",
+  "fenceValidationSourceLabel": "Site source",
+  "fenceValidationSourceExisting": "Existing fence",
+  "fenceValidationIndependenceTip": "The site must stay at least 50 m away from neighbouring fences to avoid structural misses skewing the conclusion.",
+  "fenceValidationParamsTitle": "Thresholds",
+  "fenceValidationParamsHint": "Pilot defaults; edits trigger a fresh readiness check.",
+  "fenceValidationAlertTimeout": "Alert timeout",
+  "fenceValidationMinDetectRate": "Detection target",
+  "fenceValidationMaxFalseAlarmRate": "False-alarm cap",
+  "fenceValidationMaxFalseAlarmsPerDay": "False alarms per day",
+  "fenceValidationMinControlledEvents": "Min valid events",
+  "fenceValidationObservationHours": "Natural observation",
+  "fenceValidationMaxLatency": "Latency cap",
+  "fenceValidationEventUnit": "events",
+  "fenceValidationParticipantsTitle": "Participants",
+  "fenceValidationParticipantsHint": "Select the animals participating in this validation (multi-select)",
+  "fenceValidationParticipantsEmpty": "No livestock available for validation",
+  "fenceValidationNext": "Next",
+  "fenceValidationPrev": "Back",
+  "fenceValidationReadinessTitle": "Pre-flight checks",
+  "fenceValidationReadinessHint": "All 3 hard gates must pass; soft-gate failures may be force-started and are flagged in the report.",
+  "fenceValidationRecheck": "Re-check",
+  "fenceValidationStart": "Start validation",
+  "fenceValidationForceStart": "Force start",
+  "fenceValidationHardGate": "Hard gate",
+  "fenceValidationSoftGate": "Soft gate",
+  "fenceValidationNotPassed": "Not passed",
+  "fenceValidationGpsInsufficient": "Insufficient samples",
+  "fenceValidationAllPassedBanner": "All checks passed — ready to start",
+  "fenceValidationHardBlockedBanner": "{count} hard gate(s) failed — cannot start yet",
+  "fenceValidationSoftForcedBanner": "{count} soft gate(s) failed — you may force start; the report will flag it",
+  "fenceValidationCheckFailed": "Check failed: {error}",
+  "fenceValidationBackfillNotice": "Fence created? Re-select it after returning",
+  "fenceValidationHistoryCount": "Past sessions ({count})",
+  "@fenceValidationHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationHistoryDetect": "Detect {value}%",
+  "@fenceValidationHistoryDetect": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationHistoryP95": "P95 {value}s",
+  "@fenceValidationHistoryP95": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationHistoryFalseAlarm": "False {value}%",
+  "@fenceValidationHistoryFalseAlarm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationDetailTitle": "Validation detail",
+  "fenceValidationProcessTab": "Process",
+  "fenceValidationReportTab": "Report",
+  "fenceValidationRoundN": "Round {round}",
+  "@fenceValidationRoundN": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationValidProgress": "Valid events {valid} / {min}",
+  "@fenceValidationValidProgress": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationEventStream": "Event stream",
+  "fenceValidationToday": "Today",
+  "fenceValidationExitTruth": "Drove out",
+  "fenceValidationReturnTruth": "Brought back",
+  "fenceValidationOutcomeHit": "Detected",
+  "fenceValidationOutcomeMiss": "No alert in time",
+  "fenceValidationOutcomeRecovered": "Recovered",
+  "fenceValidationOutcomePending": "Pairing",
+  "fenceValidationOutcomeVoid": "Voided",
+  "fenceValidationAlertTriggered": "{time} fence breach alert → {type}",
+  "@fenceValidationAlertTriggered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoAlertInWindow": "No alert within {timeout} s → auto-marked as miss",
+  "@fenceValidationNoAlertInWindow": {
+    "placeholders": {
+      "timeout": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationRecoveredIn": "Alert auto-resolved → recovery {seconds} s",
+  "@fenceValidationRecoveredIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationLatency": "Latency {seconds} s",
+  "@fenceValidationLatency": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationReviewTrajectory": "Review trajectory ›",
+  "fenceValidationL3Title": "Trajectory review",
+  "fenceValidationL3Desc": "Classify this miss to separate telemetry gaps from algorithm misses.",
+  "fenceValidationL3DataGap": "Data gap (DATA_GAP)",
+  "fenceValidationL3Algorithm": "Algorithm miss (ALGORITHM)",
+  "fenceValidationL3Saved": "Reviewed: {verdict}",
+  "@fenceValidationL3Saved": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCancel": "Cancel",
+  "fenceValidationConfirm": "Confirm",
+  "fenceValidationMapTitle": "Trajectory",
+  "fenceValidationMapEmpty": "No GPS trajectory for this round",
+  "fenceValidationMapInside": "Inside",
+  "fenceValidationMapOutside": "Outside",
+  "fenceValidationMapBuffer": "50 m buffer",
+  "fenceValidationDockExit": "Drove out",
+  "fenceValidationDockExitHint": "Record exit truth",
+  "fenceValidationDockReturn": "Brought back",
+  "fenceValidationDockReturnHint": "Record return truth",
+  "fenceValidationPickLivestock": "Select animal",
+  "fenceValidationPickLivestockHint": "Which animal does this event belong to?",
+  "fenceValidationEventRegistered": "Event recorded",
+  "fenceValidationEventFailed": "Failed to record: {error}",
+  "@fenceValidationEventFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationNoEvents": "No events yet",
+  "fenceValidationNoEventsHint": "Use the bottom buttons to record the first exit/return truth.",
+  "fenceValidationEnterNatural": "Enter natural observation",
+  "fenceValidationEnterNaturalConfirm": "Finish controlled validation and start 72 h natural observation?",
+  "fenceValidationComplete": "Complete validation",
+  "fenceValidationCompleteConfirm": "Finish natural observation and generate the final report?",
+  "fenceValidationAbort": "Abort session",
+  "fenceValidationAbortConfirm": "Aborting removes this session from reports. Continue?",
+  "fenceValidationActionFailed": "Action failed: {error}",
+  "@fenceValidationActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationConclusionTitle": "Verdict",
+  "fenceValidationFailedCount": "{count} failed metrics",
+  "@fenceValidationFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationForcedBadge": "Forced start",
+  "fenceValidationControlledRoundsCount": "{rounds} controlled rounds",
+  "@fenceValidationControlledRoundsCount": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationNaturalObserved": "{hours} h natural observation",
+  "@fenceValidationNaturalObserved": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationInsufficientReasons": "Insufficient sample reasons",
+  "fenceValidationGapBelow": "{label} {actual} < {threshold} (short by {diff})",
+  "@fenceValidationGapBelow": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationGapAbove": "{label} {actual} > {threshold} (over by {diff})",
+  "@fenceValidationGapAbove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationDeltaPoints": "{value} pts",
+  "@fenceValidationDeltaPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationMetricMissRate": "Miss rate",
+  "fenceValidationMetricFalseAlarmRate": "Controlled false-alarm rate",
+  "fenceValidationMetricFalseAlarmsPerDay": "Natural false alarms/day",
+  "fenceValidationMetricRecoveryRate": "Recovery confirmation rate",
+  "fenceValidationMetricTypeAccuracy": "Alert type accuracy",
+  "fenceValidationMetricDuplicateRate": "Duplicate alert rate",
+  "fenceValidationUnitSeconds": "s",
+  "fenceValidationUnitPerDay": "times/day",
+  "fenceValidationThresholdGte": "Threshold ≥ {value}",
+  "@fenceValidationThresholdGte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationThresholdLte": "Threshold ≤ {value}",
+  "@fenceValidationThresholdLte": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationPairingTitle": "Event pairing detail",
+  "fenceValidationPairingRounds": "{count} rounds",
+  "@fenceValidationPairingRounds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationColTime": "Time",
+  "fenceValidationColTruth": "Truth",
+  "fenceValidationColResult": "Result",
+  "fenceValidationColLatency": "Latency",
+  "fenceValidationViewAll": "View all",
+  "fenceValidationPairingEmpty": "No paired events yet",
+  "fenceValidationL2Title": "L2 review · natural-period alerts",
+  "fenceValidationL2Hint": "Judge whether natural-period alerts are real to calibrate false alarms.",
+  "fenceValidationL2Empty": "No natural-period alerts to review",
+  "fenceValidationVerdictTrue": "True",
+  "fenceValidationVerdictFalse": "False",
+  "fenceValidationVerdictUnsure": "Unsure",
+  "fenceValidationReviewSaved": "Review saved",
+  "fenceValidationExportCsv": "Export CSV",
+  "fenceValidationExportDone": "Exported to {path}",
+  "@fenceValidationExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationExportFailed": "Export failed: {error}",
+  "@fenceValidationExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCopySummary": "Copy verdict summary",
+  "fenceValidationCopied": "Verdict summary copied to clipboard",
+  "fenceValidationNoPrintHint": "Printing is not available; copied the verdict text instead",
+  "fenceValidationReportEmpty": "Report not ready",
+  "fenceValidationReportEmptyHint": "The eight metrics and verdict appear after controlled validation and natural observation.",
+  "fenceValidationDatagenExcluded": "Excluded {count} simulated records",
+  "@fenceValidationDatagenExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationFromSnapshot": "From conclusion snapshot",
+  "fenceValidationNoReportFallback": "Report failed to load; event recording is still available",
+  "fenceValidationDetailLoadFailed": "Failed to load validation detail",
+  "fenceValidationCompareTitle": "Report comparison",
+  "fenceValidationCompareA": "Previous · A",
+  "fenceValidationCompareB": "Current · B",
+  "fenceValidationCompareEmpty": "At least two sessions are needed",
+  "fenceValidationCompareEmptyHint": "After a second validation, compare verdicts and the eight metrics here.",
+  "fenceValidationCompareTableTitle": "Metric changes",
+  "fenceValidationColMetric": "Metric",
+  "fenceValidationColA": "A previous",
+  "fenceValidationColB": "B current",
+  "fenceValidationColDelta": "Change",
+  "fenceValidationCompareImproved": "Detection {delta}, {gap}",
+  "@fenceValidationCompareImproved": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareStillShort": "still {value}pt short",
+  "@fenceValidationCompareStillShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareReached": "target reached",
+  "fenceValidationCompareChanged": "Verdict changed from {from} to {to}",
+  "@fenceValidationCompareChanged": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceValidationCompareCrossSite": "The sessions are on different sites; comparison is indicative only",
+  "fenceValidationCompareContainsForced": "One session was force-started",
+  "fenceValidationPickSession": "Select session",
+  "fenceValidationCompareExportDone": "Comparison copied to clipboard",
+  "fenceValidationCompareCurrent": "Current only",
+  "fenceValidationBadge": "Validating · {round}/{min}",
+  "@fenceValidationBadge": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fenceValidationGpsGood": "GPS accuracy good",
+  "fenceValidationGpsFair": "GPS accuracy fair",
+  "fenceValidationGpsUnknown": "GPS accuracy to confirm",
+  "fenceValidationFenceHint": "Controlled validation in progress · see Mine › Fence validation",
+  "fenceValidationInsufficientExits": "Not enough valid controlled exits",
+  "fenceValidationInsufficientReturns": "Not enough return events",
+  "fenceValidationInsufficientReview": "Natural-period alert review coverage too low",
+  "fenceValidationInsufficientHits": "Not enough detected events",
+  "fenceValidationCompareExport": "Export comparison",
+  "fenceValidationSiteRequired": "Select a validation site",
+  "fenceValidationParticipantsRequired": "Select at least one animal",
+  "fenceValidationReadinessRequired": "Run the readiness check first",
+  "fenceValidationReadinessBlocked": "Hard gates failed — cannot start validation",
+  "fenceValidationParamInvalid": "A parameter is out of the allowed range",
+  "fenceValidationPendingSection": "Not started ({count})",
+  "fenceValidationPendingSubtitle": "Readiness passed; controlled validation has not started",
+  "fenceValidationGuideTitle": "Fence Validation · Guide",
+  "@fenceValidationGuideTitle": {},
+  "fenceValidationGuideHeroQuestion": "This feature answers one question",
+  "@fenceValidationGuideHeroQuestion": {},
+  "fenceValidationGuideHeroIntro": "“Are this fence's alerts accurate and fast enough?” Walk your cattle in and out of the fence a few times, and the system automatically compares what you did with what it reported — ending with a signable validation report.",
+  "@fenceValidationGuideHeroIntro": {},
+  "fenceValidationGuideFlowSection": "Four-stage flow",
+  "@fenceValidationGuideFlowSection": {},
+  "fenceValidationGuideFlowCaption": "About 3–5 days in total",
+  "@fenceValidationGuideFlowCaption": {},
+  "fenceValidationGuideStage1Name": "Readiness",
+  "@fenceValidationGuideStage1Name": {},
+  "fenceValidationGuideStage2Name": "Controlled",
+  "@fenceValidationGuideStage2Name": {},
+  "fenceValidationGuideStage3Name": "Observation",
+  "@fenceValidationGuideStage3Name": {},
+  "fenceValidationGuideStage4Name": "Report",
+  "@fenceValidationGuideStage4Name": {},
+  "fenceValidationGuideStageSection": "What happens at each stage",
+  "@fenceValidationGuideStageSection": {},
+  "fenceValidationGuideStage1Badge": "Stage 1 · Setup",
+  "@fenceValidationGuideStage1Badge": {},
+  "fenceValidationGuideStage1Title": "Pick a fence + readiness check",
+  "@fenceValidationGuideStage1Title": {},
+  "fenceValidationGuideStage1You": "Pick a real fence as the validation site (at least 50 m from other fences), tick the cattle taking part, and tap “Start check”.",
+  "@fenceValidationGuideStage1You": {},
+  "fenceValidationGuideStage1Sys": "Fence shape/area/isolation (hard gate — cannot start if failed); device online and GPS accuracy (soft hints — can force-start but the report will be flagged).",
+  "@fenceValidationGuideStage1Sys": {},
+  "fenceValidationGuideStage2Badge": "Stage 2 · Controlled validation",
+  "@fenceValidationGuideStage2Badge": {},
+  "fenceValidationGuideStage2Title": "Walk cattle in/out, register ground truth (core)",
+  "@fenceValidationGuideStage2Title": {},
+  "fenceValidationGuideStage2You": "Three steps per round: ① drive the cattle out → tap “Drove out” → ② observe outside for ≥ 2 minutes (wait for the alert) → ③ drive them back and tap “Brought back”. At least 10 valid rounds are required.",
+  "@fenceValidationGuideStage2You": {},
+  "fenceValidationGuideStage2Sys": "Each “Drove out” opens a 90-second alert window: an escape alert inside the window = detected (green); none = auto-marked as missed (red, review via “View trajectory”); long-press to void a mistaken registration.",
+  "@fenceValidationGuideStage2Sys": {},
+  "fenceValidationGuideStage2Notice": "Do not start the next round while the previous alert is still active, or it will be misjudged as a miss.",
+  "@fenceValidationGuideStage2Notice": {},
+  "fenceValidationGuideStage3Badge": "Stage 3 · Natural observation",
+  "@fenceValidationGuideStage3Badge": {},
+  "fenceValidationGuideStage3Title": "Run 72 hours without interference",
+  "@fenceValidationGuideStage3Title": {},
+  "fenceValidationGuideStage3You": "After 10 controlled rounds, tap ⋯ menu → “Enter natural observation” → then just graze normally; occasionally open the app to mark whether each natural alert is real or false (review).",
+  "@fenceValidationGuideStage3You": {},
+  "fenceValidationGuideStage3Sys": "Automatically records natural alerts over 72 hours and computes false alerts per day. When time is up, tap “Complete validation” for the report.",
+  "@fenceValidationGuideStage3Sys": {},
+  "fenceValidationGuideStage4Badge": "Stage 4 · Conclusion",
+  "@fenceValidationGuideStage4Badge": {},
+  "fenceValidationGuideStage4Title": "Read the report, sign and archive",
+  "@fenceValidationGuideStage4Title": {},
+  "fenceValidationGuideStage4Sys": "Three conclusions (Pass / Fail / Insufficient sample) plus 8 metrics; export as CSV or compare with the last validation.",
+  "@fenceValidationGuideStage4Sys": {},
+  "fenceValidationGuideLabelYou": "You do",
+  "@fenceValidationGuideLabelYou": {},
+  "fenceValidationGuideLabelSysCheck": "System checks",
+  "@fenceValidationGuideLabelSysCheck": {},
+  "fenceValidationGuideLabelSysDo": "System does",
+  "@fenceValidationGuideLabelSysDo": {},
+  "fenceValidationGuideLabelSysGive": "System gives",
+  "@fenceValidationGuideLabelSysGive": {},
+  "fenceValidationGuideLabelNotice": "Notice",
+  "@fenceValidationGuideLabelNotice": {},
+  "fenceValidationGuideMetricSection": "How to read the 8 metrics",
+  "@fenceValidationGuideMetricSection": {},
+  "fenceValidationGuideMetricCaption": "Green = on target",
+  "@fenceValidationGuideMetricCaption": {},
+  "fenceValidationGuideMetricDetectRateTh": "≥ 95%",
+  "@fenceValidationGuideMetricDetectRateTh": {},
+  "fenceValidationGuideMetricDetectRateEx": "Of every drive-out you registered, how many triggered an alert. The most important metric.",
+  "@fenceValidationGuideMetricDetectRateEx": {},
+  "fenceValidationGuideMetricMissRateTh": "—",
+  "@fenceValidationGuideMetricMissRateTh": {},
+  "fenceValidationGuideMetricMissRateEx": "100% − detection rate. Review each miss on the event (no signal or algorithm issue).",
+  "@fenceValidationGuideMetricMissRateEx": {},
+  "fenceValidationGuideMetricFalseAlarmRateTh": "≤ 5%",
+  "@fenceValidationGuideMetricFalseAlarmRateTh": {},
+  "fenceValidationGuideMetricFalseAlarmRateEx": "Share of alerts raised during controlled rounds when the cattle was outside without registration.",
+  "@fenceValidationGuideMetricFalseAlarmRateEx": {},
+  "fenceValidationGuideMetricFalseAlarmsPerDayTh": "≤ 2/day",
+  "@fenceValidationGuideMetricFalseAlarmsPerDayTh": {},
+  "fenceValidationGuideMetricFalseAlarmsPerDayEx": "Average number of false alerts per day during natural observation.",
+  "@fenceValidationGuideMetricFalseAlarmsPerDayEx": {},
+  "fenceValidationGuideMetricP95Th": "≤ 90s",
+  "@fenceValidationGuideMetricP95Th": {},
+  "fenceValidationGuideMetricP95Ex": "From exit to alert, 95% of detections arrive within this time.",
+  "@fenceValidationGuideMetricP95Ex": {},
+  "fenceValidationGuideMetricRecoveryRateTh": "≥ 90%",
+  "@fenceValidationGuideMetricRecoveryRateTh": {},
+  "fenceValidationGuideMetricRecoveryRateEx": "Whether alerts clear automatically after the cattle returns.",
+  "@fenceValidationGuideMetricRecoveryRateEx": {},
+  "fenceValidationGuideMetricTypeAccuracyTh": "100%",
+  "@fenceValidationGuideMetricTypeAccuracyTh": {},
+  "fenceValidationGuideMetricTypeAccuracyEx": "Whether the alert type is right (escape reports escape, approach reports approach).",
+  "@fenceValidationGuideMetricTypeAccuracyEx": {},
+  "fenceValidationGuideMetricDuplicateRateTh": "≤ 10%",
+  "@fenceValidationGuideMetricDuplicateRateTh": {},
+  "fenceValidationGuideMetricDuplicateRateEx": "Whether the same event spams repeated alerts.",
+  "@fenceValidationGuideMetricDuplicateRateEx": {},
+  "fenceValidationGuideFaqSection": "FAQ",
+  "@fenceValidationGuideFaqSection": {},
+  "fenceValidationGuideFaq1Q": "Why was my round marked as a “miss”?",
+  "@fenceValidationGuideFaq1Q": {},
+  "fenceValidationGuideFaq1A": "Most common causes: starting the next round while the previous alert was still active, or observing outside for too short a time (<2 minutes). Tap “View trajectory” on the event to confirm where the cattle was.",
+  "@fenceValidationGuideFaq1A": {},
+  "fenceValidationGuideFaq2Q": "I tapped “Drove out” by mistake — now what?",
+  "@fenceValidationGuideFaq2Q": {},
+  "fenceValidationGuideFaq2A": "Long-press the event in the stream → Void. Voided events are excluded from all metrics; register again.",
+  "@fenceValidationGuideFaq2A": {},
+  "fenceValidationGuideFaq3Q": "Why is “Enter natural observation” greyed out?",
+  "@fenceValidationGuideFaq3Q": {},
+  "fenceValidationGuideFaq3A": "You still have fewer than 10 valid rounds. Keep doing controlled validation; it turns green once you have enough.",
+  "@fenceValidationGuideFaq3A": {},
+  "fenceValidationGuideFaq4Q": "Can I give up halfway?",
+  "@fenceValidationGuideFaq4Q": {},
+  "fenceValidationGuideFaq4A": "⋯ menu → “Abort validation”. Aborted sessions go to the history list and don't affect future validations.",
+  "@fenceValidationGuideFaq4A": {},
+  "fenceValidationGuideDockButton": "Back to list, start validation",
+  "@fenceValidationGuideDockButton": {},
+  "fenceValidationGuideEmptyEntry": "View guide",
+  "@fenceValidationGuideEmptyEntry": {},
+  "fenceValidationDockExitTip": "Confirm the cattle has left the site — starts the 90-second alert window",
+  "@fenceValidationDockExitTip": {},
+  "fenceValidationDockReturnTip": "Confirm the cattle is back on the site — used to verify alert clearance"
 }

@@ -65,7 +65,12 @@ enum AppRoute {
   platformDatagen('/admin/datagen', 'platform-datagen', '仿真控制'),
   platformGatewayOverview('/admin/gateway-overview', 'platform-gateway-overview', '网关登记对账'),
   offlineTileManagement('/offline/tiles', 'offline-tile-management', '离线地图管理'),
-  fenceConflict('/fence/conflict', 'fence-conflict', '围栏冲突');
+  fenceConflict('/fence/conflict', 'fence-conflict', '围栏冲突'),
+  fenceValidation('/fence-validation', 'fence-validation', '围栏验证'),
+  fenceValidationNew('/fence-validation/new', 'fence-validation-new', '新建验证'),
+  fenceValidationDetail('/fence-validation/:sessionId', 'fence-validation-detail', '验证详情'),
+  fenceValidationCompare('/fence-validation/compare', 'fence-validation-compare', '报告对比'),
+  fenceValidationGuide('/fence-validation/guide', 'fence-validation-guide', '验证指南');
 
   const AppRoute(this.path, this.routeName, this.label);
 
