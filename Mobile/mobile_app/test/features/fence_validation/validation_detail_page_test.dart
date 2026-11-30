@@ -323,4 +323,36 @@ void main() {
     );
     expect(find.byKey(const Key('fence-validation-metric-grid')), findsNothing);
   });
+
+  testWidgets('enter-natural confirm dialog shows the current round hint', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(
+        FakeFenceValidationRepository(
+          sessions: [_session(status: ValidationSessionStatus.running)],
+          activeSession: _session(status: ValidationSessionStatus.running),
+          reportValue: _fullReport(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('fence-validation-detail-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('进入自然观察'));
+    await tester.pumpAndSettle();
+
+    // Round hint must reflect the live session state (10 valid exits / min 10).
+    expect(find.textContaining('当前有效赶出 10 轮'), findsOneWidget);
+    expect(find.textContaining('最低要求 10 轮'), findsOneWidget);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('当前有效赶出'), findsNothing);
+  });
 }

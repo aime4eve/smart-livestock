@@ -338,6 +338,24 @@ public class FenceValidationApplicationService {
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
+    /**
+     * Auto-abort never-started sessions (DRAFT/READY) older than 24h — the
+     * wizard was abandoned mid-way and no other lifecycle transition can
+     * reach them. Returns the number of aborted sessions.
+     */
+    @Transactional
+    public int cleanupOrphanSessions() {
+        Instant cutoff = Instant.now().minus(Duration.ofHours(24));
+        List<FenceValidationSession> orphans = sessionRepository.findOrphansCreatedBefore(
+                List.of(ValidationSessionStatus.DRAFT, ValidationSessionStatus.READY), cutoff);
+        for (FenceValidationSession session : orphans) {
+            session.setStatus(ValidationSessionStatus.ABORTED);
+            session.setAbortReason("Orphan session auto-cleaned: never started within 24h");
+            sessionRepository.save(session);
+        }
+        return orphans.size();
+    }
+
     private FenceValidationSession requireSession(Long farmId, Long sessionId) {
         if (sessionId == null) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fenceValidation.notFound");

@@ -14,6 +14,7 @@ import 'package:hkt_livestock_agentic/core/map/tile_source_watermark.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/core/map/farm_map_center.dart';
 import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
+import 'package:hkt_livestock_agentic/features/fence/domain/track_draft_area.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_scope.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_status_banner.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_sync_controller.dart';
@@ -1114,7 +1115,15 @@ class _RanchPageState extends ConsumerState<RanchPage>
           .where((point) => point.length >= 2)
           .map((point) => LatLng(point[0], point[1]))
           .toList(),
-      areaHectares: 0,
+      // Signal payload carries no area (NIX-410): compute it locally with
+      // the same planar formula as the fence editor instead of showing 0.0.
+      areaHectares: polygonAreaM2(
+        fence.geometry
+            .where((point) => point.length >= 2)
+            .map((point) => LatLng(point[0], point[1]))
+            .toList(),
+      ) /
+      10000.0,
       livestockCount: fence.livestockCount,
       version: fence.version,
       generationMetadata: generationMetadata,

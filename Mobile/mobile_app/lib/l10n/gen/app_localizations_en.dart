@@ -8833,6 +8833,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finish controlled validation and start 72 h natural observation?';
 
   @override
+  String fenceValidationNaturalRoundHint(int valid, int min) {
+    return 'Valid controlled exits: $valid of required $min.';
+  }
+
+  @override
   String get fenceValidationComplete => 'Complete validation';
 
   @override
