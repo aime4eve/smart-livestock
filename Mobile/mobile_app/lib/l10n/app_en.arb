@@ -6948,6 +6948,17 @@
   "fenceValidationNoEventsHint": "Use the bottom buttons to record the first exit/return truth.",
   "fenceValidationEnterNatural": "Enter natural observation",
   "fenceValidationEnterNaturalConfirm": "Finish controlled validation and start 72 h natural observation?",
+  "fenceValidationNaturalRoundHint": "Valid controlled exits: {valid} of required {min}.",
+  "@fenceValidationNaturalRoundHint": {
+    "placeholders": {
+      "valid": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
   "fenceValidationComplete": "Complete validation",
   "fenceValidationCompleteConfirm": "Finish natural observation and generate the final report?",
   "fenceValidationAbort": "Abort session",
