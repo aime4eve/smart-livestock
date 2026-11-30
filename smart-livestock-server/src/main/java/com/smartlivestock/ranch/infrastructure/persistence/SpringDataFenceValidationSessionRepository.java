@@ -36,6 +36,10 @@ public interface SpringDataFenceValidationSessionRepository
     /** Sessions bound to one fence — fence list badge + cross-session comparison. */
     List<FenceValidationSessionJpaEntity> findBySiteFenceIdOrderByCreatedAtDesc(Long siteFenceId);
 
+    /** Never-started sessions older than the cutoff — orphan sweeper input. */
+    List<FenceValidationSessionJpaEntity> findByStatusInAndCreatedAtBefore(
+            Collection<ValidationSessionStatus> statuses, java.time.Instant cutoff);
+
     Page<FenceValidationSessionJpaEntity> findByFarmId(Long farmId, Pageable pageable);
 
     Page<FenceValidationSessionJpaEntity> findByFarmIdAndStatus(

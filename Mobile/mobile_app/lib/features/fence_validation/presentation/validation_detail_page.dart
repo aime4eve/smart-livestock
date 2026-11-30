@@ -180,11 +180,20 @@ class ValidationDetailPage extends ConsumerWidget {
     String action,
   ) async {
     final l10n = AppLocalizations.of(context)!;
+    final session = state?.session;
     final title = switch (action) {
       'natural' => l10n.fenceValidationEnterNaturalConfirm,
       'complete' => l10n.fenceValidationCompleteConfirm,
       _ => l10n.fenceValidationAbortConfirm,
     };
+    // Natural observation: show the current exit-round progress so the
+    // operator confirms against real numbers, not from memory.
+    final roundHint = (action == 'natural' && session != null)
+        ? l10n.fenceValidationNaturalRoundHint(
+            session.validControlledExits,
+            session.params.minControlledEvents,
+          )
+        : null;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -193,7 +202,23 @@ class ValidationDetailPage extends ConsumerWidget {
           'complete' => l10n.fenceValidationComplete,
           _ => l10n.fenceValidationAbort,
         }),
-        content: Text(title),
+        content: roundHint == null
+            ? Text(title)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title),
+                  const SizedBox(height: 8),
+                  Text(
+                    roundHint,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

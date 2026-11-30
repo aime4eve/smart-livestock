@@ -15789,6 +15789,12 @@ abstract class AppLocalizations {
   /// **'确认结束受控验证并进入 72 小时自然观察？'**
   String get fenceValidationEnterNaturalConfirm;
 
+  /// No description provided for @fenceValidationNaturalRoundHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前有效赶出 {valid} 轮，最低要求 {min} 轮。'**
+  String fenceValidationNaturalRoundHint(int valid, int min);
+
   /// No description provided for @fenceValidationComplete.
   ///
   /// In zh, this message translates to:
