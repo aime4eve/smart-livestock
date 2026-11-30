@@ -7,18 +7,21 @@ package com.smartlivestock.ranch.domain.model;
  * <p>"Trusted" means the implied speed from the previous credible fix is
  * within the species ceiling. Transitions:
  * <pre>
- *   current      + trusted fix   → NORMAL
- *   NORMAL       + untrusted fix → SUSPECT
- *   SUSPECT      + untrusted fix → TRANSPORT
- *   TRANSPORT    + untrusted fix → TRANSPORT
- *   RECOVERING   + untrusted fix → TRANSPORT
- *   TRANSPORT    + trusted fix   → RECOVERING
- *   RECOVERING   + trusted fix   → NORMAL
+ *   any          + trusted fix                     → RECOVERING when TRANSPORT, else NORMAL
+ *   NORMAL       + untrusted fix                   → SUSPECT
+ *   SUSPECT      + untrusted fix, continuing away  → TRANSPORT
+ *   SUSPECT      + untrusted fix, not further      → SUSPECT
+ *   TRANSPORT    + untrusted fix                   → TRANSPORT
+ *   RECOVERING   + untrusted fix                   → TRANSPORT
  * </pre>
  * SUSPECT keeps the credible position where it was (a single jump must not
- * drag it); TRANSPORT and RECOVERING advance it so a transported animal is
- * not frozen at its departure point. Fence alerts are only evaluated in
- * NORMAL, so two trusted fixes in a row end a transport before any alert.
+ * drag it). A second untrusted fix only counts as a transport when it is
+ * FURTHER from the held credible point than the previous fix was: a vehicle
+ * keeps moving away, whereas a defective device reports the same jump point
+ * again (test device 359: A A B A B B A). TRANSPORT and RECOVERING advance
+ * the credible position so a transported animal is not frozen at its
+ * departure point. Fence alerts are only evaluated in NORMAL, so two trusted
+ * fixes in a row end a transport before any alert.
  */
 public enum MovementState {
     NORMAL,
@@ -26,14 +29,20 @@ public enum MovementState {
     TRANSPORT,
     RECOVERING;
 
-    /** State after a fix with the given trust level. */
-    public MovementState next(boolean trusted) {
-        if (!trusted) {
-            return this == NORMAL ? SUSPECT : TRANSPORT;
+    /**
+     * State after a fix with the given trust level.
+     *
+     * @param continuingAway whether an untrusted fix is further from the held
+     *                       credible point than the previous fix (ignored when trusted)
+     */
+    public MovementState next(boolean trusted, boolean continuingAway) {
+        if (trusted) {
+            return this == TRANSPORT ? RECOVERING : NORMAL;
         }
         return switch (this) {
-            case TRANSPORT -> RECOVERING;
-            default -> NORMAL;
+            case NORMAL -> SUSPECT;
+            case SUSPECT -> continuingAway ? TRANSPORT : SUSPECT;
+            default -> TRANSPORT;
         };
     }
 

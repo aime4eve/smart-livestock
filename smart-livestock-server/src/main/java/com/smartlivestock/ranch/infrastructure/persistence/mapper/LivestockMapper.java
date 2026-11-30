@@ -23,6 +23,9 @@ public final class LivestockMapper {
         jpa.setLastLatitude(livestock.getLastLatitude());
         jpa.setLastLongitude(livestock.getLastLongitude());
         jpa.setLastPositionAt(livestock.getLastPositionAt());
+        jpa.setLastFixLatitude(livestock.getLastFixLatitude());
+        jpa.setLastFixLongitude(livestock.getLastFixLongitude());
+        jpa.setLastFixAt(livestock.getLastFixAt());
         jpa.setSpecies(livestock.getSpecies().name());
         jpa.setMovementState(livestock.getMovementState().name());
         return jpa;
@@ -39,6 +42,7 @@ public final class LivestockMapper {
         livestock.setWeight(jpa.getWeight());
         livestock.setHealthStatus(HealthStatus.valueOf(jpa.getHealthStatus()));
         livestock.reconstitutePosition(jpa.getLastLatitude(), jpa.getLastLongitude(), jpa.getLastPositionAt());
+        livestock.reconstituteLastFix(jpa.getLastFixLatitude(), jpa.getLastFixLongitude(), jpa.getLastFixAt());
         livestock.setSpecies(LivestockSpecies.fromCode(jpa.getSpecies()));
         livestock.setMovementState(MovementState.valueOf(jpa.getMovementState()));
         return livestock;
@@ -59,6 +63,9 @@ public final class LivestockMapper {
         jpa.setLastLatitude(livestock.getLastLatitude());
         jpa.setLastLongitude(livestock.getLastLongitude());
         jpa.setLastPositionAt(livestock.getLastPositionAt());
+        jpa.setLastFixLatitude(livestock.getLastFixLatitude());
+        jpa.setLastFixLongitude(livestock.getLastFixLongitude());
+        jpa.setLastFixAt(livestock.getLastFixAt());
         jpa.setSpecies(livestock.getSpecies().name());
         jpa.setMovementState(livestock.getMovementState().name());
     }

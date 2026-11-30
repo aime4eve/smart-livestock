@@ -60,6 +60,15 @@ public class LivestockJpaEntity {
     @Column(name = "movement_state", nullable = false, length = 20)
     private String movementState = "NORMAL";
 
+    @Column(name = "last_fix_latitude", precision = 10, scale = 7)
+    private BigDecimal lastFixLatitude;
+
+    @Column(name = "last_fix_longitude", precision = 10, scale = 7)
+    private BigDecimal lastFixLongitude;
+
+    @Column(name = "last_fix_at")
+    private Instant lastFixAt;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -121,6 +130,15 @@ public class LivestockJpaEntity {
 
     public String getMovementState() { return movementState; }
     public void setMovementState(String movementState) { this.movementState = movementState; }
+
+    public BigDecimal getLastFixLatitude() { return lastFixLatitude; }
+    public void setLastFixLatitude(BigDecimal lastFixLatitude) { this.lastFixLatitude = lastFixLatitude; }
+
+    public BigDecimal getLastFixLongitude() { return lastFixLongitude; }
+    public void setLastFixLongitude(BigDecimal lastFixLongitude) { this.lastFixLongitude = lastFixLongitude; }
+
+    public Instant getLastFixAt() { return lastFixAt; }
+    public void setLastFixAt(Instant lastFixAt) { this.lastFixAt = lastFixAt; }
 
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }

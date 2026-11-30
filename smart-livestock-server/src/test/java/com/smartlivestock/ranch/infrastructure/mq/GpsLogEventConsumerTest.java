@@ -351,6 +351,43 @@ class GpsLogEventConsumerTest {
         assertEquals(List.of(16L), fenceIds(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE)));
     }
 
+    @Test
+    void repeatedJumpPoint_isNotATransport_andKeepsTheCrediblePosition() {
+        // Test device 359 reports A A B A B B A: the bad point sometimes comes
+        // twice in a row, which is still untrusted from the held credible
+        // point (218 m in 34 s) but is not a vehicle moving away.
+        Instant t1 = T0.plusSeconds(18);
+        consumer.onMessage(message("28.2460", "112.8532", t1, "AGENTIC_PLATFORM"));   // B
+        assertEquals(MovementState.SUSPECT, livestock.getMovementState());
+
+        Instant t2 = t1.plusSeconds(16);
+        consumer.onMessage(message("28.2460", "112.8532", t2, "AGENTIC_PLATFORM"));   // B again
+        assertEquals(MovementState.SUSPECT, livestock.getMovementState(),
+                "the same jump point reported again is not a transport");
+        assertEquals(new BigDecimal(LNG), livestock.getLastLongitude(), "credible position still held at A");
+        assertEquals(T0, livestock.getLastPositionAt());
+        assertEquals(new BigDecimal("112.8532"), livestock.getLastFixLongitude(), "raw fix advanced to B");
+        assertEquals(t2, livestock.getLastFixAt());
+
+        Instant t3 = t2.plusSeconds(15);
+        fix("28.2460", t3, "AGENTIC_PLATFORM");                                         // back at A
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertEquals(t3, livestock.getLastPositionAt());
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void redeliveredSuspectFix_isDroppedByTheRawFixClock() {
+        Instant t1 = T0.plusSeconds(18);
+        consumer.onMessage(message("28.2460", "112.8532", t1, "AGENTIC_PLATFORM"));   // B: suspect
+        assertEquals(1, movementStore.size());
+
+        consumer.onMessage(message("28.2460", "112.8532", t1, "AGENTIC_PLATFORM"));   // same frame again
+
+        assertEquals(1, movementStore.size(), "the credible clock is still at T0, the raw clock at t1");
+        assertEquals(MovementState.SUSPECT, livestock.getMovementState());
+    }
+
     // ── stale / redelivered fixes ────────────────────────────────────────
 
     @Test

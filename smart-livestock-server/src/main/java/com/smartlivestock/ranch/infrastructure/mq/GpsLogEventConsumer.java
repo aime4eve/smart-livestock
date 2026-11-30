@@ -43,8 +43,10 @@ import java.util.List;
  *       paddock) raises no breach; the breach fires only in open ground,
  *       outside every polygon and buffer.</li>
  *   <li>Untrusted fixes (implied speed above the species ceiling) never move
- *       the credible position nor raise or resolve alerts; two in a row are a
- *       transport, tracked but not alerted until two trusted fixes in a row.</li>
+ *       the credible position nor raise or resolve alerts; a second one that
+ *       keeps moving away from it is a transport, tracked but not alerted
+ *       until two trusted fixes in a row. The same jump point reported again
+ *       stays a suspect fix and keeps the credible position where it was.</li>
  *   <li>Stale or redelivered fixes (not newer than the credible position)
  *       are skipped entirely.</li>
  * </ul>
@@ -109,12 +111,14 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                     ? Instant.parse(root.path("recordedAt").asText())
                     : Instant.now();
 
-            // Stale (out-of-order) or redelivered fix: the credible position is
-            // already at or past this moment, so the fix is superseded.
+            // Stale (out-of-order) or redelivered fix: a fix at or past this
+            // moment was already processed. Compared against the raw latest
+            // fix so a redelivered suspect fix is dropped as well.
             Instant previousAt = livestock.getLastPositionAt();
-            if (previousAt != null && !recordedAt.isAfter(previousAt)) {
-                log.debug("Skipping stale GPS log for livestock [{}] at {} (position already at {})",
-                        livestockId, recordedAt, previousAt);
+            Instant latestProcessedAt = livestock.getLastFixAt() != null ? livestock.getLastFixAt() : previousAt;
+            if (latestProcessedAt != null && !recordedAt.isAfter(latestProcessedAt)) {
+                log.debug("Skipping stale GPS log for livestock [{}] at {} (already processed through {})",
+                        livestockId, recordedAt, latestProcessedAt);
                 return;
             }
 
@@ -125,7 +129,14 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                     previousLatitude, previousLongitude, previousAt,
                     latitude, longitude, recordedAt,
                     livestock.getSpecies().normalMaxSpeedMps());
-            MovementState nextState = livestock.getMovementState().next(assessment.trusted());
+            // A second untrusted fix is a transport only when it keeps moving
+            // away from the held credible point; the same jump point reported
+            // again is not (test device 359: A A B A B B A).
+            boolean continuingAway = !assessment.trusted()
+                    && livestock.getMovementState() == MovementState.SUSPECT
+                    && isFurtherFromCredible(livestock, latitude, longitude);
+            MovementState nextState =
+                    livestock.getMovementState().next(assessment.trusted(), continuingAway);
 
             // SUSPECT keeps the credible position where it was; every other state advances it.
             if (nextState.advancesPosition()) {
@@ -133,6 +144,8 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                         livestockId, farmId, deviceId, latitude, longitude, null, recordedAt, source);
                 livestock.updatePosition(latitude, longitude, recordedAt);
             }
+            // The raw fix always advances, so the next fix can be compared against it.
+            livestock.recordFix(latitude, longitude, recordedAt);
             livestock.setMovementState(nextState);
             livestockRepository.save(livestock);
 
@@ -218,6 +231,30 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 .findByLivestockIdAndTypeAndStatus(livestockId, AlertType.FENCE_APPROACH, AlertStatus.ACTIVE)
                 .stream().map(Alert::getFenceId).toList();
         return fences.stream().filter(fence -> approachFenceIds.contains(fence.getId())).toList();
+    }
+
+    /** Distance margin under which a fix counts as the same place (GPS noise). */
+    static final double TRANSPORT_AWAY_MARGIN_METERS = 50.0;
+
+    /**
+     * Whether the current fix is further from the held credible position than
+     * the previous (raw) fix was. Without a raw fix to compare against — the
+     * first suspect sequence after the migration — falls back to "yes", which
+     * is the plain two-untrusted-fixes rule.
+     */
+    static boolean isFurtherFromCredible(Livestock livestock, BigDecimal latitude, BigDecimal longitude) {
+        if (livestock.getLastFixLatitude() == null || livestock.getLastFixLongitude() == null
+                || livestock.getLastLatitude() == null || livestock.getLastLongitude() == null) {
+            return true;
+        }
+        double credibleLat = livestock.getLastLatitude().doubleValue();
+        double credibleLng = livestock.getLastLongitude().doubleValue();
+        double previousDistance = MovementPhysics.haversineMeters(
+                credibleLat, credibleLng,
+                livestock.getLastFixLatitude().doubleValue(), livestock.getLastFixLongitude().doubleValue());
+        double currentDistance = MovementPhysics.haversineMeters(
+                credibleLat, credibleLng, latitude.doubleValue(), longitude.doubleValue());
+        return currentDistance > previousDistance + TRANSPORT_AWAY_MARGIN_METERS;
     }
 
     /**

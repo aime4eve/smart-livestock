@@ -29,6 +29,13 @@ public class Livestock extends AggregateRoot {
     private LivestockSpecies species = LivestockSpecies.CATTLE;
     /** Fence-alert movement state machine (issue #23); written only by GpsLogEventConsumer. */
     private MovementState movementState = MovementState.NORMAL;
+    /**
+     * Raw latest processed fix (always advances), kept apart from the credible
+     * position above, which stops advancing on a suspect fix.
+     */
+    private BigDecimal lastFixLatitude;
+    private BigDecimal lastFixLongitude;
+    private Instant lastFixAt;
 
     public Livestock() {
         this.healthStatus = HealthStatus.HEALTHY;
@@ -127,4 +134,20 @@ public class Livestock extends AggregateRoot {
 
     public MovementState getMovementState() { return movementState; }
     public void setMovementState(MovementState movementState) { if (movementState != null) this.movementState = movementState; }
+
+    public BigDecimal getLastFixLatitude() { return lastFixLatitude; }
+    public BigDecimal getLastFixLongitude() { return lastFixLongitude; }
+    public Instant getLastFixAt() { return lastFixAt; }
+
+    /** Reconstitute the raw latest fix from persistence. */
+    public void reconstituteLastFix(BigDecimal latitude, BigDecimal longitude, Instant recordedAt) {
+        this.lastFixLatitude = latitude;
+        this.lastFixLongitude = longitude;
+        this.lastFixAt = recordedAt;
+    }
+
+    /** Advance the raw latest fix (every non-stale fix, trusted or not). */
+    public void recordFix(BigDecimal latitude, BigDecimal longitude, Instant recordedAt) {
+        reconstituteLastFix(latitude, longitude, recordedAt);
+    }
 }
