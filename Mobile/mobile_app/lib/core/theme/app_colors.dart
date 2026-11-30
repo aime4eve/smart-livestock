@@ -8,6 +8,13 @@ class AppColors {
   static const Color primarySoft = Color(0xFFE3F0E4);
   static const Color accent = Color(0xFF8BA95A);
 
+  /// Live-session hero card gradient trio (prototype `--hero-g1..g3`,
+  /// fence-validation pilot). [heroG2] duplicates [primary] on purpose: the
+  /// prototype declares a distinct hero token even though the hue matches.
+  static const Color heroG1 = Color(0xFF1C3F25);
+  static const Color heroG2 = Color(0xFF2F6B3B);
+  static const Color heroG3 = Color(0xFF3E7F4C);
+
   static const Color surface = Color(0xFFF8F6F0);
   static const Color surfaceAlt = Color(0xFFFFFFFF);
   static const Color surfaceMuted = Color(0xFFF2F0EA);
