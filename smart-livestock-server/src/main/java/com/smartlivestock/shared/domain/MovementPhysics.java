@@ -49,7 +49,9 @@ public final class MovementPhysics {
         if (elapsed.compareTo(MAX_SPEED_INFERENCE_INTERVAL) > 0) {
             return new Assessment(distance, null, true);
         }
-        double speed = distance / elapsed.toMillis() * 1000.0;
+        // Nanos, not millis: a sub-millisecond gap must not truncate to zero.
+        double seconds = elapsed.toNanos() / 1_000_000_000.0;
+        double speed = distance / seconds;
         return new Assessment(distance, speed, speed <= maxSpeedMps);
     }
 

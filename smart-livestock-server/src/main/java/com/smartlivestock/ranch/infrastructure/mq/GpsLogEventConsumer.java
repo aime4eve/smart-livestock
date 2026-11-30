@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -145,7 +146,11 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 livestock.updatePosition(latitude, longitude, recordedAt);
             }
             // The raw fix always advances, so the next fix can be compared against it.
-            livestock.recordFix(latitude, longitude, recordedAt);
+            // A fix stamped in the future must not hold the stale clock ahead of
+            // real time for longer than the tolerance (device clock defect).
+            Instant clockLimit = Instant.now().plus(FUTURE_FIX_TOLERANCE);
+            livestock.recordFix(latitude, longitude,
+                    recordedAt.isAfter(clockLimit) ? clockLimit : recordedAt);
             livestock.setMovementState(nextState);
             livestockRepository.save(livestock);
 
@@ -202,7 +207,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             // itself landed in a buffer on an earlier fix (approach warning),
             // escalate that warning now that the animal is fully out.
             List<Fence> breached = exited.isEmpty()
-                    ? fencesWithActiveApproach(livestock.getId(), fences)
+                    ? fencesWithActiveApproach(livestock.getId(), previous, fences)
                     : exited;
             for (Fence fence : breached) {
                 createAlertIfNeeded(livestock, fence, AlertType.FENCE_BREACH,
@@ -215,8 +220,14 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             return;
         }
 
-        // Still inside some fence's buffer: heading for that paddock is a
-        // transition (no alert); only a fence just left on this fix warns.
+        // Still inside some fence's buffer. A fix in the buffer of a fence the
+        // animal did NOT just leave is a transition toward that paddock (no
+        // alert, rule 1) — even when the buffers overlap and the fix is inside
+        // the exited fence's buffer as well. Only a fence just left on this
+        // fix, with no other fence ahead, raises the approach warning.
+        boolean headingToAnotherPaddock = fences.stream()
+                .anyMatch(fence -> !exited.contains(fence) && fence.containsBuffer(position));
+        if (headingToAnotherPaddock) return;
         for (Fence fence : exited) {
             if (fenceBreachDetector.isApproaching(fence, position)) {
                 createAlertIfNeeded(livestock, fence, AlertType.FENCE_APPROACH,
@@ -225,16 +236,28 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
         }
     }
 
-    /** Active fences of the animal carrying an unresolved FENCE_APPROACH alert. */
-    private List<Fence> fencesWithActiveApproach(Long livestockId, List<Fence> fences) {
+    /**
+     * Active fences of the animal carrying an unresolved FENCE_APPROACH alert
+     * whose buffer held the previous credible fix — i.e. the animal really was
+     * leaving that fence. Approach alerts left over from the per-fix fan-out
+     * that preceded issue #23 were raised for fences the animal was never near;
+     * those are not escalated when the animal is next seen in open ground.
+     */
+    private List<Fence> fencesWithActiveApproach(Long livestockId, GpsCoordinate previous, List<Fence> fences) {
         List<Long> approachFenceIds = alertRepository
                 .findByLivestockIdAndTypeAndStatus(livestockId, AlertType.FENCE_APPROACH, AlertStatus.ACTIVE)
                 .stream().map(Alert::getFenceId).toList();
-        return fences.stream().filter(fence -> approachFenceIds.contains(fence.getId())).toList();
+        return fences.stream()
+                .filter(fence -> approachFenceIds.contains(fence.getId()))
+                .filter(fence -> previous != null && fence.containsBuffer(previous))
+                .toList();
     }
 
     /** Distance margin under which a fix counts as the same place (GPS noise). */
     static final double TRANSPORT_AWAY_MARGIN_METERS = 50.0;
+
+    /** How far ahead of real time a fix stamp may hold the stale clock. */
+    static final Duration FUTURE_FIX_TOLERANCE = Duration.ofMinutes(5);
 
     /**
      * Whether the current fix is further from the held credible position than

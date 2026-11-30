@@ -50,8 +50,11 @@ import static org.mockito.Mockito.when;
  * all day while its device alternated between two fix points ~218 m apart
  * every 14-26 s. Under the per-fix evaluation that produced 64 fence alerts
  * in twelve minutes. Fixtures under {@code src/test/resources/issue23} are
- * verbatim exports of the four farm fences (vertices + buffer polygons) and
- * the 45 fixes of that day (fence names anonymised).
+ * the four farm fences (vertices + buffer polygons) and the 45 fixes of that
+ * day, exported from the test database and then shifted by one constant
+ * offset (fences and fixes alike, 6 decimals): every containment and distance
+ * is preserved, the real-world location is not published. Fence names are
+ * anonymised.
  */
 @ExtendWith(MockitoExtension.class)
 class GpsLogEventConsumerRealDataReplayTest {

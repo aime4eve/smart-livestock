@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.infrastructure.persistence;
 
 import com.smartlivestock.ranch.domain.model.LivestockMovementLog;
+import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.entity.LivestockMovementLogJpaEntity;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -16,14 +18,20 @@ public class JpaLivestockMovementLogRepositoryImpl implements LivestockMovementL
 
     private final SpringDataLivestockMovementLogRepository springDataRepo;
 
+    /** RECOVERING is a trusted fix too (first normal fix after a transport). */
+    private static final List<MovementState> TRUSTED_STATES =
+            List.of(MovementState.NORMAL, MovementState.RECOVERING);
+
     @Override
     public LivestockMovementLog save(LivestockMovementLog log) {
         return toDomain(springDataRepo.save(toJpa(log)));
     }
 
     @Override
-    public Optional<LivestockMovementLog> findLatestByLivestockId(Long livestockId) {
-        return springDataRepo.findFirstByLivestockIdOrderByRecordedAtDesc(livestockId)
+    public Optional<LivestockMovementLog> findLatestTrustedByLivestockId(Long livestockId) {
+        return springDataRepo
+                .findFirstByLivestockIdAndMovementStateInOrderByRecordedAtDesc(
+                        livestockId, TRUSTED_STATES)
                 .map(JpaLivestockMovementLogRepositoryImpl::toDomain);
     }
 

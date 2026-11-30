@@ -14,8 +14,12 @@ public interface LivestockMovementLogRepository {
 
     LivestockMovementLog save(LivestockMovementLog log);
 
-    /** Most recent evaluated fix of the animal (drives "current speed"). */
-    Optional<LivestockMovementLog> findLatestByLivestockId(Long livestockId);
+    /**
+     * Most recent TRUSTED fix of the animal (drives "current speed"). A
+     * suspect or transport row is skipped: its speed is the implied speed of a
+     * jump or a vehicle, not of the animal.
+     */
+    Optional<LivestockMovementLog> findLatestTrustedByLivestockId(Long livestockId);
 
     /** Sum of credible segment distances since {@code from}; 0 when no row. */
     BigDecimal sumDistanceMetersSince(Long livestockId, Instant from);

@@ -45,9 +45,9 @@ class LivestockMovementSummaryServiceTest {
         livestock.setMovementState(MovementState.TRANSPORT);
         when(livestockRepository.findById(10L)).thenReturn(Optional.of(livestock));
         when(tenantZoneResolver.zoneForFarm(eq(1L), any())).thenReturn(ZoneId.of("Asia/Shanghai"));
-        when(movementLogRepository.findLatestByLivestockId(10L)).thenReturn(Optional.of(
+        when(movementLogRepository.findLatestTrustedByLivestockId(10L)).thenReturn(Optional.of(
                 new LivestockMovementLog(10L, 7L, 1L, null, LATEST_AT,
-                        new BigDecimal("12.30"), new BigDecimal("0.41"), MovementState.TRANSPORT, "AGENTIC_PLATFORM")));
+                        new BigDecimal("12.30"), new BigDecimal("0.41"), MovementState.RECOVERING, "AGENTIC_PLATFORM")));
         when(movementLogRepository.sumDistanceMetersSince(eq(10L), any())).thenReturn(new BigDecimal("3210.50"));
         when(healthQueryPort.stepSummary(eq(10L), any(), any(), anyInt()))
                 .thenReturn(new HealthQueryPort.StepSummary(4200L, 5100.0, true));
@@ -69,7 +69,7 @@ class LivestockMovementSummaryServiceTest {
         livestock.setId(11L);
         when(livestockRepository.findById(11L)).thenReturn(Optional.of(livestock));
         when(tenantZoneResolver.zoneForFarm(eq(1L), any())).thenReturn(ZoneId.of("Asia/Shanghai"));
-        when(movementLogRepository.findLatestByLivestockId(11L)).thenReturn(Optional.empty());
+        when(movementLogRepository.findLatestTrustedByLivestockId(11L)).thenReturn(Optional.empty());
         when(movementLogRepository.sumDistanceMetersSince(eq(11L), any())).thenReturn(BigDecimal.ZERO);
         when(healthQueryPort.stepSummary(eq(11L), any(), any(), anyInt()))
                 .thenReturn(new HealthQueryPort.StepSummary(null, null, false));

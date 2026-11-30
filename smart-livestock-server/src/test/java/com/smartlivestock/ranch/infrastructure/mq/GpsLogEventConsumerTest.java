@@ -274,6 +274,51 @@ class GpsLogEventConsumerTest {
         assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty());
     }
 
+    @Test
+    void transitionIntoOverlappingBuffers_ofTheLeftFenceAndAnother_isNoAlert() {
+        // A and D are close enough for their buffers to overlap. A fix in the
+        // overlap is inside A's buffer AND heading for D: rule 1 says no alert,
+        // even though A was just left (review finding on the first version).
+        Fence d = fence(30L, "D", "28.2484");            // polygon 28.2474-28.2494, buffer 28.2468-28.2500
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(
+                fence(16L, "A", "28.2460"), fence(18L, "B", "28.2520"), d));
+
+        fix("28.2472", T0.plus(STEP), "AGENTIC_PLATFORM");   // outside A, in A's buffer, in D's buffer, outside D
+
+        assertTrue(alertStore.isEmpty(), "a transition toward another paddock raises nothing");
+        // Control: the same fix with no fence ahead is A's approach warning
+        // (see steppingOutOfA_intoAsBuffer_raisesApproachForAOnly).
+    }
+
+    @Test
+    void legacyApproachAlertsFromTheFanOut_areNotEscalatedOnOpenGround() {
+        // Before issue #23 every fence not containing the fix raised an
+        // APPROACH, for fences the animal was never near. Such leftovers must
+        // not turn into CRITICAL breaches the first time the animal is seen
+        // in open ground after the upgrade.
+        Alert legacyApproachOnB = new Alert(1L, 10L, 18L,
+                AlertType.FENCE_APPROACH, Severity.WARNING, "legacy fan-out");
+        legacyApproachOnB.setId(99L);
+        alertStore.add(legacyApproachOnB);
+        livestock.reconstitutePosition(new BigDecimal("28.2490"), new BigDecimal(LNG), T0);   // open ground
+
+        fix("28.2495", T0.plus(STEP), "AGENTIC_PLATFORM");   // still open ground, no new exit
+
+        assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty());
+        assertEquals(AlertStatus.ACTIVE, legacyApproachOnB.getStatus(), "left untouched, resolved by a return");
+    }
+
+    @Test
+    void futureStampedFix_cannotHoldTheStaleClockAheadOfRealTime() {
+        Instant oneDayAhead = Instant.now().plus(Duration.ofDays(1));
+
+        consumer.onMessage(message("28.2460", LNG, oneDayAhead, "AGENTIC_PLATFORM"));
+
+        assertTrue(livestock.getLastFixAt().isAfter(Instant.now().minusSeconds(1)));
+        assertTrue(livestock.getLastFixAt().isBefore(Instant.now().plus(Duration.ofMinutes(6))),
+                "clock clamped to now + tolerance, got " + livestock.getLastFixAt());
+    }
+
     // ── untrusted fixes (rule 2) ─────────────────────────────────────────
 
     @Test

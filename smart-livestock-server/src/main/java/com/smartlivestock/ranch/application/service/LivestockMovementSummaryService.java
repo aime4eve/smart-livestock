@@ -38,7 +38,7 @@ public class LivestockMovementSummaryService {
     private final TenantZoneResolver tenantZoneResolver;
 
     /**
-     * @param currentSpeedMps       implied speed of the latest evaluated fix; null when it could not be inferred
+     * @param currentSpeedMps       implied speed of the latest TRUSTED fix; null when there is none or it could not be inferred
      * @param speedAt               time of that fix
      * @param movementState         fence-alert state machine, e.g. TRANSPORT while the animal is on a vehicle
      * @param todayDistanceM        credible distance since the farm-local day start
@@ -64,7 +64,8 @@ public class LivestockMovementSummaryService {
         ZoneId zone = tenantZoneResolver.zoneForFarm(livestock.getFarmId(), null);
         Instant todayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant();
 
-        LivestockMovementLog latest = movementLogRepository.findLatestByLivestockId(livestockId).orElse(null);
+        // Latest TRUSTED fix: a suspect row carries the implied speed of a jump.
+        LivestockMovementLog latest = movementLogRepository.findLatestTrustedByLivestockId(livestockId).orElse(null);
         BigDecimal todayDistance = movementLogRepository.sumDistanceMetersSince(livestockId, todayStart);
         HealthQueryPort.StepSummary steps =
                 healthQueryPort.stepSummary(livestockId, todayStart, zone, STEP_BASELINE_DAYS);

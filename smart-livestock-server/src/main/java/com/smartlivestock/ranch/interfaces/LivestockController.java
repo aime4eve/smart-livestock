@@ -78,7 +78,8 @@ public class LivestockController {
                 (String) body.get("breed"),
                 (String) body.get("gender"),
                 body.get("birthDate") != null ? LocalDate.parse((String) body.get("birthDate")) : null,
-                body.get("weight") != null ? new BigDecimal(body.get("weight").toString()) : null
+                body.get("weight") != null ? new BigDecimal(body.get("weight").toString()) : null,
+                (String) body.get("species")
         );
         LivestockDto livestock = livestockApplicationService.createLivestock(command);
        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(livestock));
