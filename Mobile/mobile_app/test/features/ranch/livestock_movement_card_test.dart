@@ -107,6 +107,20 @@ void main() {
     expect(find.text('低于自身近 7 日均值 100%'), findsOneWidget);
   });
 
+  testWidgets('今日无步数但历史有基线：不显示误导性的“暂无自身基线”', (tester) async {
+    await pumpCard(tester, replyWith({
+      'movementState': 'NORMAL',
+      'todayDistanceM': 0,
+      'todaySteps': null,          // device offline today
+      'baselineDailyAvgSteps': 3000.0,
+      'stepsReported': true,
+    }));
+
+    expect(find.text('—'), findsWidgets);   // speed and steps show the dash
+    expect(find.text('暂无自身基线'), findsNothing);
+    expect(find.textContaining('自身近 7 日'), findsNothing);
+  });
+
   testWidgets('与基线持平（差异不足 5%）', (tester) async {
     await pumpCard(tester, replyWith({
       'movementState': 'NORMAL',

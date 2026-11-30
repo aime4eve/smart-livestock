@@ -242,7 +242,9 @@ public class SynthesisService {
     private void applyFenceDisplacement(Map<String, Object> readings, SynthesisState state,
             SynthesisScenario scenario, Set<Long> targets, ActiveInstallationInfo inst, Instant now) {
         updateEventLifecycle(state, scenario.getType(), inst.livestockId(), targets, now);
-        if (!state.isInEvent(now)) return;
+        // The tick that starts the event walks already: the next due tick of a
+        // slow-reporting tracker falls after the event has expired.
+        if (!state.isInEvent(now) && !state.startsEventNow(scenario.getType(), now)) return;
         if (inst.deviceType() != com.smartlivestock.iot.domain.model.DeviceType.TRACKER) return;
         if (inst.rules() == null) return;
 

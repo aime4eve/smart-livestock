@@ -65,10 +65,18 @@ class SynthesisState {
     }
 
     boolean isInEvent(Instant now) {
-        // Inclusive at the start: the event begins on the tick that starts it,
-        // so that tick already applies its overlay. A 30-minute event on a
-        // device reporting every 30 minutes would otherwise never move.
-        return activeType != null && !now.isBefore(eventStart) && now.isBefore(eventEnd);
+        return activeType != null && now.isAfter(eventStart) && now.isBefore(eventEnd);
+    }
+
+    /**
+     * True on the very tick an event of the given type starts on this animal.
+     * The fence overlay moves on that tick too (issue #23): a 30-minute
+     * event on a device reporting every 30 minutes would otherwise never
+     * move at all. Other overlays keep the original semantics, where the
+     * starting tick is still baseline.
+     */
+    boolean startsEventNow(ScenarioType type, Instant now) {
+        return activeType == type && eventStart != null && eventStart.equals(now);
     }
 
     double eventProgress(Instant now) {

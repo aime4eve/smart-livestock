@@ -28,6 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Issue #23 ruling D3: profiles are refreshed on event (throttled) and once
@@ -128,7 +129,7 @@ class MovementProfileSchedulerTest {
     }
 
     @Test
-    void nightBatch_isolatesAFailingAnimal_andRerunsAfterACrash() {
+    void nightBatch_isolatesAFailingAnimal() {
         Map<Long, Instant> animals = new LinkedHashMap<>(Map.of(10L, Instant.now(), 11L, Instant.now()));
         when(movementLogRepository.findLatestTrustedPairPerLivestock(eq(1L), any(Instant.class))).thenReturn(animals);
         when(movementLogRepository.findLatestTrustedPairPerLivestock(eq(2L), any(Instant.class))).thenReturn(Map.of());
@@ -139,6 +140,28 @@ class MovementProfileSchedulerTest {
         scheduler.nightBatches(LocalDateTime.of(2026, 12, 1, 3, 10));
 
         verify(profileService).recalculate(11L);   // the next animal still runs
+    }
+
+    @Test
+    void nightBatch_aFarmThatCrashedMidBatch_rerunsOnTheNextPoll() {
+        Map<Long, Instant> animals = new LinkedHashMap<>(Map.of(10L, Instant.now()));
+        when(movementLogRepository.findLatestTrustedPairPerLivestock(eq(1L), any(Instant.class)))
+                .thenThrow(new IllegalStateException("db down"))
+                .thenReturn(animals);
+        when(movementLogRepository.findLatestTrustedPairPerLivestock(eq(2L), any(Instant.class))).thenReturn(Map.of());
+        when(profileService.windowStart(any(ZoneId.class))).thenReturn(Instant.now());
+        when(profileService.recalculate(10L)).thenReturn(Optional.empty());
+
+        try {
+            scheduler.nightBatches(LocalDateTime.of(2026, 12, 1, 3, 10));
+            fail("the crash escapes the batch; poll() is what absorbs it");
+        } catch (IllegalStateException expected) {
+            // the farm was NOT marked as done for the day
+        }
+
+        scheduler.nightBatches(LocalDateTime.of(2026, 12, 1, 3, 25));
+
+        verify(profileService).recalculate(10L);   // the same local night: rerun
     }
 
     @Test

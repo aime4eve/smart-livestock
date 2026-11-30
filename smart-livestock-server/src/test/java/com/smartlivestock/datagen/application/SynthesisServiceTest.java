@@ -314,6 +314,33 @@ class SynthesisServiceTest {
         assertTrue(haversineMeters(new double[] {28.0005, 112.0005}, end) / 1800.0 < 4.0);
     }
 
+    @Test
+    void fenceScenario_movesOnTheEventsStartingTick_withoutForcingTheClock() {
+        // Real timing: the tracker reports every 30 minutes, so only the tick
+        // that starts the event is due. That tick must already reach the
+        // target, otherwise the 30-minute event never produces a breach.
+        ActiveInstallationInfo installation = new ActiveInstallationInfo(
+                5L, 1L, DeviceType.TRACKER, 28.0005, 112.0005,
+                new DatagenFarmRules(1800, 900, 0, 5, 10, 0, 120, 130, 120, 130));
+        SynthesisScenario fenceScenario = scenario(Instant.now());
+        fenceScenario.setType(ScenarioType.FENCE_BREACH);
+        when(deviceQueryPort.findActiveInstallationsByScenario(fenceScenario.getId()))
+                .thenReturn(List.of(installation));
+        when(fenceQueryPort.findActiveFencesByLivestockId(1L)).thenReturn(List.of(squareFence()));
+        SynthesisService labelled = new SynthesisService(
+                ingestionPort, deviceQueryPort, fenceQueryPort, scenarioRepository,
+                org.mockito.Mockito.mock(GroundTruthLabelService.class));
+
+        labelled.generate(fenceScenario);   // starts the event: due
+        labelled.generate(fenceScenario);   // not due for another 30 minutes
+
+        ArgumentCaptor<Map<String, Object>> readings = ArgumentCaptor.forClass(Map.class);
+        verify(ingestionPort, times(1)).ingest(eq(5L), readings.capture(), any(Instant.class),
+                eq(TelemetrySource.DATAGEN));
+        double latitude = ((Number) readings.getValue().get("latitude")).doubleValue();
+        assertTrue(Math.abs(latitude - 28.0015) < 1e-9, "the starting tick reaches the target: " + latitude);
+    }
+
     private static FenceGeometryInfo squareFence() {
         return new FenceGeometryInfo(1L, 1L, "HKT", List.of(
                 new CoordinateInfo(28.0, 112.0),
