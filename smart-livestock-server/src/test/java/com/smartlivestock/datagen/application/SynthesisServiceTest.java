@@ -267,6 +267,135 @@ class SynthesisServiceTest {
         assertTrue(longitude >= 112.0 && longitude <= 112.001);
     }
 
+    // ── issue #23 (ruling D6): a fence exit is walked, never teleported ──
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = ScenarioType.class, names = {"FENCE_BREACH", "FENCE_APPROACH"})
+    void fenceScenario_walksOutOfTheFenceInSteps(ScenarioType type) {
+        // Tracker reporting every 10 s: one step is at most 40 m (4 m/s), so the
+        // 78-111 m walk takes a few ticks and passes through intermediate points.
+        // A teleport would read as GPS drift and never alert (issue #23).
+        FenceGeometryInfo fence = squareFence();
+        List<double[]> path = runFenceScenario(type, fence,
+                new DatagenFarmRules(10, 900, 0, 5, 10, 0, 120, 130, 120, 130), 12);
+
+        double[] start = {28.0005, 112.0005};
+        double[] previous = start;
+        boolean eventStarted = false;
+        for (double[] point : path) {
+            double moved = haversineMeters(previous, point);
+            // Before the event starts only the baseline wander moves the animal (≤ 25 m);
+            // once it walks, every step stays within the 40 m bound.
+            assertTrue(moved <= 40.0 + 0.5, "one tick moves at most 40 m, moved " + moved);
+            if (moved > 0.5) eventStarted = true;
+            previous = point;
+        }
+        double expectedLat = type == ScenarioType.FENCE_BREACH ? 28.0015 : 28.0012;
+        double[] end = path.get(path.size() - 1);
+        assertTrue(Math.abs(end[0] - expectedLat) < 1e-9 && Math.abs(end[1] - 112.0005) < 1e-9,
+                "ends at the target just past the north edge: " + end[0] + "," + end[1]);
+        long intermediates = path.stream()
+                .filter(pt -> pt[0] > 28.0005 + 1e-9 && pt[0] < expectedLat - 1e-9).count();
+        assertTrue(eventStarted && intermediates >= 1,
+                "the exit is walked through intermediate points, not teleported (" + intermediates + ")");
+    }
+
+    @Test
+    void fenceScenario_completesWithinTheEvent_atASlowReportingCadence() {
+        // A tracker reporting every 30 minutes gets ONE tick inside the
+        // 30-minute breach event: its single step must cover the walk, at an
+        // implied speed still under the ceiling.
+        List<double[]> path = runFenceScenario(ScenarioType.FENCE_BREACH, squareFence(),
+                new DatagenFarmRules(1800, 900, 0, 5, 10, 0, 120, 130, 120, 130), 4);
+
+        double[] end = path.get(path.size() - 1);
+        assertTrue(Math.abs(end[0] - 28.0015) < 1e-9, "reaches the breach target: " + end[0]);
+        // 111 m in 1800 s = 0.06 m/s: far below any threshold
+        assertTrue(haversineMeters(new double[] {28.0005, 112.0005}, end) / 1800.0 < 4.0);
+    }
+
+    @Test
+    void fenceScenario_movesOnTheEventsStartingTick_withoutForcingTheClock() {
+        // Real timing: the tracker reports every 30 minutes, so only the tick
+        // that starts the event is due. That tick must already reach the
+        // target, otherwise the 30-minute event never produces a breach.
+        ActiveInstallationInfo installation = new ActiveInstallationInfo(
+                5L, 1L, DeviceType.TRACKER, 28.0005, 112.0005,
+                new DatagenFarmRules(1800, 900, 0, 5, 10, 0, 120, 130, 120, 130));
+        SynthesisScenario fenceScenario = scenario(Instant.now());
+        fenceScenario.setType(ScenarioType.FENCE_BREACH);
+        when(deviceQueryPort.findActiveInstallationsByScenario(fenceScenario.getId()))
+                .thenReturn(List.of(installation));
+        when(fenceQueryPort.findActiveFencesByLivestockId(1L)).thenReturn(List.of(squareFence()));
+        SynthesisService labelled = new SynthesisService(
+                ingestionPort, deviceQueryPort, fenceQueryPort, scenarioRepository,
+                org.mockito.Mockito.mock(GroundTruthLabelService.class));
+
+        labelled.generate(fenceScenario);   // starts the event: due
+        labelled.generate(fenceScenario);   // not due for another 30 minutes
+
+        ArgumentCaptor<Map<String, Object>> readings = ArgumentCaptor.forClass(Map.class);
+        verify(ingestionPort, times(1)).ingest(eq(5L), readings.capture(), any(Instant.class),
+                eq(TelemetrySource.DATAGEN));
+        double latitude = ((Number) readings.getValue().get("latitude")).doubleValue();
+        assertTrue(Math.abs(latitude - 28.0015) < 1e-9, "the starting tick reaches the target: " + latitude);
+    }
+
+    private static FenceGeometryInfo squareFence() {
+        return new FenceGeometryInfo(1L, 1L, "HKT", List.of(
+                new CoordinateInfo(28.0, 112.0),
+                new CoordinateInfo(28.001, 112.0),
+                new CoordinateInfo(28.001, 112.001),
+                new CoordinateInfo(28.0, 112.001)));
+    }
+
+    /** Runs a fence scenario for the given ticks and returns the reported positions. */
+    private List<double[]> runFenceScenario(ScenarioType type, FenceGeometryInfo fence,
+            DatagenFarmRules rules, int ticks) {
+        ActiveInstallationInfo installation = new ActiveInstallationInfo(
+                5L, 1L, DeviceType.TRACKER, 28.0005, 112.0005, rules);   // inside the fence
+        SynthesisScenario fenceScenario = scenario(Instant.now());
+        fenceScenario.setType(type);
+        when(deviceQueryPort.findActiveInstallationsByScenario(fenceScenario.getId()))
+                .thenReturn(List.of(installation));
+        when(fenceQueryPort.findActiveFencesByLivestockId(1L)).thenReturn(List.of(fence));
+        // Starting the event writes a ground-truth label: use a labelled service with a stub.
+        SynthesisService labelled = new SynthesisService(
+                ingestionPort, deviceQueryPort, fenceQueryPort, scenarioRepository,
+                org.mockito.Mockito.mock(GroundTruthLabelService.class));
+        for (int tick = 0; tick < ticks; tick++) {
+            forceNextDueNow(labelled, 5L);       // every tick is a report of the device
+            labelled.generate(fenceScenario);
+        }
+        ArgumentCaptor<Map<String, Object>> readings = ArgumentCaptor.forClass(Map.class);
+        verify(ingestionPort, times(ticks)).ingest(eq(5L), readings.capture(), any(Instant.class),
+                eq(TelemetrySource.DATAGEN));
+        return readings.getAllValues().stream()
+                .map(r -> new double[] {
+                        ((Number) r.get("latitude")).doubleValue(),
+                        ((Number) r.get("longitude")).doubleValue()})
+                .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void forceNextDueNow(SynthesisService target, Long deviceId) {
+        try {
+            Field nextDueField = SynthesisService.class.getDeclaredField("nextDueByDevice");
+            nextDueField.setAccessible(true);
+            ((Map<Long, Instant>) nextDueField.get(target)).put(deviceId, Instant.now().minusSeconds(1));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static double haversineMeters(double[] a, double[] b) {
+        double p1 = Math.toRadians(a[0]), p2 = Math.toRadians(b[0]);
+        double dLat = Math.toRadians(b[0] - a[0]), dLng = Math.toRadians(b[1] - a[1]);
+        double h = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(p1) * Math.cos(p2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * 6371000 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+
     private static SynthesisScenario scenario(Instant now) {
         SynthesisScenario scenario = new SynthesisScenario();
         scenario.setName("demo");

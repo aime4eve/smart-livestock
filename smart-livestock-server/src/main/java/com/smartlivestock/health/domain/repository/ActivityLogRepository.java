@@ -24,6 +24,18 @@ public interface ActivityLogRepository {
      * against pathological telemetry cadences).
      */
     List<ActivityLog> findWindowByLivestockId(Long livestockId, Instant from, Instant to, int limit);
+
+    /**
+     * {@code SUM(step_count)} and the number of step-carrying rows in the
+     * half-open window {@code [from, to)} — pushed down as an aggregate so the
+     * movement summary never loads the rows (a 15-second cadence is ~40k rows
+     * for a week). {@code samples == 0} means no step was reported in the window.
+     */
+    record StepWindowSum(long steps, long samples) {
+        public static final StepWindowSum EMPTY = new StepWindowSum(0, 0);
+    }
+
+    StepWindowSum sumStepsInWindow(Long livestockId, Instant from, Instant to);
     TelemetryPage<ActivityLog> findPageByLivestock(Long livestockId, Instant from, Instant to, int page, int pageSize);
     /** Paged batch read across livestock for full-farm export (NIX-325). */
     TelemetryPage<ActivityLog> findPageByLivestockIn(java.util.List<Long> livestockIds, org.springframework.data.domain.Pageable pageable);

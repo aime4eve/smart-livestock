@@ -45,4 +45,7 @@ public interface SpringDataLivestockRepository extends JpaRepository<LivestockJp
 
     @Query("SELECT COUNT(l) FROM LivestockJpaEntity l WHERE l.deletedAt IS NULL AND l.farmId IN (SELECT fm.id FROM com.smartlivestock.identity.infrastructure.persistence.entity.FarmJpaEntity fm WHERE fm.tenantId = :tenantId)")
     long countByTenantId(@Param("tenantId") Long tenantId);
+
+    @Query("SELECT DISTINCT l.farmId FROM LivestockJpaEntity l WHERE l.deletedAt IS NULL")
+    List<Long> findDistinctFarmIds();
 }

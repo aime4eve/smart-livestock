@@ -55,7 +55,8 @@ public class RanchQueryPortImpl implements RanchQueryPort {
                 livestock.getLivestockCode(),
                 livestock.getGender(),
                 livestock.getLastLatitude(),
-                livestock.getLastLongitude()
+                livestock.getLastLongitude(),
+                livestock.getSpecies().name()
         );
     }
 

@@ -21,6 +21,17 @@ public interface ActivityLogJpaRepository extends JpaRepository<ActivityLogJpaEn
     Page<ActivityLogJpaEntity> findByLivestockIdAndRecordedAtBetweenOrderByRecordedAtAsc(Long livestockId, Instant from, Instant to, Pageable pageable);
     List<ActivityLogJpaEntity> findByLivestockIdOrderByRecordedAtDesc(Long livestockId);
 
+    /** One row {@code [SUM(stepCount), COUNT(stepCount)]}; both 0 when the window has no step. */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COALESCE(SUM(a.stepCount), 0), COUNT(a.stepCount)
+            FROM ActivityLogJpaEntity a
+            WHERE a.livestockId = :livestockId AND a.stepCount IS NOT NULL
+              AND a.recordedAt >= :from AND a.recordedAt < :to
+            """)
+    List<Object[]> sumStepsInWindow(@org.springframework.data.repository.query.Param("livestockId") Long livestockId,
+                                    @org.springframework.data.repository.query.Param("from") Instant from,
+                                    @org.springframework.data.repository.query.Param("to") Instant to);
+
     @org.springframework.data.jpa.repository.Query("""
             SELECT t FROM ActivityLogJpaEntity t WHERE t.livestockId IN :livestockIds
             ORDER BY t.livestockId ASC, t.recordedAt ASC

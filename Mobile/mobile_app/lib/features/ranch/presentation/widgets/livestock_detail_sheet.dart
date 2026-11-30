@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
 import 'package:hkt_livestock_agentic/features/ai_anomaly/presentation/widgets/anomaly_score_chip.dart';
 import 'package:hkt_livestock_agentic/features/gateways/presentation/gateway_distance_card.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/livestock_movement_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
@@ -156,6 +157,8 @@ class LivestockDetailSheet extends StatelessWidget {
           ),
           // 通讯距离（NIX-219 F2/F9）
           GatewayDistanceCard(livestockId: marker.livestockId),
+          // 运动信息（issue #23）：当前速度 / 今日行程 / 今日活动量对自身基线
+          LivestockMovementCard(livestockId: marker.livestockId),
           // Quick actions
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),

@@ -4,6 +4,7 @@ import com.smartlivestock.health.domain.model.HealthSnapshot;
 import com.smartlivestock.health.domain.model.TempStatus;
 import com.smartlivestock.health.domain.model.MotilityStatus;
 import com.smartlivestock.health.domain.model.ContactTrace;
+import com.smartlivestock.health.domain.repository.ActivityLogRepository;
 import com.smartlivestock.health.domain.repository.ContactTraceRepository;
 import com.smartlivestock.health.domain.repository.HealthSnapshotRepository;
 import com.smartlivestock.ranch.domain.port.HealthQueryPort;
@@ -11,6 +12,10 @@ import com.smartlivestock.health.domain.port.RanchQueryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +29,39 @@ public class HealthQueryPortAdapter implements HealthQueryPort {
     private final HealthSnapshotRepository snapshotRepository;
     private final ContactTraceRepository contactTraceRepository;
     private final RanchQueryPort ranchQueryPort;
+    private final ActivityLogRepository activityLogRepository;
+
+    @Override
+    public StepSummary stepSummary(Long livestockId, Instant todayStart, ZoneId zone, int baselineDays) {
+        // One aggregate per farm-local day (today + the baseline days). Day
+        // boundaries come from the calendar day, not todayStart minus N x 24h,
+        // so a DST transition does not shift the window off local midnight.
+        LocalDate today = todayStart.atZone(zone).toLocalDate();
+        Long todaySteps = null;
+        boolean anyToday = false;
+        List<Long> baseline = new ArrayList<>();
+        for (int i = baselineDays; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            ActivityLogRepository.StepWindowSum sum = activityLogRepository.sumStepsInWindow(
+                    livestockId, day.atStartOfDay(zone).toInstant(),
+                    day.plusDays(1).atStartOfDay(zone).toInstant());
+            if (sum.samples() == 0) {
+                continue;
+            }
+            if (i == 0) {
+                todaySteps = sum.steps();
+                anyToday = true;
+            } else {
+                // Only days that actually carried steps enter the average, so a
+                // device that reports steps sporadically is not diluted by empty days.
+                baseline.add(sum.steps());
+            }
+        }
+        Double average = baseline.isEmpty()
+                ? null : baseline.stream().mapToLong(Long::longValue).average().orElse(0.0);
+        return new StepSummary(anyToday ? todaySteps : null, average,
+                anyToday || !baseline.isEmpty());
+    }
 
     @Override
     public Optional<LivestockHealthState> findHealthByLivestockId(Long livestockId) {

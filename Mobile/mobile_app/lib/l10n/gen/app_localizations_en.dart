@@ -9383,4 +9383,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fenceValidationDockReturnTip =>
       'Confirm the cattle is back on the site — used to verify alert clearance';
+
+  @override
+  String get livestockMovementTitle => 'Movement';
+
+  @override
+  String get livestockMovementSpeed => 'Current speed';
+
+  @override
+  String get livestockMovementTodayDistance => 'Today\'s distance';
+
+  @override
+  String get livestockMovementTodaySteps => 'Today\'s activity (steps)';
+
+  @override
+  String get livestockMovementStepsNote =>
+      'Estimated by the device accelerometer; trend reference only';
+
+  @override
+  String livestockMovementAboveBaseline(int percent) {
+    return '$percent% above its own 7-day average';
+  }
+
+  @override
+  String livestockMovementBelowBaseline(int percent) {
+    return '$percent% below its own 7-day average';
+  }
+
+  @override
+  String get livestockMovementOnBaseline =>
+      'In line with its own 7-day average';
+
+  @override
+  String get livestockMovementNoBaseline => 'No baseline yet';
+
+  @override
+  String get livestockMovementStateSuspended =>
+      'Position under verification; fence alerts paused';
+
+  @override
+  String livestockMovementSpeedValue(String value) {
+    return '$value km/h';
+  }
+
+  @override
+  String livestockMovementKm(String value) {
+    return '$value km';
+  }
+
+  @override
+  String livestockMovementMeters(String value) {
+    return '$value m';
+  }
+
+  @override
+  String get livestockMovementNoData => 'No position records yet';
+
+  @override
+  String livestockMovementProfileLearned(int days) {
+    return 'Judged against its own tracks ($days days learned)';
+  }
+
+  @override
+  String livestockMovementProfileDefault(int days, int required) {
+    return 'Species default threshold ($days/$required qualified days; own profile after $required)';
+  }
+
+  @override
+  String livestockMovementThreshold(String value) {
+    return 'Threshold $value m/s';
+  }
 }

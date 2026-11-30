@@ -4,6 +4,8 @@ import com.smartlivestock.ranch.application.LivestockApplicationService;
 import com.smartlivestock.ranch.application.command.CreateLivestockCommand;
 import com.smartlivestock.ranch.application.command.UpdateLivestockCommand;
 import com.smartlivestock.ranch.application.dto.LivestockDto;
+import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService;
+import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService.MovementSummary;
 import com.smartlivestock.platform.web.QuotaCheck;
 import com.smartlivestock.shared.common.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,19 @@ import java.util.Map;
 public class LivestockController {
 
     private final LivestockApplicationService livestockApplicationService;
+    private final LivestockMovementSummaryService movementSummaryService;
+
+    /**
+     * GET /api/v1/farms/{farmId}/livestock/{livestockId}/movement-summary
+     * Movement summary of one animal (issue #23): current speed, today's
+     * distance and today's steps against its own baseline.
+     */
+    @GetMapping("/{livestockId}/movement-summary")
+    public ResponseEntity<ApiResponse<MovementSummary>> getMovementSummary(
+            @PathVariable Long farmId,
+            @PathVariable Long livestockId) {
+        return ResponseEntity.ok(ApiResponse.ok(movementSummaryService.summarize(livestockId)));
+    }
 
     /**
      * GET /api/v1/farms/{farmId}/livestock
@@ -63,7 +78,8 @@ public class LivestockController {
                 (String) body.get("breed"),
                 (String) body.get("gender"),
                 body.get("birthDate") != null ? LocalDate.parse((String) body.get("birthDate")) : null,
-                body.get("weight") != null ? new BigDecimal(body.get("weight").toString()) : null
+                body.get("weight") != null ? new BigDecimal(body.get("weight").toString()) : null,
+                (String) body.get("species")
         );
         LivestockDto livestock = livestockApplicationService.createLivestock(command);
        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(livestock));

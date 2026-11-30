@@ -222,33 +222,83 @@ public class SynthesisService {
 
     // --- FENCE displacement ---
 
+    /** Walking speed of a simulated fence exit, under the 5 m/s cattle ceiling. */
+    private static final double FENCE_EXIT_SPEED_MPS = 4.0;
+
+    /** Lower bound of one step, so short reporting intervals still make progress. */
+    private static final double FENCE_EXIT_MIN_STEP_METERS = 40.0;
+
+    /**
+     * A fence exit is walked, not teleported: one step beyond what the animal
+     * can reach reads as GPS drift and never alerts (issue #23). The animal
+     * walks toward a point just outside the fence it is in — about 55 m past
+     * the north edge for a breach (past the 50 m buffer), about 22 m past it
+     * for an approach (inside the buffer). One step covers
+     * FENCE_EXIT_SPEED_MPS × the tracker's reporting interval (at least
+     * FENCE_EXIT_MIN_STEP_METERS), so the implied speed stays under the
+     * species ceiling at any cadence, and the exit still completes inside
+     * the 30-minute event when the device reports every 30 minutes.
+     */
     private void applyFenceDisplacement(Map<String, Object> readings, SynthesisState state,
             SynthesisScenario scenario, Set<Long> targets, ActiveInstallationInfo inst, Instant now) {
         updateEventLifecycle(state, scenario.getType(), inst.livestockId(), targets, now);
-        if (!state.isInEvent(now)) return;
+        // The tick that starts the event walks already: the next due tick of a
+        // slow-reporting tracker falls after the event has expired.
+        if (!state.isInEvent(now) && !state.startsEventNow(scenario.getType(), now)) return;
         if (inst.deviceType() != com.smartlivestock.iot.domain.model.DeviceType.TRACKER) return;
+        if (inst.rules() == null) return;
 
         List<FenceGeometryInfo> fences = fenceQueryPort.findActiveFencesByLivestockId(inst.livestockId());
         if (fences.isEmpty()) return;
 
-        FenceGeometryInfo fence = fences.get(ThreadLocalRandom.current().nextInt(fences.size()));
-        List<CoordinateInfo> vertices = fence.vertices();
-        if (vertices.size() < 3) return;
+        // The fence the animal is in; when it is in none, the first one that has a shape.
+        FenceGeometryInfo fence = fences.stream()
+                .filter(f -> f.vertices() != null && f.vertices().size() >= 3
+                        && containsPoint(new PrimaryFence(f.fenceId(), f.vertices()), state.currentLat, state.currentLng))
+                .findFirst()
+                .orElseGet(() -> fences.stream()
+                        .filter(f -> f.vertices() != null && f.vertices().size() >= 3)
+                        .findFirst().orElse(null));
+        if (fence == null) return;
 
-        double maxLat = vertices.stream().mapToDouble(CoordinateInfo::latitude).max().getAsDouble();
-        double minLng = vertices.stream().mapToDouble(CoordinateInfo::longitude).min().getAsDouble();
-        double maxLng = vertices.stream().mapToDouble(CoordinateInfo::longitude).max().getAsDouble();
-
-        if (scenario.getType() == ScenarioType.FENCE_BREACH) {
-            state.currentLat = maxLat + 0.0005;
-            state.currentLng = (minLng + maxLng) / 2;
-        } else {
-            state.currentLat = maxLat - 0.0001;
-            state.currentLng = (minLng + maxLng) / 2;
+        // Pick the target once per event.
+        if (state.fenceTargetFenceId == null
+                || !state.fenceTargetFenceId.equals(fence.fenceId())
+                || !java.util.Objects.equals(state.fenceTargetEventStart, state.eventStart)) {
+            List<CoordinateInfo> vertices = fence.vertices();
+            double maxLat = vertices.stream().mapToDouble(CoordinateInfo::latitude).max().getAsDouble();
+            double minLng = vertices.stream().mapToDouble(CoordinateInfo::longitude).min().getAsDouble();
+            double maxLng = vertices.stream().mapToDouble(CoordinateInfo::longitude).max().getAsDouble();
+            double offsetLat = scenario.getType() == ScenarioType.FENCE_BREACH ? 0.0005 : 0.0002;
+            state.fenceTargetFenceId = fence.fenceId();
+            state.fenceTargetEventStart = state.eventStart;
+            state.fenceTargetLat = maxLat + offsetLat;
+            state.fenceTargetLng = (minLng + maxLng) / 2;
         }
+
+        // Step from where the tick began, before the baseline wander: the
+        // wander and the walk together must stay within one step, or the
+        // combined jump reads as drift.
+        double maxStep = Math.max(FENCE_EXIT_MIN_STEP_METERS,
+                FENCE_EXIT_SPEED_MPS * inst.rules().trackerIntervalSeconds());
+        double[] next = stepToward(state.preWanderLat, state.preWanderLng,
+                state.fenceTargetLat, state.fenceTargetLng, maxStep);
+        state.currentLat = next[0];
+        state.currentLng = next[1];
         readings.put("latitude", state.currentLat);
-       readings.put("longitude", state.currentLng);
-   }
+        readings.put("longitude", state.currentLng);
+    }
+
+    /** Move from (lat, lng) toward the target by at most {@code maxMeters}. */
+    private double[] stepToward(double lat, double lng, double targetLat, double targetLng,
+            double maxMeters) {
+        double distance = distanceMeters(lat, lng, targetLat, targetLng);
+        if (distance <= maxMeters || distance == 0) {
+            return new double[] {targetLat, targetLng};
+        }
+        double ratio = maxMeters / distance;
+        return new double[] {lat + (targetLat - lat) * ratio, lng + (targetLng - lng) * ratio};
+    }
 
     // --- DEVICE fault modulation (Phase 3) ---
 
@@ -307,6 +357,8 @@ public class SynthesisService {
         readings.put("accelY", rng.nextInt(-2000, 2001));
         readings.put("accelZ", rng.nextInt(-2000, 2001));
 
+        state.preWanderLat = state.currentLat;
+        state.preWanderLng = state.currentLng;
         moveTracker(state, now, primaryFence, rules);
         readings.put("latitude", state.currentLat);
         readings.put("longitude", state.currentLng);

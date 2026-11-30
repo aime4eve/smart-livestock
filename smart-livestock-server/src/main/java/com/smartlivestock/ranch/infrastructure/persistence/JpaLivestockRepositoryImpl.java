@@ -113,4 +113,9 @@ public class JpaLivestockRepositoryImpl implements LivestockRepository {
     public long countByFarmIdAndKeyword(Long farmId, String keyword) {
         return springDataRepo.countByFarmIdAndKeyword(farmId, keyword);
     }
+
+    @Override
+    public List<Long> findDistinctFarmIds() {
+        return springDataRepo.findDistinctFarmIds();
+    }
 }

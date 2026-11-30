@@ -16698,6 +16698,108 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'确认牛已回到场地，用于核对告警解除'**
   String get fenceValidationDockReturnTip;
+
+  /// No description provided for @livestockMovementTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'运动信息'**
+  String get livestockMovementTitle;
+
+  /// No description provided for @livestockMovementSpeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前速度'**
+  String get livestockMovementSpeed;
+
+  /// No description provided for @livestockMovementTodayDistance.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日行程'**
+  String get livestockMovementTodayDistance;
+
+  /// No description provided for @livestockMovementTodaySteps.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日活动量（步）'**
+  String get livestockMovementTodaySteps;
+
+  /// No description provided for @livestockMovementStepsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备加速度计估算，仅供趋势参考'**
+  String get livestockMovementStepsNote;
+
+  /// No description provided for @livestockMovementAboveBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'高于自身近 7 日均值 {percent}%'**
+  String livestockMovementAboveBaseline(int percent);
+
+  /// No description provided for @livestockMovementBelowBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'低于自身近 7 日均值 {percent}%'**
+  String livestockMovementBelowBaseline(int percent);
+
+  /// No description provided for @livestockMovementOnBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'与自身近 7 日均值持平'**
+  String get livestockMovementOnBaseline;
+
+  /// No description provided for @livestockMovementNoBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无自身基线'**
+  String get livestockMovementNoBaseline;
+
+  /// No description provided for @livestockMovementStateSuspended.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位核实中，围栏预警暂缓'**
+  String get livestockMovementStateSuspended;
+
+  /// No description provided for @livestockMovementSpeedValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{value} 公里/小时'**
+  String livestockMovementSpeedValue(String value);
+
+  /// No description provided for @livestockMovementKm.
+  ///
+  /// In zh, this message translates to:
+  /// **'{value} 公里'**
+  String livestockMovementKm(String value);
+
+  /// No description provided for @livestockMovementMeters.
+  ///
+  /// In zh, this message translates to:
+  /// **'{value} 米'**
+  String livestockMovementMeters(String value);
+
+  /// No description provided for @livestockMovementNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无定位记录'**
+  String get livestockMovementNoData;
+
+  /// No description provided for @livestockMovementProfileLearned.
+  ///
+  /// In zh, this message translates to:
+  /// **'按自身轨迹判定（已学习 {days} 天）'**
+  String livestockMovementProfileLearned(int days);
+
+  /// No description provided for @livestockMovementProfileDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'按物种默认阈值（合格日 {days}/{required}，满 {required} 天转个人画像）'**
+  String livestockMovementProfileDefault(int days, int required);
+
+  /// No description provided for @livestockMovementThreshold.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定阈值 {value} 米/秒'**
+  String livestockMovementThreshold(String value);
 }
 
 class _AppLocalizationsDelegate

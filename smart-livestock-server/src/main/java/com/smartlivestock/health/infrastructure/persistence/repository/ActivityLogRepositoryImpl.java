@@ -35,6 +35,16 @@ public class ActivityLogRepositoryImpl implements ActivityLogRepository {
     }
 
     @Override
+    public StepWindowSum sumStepsInWindow(Long livestockId, Instant from, Instant to) {
+        List<Object[]> rows = jpaRepo.sumStepsInWindow(livestockId, from, to);
+        if (rows.isEmpty() || rows.get(0) == null) {
+            return StepWindowSum.EMPTY;
+        }
+        Object[] row = rows.get(0);
+        return new StepWindowSum(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+    }
+
+    @Override
     public List<ActivityLog> findWindowByLivestockId(Long livestockId, Instant from, Instant to, int limit) {
         List<ActivityLogJpaEntity> rows = jpaRepo
                 .findByLivestockIdAndRecordedAtGreaterThanEqualAndRecordedAtLessThanOrderByRecordedAtAsc(

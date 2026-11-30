@@ -2,6 +2,7 @@ package com.smartlivestock.ranch.domain.port;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -57,8 +58,28 @@ public interface HealthQueryPort {
             int calvingWatchCount
     ) {}
 
+    /**
+     * Step-count summary for the movement view (issue #23). Steps come from
+     * the device accelerometer (period-cumulative, reported then reset), so
+     * they are an estimate — a stalled animal shaking its head may still add
+     * steps. Shown as a trend reference, never used for a business decision.
+     *
+     * @param todaySteps            sum since the farm-local day start; null when no step was reported today
+     * @param baselineDailyAvgSteps mean of the per-day sums over the baseline days that carried steps; null when none
+     * @param stepsReported         whether any step was reported in the window (drives "—" versus 0)
+     */
+    record StepSummary(Long todaySteps, Double baselineDailyAvgSteps, boolean stepsReported) {}
+
     Optional<LivestockHealthState> findHealthByLivestockId(Long livestockId);
     List<LivestockHealthState> findHealthByFarmId(Long farmId);
     HealthOverview getHealthOverview(Long farmId);
     Optional<MarkedSourceState> findMarkedSourceByLivestockId(Long livestockId);
+
+    /**
+     * Today's steps against the animal's own baseline: days are bucketed in
+     * the farm's zone, and the baseline covers the {@code baselineDays} days
+     * before {@code todayStart} (each compared with itself, so a placid or an
+     * active animal is never judged against a herd-wide range).
+     */
+    StepSummary stepSummary(Long livestockId, Instant todayStart, ZoneId zone, int baselineDays);
 }

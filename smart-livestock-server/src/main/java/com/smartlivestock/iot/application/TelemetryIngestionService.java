@@ -9,6 +9,7 @@ import com.smartlivestock.iot.domain.model.GpsIngestionTask;
 import com.smartlivestock.iot.domain.model.Installation;
 import com.smartlivestock.iot.domain.model.TelemetrySource;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
+import com.smartlivestock.shared.domain.LivestockSpecies;
 import com.smartlivestock.iot.domain.port.dto.LivestockInfo;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.DeviceTelemetryLogRepository;
@@ -134,12 +135,15 @@ public class TelemetryIngestionService {
         // Resolve installation + farm context
         Long livestockId = null;
         Long farmId = null;
+        // Speed ceiling for the segment distance follows the installed animal's species.
+        LivestockSpecies species = LivestockSpecies.CATTLE;
         Installation installation = installationRepository.findActiveByDeviceId(deviceId).orElse(null);
         if (installation != null) {
             livestockId = installation.getLivestockId();
             LivestockInfo livestock = ranchQueryPort.findLivestockById(livestockId).orElse(null);
             if (livestock != null) {
                 farmId = livestock.farmId();
+                species = LivestockSpecies.fromCode(livestock.species());
             }
         }
 
@@ -157,7 +161,7 @@ public class TelemetryIngestionService {
         }
 
        // 2. Derive segment distance before the current GPS fix becomes the latest row.
-       deriveGpsDistance(device, readings, effectiveRecordedAt);
+       deriveGpsDistance(device, readings, effectiveRecordedAt, species, source);
 
         // 3. Convert cumulative counters before the current row becomes the
         // previous baseline for these queries.
@@ -262,7 +266,8 @@ public class TelemetryIngestionService {
         }
     }
 
-    private void deriveGpsDistance(Device device, Map<String, Object> readings, Instant recordedAt) {
+    private void deriveGpsDistance(Device device, Map<String, Object> readings, Instant recordedAt,
+                                   LivestockSpecies species, TelemetrySource source) {
         if (!device.getDeviceType().supportsGps() || readings.containsKey("distanceMeters")) {
             return;
         }
@@ -285,8 +290,14 @@ public class TelemetryIngestionService {
         var currentPoint = new GpsDistanceDerivationService.GpsSegmentPoint(
                 latitude, longitude, recordedAt);
 
-        gpsDistanceDerivationService.deriveDistanceMeters(previousPoint, currentPoint)
-                .ifPresent(distance -> readings.put("distanceMeters", distance));
+        gpsDistanceDerivationService.derive(previousPoint, currentPoint, species)
+                .ifPresent(derivation -> {
+                    readings.put("distanceMeters", derivation.distanceMeters());
+                    if (derivation.untrusted()) {
+                        gpsDataGovernanceService.flagUntrustedMove(
+                                source, device.getId(), recordedAt, derivation.impliedSpeedMps());
+                    }
+                });
     }
 
     private void updateDeviceRuntimeStatus(Device device, Map<String, Object> readings) {

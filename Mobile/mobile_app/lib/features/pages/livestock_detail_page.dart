@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/features/gateways/presentation/gateway_distance_card.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/livestock_movement_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hkt_livestock_agentic/core/l10n/enum_labels.dart';
@@ -177,6 +178,9 @@ class _LivestockDetailBodyState extends State<_LivestockDetailBody> {
         const SizedBox(height: AppSpacing.md),
         _DeviceListCard(detail: detail),
         GatewayDistanceCard(livestockId: detail.livestockId),
+        // 运动信息（issue #23）：与地图弹层同一张卡片，两个挂载点保持一致
+        const SizedBox(height: AppSpacing.sm),
+        LivestockMovementCard(livestockId: detail.livestockId),
         const SizedBox(height: AppSpacing.md),
         _HealthDataCard(detail: detail, drinkingSectionKey: _drinkingDetailKey),
         const SizedBox(height: AppSpacing.md),

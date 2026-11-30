@@ -54,6 +54,27 @@ public class LivestockJpaEntity {
     @Column(name = "last_position_at")
     private Instant lastPositionAt;
 
+    @Column(name = "species", nullable = false, length = 20)
+    private String species = "CATTLE";
+
+    @Column(name = "movement_state", nullable = false, length = 20)
+    private String movementState = "NORMAL";
+
+    @Column(name = "last_fix_latitude", precision = 10, scale = 7)
+    private BigDecimal lastFixLatitude;
+
+    @Column(name = "last_fix_longitude", precision = 10, scale = 7)
+    private BigDecimal lastFixLongitude;
+
+    @Column(name = "last_fix_at")
+    private Instant lastFixAt;
+
+    @Column(name = "drift_streak", nullable = false)
+    private Integer driftStreak = 0;
+
+    @Column(name = "drift_prev_bearing")
+    private Double driftPrevBearing;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -109,6 +130,27 @@ public class LivestockJpaEntity {
 
     public Instant getLastPositionAt() { return lastPositionAt; }
     public void setLastPositionAt(Instant lastPositionAt) { this.lastPositionAt = lastPositionAt; }
+
+    public String getSpecies() { return species; }
+    public void setSpecies(String species) { this.species = species; }
+
+    public String getMovementState() { return movementState; }
+    public void setMovementState(String movementState) { this.movementState = movementState; }
+
+    public BigDecimal getLastFixLatitude() { return lastFixLatitude; }
+    public void setLastFixLatitude(BigDecimal lastFixLatitude) { this.lastFixLatitude = lastFixLatitude; }
+
+    public BigDecimal getLastFixLongitude() { return lastFixLongitude; }
+    public void setLastFixLongitude(BigDecimal lastFixLongitude) { this.lastFixLongitude = lastFixLongitude; }
+
+    public Instant getLastFixAt() { return lastFixAt; }
+    public void setLastFixAt(Instant lastFixAt) { this.lastFixAt = lastFixAt; }
+
+    public Integer getDriftStreak() { return driftStreak; }
+    public void setDriftStreak(Integer driftStreak) { this.driftStreak = driftStreak; }
+
+    public Double getDriftPrevBearing() { return driftPrevBearing; }
+    public void setDriftPrevBearing(Double driftPrevBearing) { this.driftPrevBearing = driftPrevBearing; }
 
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }

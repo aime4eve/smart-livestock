@@ -17,6 +17,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,7 +45,11 @@ class DataRetentionServiceTest {
 
         service.purgeOldData();
 
-        verify(entityManager, times(4)).createNativeQuery(contains("pg_inherits"));
+        // One lookup per partitioned table on the purge list (the list grew
+        // with livestock_movement_logs, issue #23): derive, never hardcode.
+        verify(entityManager, times(DataRetentionService.PURGE_PARTITIONED_TABLES.length))
+                .createNativeQuery(contains("pg_inherits"));
+        assertThat(DataRetentionService.PURGE_PARTITIONED_TABLES).contains("livestock_movement_logs");
         verify(entityManager).createNativeQuery(contains("DELETE FROM gps_logs"));
         verify(entityManager).createNativeQuery(contains("DELETE FROM alert_read_status"));
         verify(entityManager).createNativeQuery(contains("DELETE FROM alerts"));

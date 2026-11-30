@@ -29,8 +29,11 @@ public class DataRetentionService {
     @Value("${datagen.retention-days:30}")
     private int retentionDays;
 
-    private static final String[] PURGE_PARTITIONED_TABLES = {
-        "temperature_logs", "rumen_motility_logs", "activity_logs", "device_telemetry_logs"
+    static final String[] PURGE_PARTITIONED_TABLES = {
+        "temperature_logs", "rumen_motility_logs", "activity_logs", "device_telemetry_logs",
+        // One row per evaluated GPS fix (issue #23); the movement profile only
+        // looks back ten farm-local days, so the retention window covers it.
+        "livestock_movement_logs"
     };
 
     /**

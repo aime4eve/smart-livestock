@@ -1,16 +1,23 @@
 package com.smartlivestock.ranch.infrastructure.mq;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartlivestock.ranch.application.service.MovementProfileService;
+import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.LivestockMovementLog;
+import com.smartlivestock.ranch.domain.model.MovementState;
+import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.FenceBreachDetector;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,130 +26,673 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * NIX-79/D6: GPS points backfilled via manual file import must not trigger
- * fence alerts nor rewrite the livestock's current position.
+ * Issue #23 — fence evaluation under the movement rules ruled on 2026-11-30
+ * (note_2154 / note_2156): exit attribution instead of fan-out, transition
+ * without breach, GPS drift judged against the animal's own threshold, only
+ * a NORMAL → NORMAL trusted fix may alert.
+ *
+ * <p>Layout (lat, lng); fences are squares of half-size 0.0010 with a buffer
+ * ring of half-size 0.0016, all centred on lng 112.8510:
+ * <pre>
+ *   C  centre 28.2400
+ *   open ground 28.2440
+ *   A  centre 28.2460   ← the animal starts here (credible position at T0)
+ *   open ground 28.2490
+ *   B  centre 28.2520
+ * </pre>
+ * Unless a test says otherwise the animal has no learned profile, so its
+ * threshold is the cattle species ceiling (5 m/s).
  */
 @ExtendWith(MockitoExtension.class)
 class GpsLogEventConsumerTest {
+
+    private static final String LNG = "112.8510";
+    private static final Instant T0 = Instant.parse("2026-11-28T09:00:00Z");
+    private static final Duration STEP = Duration.ofMinutes(30);
 
     @Mock private IoTQueryPort ioTQueryPort;
     @Mock private LivestockRepository livestockRepository;
     @Mock private FenceRepository fenceRepository;
     @Mock private AlertRepository alertRepository;
-    @Mock private FenceBreachDetector fenceBreachDetector;
-    @Mock private com.smartlivestock.ranch.application.signal.SignalLocationProjectionService locationProjectionService;
-    @Mock private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
+    @Mock private SignalLocationProjectionService locationProjectionService;
+    @Mock private SignalRevisionService signalRevisionService;
+    @Mock private LivestockMovementLogRepository movementLogRepository;
+    @Mock private MovementProfileService movementProfileService;
 
+    private final List<Alert> alertStore = new ArrayList<>();
+    private final List<LivestockMovementLog> movementStore = new ArrayList<>();
     private GpsLogEventConsumer consumer;
+    private Livestock livestock;
+    /** The animal's ruler; the species ceiling unless a test learns a profile. */
+    private final AtomicReference<Double> threshold = new AtomicReference<>();
 
     @BeforeEach
     void setUp() {
+        // Real detector: the buffer test is plain geometry.
         consumer = new GpsLogEventConsumer(
                 new ObjectMapper(), ioTQueryPort, livestockRepository,
-                fenceRepository, alertRepository, event -> { }, fenceBreachDetector,
-                locationProjectionService, signalRevisionService);
+                fenceRepository, alertRepository, event -> { }, new FenceBreachDetector(),
+                locationProjectionService, signalRevisionService, movementLogRepository,
+                movementProfileService);
+
+        livestock = new Livestock(1L, "C001", "ANGUS", "FEMALE", null, null);
+        livestock.setId(10L);
+        livestock.reconstitutePosition(new BigDecimal("28.2460"), new BigDecimal(LNG), T0);   // inside A
+        threshold.set(null);   // null = species ceiling of the animal
+        lenient().when(ioTQueryPort.findActiveInstallation(7L))
+                .thenReturn(Optional.of(new InstallationInfo(1L, 7L, 10L)));
+        lenient().when(livestockRepository.findById(10L)).thenReturn(Optional.of(livestock));
+        lenient().when(livestockRepository.save(any(Livestock.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(
+                fence(16L, "A", "28.2460"),
+                fence(18L, "B", "28.2520"),
+                fence(21L, "C", "28.2400")));
+        lenient().when(movementProfileService.thresholdFor(any(Livestock.class)))
+                .thenAnswer(inv -> threshold.get() != null
+                        ? threshold.get()
+                        : ((Livestock) inv.getArgument(0)).getSpecies().normalMaxSpeedMps());
+
+        lenient().when(alertRepository.save(any(Alert.class))).thenAnswer(inv -> {
+            Alert alert = inv.getArgument(0);
+            if (alert.getId() == null) {
+                alert.setId((long) (alertStore.size() + 1));
+                alertStore.add(alert);
+            }
+            return alert;
+        });
+        lenient().when(alertRepository.findByLivestockIdAndTypeAndStatus(anyLong(), any(), any()))
+                .thenAnswer(inv -> alertStore.stream()
+                        .filter(a -> a.getLivestockId().equals(inv.getArgument(0))
+                                && a.getType() == inv.getArgument(1)
+                                && a.getStatus() == inv.getArgument(2))
+                        .toList());
+        lenient().when(movementLogRepository.save(any(LivestockMovementLog.class)))
+                .thenAnswer(inv -> {
+                    movementStore.add(inv.getArgument(0));
+                    return inv.getArgument(0);
+                });
+        lenient().when(locationProjectionService.projectCurrentFix(
+                anyLong(), anyLong(), anyLong(), any(), any(), any(), any(), anyString()))
+                .thenReturn(true);
     }
 
-    private static String message(String source) {
+    // ── fixtures ─────────────────────────────────────────────────────────
+
+    private static Fence fence(Long id, String name, String lat) {
+        BigDecimal cLat = new BigDecimal(lat);
+        BigDecimal cLng = new BigDecimal(LNG);
+        Fence fence = new Fence(1L, name, square(cLat, cLng, "0.0010"), "#FF0000");
+        fence.setId(id);
+        fence.setBufferDistance(50);
+        fence.setBufferPolygon(square(cLat, cLng, "0.0016"));
+        return fence;
+    }
+
+    private static List<GpsCoordinate> square(BigDecimal lat, BigDecimal lng, String half) {
+        BigDecimal h = new BigDecimal(half);
+        return List.of(
+                new GpsCoordinate(lat.subtract(h), lng.subtract(h)),
+                new GpsCoordinate(lat.subtract(h), lng.add(h)),
+                new GpsCoordinate(lat.add(h), lng.add(h)),
+                new GpsCoordinate(lat.add(h), lng.subtract(h)));
+    }
+
+    private static String message(String lat, String lng, Instant at, String source) {
         String sourceField = source != null ? ",\"source\":\"" + source + "\"" : "";
-        return "{\"deviceId\":7,\"latitude\":\"28.246777\",\"longitude\":\"112.851138\","
-                + "\"recordedAt\":\"2026-07-23T16:09:11Z\"" + sourceField + "}";
+        return "{\"deviceId\":7,\"latitude\":\"" + lat + "\",\"longitude\":\"" + lng + "\","
+                + "\"recordedAt\":\"" + at + "\"" + sourceField + "}";
     }
 
-    /** Stub the normal path up to a livestock safely inside an active fence. */
-    private void stubLivestockInsideFence() {
-        InstallationInfo installation = new InstallationInfo(1L, 7L, 10L);
-        when(ioTQueryPort.findActiveInstallation(7L)).thenReturn(Optional.of(installation));
-        Livestock livestock = org.mockito.Mockito.mock(Livestock.class);
-        lenient().when(livestock.getId()).thenReturn(10L);
-        when(livestock.getFarmId()).thenReturn(1L);
-        lenient().when(livestock.getLivestockCode()).thenReturn("C001");
-        when(livestockRepository.findById(10L)).thenReturn(Optional.of(livestock));
-        Fence fence = org.mockito.Mockito.mock(Fence.class);
-        when(fence.isActive()).thenReturn(true);
-        lenient().when(fence.contains(any(GpsCoordinate.class))).thenReturn(true);
-        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(fence));
+    private void fix(String lat, Instant at, String source) {
+        consumer.onMessage(message(lat, LNG, at, source));
     }
+
+    private void fix(String lat, String lng, Instant at) {
+        consumer.onMessage(message(lat, lng, at, "AGENTIC_PLATFORM"));
+    }
+
+    private List<Alert> alerts(AlertType type, AlertStatus status) {
+        return alertStore.stream().filter(a -> a.getType() == type && a.getStatus() == status).toList();
+    }
+
+    private static List<Long> fenceIds(List<Alert> alerts) {
+        return alerts.stream().map(Alert::getFenceId).toList();
+    }
+
+    // ── NIX-79/D6 (pre-existing) ─────────────────────────────────────────
 
     @Test
     void onMessage_manualImport_earlyReturn_noFenceDetectionNoPositionUpdate() {
-        consumer.onMessage(message("MANUAL_IMPORT"));
+        consumer.onMessage(message("28.2460", LNG, T0.plus(STEP), "MANUAL_IMPORT"));
 
-        verifyNoInteractions(ioTQueryPort, livestockRepository, fenceRepository,
-                alertRepository, fenceBreachDetector);
-    }
-
-    @Test
-    void onMessage_agenticPlatform_processesNormally() {
-        stubLivestockInsideFence();
-
-        consumer.onMessage(message("AGENTIC_PLATFORM"));
-
-        // Position update + inside-fence path reached
-        verify(livestockRepository).save(any(Livestock.class));
+        verifyNoInteractions(ioTQueryPort, livestockRepository, fenceRepository, alertRepository);
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(movementStore.isEmpty());
     }
 
     @Test
     void onMessage_missingSource_treatedAsAgenticPlatform() {
-        stubLivestockInsideFence();
-
-        consumer.onMessage(message(null));
+        fix("28.2460", T0.plus(STEP), null);
 
         // In-flight messages without the source field keep the original behavior
-        verify(livestockRepository).save(any(Livestock.class));
+        assertEquals(T0.plus(STEP), livestock.getLastPositionAt());
+    }
+
+    // ── fan-out → exit attribution ───────────────────────────────────────
+
+    @Test
+    void leavingFenceA_intoOpenGround_raisesOneBreachForA_notOnePerFence() {
+        fix("28.2490", T0.plus(STEP), "AGENTIC_PLATFORM");
+
+        List<Alert> breaches = alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE);
+        assertEquals(1, breaches.size(), "only the fence actually left is reported");
+        assertEquals(16L, breaches.get(0).getFenceId());
+        assertEquals(Severity.CRITICAL, breaches.get(0).getSeverity());
+        assertEquals("RULE", breaches.get(0).getSource());
+        assertEquals("alert.fence.breach", breaches.get(0).getMessageKey());
+        assertEquals(0, alerts(AlertType.FENCE_APPROACH, AlertStatus.ACTIVE).size());
     }
 
     @Test
-    void onMessage_manualImport_doesNotTouchLivestockEvenWhenInstalled() {
-        consumer.onMessage(message("MANUAL_IMPORT"));
+    void datagenFrames_keepDatagenAlertSource() {
+        fix("28.2490", T0.plus(STEP), "DATAGEN");
 
+        assertEquals("DATAGEN", alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).get(0).getSource());
+    }
+
+    @Test
+    void firstFixEver_outsideAllFences_raisesNothing() {
+        livestock.reconstitutePosition(null, null, null);
+
+        fix("28.2490", T0, "AGENTIC_PLATFORM");
+
+        assertTrue(alertStore.isEmpty());
+        assertEquals(new BigDecimal("28.2490"), livestock.getLastLatitude());
+    }
+
+    @Test
+    void alreadyInOpenGround_stayingThere_raisesNothingNew() {
+        fix("28.2490", T0.plus(STEP), "AGENTIC_PLATFORM");            // A → open ground (breach A)
+        fix("28.2495", T0.plus(STEP).plus(STEP), "AGENTIC_PLATFORM"); // wandering on
+
+        assertEquals(1, alertStore.size());
+        assertEquals(List.of(16L), fenceIds(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE)));
+    }
+
+    // ── transition (rule 1) ──────────────────────────────────────────────
+
+    @Test
+    void transition_A_to_B_directly_raisesNothing() {
+        fix("28.2520", T0.plus(STEP), "AGENTIC_PLATFORM");
+
+        assertTrue(alertStore.isEmpty());
+        assertEquals(new BigDecimal("28.2520"), livestock.getLastLatitude());
+    }
+
+    @Test
+    void transition_A_into_BsBuffer_raisesNothing() {
+        fix("28.2505", T0.plus(STEP), "AGENTIC_PLATFORM");   // inside B's buffer, outside B
+
+        assertTrue(alertStore.isEmpty(), "heading for another paddock is not an alert");
+    }
+
+    @Test
+    void steppingOutOfA_intoAsBuffer_raisesApproachForAOnly() {
+        fix("28.2472", T0.plus(STEP), "AGENTIC_PLATFORM");   // outside A's polygon, inside its buffer
+
+        List<Alert> approaches = alerts(AlertType.FENCE_APPROACH, AlertStatus.ACTIVE);
+        assertEquals(1, approaches.size());
+        assertEquals(16L, approaches.get(0).getFenceId());
+        assertEquals(Severity.WARNING, approaches.get(0).getSeverity());
+        assertEquals("alert.fence.approach", approaches.get(0).getMessageKey());
+        assertEquals(0, alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).size());
+    }
+
+    @Test
+    void approach_thenOpenGround_escalatesToBreachAndResolvesApproach() {
+        fix("28.2472", T0.plus(STEP), "AGENTIC_PLATFORM");              // A's buffer → approach
+        fix("28.2490", T0.plus(STEP).plus(STEP), "AGENTIC_PLATFORM");   // open ground, no new exit
+
+        assertEquals(List.of(16L), fenceIds(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE)));
+        assertEquals(List.of(16L), fenceIds(alerts(AlertType.FENCE_APPROACH, AlertStatus.AUTO_RESOLVED)));
+    }
+
+    @Test
+    void returningInsideAnyFence_resolvesEverything() {
+        fix("28.2490", T0.plus(STEP), "AGENTIC_PLATFORM");                       // breach A
+        fix("28.2472", T0.plus(STEP.multipliedBy(2)), "AGENTIC_PLATFORM");       // back in A's buffer
+        assertEquals(1, alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).size());
+        fix("28.2460", T0.plus(STEP.multipliedBy(3)), "AGENTIC_PLATFORM");       // back inside A
+
+        assertEquals(1, alerts(AlertType.FENCE_BREACH, AlertStatus.AUTO_RESOLVED).size());
+        assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty());
+    }
+
+    @Test
+    void transitionIntoOverlappingBuffers_ofTheLeftFenceAndAnother_isNoAlert() {
+        // A and D are close enough for their buffers to overlap. A fix in the
+        // overlap is inside A's buffer AND heading for D: rule 1 says no alert,
+        // even though A was just left (review finding on the first version).
+        Fence d = fence(30L, "D", "28.2484");            // polygon 28.2474-28.2494, buffer 28.2468-28.2500
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(
+                fence(16L, "A", "28.2460"), fence(18L, "B", "28.2520"), d));
+
+        fix("28.2472", T0.plus(STEP), "AGENTIC_PLATFORM");   // outside A, in A's buffer, in D's buffer, outside D
+
+        assertTrue(alertStore.isEmpty(), "a transition toward another paddock raises nothing");
+        // Control: the same fix with no fence ahead is A's approach warning
+        // (see steppingOutOfA_intoAsBuffer_raisesApproachForAOnly).
+    }
+
+    @Test
+    void legacyApproachAlertsFromTheFanOut_areNotEscalatedOnOpenGround() {
+        // Before issue #23 every fence not containing the fix raised an
+        // APPROACH, for fences the animal was never near. Such leftovers must
+        // not turn into CRITICAL breaches the first time the animal is seen
+        // in open ground after the upgrade.
+        Alert legacyApproachOnB = new Alert(1L, 10L, 18L,
+                AlertType.FENCE_APPROACH, Severity.WARNING, "legacy fan-out");
+        legacyApproachOnB.setId(99L);
+        alertStore.add(legacyApproachOnB);
+        livestock.reconstitutePosition(new BigDecimal("28.2490"), new BigDecimal(LNG), T0);   // open ground
+
+        fix("28.2495", T0.plus(STEP), "AGENTIC_PLATFORM");   // still open ground, no new exit
+
+        assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty());
+        assertEquals(AlertStatus.ACTIVE, legacyApproachOnB.getStatus(), "left untouched, resolved by a return");
+    }
+
+    // ── GPS drift (rulings R5 / R7 / R8) ─────────────────────────────────
+
+    @Test
+    void standingAnimalCoordinateJump_isDrift_noAlertNoPositionMove() {
+        // Test device 359: two fix points ~218 m apart, alternating every ~14 s.
+        Instant t1 = T0.plusSeconds(14);
+        fix("28.2460", t1, "AGENTIC_PLATFORM");                    // same place: trusted
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty());
+
+        // 218 m east in 14 s = 15 m/s: above the ceiling.
+        Instant t2 = t1.plusSeconds(14);
+        fix("28.2460", "112.8532", t2);
+
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty(), "a jump must not raise a breach");
+        assertEquals(new BigDecimal(LNG), livestock.getLastLongitude(), "credible position stays put");
+        assertEquals(t1, livestock.getLastPositionAt());
+        verify(locationProjectionService, times(1)).projectCurrentFix(
+                anyLong(), anyLong(), anyLong(), any(), any(), any(), any(), anyString());
+
+        // Back on the real spot: trusted again, still nothing to report (R8: no alert).
+        Instant t3 = t2.plusSeconds(14);
+        fix("28.2460", t3, "AGENTIC_PLATFORM");
+
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty());
+        assertEquals(t3, livestock.getLastPositionAt());
+        assertEquals(3, movementStore.size());
+        assertEquals(0, movementStore.get(1).getDistanceM().signum(), "a jump covers no ground");
+        assertTrue(movementStore.get(1).getSpeedMps().doubleValue() > 15.0,
+                "implied speed is kept for analysis");
+        assertEquals(MovementState.DRIFT, movementStore.get(1).getMovementState());
+    }
+
+    @Test
+    void repeatedJumpPoint_isNotATransport() {
+        // Test device 359 reports A A B A B B A: the bad point sometimes comes
+        // twice in a row, which is still a jump (the second B is ~6 m/s from
+        // the held A), never a vehicle moving on.
+        fix("28.2460", "112.8532", T0.plusSeconds(18));   // B: drift
+        fix("28.2460", "112.8532", T0.plusSeconds(34));   // B again
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertEquals(new BigDecimal(LNG), livestock.getLastLongitude(), "credible position still held at A");
+        assertEquals(new BigDecimal("112.8532"), livestock.getLastFixLongitude(), "raw fix advanced to B");
+
+        fix("28.2460", T0.plusSeconds(49), "AGENTIC_PLATFORM");               // back at A
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void theSameBadPointReportedThreeTimesInARow_isNotATransport() {
+        // B B B: the second and third steps go nowhere, so they have no
+        // heading. "Three fixes heading the same way" needs a direction; a
+        // point repeated is not a vehicle (review finding on the first pass:
+        // atan2(0, 0) used to call a zero step "north").
+        // (15.5, 7.7 and 5.2 m/s from the held A: every B is beyond the ceiling)
+        Instant t = T0;
+        for (int i = 0; i < 3; i++) {
+            t = t.plusSeconds(14);
+            fix("28.2460", "112.8532", t);
+        }
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertEquals(3, livestock.getDriftStreak());
+        assertNull(livestock.getDriftPrevBearing(), "the last step went nowhere: no heading kept");
+        assertEquals(new BigDecimal(LNG), livestock.getLastLongitude(), "credible position still held at A");
+        assertTrue(alertStore.isEmpty());
+
+        fix("28.2460", t.plusSeconds(14), "AGENTIC_PLATFORM");   // back home: trusted, no alert
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void jumpAndReturn_neverBecomesTransport_evenWithLongRuns() {
+        // East, west, east, west... for many fixes: three drift fixes in a row
+        // never head the same way, so the animal is never "transported".
+        Instant t = T0;
+        for (int i = 0; i < 12; i++) {
+            t = t.plusSeconds(14);
+            fix("28.2460", i % 2 == 0 ? "112.8532" : "112.8510", t);
+            assertTrue(livestock.getMovementState() == MovementState.DRIFT
+                            || livestock.getMovementState() == MovementState.NORMAL,
+                    "never TRANSPORT: " + livestock.getMovementState());
+        }
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void aSprintBeyondTheThreshold_isDrift_andNeverAlerts() {
+        // 240 m in 30 s = 8 m/s is beyond what cattle can sustain on their own;
+        // at any real reporting cadence such a fix is a jump or a vehicle, and
+        // the fix that follows re-baselines without an alert (ruling R8).
+        fix("28.2482", T0.plusSeconds(30), "AGENTIC_PLATFORM");
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+
+        fix("28.2490", T0.plusSeconds(30).plus(STEP), "AGENTIC_PLATFORM");   // still outside, slow now
+
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty(), "continuity was broken: no exit to attribute");
+    }
+
+    @Test
+    void driftThenReturnInside_closesTheOpenBreach() {
+        fix("28.2490", T0.plus(STEP), "AGENTIC_PLATFORM");                        // A → open ground: breach A
+        assertEquals(1, alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).size());
+        fix("28.2460", T0.plus(STEP).plusSeconds(14), "AGENTIC_PLATFORM");        // teleport home: drift
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertEquals(1, alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).size(),
+                "a drift fix neither raises nor resolves");
+        fix("28.2460", T0.plus(STEP.multipliedBy(2)), "AGENTIC_PLATFORM");        // home again, slow: trusted
+
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty(),
+                "back inside a fence: the open breach is closed");
+        assertEquals(1, alerts(AlertType.FENCE_BREACH, AlertStatus.AUTO_RESOLVED).size());
+    }
+
+    // ── transport (ruling R5: three drift fixes heading the same way) ────
+
+    @Test
+    void threeDriftFixesHeadingTheSameWay_isTransport_trackedNotAlerted() {
+        // 2.2 km north every 5 min = 7.3 m/s: beyond the ceiling every step.
+        Instant t1 = T0.plus(Duration.ofMinutes(5));
+        fix("28.2660", t1, "AGENTIC_PLATFORM");
+        assertEquals(MovementState.DRIFT, livestock.getMovementState(), "the first jump is only drift");
+        assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude(), "credible position held");
+
+        fix("28.2860", t1.plus(Duration.ofMinutes(5)), "AGENTIC_PLATFORM");
+        assertEquals(MovementState.DRIFT, livestock.getMovementState(), "two fixes cannot show a direction");
+        assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude(), "still held");
+
+        fix("28.3060", t1.plus(Duration.ofMinutes(10)), "AGENTIC_PLATFORM");
+        assertEquals(MovementState.TRANSPORT, livestock.getMovementState(),
+                "third fix, same heading: a vehicle moving the animal");
+        assertEquals(new BigDecimal("28.3060"), livestock.getLastLatitude(), "transport tracks the animal");
+
+        fix("28.3260", t1.plus(Duration.ofMinutes(15)), "AGENTIC_PLATFORM");
+        assertEquals(MovementState.TRANSPORT, livestock.getMovementState());
+
+        // Unloaded far from every fence: two trusted fixes end the transport.
+        Instant t5 = t1.plus(Duration.ofMinutes(20));
+        fix("28.3261", t5, "AGENTIC_PLATFORM");
+        assertEquals(MovementState.RECOVERING, livestock.getMovementState());
+        fix("28.3262", t5.plus(Duration.ofMinutes(5)), "AGENTIC_PLATFORM");
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+
+        assertTrue(alertStore.isEmpty(), "a transported animal raised no breach (R8)");
+    }
+
+    @Test
+    void transportRecoveryInsideAFence_closesTheOpenBreach() {
+        fix("28.2490", T0.plus(STEP), "AGENTIC_PLATFORM");                     // breach A, credible at 28.2490
+        // Carried north in three same-heading steps of ~111 m every 20 s (5.6 m/s),
+        // landing inside paddock B (28.2510-28.2530).
+        Instant t = T0.plus(STEP);
+        for (String lat : List.of("28.2500", "28.2510", "28.2520")) {
+            t = t.plusSeconds(20);
+            fix(lat, t, "AGENTIC_PLATFORM");
+        }
+        assertEquals(MovementState.TRANSPORT, livestock.getMovementState());
+
+        t = t.plusSeconds(20);
+        fix("28.2520", t, "AGENTIC_PLATFORM");                                 // unloaded, standing still in B
+
+        assertEquals(MovementState.RECOVERING, livestock.getMovementState());
+        assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty(),
+                "inside a fence again: the open breach is closed even while recovering");
+        assertEquals(1, alerts(AlertType.FENCE_BREACH, AlertStatus.AUTO_RESOLVED).size());
+    }
+
+    @Test
+    void driftFixesTurningBack_stayDrift() {
+        // east, west, east, west every 10 s (21.6, 10.8, 7.2, 5.4 m/s from the
+        // held A): never three in a row the same way, so never a transport.
+        Instant t = T0;
+        for (String lng : List.of("112.8532", "112.8488", "112.8532", "112.8488")) {
+            t = t.plusSeconds(10);
+            fix("28.2460", lng, t);
+        }
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertEquals(4, livestock.getDriftStreak());
+        assertEquals(new BigDecimal(LNG), livestock.getLastLongitude(), "credible position held");
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void aBendingRoadIsStillTheSameHeading() {
+        // 60° apart is the tolerance (ruling D4): a vehicle taking a bend is a transport.
+        double lat = 28.2460, lng = 112.8510;
+        Instant t = T0;
+        double[] bearings = {30, 30, 80};
+        for (int i = 0; i < 3; i++) {
+            double dLat = 0.022 * Math.cos(Math.toRadians(bearings[i]));
+            double dLng = 0.022 * Math.sin(Math.toRadians(bearings[i]))
+                    / Math.cos(Math.toRadians(lat));
+            lat += dLat; lng += dLng; t = t.plusSeconds(300);
+            fix(BigDecimal.valueOf(lat).toPlainString(), BigDecimal.valueOf(lng).toPlainString(), t);
+        }
+        assertEquals(MovementState.TRANSPORT, livestock.getMovementState());
+    }
+
+    // ── broken continuity (ruling D5) ────────────────────────────────────
+
+    @Test
+    void aGapLongerThanTwelveHours_rebaselinesWithoutAlert() {
+        // Device offline overnight, the animal reappears outside every fence:
+        // no exit can be attributed across the gap.
+        fix("28.2490", T0.plus(Duration.ofHours(13)), "AGENTIC_PLATFORM");
+
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertEquals(new BigDecimal("28.2490"), livestock.getLastLatitude(), "position re-baselined");
+        assertTrue(alertStore.isEmpty());
+        assertNull(movementStore.get(0).getSpeedMps(), "no speed can be inferred across the gap");
+        assertEquals(0, movementStore.get(0).getDistanceM().signum(), "no segment across the gap");
+        assertNull(movementStore.get(0).getPrevRecordedAt());
+    }
+
+    @Test
+    void aReappearanceAThousandKilometresAway_doesNotOverflowTheMovementRow() {
+        // 9 degrees of latitude south after a day offline: the distance is
+        // real but no segment can be inferred, so nothing is written that
+        // the NUMERIC(8,2) column could not hold (a failed insert would
+        // roll the fix back and retry forever).
+        fix("19.2460", T0.plus(Duration.ofHours(26)), "AGENTIC_PLATFORM");
+
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        assertEquals(0, movementStore.get(0).getDistanceM().signum());
+        assertEquals(new BigDecimal("19.2460"), livestock.getLastLatitude());
+        assertTrue(alertStore.isEmpty());
+    }
+
+    // ── per-animal threshold (rulings R7 / D2) ───────────────────────────
+
+    @Test
+    void aLearnedProfileTightensTheRuler_forAQuietAnimal() {
+        // This animal's own picture says 2 m/s: a 9 m/s step is a jump for it,
+        // and so is anything between its threshold and the species ceiling.
+        threshold.set(2.0);
+
+        fix("28.2482", T0.plus(Duration.ofMinutes(10)), "AGENTIC_PLATFORM");   // 245 m in 10 min ≈ 0.4 m/s: fine
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+
+        fix("28.2482", "112.8560", T0.plus(Duration.ofMinutes(11)));   // 540 m in 60 s = 9 m/s
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+    }
+
+    @Test
+    void aModerateStepIsDriftOnlyUnderATightProfile() {
+        // 3 m/s: trusted under the species ceiling, drift under a learned 2 m/s ruler.
+        Instant at = T0.plusSeconds(100);
+        fix("28.2460", "112.8540", at);
+        assertEquals(MovementState.NORMAL, livestock.getMovementState(), "3 m/s < 5 m/s species ceiling");
+
+        Livestock quiet = new Livestock(1L, "C002", "ANGUS", "FEMALE", null, null);
+        quiet.setId(11L);
+        quiet.reconstitutePosition(new BigDecimal("28.2460"), new BigDecimal(LNG), T0);
+        when(livestockRepository.findById(11L)).thenReturn(Optional.of(quiet));
+        when(ioTQueryPort.findActiveInstallation(8L)).thenReturn(Optional.of(new InstallationInfo(1L, 8L, 11L)));
+        threshold.set(2.0);
+
+        consumer.onMessage(message("28.2460", "112.8540", at, "AGENTIC_PLATFORM").replace("\"deviceId\":7", "\"deviceId\":8"));
+
+        assertEquals(MovementState.DRIFT, quiet.getMovementState(), "the same step is a jump for a quiet animal");
+    }
+
+    // ── stale / redelivered fixes ────────────────────────────────────────
+
+    @Test
+    void staleOrRedeliveredFix_isSkippedEntirely() {
+        // The raw fix clock (T0) is what frames are compared against.
+        livestock.recordFix(new BigDecimal("28.2460"), new BigDecimal(LNG), T0);
+        fix("28.2490", T0, "AGENTIC_PLATFORM");                    // same recordedAt as the last fix
+        fix("28.2495", T0.minusSeconds(60), "AGENTIC_PLATFORM");    // older than the last fix
+
+        assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude());
+        assertEquals(T0, livestock.getLastPositionAt());
+        assertTrue(alertStore.isEmpty());
+        assertTrue(movementStore.isEmpty());
         verify(livestockRepository, never()).save(any());
-        verify(alertRepository, never()).save(any());
     }
 
     @Test
-    void onMessage_approachAlert_staysActiveUntilLivestockReturnsOrEscalates() {
-        stubLivestockInsideFence();
-        Fence fence = fenceRepository.findByFarmId(1L).get(0);
-        when(fence.contains(any(GpsCoordinate.class))).thenReturn(false);
-        when(fence.getId()).thenReturn(1L);
-        when(fence.getName()).thenReturn("HKT");
+    void aSlowClockedDevice_isNotDroppedAfterTheUpgrade() {
+        // Before issue #23 the credible position was stamped with the SERVER
+        // clock; the raw fix clock did not exist. A device whose clock runs
+        // behind the server must not have every frame dropped as "stale" on
+        // the strength of that server stamp (review finding).
+        livestock.reconstitutePosition(new BigDecimal("28.2460"), new BigDecimal(LNG), Instant.now());
+        assertNull(livestock.getLastFixAt(), "pre-upgrade row: no raw fix clock yet");
 
-        when(fenceBreachDetector.findBreachedFences(any(), any(GpsCoordinate.class)))
-                .thenReturn(List.of(fence));
-        when(fenceBreachDetector.isApproaching(eq(fence), any(GpsCoordinate.class)))
-                .thenReturn(true);
+        fix("28.2460", Instant.now().minus(Duration.ofMinutes(5)), "AGENTIC_PLATFORM");
 
-        AtomicReference<Alert> saved = new AtomicReference<>();
-        when(alertRepository.findByLivestockIdAndTypeAndStatus(
-                10L, AlertType.FENCE_APPROACH, AlertStatus.ACTIVE))
-                .thenReturn(List.of());
-        when(alertRepository.save(any(Alert.class))).thenAnswer(invocation -> {
-            saved.set(invocation.getArgument(0));
-            return saved.get();
-        });
+        assertEquals(1, movementStore.size(), "the frame is processed, not dropped");
+        assertEquals(MovementState.NORMAL, livestock.getMovementState());
+        // Its own clock gap could not be inferred (the server stamp is ahead), so
+        // it re-baselined silently; the next frame is judged normally.
+        fix("28.2462", Instant.now().minus(Duration.ofMinutes(4)), "AGENTIC_PLATFORM");
+        assertEquals(2, movementStore.size());
+        assertTrue(movementStore.get(1).getSpeedMps() != null);
+    }
 
-        consumer.onMessage(message("DATAGEN"));
+    @Test
+    void anInvalidFix_isSkippedEntirely() {
+        // (0,0) is the "no fix" marker: it must not move the animal, count as
+        // a re-baseline, or be recorded.
+        consumer.onMessage(message("0", "0", T0.plus(STEP), "AGENTIC_PLATFORM"));
+        consumer.onMessage(message("95.0", LNG, T0.plus(STEP), "AGENTIC_PLATFORM"));
 
-        assertEquals(AlertStatus.ACTIVE, saved.get().getStatus());
-        assertEquals(AlertType.FENCE_APPROACH, saved.get().getType());
-        assertEquals("alert.fence.approach", saved.get().getMessageKey());
-        org.junit.jupiter.api.Assertions.assertTrue(saved.get().getMessageArgs().contains("C001"));
-        verify(alertRepository, org.mockito.Mockito.times(1))
-                .findByLivestockIdAndTypeAndStatus(10L, AlertType.FENCE_APPROACH, AlertStatus.ACTIVE);
+        assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude());
+        assertEquals(T0, livestock.getLastPositionAt());
+        assertTrue(movementStore.isEmpty());
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void redeliveredDriftFix_isDroppedByTheRawFixClock() {
+        Instant t1 = T0.plusSeconds(18);
+        fix("28.2460", "112.8532", t1);   // B: drift
+        assertEquals(1, movementStore.size());
+
+        fix("28.2460", "112.8532", t1);   // same frame again
+
+        assertEquals(1, movementStore.size(), "the credible clock is still at T0, the raw clock at t1");
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+    }
+
+    @Test
+    void futureStampedFix_cannotHoldTheStaleClockAheadOfRealTime() {
+        Instant oneDayAhead = Instant.now().plus(Duration.ofDays(1));
+
+        consumer.onMessage(message("28.2460", LNG, oneDayAhead, "AGENTIC_PLATFORM"));
+
+        assertTrue(livestock.getLastFixAt().isAfter(Instant.now().minusSeconds(1)));
+        assertTrue(livestock.getLastFixAt().isBefore(Instant.now().plus(Duration.ofMinutes(6))),
+                "clock clamped to now + tolerance, got " + livestock.getLastFixAt());
+    }
+
+    // ── movement record ──────────────────────────────────────────────────
+
+    @Test
+    void movementRecord_measuresFromTheCredibleFix() {
+        fix("28.2462", T0.plus(STEP), "AGENTIC_PLATFORM");   // ~22 m north, still inside A
+
+        assertEquals(1, movementStore.size());
+        LivestockMovementLog log = movementStore.get(0);
+        assertEquals(10L, log.getLivestockId());
+        assertEquals(7L, log.getDeviceId());
+        assertEquals(1L, log.getFarmId());
+        assertEquals(T0, log.getPrevRecordedAt());
+        assertEquals(T0.plus(STEP), log.getRecordedAt());
+        assertEquals(MovementState.NORMAL, log.getMovementState());
+        assertEquals("AGENTIC_PLATFORM", log.getSource());
+        assertTrue(log.getDistanceM().doubleValue() > 15 && log.getDistanceM().doubleValue() < 30,
+                "haversine between the two fixes, got " + log.getDistanceM());
+        assertTrue(log.getSpeedMps().doubleValue() > 0);
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
+    void firstFix_speedUnknown_distanceZero() {
+        livestock.reconstitutePosition(null, null, null);
+
+        fix("28.2460", T0, "AGENTIC_PLATFORM");
+
+        assertEquals(1, movementStore.size());
+        assertNull(movementStore.get(0).getSpeedMps());
+        assertNull(movementStore.get(0).getPrevRecordedAt());
+        assertEquals(0, movementStore.get(0).getDistanceM().signum());
     }
 }

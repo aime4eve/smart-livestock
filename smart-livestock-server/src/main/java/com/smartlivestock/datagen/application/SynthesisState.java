@@ -31,6 +31,14 @@ class SynthesisState {
     Instant demoHealthEventStart;
     Instant demoHealthEventEnd;
     boolean trackerPositionInitialized;
+    /** Position before this tick's baseline wander: the fence overlay steps from here (issue #23). */
+    double preWanderLat;
+    double preWanderLng;
+    /** Fence scenario walked target (issue #23: exits are walked, not teleported). */
+    Instant fenceTargetEventStart;
+    Long fenceTargetFenceId;
+    double fenceTargetLat;
+    double fenceTargetLng;
 
     private SynthesisState() {}
 
@@ -58,6 +66,17 @@ class SynthesisState {
 
     boolean isInEvent(Instant now) {
         return activeType != null && now.isAfter(eventStart) && now.isBefore(eventEnd);
+    }
+
+    /**
+     * True on the very tick an event of the given type starts on this animal.
+     * The fence overlay moves on that tick too (issue #23): a 30-minute
+     * event on a device reporting every 30 minutes would otherwise never
+     * move at all. Other overlays keep the original semantics, where the
+     * starting tick is still baseline.
+     */
+    boolean startsEventNow(ScenarioType type, Instant now) {
+        return activeType == type && eventStart != null && eventStart.equals(now);
     }
 
     double eventProgress(Instant now) {
