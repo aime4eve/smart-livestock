@@ -213,7 +213,12 @@ class _RanchPageState extends ConsumerState<RanchPage>
         : null;
     final shouldTransform = refPoint != null
         ? (_tileProvider?.shouldTransformAt(refPoint) ?? false)
-        : (_tileProvider?.shouldTransformCoordinates() ?? false);
+        // Empty farm (no fences, no livestock): anchor the per-tile decision
+        // at the registered farm center instead of the coarse online-source
+        // check — the coarse check ignores local mbtiles coverage and would
+        // mis-transform WGS-84 offline tiles under 高德 online (issue #39,
+        // same anchor precedent as fence_form_page NIX-237).
+        : _shouldTransformAtFarmCenter();
     _centerOnFarmOnce(overview, activeFarmId, shouldTransform);
 
     if (_selectedFenceId != null) {
@@ -1903,6 +1908,16 @@ class _RanchPageState extends ConsumerState<RanchPage>
     final center = ref.read(farmSwitcherControllerProvider).activeFarmCenter;
     if (center == null) return null;
     return shouldTransform ? CoordTransform.wgs84ToGcj02(center) : center;
+  }
+
+  /// 空牧场（无围栏无牲畜）的逐瓦片判定：锚定登记坐标——本地离线包覆盖时
+  /// 瓦片是 WGS-84 不转换；未登记坐标才退回粗粒度在线源判断（issue #39）。
+  bool _shouldTransformAtFarmCenter() {
+    final provider = _tileProvider;
+    if (provider == null) return false;
+    final center = ref.read(farmSwitcherControllerProvider).activeFarmCenter;
+    if (center != null) return provider.shouldTransformAt(center);
+    return provider.shouldTransformCoordinates();
   }
 
   /// 首次加载/切换牧场后把地图定位到当前牧场的实际范围：
