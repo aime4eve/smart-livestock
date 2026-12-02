@@ -804,7 +804,12 @@ class _AiRankingSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final ranked = items.where((item) => item.ai != null).toList()
+    // The ranking sheet ranks individual animals. Fence/herd/device rows also
+    // carry an AI view whose score belongs to some animal inside the group,
+    // which read as "the fence doesn't match the animal" (issue #36).
+    final ranked = items
+        .where((item) => item.ai != null && item.asset.kind == 'livestock')
+        .toList()
       ..sort((a, b) => b.ai!.score.compareTo(a.ai!.score));
     return Container(
       constraints: BoxConstraints(

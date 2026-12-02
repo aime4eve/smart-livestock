@@ -72,7 +72,7 @@ class MinePage extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.xl),
           ],
-          _buildPersonalDevicesSection(context),
+          _buildPersonalDevicesSection(context, role),
           
           if (role == UserRole.platformAdmin || role == UserRole.b2bAdmin) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -326,8 +326,14 @@ class MinePage extends ConsumerWidget {
   /// Personal devices & tools. Rendered outside the profile card so the
   /// business section (with the fence-validation entry) stays on the first
   /// screen instead of being pushed below a long device list.
-  Widget _buildPersonalDevicesSection(BuildContext context) {
+  Widget _buildPersonalDevicesSection(BuildContext context, UserRole? role) {
     final l10n = AppLocalizations.of(context)!;
+    // /livestock and /devices are farm-scoped pages the route guard bounces
+    // platformAdmin/b2bAdmin away from (GitLab issue #4) — rendering the
+    // rows for those roles produced taps that silently snapped back to the
+    // admin console. Only the farm-data roles get the entries.
+    final showFarmToolRows =
+        role == UserRole.owner || role == UserRole.worker;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -337,31 +343,35 @@ class MinePage extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpacing.md),
-        
-       HighfiCard(
-          child: ListTile(
-            key: const Key('mine-livestock-mgmt'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.pets),
-            title: Text(l10n.livestockListTitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoute.livestockList.path),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
 
-        HighfiCard(
-          child: ListTile(
-            key: const Key('mine-device-mgmt'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.devices),
-            title: Text(l10n.mineDevicesTitle),
-            subtitle: Text(l10n.mineDeviceManagementDesc),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoute.devices.path),
+        if (showFarmToolRows) ...[
+          HighfiCard(
+            child: ListTile(
+              key: const Key('mine-livestock-mgmt'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.pets),
+              title: Text(l10n.livestockListTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoute.livestockList.path),
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.md),
+        ],
+
+        if (showFarmToolRows) ...[
+          HighfiCard(
+            child: ListTile(
+              key: const Key('mine-device-mgmt'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.devices),
+              title: Text(l10n.mineDevicesTitle),
+              subtitle: Text(l10n.mineDeviceManagementDesc),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoute.devices.path),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
 
         HighfiCard(
           child: ListTile(

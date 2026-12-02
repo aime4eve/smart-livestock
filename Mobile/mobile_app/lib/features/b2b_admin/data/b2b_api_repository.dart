@@ -48,7 +48,8 @@ class B2bApiRepository implements B2bRepository {
       totalDevices: data['totalDevices'] as int? ?? 0,
       pendingAlerts: data['pendingAlerts'] as int? ?? 0,
       monthlyRevenue: (data['monthlyRevenue'] as num?)?.toDouble() ?? 0.0,
-      deviceOnlineRate: (data['deviceOnlineRate'] as num?)?.toDouble() ?? 0.0,
+      // NIX-202: keep null when absent — an empty fleet has an unknown rate.
+      deviceOnlineRate: (data['deviceOnlineRate'] as num?)?.toDouble(),
       partnerName: data['partnerName'] as String?,
       billingModel: data['billingModel'] as String?,
       alertSummary: alertSummary,

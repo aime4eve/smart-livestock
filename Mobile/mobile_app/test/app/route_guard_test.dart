@@ -14,6 +14,9 @@ import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presen
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presentation/device_profile_rules_page.dart';
 import 'package:hkt_livestock_agentic/features/auth/presentation/context_picker_page.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
+import 'package:hkt_livestock_agentic/features/pages/devices_page.dart';
+import 'package:hkt_livestock_agentic/features/pages/livestock_list_page.dart';
+import 'package:hkt_livestock_agentic/features/tenant/presentation/pages/tenant_list_page.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 void main() {
@@ -62,6 +65,41 @@ void main() {
       GoRouter.of(element).go(AppRoute.platformDeviceProfiles.path);
       await tester.pumpAndSettle();
       expect(find.byType(DeviceProfileRulesPage), findsOneWidget);
+    });
+  });
+
+  group('路由守卫 — admin 深链弹回（GitLab issue #4）', () {
+    testWidgets('platform_admin 深链 /livestock、/devices 弹回平台控制台',
+        (tester) async {
+      await _pumpApp(tester, UserRole.platformAdmin);
+      final element = tester.element(find.byType(Scaffold).first);
+      final router = GoRouter.of(element);
+
+      router.go(AppRoute.livestockList.path);
+      await _pumpAfterGo(tester);
+      expect(find.byType(LivestockListPage), findsNothing);
+
+      router.go(AppRoute.devices.path);
+      await _pumpAfterGo(tester);
+      expect(find.byType(DevicesPage), findsNothing);
+
+      // Redirect landed on the platform console home, not a blank screen.
+      expect(find.byType(TenantListPage), findsOneWidget);
+    });
+
+    testWidgets('b2b_admin 深链 /livestock、/devices 弹回 B 端控制台',
+        (tester) async {
+      await _pumpApp(tester, UserRole.b2bAdmin);
+      final element = tester.element(find.byType(Scaffold).first);
+      final router = GoRouter.of(element);
+
+      router.go(AppRoute.livestockList.path);
+      await _pumpAfterGo(tester);
+      expect(find.byType(LivestockListPage), findsNothing);
+
+      router.go(AppRoute.devices.path);
+      await _pumpAfterGo(tester);
+      expect(find.byType(DevicesPage), findsNothing);
     });
   });
 
@@ -150,6 +188,19 @@ Future<void> _pumpApp(WidgetTester tester, UserRole role,
     await tester.pumpAndSettle(const Duration(seconds: 3));
   } catch (_) {
     await tester.pump();
+  }
+}
+
+/// Pump helper after `GoRouter.go`: the platform/B2B console pages run
+/// periodic refresh timers, so pumpAndSettle never settles — fall back to a
+/// bounded pump loop (route redirects complete within a frame anyway).
+Future<void> _pumpAfterGo(WidgetTester tester) async {
+  try {
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  } catch (_) {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
 }
 

@@ -59,6 +59,10 @@ public class B2bController {
         List<Map<String, Object>> alertSummary = new ArrayList<>();
 
         int totalWorkers = 0;
+        // NIX-202 online caliber: devices bound to this tenant's farms, counted
+        // via runtimeStatus (a device holds at most one active installation, so
+        // the per-farm sums never double-count).
+        long totalOnlineDevices = 0;
         for (FarmDto farm : farms) {
             long livestockCount = b2bFacade.findLivestockByFarmId(farm.id()).size();
             long workerCount = assignmentRepository.countByFarmIdAndStatus(farm.id(), "ACTIVE");
@@ -69,6 +73,7 @@ public class B2bController {
             totalLivestock += livestockCount;
             pendingAlerts += (int) alertCount;
             totalWorkers += (int) workerCount;
+            totalOnlineDevices += b2bFacade.countOnlineDevicesByFarm(farm.id());
 
             // Find owner for this farm
             String ownerName = assignmentRepository.findByFarmIdAndRoleAndStatus(farm.id(), "OWNER", "ACTIVE")
@@ -141,7 +146,11 @@ public class B2bController {
         data.put("billingModel", billingModel);
         data.put("partnerName", null);
         data.put("monthlyRevenue", 0.0);
-        data.put("deviceOnlineRate", 0.0);
+        // NIX-202: online share of the farm-bound fleet; a tenant without
+        // farm-bound devices has an unknown rate (null → client renders N/A),
+        // never a fake 0%/100%.
+        data.put("deviceOnlineRate", totalDevices == 0
+                ? null : (double) totalOnlineDevices / totalDevices);
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 
@@ -573,12 +582,15 @@ public class B2bController {
 
     // ── Device count helper ─────────────────────────────────────
 
-    private long countDevicesForFarm(Long farmId) {
-        List<com.smartlivestock.identity.domain.port.dto.LivestockDto> livestock = b2bFacade.findLivestockByFarmId(farmId);
-        if (livestock.isEmpty()) return 0;
-        List<Long> livestockIds = livestock.stream().map(com.smartlivestock.identity.domain.port.dto.LivestockDto::id).toList();
-        List<com.smartlivestock.identity.domain.port.dto.InstallationDto> installations = b2bFacade.findInstallationsByFarmId(farmId);
-        return installations.stream().map(com.smartlivestock.identity.domain.port.dto.InstallationDto::deviceId).distinct().count();
+    /**
+     * NIX-202 farm device caliber: distinct devices behind the farm's active
+     * installations (removed ones never count). Package-private for unit test.
+     */
+    long countDevicesForFarm(Long farmId) {
+        return b2bFacade.findInstallationsByFarmId(farmId).stream()
+                .map(com.smartlivestock.identity.domain.port.dto.InstallationDto::deviceId)
+                .distinct()
+                .count();
     }
 
     // ── Helpers ─────────────────────────────────────────────────

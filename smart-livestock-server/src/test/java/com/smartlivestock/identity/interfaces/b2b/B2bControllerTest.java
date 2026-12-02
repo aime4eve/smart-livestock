@@ -1,0 +1,135 @@
+package com.smartlivestock.identity.interfaces.b2b;
+
+import com.smartlivestock.identity.application.FarmApplicationService;
+import com.smartlivestock.identity.application.dto.FarmDto;
+import com.smartlivestock.identity.application.facade.B2bFacade;
+import com.smartlivestock.identity.domain.repository.FarmRepository;
+import com.smartlivestock.identity.domain.repository.UserFarmAssignmentRepository;
+import com.smartlivestock.identity.domain.repository.UserRepository;
+import com.smartlivestock.identity.domain.port.dto.InstallationDto;
+import com.smartlivestock.identity.domain.port.dto.LivestockDto;
+import com.smartlivestock.shared.security.PasswordHasher;
+import com.smartlivestock.shared.tenant.TenantContext;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * NIX-202: B-side dashboard device caliber — farm device counts come from
+ * the IoT port (active installations, deduplicated) and the online rate is
+ * runtimeStatus-based over the farm-bound fleet, null when the fleet is empty.
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class B2bControllerTest {
+
+    private static final Long TENANT_ID = 7L;
+    private static final Long FARM_ID = 1L;
+
+    @Mock
+    private FarmRepository farmRepository;
+    @Mock
+    private FarmApplicationService farmApplicationService;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private UserFarmAssignmentRepository assignmentRepository;
+    @Mock
+    private B2bFacade b2bFacade;
+    @Mock
+    private PasswordHasher passwordHasher;
+
+    private B2bController controller;
+
+    @BeforeEach
+    void setUp() {
+        controller = new B2bController(farmRepository, farmApplicationService, userRepository,
+                assignmentRepository, b2bFacade, passwordHasher);
+        TenantContext.setCurrentTenant(TENANT_ID);
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(
+                9L, "n", List.of(new SimpleGrantedAuthority("ROLE_B2B_ADMIN"))));
+        when(farmApplicationService.listFarms(TENANT_ID)).thenReturn(List.of(farmDto()));
+        when(assignmentRepository.countByFarmIdAndStatus(FARM_ID, "ACTIVE")).thenReturn(0L);
+        when(assignmentRepository.findByFarmIdAndRoleAndStatus(FARM_ID, "OWNER", "ACTIVE"))
+                .thenReturn(Optional.empty());
+        when(b2bFacade.findLivestockByFarmId(FARM_ID)).thenReturn(List.of(
+                new LivestockDto(10L, FARM_ID, "LIV-010", "ANGUS", "FEMALE", null)));
+        when(b2bFacade.findAlertsByFarmId(FARM_ID)).thenReturn(List.of());
+        when(b2bFacade.findActiveContract(TENANT_ID)).thenReturn(Optional.empty());
+    }
+
+    @AfterEach
+    void tearDown() {
+        TenantContext.clear();
+        SecurityContextHolder.clearContext();
+    }
+
+    private static FarmDto farmDto() {
+        return new FarmDto(FARM_ID, TENANT_ID, "Farm A", BigDecimal.ZERO, BigDecimal.ZERO,
+                null, "Asia/Shanghai", 480);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void dashboardCountsDistinctFarmDevicesAndComputesOnlineRate() {
+        // Device 7 re-bound (two live-looking rows from the port) must count once.
+        when(b2bFacade.findInstallationsByFarmId(FARM_ID)).thenReturn(List.of(
+                new InstallationDto(1L, 7L, 10L, null, null),
+                new InstallationDto(2L, 7L, 11L, null, null),
+                new InstallationDto(3L, 8L, 11L, null, null)));
+        when(b2bFacade.countOnlineDevicesByFarm(FARM_ID)).thenReturn(1L);
+
+        Map<String, Object> data = controller.dashboard().getBody().getData();
+
+        assertThat(((Number) data.get("totalDevices")).longValue()).isEqualTo(2L);
+        assertThat((Double) data.get("deviceOnlineRate")).isEqualTo(0.5);
+        List<Map<String, Object>> farms = (List<Map<String, Object>>) data.get("farms");
+        assertThat(((Number) farms.get(0).get("deviceCount")).longValue()).isEqualTo(2L);
+        verify(b2bFacade).findInstallationsByFarmId(FARM_ID);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void dashboardOnlineRateIsNullWhenTenantHasNoFarmDevices() {
+        when(b2bFacade.findInstallationsByFarmId(FARM_ID)).thenReturn(List.of());
+        when(b2bFacade.countOnlineDevicesByFarm(FARM_ID)).thenReturn(0L);
+
+        Map<String, Object> data = bodyOf(controller.dashboard());
+
+        assertThat(((Number) data.get("totalDevices")).longValue()).isZero();
+        assertThat(data.get("deviceOnlineRate")).isNull();
+    }
+
+    @Test
+    void countDevicesForFarmDeduplicatesReboundDevices() {
+        when(b2bFacade.findInstallationsByFarmId(FARM_ID)).thenReturn(List.of(
+                new InstallationDto(1L, 7L, 10L, null, null),
+                new InstallationDto(2L, 7L, 11L, null, null)));
+
+        long count = controller.countDevicesForFarm(FARM_ID);
+
+        assertThat(count).isEqualTo(1L);
+    }
+
+    private Map<String, Object> bodyOf(ResponseEntity<com.smartlivestock.shared.common.ApiResponse<Map<String, Object>>> response) {
+        return response.getBody().getData();
+    }
+}

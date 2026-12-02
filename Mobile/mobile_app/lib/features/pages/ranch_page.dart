@@ -449,6 +449,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
         .toList();
     showModalBottomSheet(
       context: context,
+      // Detail content (cards + related alerts) exceeds the default 9/16
+      // sheet cap on small phones (issue #37): lift the cap so the sheet's
+      // own maxHeight (0.82) governs and the alerts list stays reachable.
+      isScrollControlled: true,
       builder: (_) =>
           LivestockDetailSheet(marker: marker, relatedAlerts: relatedAlerts),
     );
@@ -935,6 +939,9 @@ class _RanchPageState extends ConsumerState<RanchPage>
   ) {
     showModalBottomSheet(
       context: context,
+      // Honor the designed 0.55 cap: without this the modal clamps the sheet
+      // to the default 9/16, squeezing the list (issue #37).
+      isScrollControlled: true,
       builder: (sheetContext) {
         final l10n = AppLocalizations.of(sheetContext)!;
         return Container(
@@ -1156,6 +1163,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
   }) {
     showModalBottomSheet(
       context: context,
+      // Designed 0.62 cap exceeds the default 9/16 sheet limit, so without
+      // this flag the modal clipped the sheet (issue #37); the bounded
+      // Flexible list below already absorbs the remaining space.
+      isScrollControlled: true,
       builder: (sheetContext) {
         return Container(
           constraints: BoxConstraints(
@@ -1431,7 +1442,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
             alert.type,
         priority: alert.severity,
         type: alert.type,
-        stage: alert.status,
+        // The sheet expects the lowercase wire-format stage (same values the
+        // API repository normalizes to); the raw enum ('ACTIVE') leaked into
+        // the status badge and disabled the sheet actions. (issue #6)
+        stage: alert.status.toLowerCase(),
         livestockCode:
             overview.livestockMarkers
                 .where((marker) => marker.livestockId == alert.livestockId)
@@ -1442,22 +1456,24 @@ class _RanchPageState extends ConsumerState<RanchPage>
         severity: alert.severity,
         read: alert.read,
         occurredAt: alert.occurredAt,
+        fenceName: _fenceNameFor(overview, alert.fenceId),
         fenceId: alert.fenceId,
         deviceCode: alert.deviceCode,
       ),
     );
   }
 
-  String? _criticalAlertLabel(String primaryAlert, AppLocalizations l10n) {
-    return switch (primaryAlert) {
-      'FEVER' => l10n.ranchAlertTypeFever,
-      'DIGESTIVE_ABNORMAL' => l10n.ranchAlertTypeDigestive,
-      'ESTRUS' => l10n.ranchAlertTypeEstrus,
-      'CALVING_WARNING' => l10n.ranchAlertTypeCalving,
-      'EPIDEMIC' => l10n.ranchAlertTypeEpidemic,
-      _ => null,
-    };
+  String? _fenceNameFor(RanchOverview overview, String? fenceId) {
+    if (fenceId == null || fenceId.isEmpty) return null;
+    for (final fence in overview.fences) {
+      if (fence.id == fenceId) return fence.name;
+    }
+    return null;
   }
+
+  String? _criticalAlertLabel(String primaryAlert, AppLocalizations l10n) =>
+      criticalAlertLabel(primaryAlert, l10n);
+
 
   Widget _buildAttentionChip({
     required String label,
@@ -2253,4 +2269,28 @@ class _RingProgressPainter extends CustomPainter {
       old.progress != progress ||
       old.track != track ||
       old.progressColor != progressColor;
+}
+
+/// Localized label for the overview's primary health/fence alert codes.
+/// Returns null for unmapped codes so callers can fall back instead of
+/// leaking the raw enum into the UI (issue #6: TEMPERATURE_ABNORMAL leak).
+String? criticalAlertLabel(String primaryAlert, AppLocalizations l10n) {
+  return switch (primaryAlert) {
+    'FEVER' => l10n.ranchAlertTypeFever,
+    'TEMPERATURE_ABNORMAL' => l10n.alertTypeTemperatureAbnormal,
+    'DIGESTIVE_ABNORMAL' => l10n.ranchAlertTypeDigestive,
+    'ESTRUS' => l10n.ranchAlertTypeEstrus,
+    'CALVING_WARNING' => l10n.ranchAlertTypeCalving,
+    'EPIDEMIC' => l10n.ranchAlertTypeEpidemic,
+    _ => null,
+  };
+}
+
+/// Resolves a fence display name from the overview payload by fence id.
+String? fenceNameFor(Iterable<RanchFenceData> fences, String? fenceId) {
+  if (fenceId == null || fenceId.isEmpty) return null;
+  for (final fence in fences) {
+    if (fence.id == fenceId) return fence.name;
+  }
+  return null;
 }

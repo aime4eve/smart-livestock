@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceDetailLifecycle => 'Lifecycle';
 
   @override
-  String get deviceDetailLastSync => 'Last sync';
+  String get deviceDetailLastReport => 'Last report';
 
   @override
   String get deviceDetailGateway => 'Last gateway';
@@ -542,6 +542,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardCreateFirstFarm => 'Create First Ranch';
 
   @override
+  String get dashboardMetricLivestockTotal => 'Livestock';
+
+  @override
+  String get dashboardMetricOnlineDevices => 'Online Devices';
+
+  @override
+  String get dashboardMetricActiveAlerts => 'Active Alerts';
+
+  @override
+  String get dashboardMetricFenceCount => 'Fences';
+
+  @override
+  String get dashboardMetricHealthy => 'Healthy';
+
+  @override
+  String get dashboardMetricWatch => 'Watch';
+
+  @override
+  String get dashboardMetricCritical => 'Abnormal';
+
+  @override
   String get twinRealtimeOverview => 'Real-time Ranch Overview';
 
   @override
@@ -785,6 +806,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dataUpdatedAt(String time) {
     return 'Updated at $time';
+  }
+
+  @override
+  String dataRefreshedAt(String time) {
+    return 'Refreshed at $time';
   }
 
   @override
@@ -3282,6 +3308,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livestockTrajectoryPause => 'Pause';
 
   @override
+  String get trajectoryTrustedToggle => 'Trusted Trajectory';
+
+  @override
+  String get trajectoryRawToggle => 'Raw Trajectory';
+
+  @override
   String get livestockFormFieldCodeRequired => 'Code is required';
 
   @override
@@ -4529,6 +4561,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ranchFenceInFenceCountInactive => 'Disabled · not counted';
+
+  @override
   String ranchFenceLocationGap(int noGps, int outside) {
     return '$noGps unlocated · $outside outside fences';
   }
@@ -5563,6 +5598,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tbWizardTriggerFailed =>
       'The immediate TB pull failed and will retry on schedule.';
+
+  @override
+  String tbWizardProvisionSuccess(String deviceCode) {
+    return 'Device $deviceCode added successfully';
+  }
+
+  @override
+  String get tbWizardDeviceExists =>
+      'This device already exists. Resubmitting only refreshes the binding; no duplicate device is created.';
+
+  @override
+  String get tbWizardResultPending => 'Pending';
+
+  @override
+  String get tbWizardErrorGeneric =>
+      'Operation failed. Try again later or contact an administrator.';
 
   @override
   String get tbWizardLivestockSearchHint => 'Search code, device, or gender';

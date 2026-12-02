@@ -498,6 +498,29 @@ class TelemetryIngestionServiceTest {
     }
 
     @Test
+    void ingest_thingsboard_stampsLastTelemetrySyncedAtWithReportTime() {
+        // issue #30: TB devices previously left lastTelemetrySyncedAt empty,
+        // so the app had no "last data report time" to display. The field
+        // must carry the frame's reportTime (not Instant.now()), same
+        // semantics as AGENTIC_PLATFORM.
+        Device device = createTrackerDevice(12L);
+
+        when(deviceRepository.findById(12L)).thenReturn(Optional.of(device));
+        when(installationRepository.findActiveByDeviceId(12L)).thenReturn(Optional.empty());
+
+        Instant reportTime = Instant.parse("2026-11-26T09:21:00Z");
+
+        service.ingest(12L, Map.of(
+                "battery", 76,
+                "latitude", 28.23,
+                "longitude", 112.94
+        ), reportTime, TelemetrySource.THINGSBOARD);
+
+        assertEquals(reportTime, device.getLastTelemetrySyncedAt());
+        verify(deviceRepository, atLeastOnce()).save(device);
+    }
+
+    @Test
     void ingest_agenticPlatform_updatesSnapshotAndWritesSource() {
         Device device = createTrackerDevice(8L);
 

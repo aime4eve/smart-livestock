@@ -27,4 +27,19 @@ void main() {
     expect(find.byKey(const Key('nav-fence')), findsNothing);
     expect(find.byKey(const Key('nav-alerts')), findsNothing);
   });
+
+  testWidgets('Tab 切换无转场：一帧内完成新旧页替换（issue #25）', (tester) async {
+    await pumpAppWithRole(tester, UserRole.owner);
+    expect(find.byKey(const Key('page-mine')), findsNothing);
+
+    // Tab 是硬切换：一帧后新页已上屏、旧页已出树。
+    // 若回归为默认 Cupertino 转场，单帧 pump 后旧页仍在动画中，断言失败。
+    await tester.tap(find.byKey(const Key('nav-mine')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('page-mine')), findsOneWidget);
+    // 旧页必须已出树（转场残留时 page-ranch 仍会在树里）
+    expect(find.byKey(const Key('page-ranch')), findsNothing);
+    expect(find.byKey(const Key('nav-ranch')), findsOneWidget);
+  });
 }

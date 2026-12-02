@@ -154,8 +154,8 @@
   "@deviceDetailRuntime": {},
   "deviceDetailLifecycle": "生命周期",
   "@deviceDetailLifecycle": {},
-  "deviceDetailLastSync": "最近同步",
-  "@deviceDetailLastSync": {},
+  "deviceDetailLastReport": "最近上报",
+  "@deviceDetailLastReport": {},
   "deviceDetailGateway": "最近网关",
   "@deviceDetailGateway": {},
   "deviceDetailSerial": "序列号",
@@ -420,6 +420,20 @@
   "@dashboardCreateFirstFarmDesc": {},
   "dashboardCreateFirstFarm": "创建第一个牧场",
   "@dashboardCreateFirstFarm": {},
+  "dashboardMetricLivestockTotal": "牲畜总数",
+  "@dashboardMetricLivestockTotal": {},
+  "dashboardMetricOnlineDevices": "在线设备",
+  "@dashboardMetricOnlineDevices": {},
+  "dashboardMetricActiveAlerts": "活跃告警",
+  "@dashboardMetricActiveAlerts": {},
+  "dashboardMetricFenceCount": "围栏数",
+  "@dashboardMetricFenceCount": {},
+  "dashboardMetricHealthy": "健康",
+  "@dashboardMetricHealthy": {},
+  "dashboardMetricWatch": "关注",
+  "@dashboardMetricWatch": {},
+  "dashboardMetricCritical": "异常",
+  "@dashboardMetricCritical": {},
   "twinRealtimeOverview": "牧场实时概览",
   "@twinRealtimeOverview": {},
   "twinHealthScenarios": "健康场景",
@@ -564,6 +578,14 @@
   "@livestockHealthData": {},
   "dataUpdatedAt": "数据更新于 {time}",
   "@dataUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataRefreshedAt": "刷新于 {time}",
+  "@dataRefreshedAt": {
     "placeholders": {
       "time": {
         "type": "String"
@@ -2675,6 +2697,10 @@
   "@livestockTrajectoryPlay": {},
   "livestockTrajectoryPause": "暂停",
   "@livestockTrajectoryPause": {},
+  "trajectoryTrustedToggle": "可信轨迹",
+  "@trajectoryTrustedToggle": {},
+  "trajectoryRawToggle": "原始轨迹",
+  "@trajectoryRawToggle": {},
   "livestockFormFieldCodeRequired": "编号不能为空",
   "@livestockFormFieldCodeRequired": {},
   "livestockEditSyncNote": "编号修改后，该牲畜在告警、轨迹、健康报告中的显示将同步更新",
@@ -3588,6 +3614,8 @@
       }
     }
   },
+  "ranchFenceInFenceCountInactive": "未启用 · 不统计",
+  "@ranchFenceInFenceCountInactive": {},
   "ranchFenceLocationGap": "未定位 {noGps} 头 · 栏外 {outside} 头",
   "@ranchFenceLocationGap": {
     "placeholders": {
@@ -4374,6 +4402,20 @@
   "@tbWizardTriggerBindingMissing": {},
   "tbWizardTriggerFailed": "TB 拉取触发失败，将等待下轮调度。",
   "@tbWizardTriggerFailed": {},
+  "tbWizardProvisionSuccess": "设备 {deviceCode} 添加成功",
+  "@tbWizardProvisionSuccess": {
+    "placeholders": {
+      "deviceCode": {
+        "type": "String"
+      }
+    }
+  },
+  "tbWizardDeviceExists": "该设备已存在，重复提交只会更新绑定，不会重复创建设备。",
+  "@tbWizardDeviceExists": {},
+  "tbWizardResultPending": "待确认",
+  "@tbWizardResultPending": {},
+  "tbWizardErrorGeneric": "操作失败，请稍后重试或联系管理员。",
+  "@tbWizardErrorGeneric": {},
   "tbWizardLivestockSearchHint": "搜索编号、设备或性别",
   "@tbWizardLivestockSearchHint": {},
   "tbWizardFilterAll": "全部",

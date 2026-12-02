@@ -24,6 +24,7 @@ import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
 import com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.SpringDataAlertRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.entity.LivestockLocationSnapshotJpaEntity;
@@ -58,6 +59,7 @@ public class SignalQueryService {
     private final FenceRepository fenceRepository;
     private final IoTQueryPort ioTQueryPort;
     private final SignalFarmAccessPolicy farmAccessPolicy;
+    private final FenceLivestockCounter fenceLivestockCounter;
 
     @Transactional(readOnly = true)
     public LivestockSignalResponse getLivestockSignals(
@@ -361,6 +363,14 @@ public class SignalQueryService {
             boolean includeGeometry,
             long revision
     ) {
+        // Count through FenceLivestockCounter so live frames report the same
+        // number as the ranch overview (GitLab issue #35): only the latest
+        // fix of TRACKER-equipped livestock, inside ACTIVE fences, within
+        // the freshness window. Cost is one farm-level device lookup plus
+        // livestock x fences point-in-polygon tests (farm-scale numbers are
+        // small, e.g. 500 fixes x 10 fences x ~30 vertices), so no caching
+        // layer is added here.
+        List<FenceLivestockCounter.PositionFix> fixes = trackerFixes(snapshots);
         return fences.stream()
                 .map(fence -> {
                     List<String> types = activeAlerts.stream()
@@ -368,12 +378,7 @@ public class SignalQueryService {
                             .map(alert -> alert.getType().name())
                             .distinct()
                             .toList();
-                    int count = (int) snapshots.stream()
-                            .filter(snapshot -> fence.contains(new GpsCoordinate(
-                                    BigDecimal.valueOf(snapshot.getLatitude()),
-                                    BigDecimal.valueOf(snapshot.getLongitude())
-                            )))
-                            .count();
+                    int count = fenceLivestockCounter.countFixesInFence(fixes, fence);
                     return new MapFenceSignal(
                             fence.getId(),
                             fence.getName(),
@@ -393,6 +398,38 @@ public class SignalQueryService {
                                     .toList() : null
                     );
                 })
+                .toList();
+    }
+
+    /**
+     * Latest position of TRACKER-equipped livestock only, mapped for
+     * {@link FenceLivestockCounter}. Mirrors the ranch-overview TRACKER
+     * filter so both surfaces count the same population (GitLab issue #35);
+     * one batched port call for all fences.
+     */
+    private List<FenceLivestockCounter.PositionFix> trackerFixes(
+            List<LivestockLocationSnapshotJpaEntity> snapshots) {
+        if (snapshots.isEmpty()) return List.of();
+        List<Long> snapshotLivestockIds = snapshots.stream()
+                .map(LivestockLocationSnapshotJpaEntity::getLivestockId)
+                .distinct()
+                .toList();
+        Set<Long> trackedLivestockIds = ioTQueryPort
+                .findActiveDevicesByLivestockIds(snapshotLivestockIds)
+                .entrySet()
+                .stream()
+                .filter(entry -> entry.getValue().stream()
+                        .anyMatch(device -> "TRACKER".equals(device.deviceType())))
+                .map(java.util.Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet());
+        return snapshots.stream()
+                .filter(snapshot -> trackedLivestockIds.contains(snapshot.getLivestockId()))
+                .map(snapshot -> new FenceLivestockCounter.PositionFix(
+                        snapshot.getLivestockId(),
+                        BigDecimal.valueOf(snapshot.getLatitude()),
+                        BigDecimal.valueOf(snapshot.getLongitude()),
+                        snapshot.getRecordedAt()
+                ))
                 .toList();
     }
 

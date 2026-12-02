@@ -21,6 +21,9 @@ class LivestockListController extends FarmScopedAsyncNotifier<LivestockListData>
   @override
   Future<LivestockListData> build() async {
     watchActiveFarmId();
+    // Reset the search keyword on every rebuild so a re-entered page (or a
+    // farm switch) never inherits a stale filter (issue #33).
+    _keyword = '';
     _page = 1;
     return _fetch();
   }
@@ -64,8 +67,10 @@ class LivestockListController extends FarmScopedAsyncNotifier<LivestockListData>
   }
 }
 
+/// autoDispose so leaving the page destroys the controller entirely — a
+/// re-entered page starts from a clean, unfiltered list (issue #33).
 final livestockListControllerProvider =
-    AsyncNotifierProvider<LivestockListController, LivestockListData>(
+    AsyncNotifierProvider.autoDispose<LivestockListController, LivestockListData>(
   LivestockListController.new,
 );
 

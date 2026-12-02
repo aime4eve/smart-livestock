@@ -246,6 +246,12 @@ public class AlertApplicationService {
                 .count();
     }
 
+    /** Platform-wide alert count for one status (admin dashboard, NIX-202). */
+    @Transactional(readOnly = true)
+    public long countByStatus(AlertStatus status) {
+        return alertRepository.countByStatus(status);
+    }
+
     // ── Mark read (per-user) ──
 
     @Transactional

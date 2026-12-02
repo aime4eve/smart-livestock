@@ -54,7 +54,12 @@ public class DashboardController {
         long activeAlertCount = alerts.stream()
                 .filter(a -> "ACTIVE".equals(a.status())).count();
 
-        long onlineDeviceCount = ioTQueryPort.getDeviceStats(null).activeCount();
+        // NIX-202: the farmId now reaches the device query — online caliber is
+        // runtimeStatus over this farm's farm-bound devices (previously a
+        // tenant-wide lifecycle ACTIVE count with the farmId dropped).
+        com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo deviceStats =
+                ioTQueryPort.getDeviceStatsByFarm(farmId);
+        long onlineDeviceCount = deviceStats.onlineDevices();
 
         // InFenceRate: livestock inside any active fence / livestock with GPS
         Double inFenceRate = calculateInFenceRate(farmId);

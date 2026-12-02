@@ -51,3 +51,6 @@ tooling/app-icon-watermarked-original.png
 
 # golden test failure debug artifacts (isolated/masked/master/test diffs)
 test/**/failures/
+
+# full (unsubsetted) NotoSansSC sources for tooling/subset_fonts.py (~31MB, git-ignored)
+tooling/font-sources/

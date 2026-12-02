@@ -23,6 +23,10 @@ public class JpaMovementProfileRepositoryImpl implements MovementProfileReposito
     public MovementProfile save(MovementProfile profile) {
         MovementProfileJpaEntity entity = springDataRepo.findById(profile.getLivestockId())
                 .orElseGet(MovementProfileJpaEntity::new);
+        // Natural key: livestock_id is the @Id without generation — the fresh
+        // entity path must carry it or the first insert dies on a null PK and
+        // the learned movement threshold is never persisted (#29 follow-up).
+        entity.setLivestockId(profile.getLivestockId());
         entity.setFarmId(profile.getFarmId());
         entity.setSource(profile.getSource());
         entity.setSpeedP50Mps(profile.getSpeedP50Mps());

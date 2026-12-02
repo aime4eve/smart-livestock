@@ -182,8 +182,20 @@ class AlertsApiRepository implements AlertsRepository {
       Map<String, dynamic> m, String primary, String fallback) {
     final v = m[primary];
     if (v is String && v.isNotEmpty) return v;
+    if (v is num) {
+      // Defensive: a numeric Instant serialization would silently null the
+      // detail sheet's 发生时间. <1e11 is seconds-since-epoch, else millis.
+      final millis = v.toInt() < 100000000000 ? v.toInt() * 1000 : v.toInt();
+      return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+          .toIso8601String();
+    }
     final f = m[fallback];
     if (f is String && f.isNotEmpty) return f;
+    if (f is num) {
+      final millis = f.toInt() < 100000000000 ? f.toInt() * 1000 : f.toInt();
+      return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+          .toIso8601String();
+    }
     return null;
   }
 

@@ -542,11 +542,11 @@ abstract class AppLocalizations {
   /// **'生命周期'**
   String get deviceDetailLifecycle;
 
-  /// No description provided for @deviceDetailLastSync.
+  /// No description provided for @deviceDetailLastReport.
   ///
   /// In zh, this message translates to:
-  /// **'最近同步'**
-  String get deviceDetailLastSync;
+  /// **'最近上报'**
+  String get deviceDetailLastReport;
 
   /// No description provided for @deviceDetailGateway.
   ///
@@ -1088,6 +1088,48 @@ abstract class AppLocalizations {
   /// **'创建第一个牧场'**
   String get dashboardCreateFirstFarm;
 
+  /// No description provided for @dashboardMetricLivestockTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'牲畜总数'**
+  String get dashboardMetricLivestockTotal;
+
+  /// No description provided for @dashboardMetricOnlineDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线设备'**
+  String get dashboardMetricOnlineDevices;
+
+  /// No description provided for @dashboardMetricActiveAlerts.
+  ///
+  /// In zh, this message translates to:
+  /// **'活跃告警'**
+  String get dashboardMetricActiveAlerts;
+
+  /// No description provided for @dashboardMetricFenceCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏数'**
+  String get dashboardMetricFenceCount;
+
+  /// No description provided for @dashboardMetricHealthy.
+  ///
+  /// In zh, this message translates to:
+  /// **'健康'**
+  String get dashboardMetricHealthy;
+
+  /// No description provided for @dashboardMetricWatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'关注'**
+  String get dashboardMetricWatch;
+
+  /// No description provided for @dashboardMetricCritical.
+  ///
+  /// In zh, this message translates to:
+  /// **'异常'**
+  String get dashboardMetricCritical;
+
   /// No description provided for @twinRealtimeOverview.
   ///
   /// In zh, this message translates to:
@@ -1531,6 +1573,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'数据更新于 {time}'**
   String dataUpdatedAt(String time);
+
+  /// No description provided for @dataRefreshedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新于 {time}'**
+  String dataRefreshedAt(String time);
 
   /// No description provided for @latestDataAt.
   ///
@@ -6008,6 +6056,18 @@ abstract class AppLocalizations {
   /// **'暂停'**
   String get livestockTrajectoryPause;
 
+  /// No description provided for @trajectoryTrustedToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'可信轨迹'**
+  String get trajectoryTrustedToggle;
+
+  /// No description provided for @trajectoryRawToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始轨迹'**
+  String get trajectoryRawToggle;
+
   /// No description provided for @livestockFormFieldCodeRequired.
   ///
   /// In zh, this message translates to:
@@ -8291,6 +8351,12 @@ abstract class AppLocalizations {
   /// **'栏内 {count} 头'**
   String ranchFenceInFenceCount(int count);
 
+  /// No description provided for @ranchFenceInFenceCountInactive.
+  ///
+  /// In zh, this message translates to:
+  /// **'未启用 · 不统计'**
+  String get ranchFenceInFenceCountInactive;
+
   /// No description provided for @ranchFenceLocationGap.
   ///
   /// In zh, this message translates to:
@@ -10156,6 +10222,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'TB 拉取触发失败，将等待下轮调度。'**
   String get tbWizardTriggerFailed;
+
+  /// No description provided for @tbWizardProvisionSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备 {deviceCode} 添加成功'**
+  String tbWizardProvisionSuccess(String deviceCode);
+
+  /// No description provided for @tbWizardDeviceExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备已存在，重复提交只会更新绑定，不会重复创建设备。'**
+  String get tbWizardDeviceExists;
+
+  /// No description provided for @tbWizardResultPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待确认'**
+  String get tbWizardResultPending;
+
+  /// No description provided for @tbWizardErrorGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请稍后重试或联系管理员。'**
+  String get tbWizardErrorGeneric;
 
   /// No description provided for @tbWizardLivestockSearchHint.
   ///

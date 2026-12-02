@@ -80,6 +80,7 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
             occurredAt: detail.occurredAt,
             resolvedAt: detail.resolvedAt,
             fenceName: detail.fenceName,
+            fenceId: detail.fenceId,
             resolvedType: detail.resolvedType,
             deviceCode: detail.deviceCode,
           );

@@ -1,5 +1,6 @@
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/livestock/domain/livestock_repository.dart';
 
 class LivestockApiRepository implements LivestockRepository {
@@ -116,7 +117,9 @@ class LivestockApiRepository implements LivestockRepository {
       ruminationFreq: (m['ruminationFreq'] ?? '--').toString(),
       lastLocation: '${m['lastLatitude'] ?? '--'}, ${m['lastLongitude'] ?? '--'}',
       markedSource: _parseMarkedSource(m['markedSource']),
-      lastPositionAt: DateTime.tryParse(m['lastPositionAt'] as String? ?? ''),
+      // Presentation-timezone chain (user override → farm → platform), not
+      // the host timezone — see core/utils/app_time.dart (issue #30).
+      lastPositionAt: parseApiTime(m['lastPositionAt'] as String?),
       gender: m['gender'] as String?,
       birthDate: m['birthDate'] != null
           ? DateTime.tryParse(m['birthDate'] as String)

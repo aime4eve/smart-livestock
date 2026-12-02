@@ -33,6 +33,42 @@
   <link rel="manifest" href="manifest.json">
 
   <!--
+    Boot splash (GitLab issue #4): before the first Flutter frame the page
+    used to be plain white while main.dart.js + fonts downloaded (slow links
+    saw a long blank first visit). Colors mirror AppColors (primary #2F6B3B,
+    surface #F8F6F0). The splash is removed on "flutter-first-frame" below.
+  -->
+  <style>
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #F8F6F0;
+      font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .boot-spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(47, 107, 59, 0.18);
+      border-top-color: #2F6B3B;
+      border-radius: 50%;
+      animation: boot-spin 0.9s linear infinite;
+    }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    .boot-text {
+      font-size: 14px;
+      line-height: 1.7;
+      text-align: center;
+      color: #617061;
+    }
+  </style>
+
+  <!--
     One-off migration: the app previously shipped an offline-first service
     worker that kept serving a stale main.dart.js after every deploy. The
     build no longer registers one (--pwa-strategy=none); this unregisters any
@@ -53,14 +89,36 @@
   </script>
 </head>
 <body>
+  <div id="boot-splash">
+    <div class="boot-spinner"></div>
+    <div class="boot-text">正在加载 BoviScout…<br>Loading BoviScout…</div>
+  </div>
+  <script>
+    // Remove the boot splash once the Flutter engine rendered its first
+    // frame (dispatched by the web engine). Without this the splash would
+    // stay on screen forever.
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('boot-splash');
+      if (splash && splash.parentNode) {
+        splash.parentNode.removeChild(splash);
+      }
+    });
+  </script>
   <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
+    Custom bootstrap (Flutter 3.22+ template placeholders, resolved at build
+    time): pins canvasKitBaseUrl to the canvaskit/ directory shipped inside
+    the build output, removing the www.gstatic.com cold-start dependency
+    (offline / intranet deployments otherwise block on it). Replaces the
+    plain <script src="flutter_bootstrap.js" async> tag.
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    {{flutter_js}}
+    {{flutter_build_config}}
+    _flutter.loader.load({
+      config: {
+        canvasKitBaseUrl: './canvaskit/',
+      },
+    });
+  </script>
 </body>
 </html>

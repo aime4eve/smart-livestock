@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/livestock/data/livestock_api_repository.dart';
 
 void main() {
@@ -214,6 +215,51 @@ void main() {
         'markedSource': {'diseaseType': '口蹄疫疑似'},
       });
       expect(malformed.markedSource, isNull);
+    });
+  });
+
+  group('LivestockApiRepository lastPositionAt timezone chain (issue #30)', () {
+    tearDown(() {
+      setUserOverrideOffsetMinutes(null);
+      setFarmChainOffsetMinutes(null);
+    });
+
+    test('fixed farm UTC+8 renders +8 wall clock', () {
+      setUserOverrideOffsetMinutes(null);
+      setFarmChainOffsetMinutes(480);
+      final d = LivestockApiRepository.livestockDetailFromMapForTest({
+        'id': '1',
+        'lastPositionAt': '2026-11-26T09:21:00Z',
+      });
+      // parseApiTime yields a UTC-flagged DateTime whose wall clock is the
+      // chain timezone; DateTime equality requires the same flag.
+      expect(d.lastPositionAt, DateTime.utc(2026, 11, 26, 17, 21));
+    });
+
+    test('user manual override takes precedence over farm chain', () {
+      setUserOverrideOffsetMinutes(0);
+      setFarmChainOffsetMinutes(480);
+      final d = LivestockApiRepository.livestockDetailFromMapForTest({
+        'id': '1',
+        'lastPositionAt': '2026-11-26T09:21:00Z',
+      });
+      expect(d.lastPositionAt, DateTime.utc(2026, 11, 26, 9, 21));
+    });
+
+    test('null and unparseable input stay null', () {
+      setFarmChainOffsetMinutes(480);
+      expect(
+        LivestockApiRepository.livestockDetailFromMapForTest({'id': '1'})
+            .lastPositionAt,
+        isNull,
+      );
+      expect(
+        LivestockApiRepository.livestockDetailFromMapForTest({
+          'id': '1',
+          'lastPositionAt': 'not-a-date',
+        }).lastPositionAt,
+        isNull,
+      );
     });
   });
 }

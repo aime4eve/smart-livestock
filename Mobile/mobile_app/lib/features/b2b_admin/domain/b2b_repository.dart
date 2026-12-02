@@ -55,7 +55,7 @@ class B2bDashboardData {
     this.totalDevices = 0,
     this.pendingAlerts = 0,
     this.monthlyRevenue = 0.0,
-    this.deviceOnlineRate = 0.0,
+    this.deviceOnlineRate,
     this.partnerName,
     this.billingModel,
     this.alertSummary = const [],
@@ -70,7 +70,10 @@ class B2bDashboardData {
   final int totalDevices;
   final int pendingAlerts;
   final double monthlyRevenue;
-  final double deviceOnlineRate;
+
+  /// NIX-202: null when the tenant has no farm-bound devices — an empty
+  /// fleet has an unknown rate (renders N/A), never a fake 0%/100%.
+  final double? deviceOnlineRate;
   final String? partnerName;
   final String? billingModel;
   final List<Map<String, dynamic>> alertSummary;

@@ -3,6 +3,7 @@ import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/l10n/enum_labels.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 class HighfiDeviceTile extends StatelessWidget {
@@ -182,7 +183,10 @@ class HighfiDeviceTile extends StatelessWidget {
     ];
     if (device.rssi != null) parts.add('RSSI ${device.rssi}dBm');
     if (device.signalStrength != null) parts.add('信号${device.signalStrength}');
-    if (device.lastSync != null) parts.add('同步 ${device.lastSync}');
+    // Formatted through the presentation-timezone chain — never the raw
+    // ISO string (issue #30).
+    final lastSync = parseApiTime(device.lastSync);
+    if (lastSync != null) parts.add('同步 ${formatMdhm(lastSync)}');
     return parts.join(' · ');
   }
 }

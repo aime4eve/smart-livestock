@@ -233,7 +233,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceDetailLifecycle => '生命周期';
 
   @override
-  String get deviceDetailLastSync => '最近同步';
+  String get deviceDetailLastReport => '最近上报';
 
   @override
   String get deviceDetailGateway => '最近网关';
@@ -534,6 +534,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashboardCreateFirstFarm => '创建第一个牧场';
 
   @override
+  String get dashboardMetricLivestockTotal => '牲畜总数';
+
+  @override
+  String get dashboardMetricOnlineDevices => '在线设备';
+
+  @override
+  String get dashboardMetricActiveAlerts => '活跃告警';
+
+  @override
+  String get dashboardMetricFenceCount => '围栏数';
+
+  @override
+  String get dashboardMetricHealthy => '健康';
+
+  @override
+  String get dashboardMetricWatch => '关注';
+
+  @override
+  String get dashboardMetricCritical => '异常';
+
+  @override
   String get twinRealtimeOverview => '牧场实时概览';
 
   @override
@@ -770,6 +791,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String dataUpdatedAt(String time) {
     return '数据更新于 $time';
+  }
+
+  @override
+  String dataRefreshedAt(String time) {
+    return '刷新于 $time';
   }
 
   @override
@@ -3215,6 +3241,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get livestockTrajectoryPause => '暂停';
 
   @override
+  String get trajectoryTrustedToggle => '可信轨迹';
+
+  @override
+  String get trajectoryRawToggle => '原始轨迹';
+
+  @override
   String get livestockFormFieldCodeRequired => '编号不能为空';
 
   @override
@@ -4435,6 +4467,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get ranchFenceInFenceCountInactive => '未启用 · 不统计';
+
+  @override
   String ranchFenceLocationGap(int noGps, int outside) {
     return '未定位 $noGps 头 · 栏外 $outside 头';
   }
@@ -5437,6 +5472,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tbWizardTriggerFailed => 'TB 拉取触发失败，将等待下轮调度。';
+
+  @override
+  String tbWizardProvisionSuccess(String deviceCode) {
+    return '设备 $deviceCode 添加成功';
+  }
+
+  @override
+  String get tbWizardDeviceExists => '该设备已存在，重复提交只会更新绑定，不会重复创建设备。';
+
+  @override
+  String get tbWizardResultPending => '待确认';
+
+  @override
+  String get tbWizardErrorGeneric => '操作失败，请稍后重试或联系管理员。';
 
   @override
   String get tbWizardLivestockSearchHint => '搜索编号、设备或性别';

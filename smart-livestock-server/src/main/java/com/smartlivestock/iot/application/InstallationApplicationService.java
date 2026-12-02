@@ -87,6 +87,23 @@ public class InstallationApplicationService {
                 .toList();
     }
 
+    /**
+     * Active (removed_at IS NULL) installations across the given livestock.
+     * NIX-202: farm-scoped device stats must only see live bindings — an
+     * unbound (removed) installation never counts a device, so a re-bound
+     * device keeps counting exactly once.
+     */
+    @Transactional(readOnly = true)
+    public List<InstallationDto> findActiveByLivestockIds(List<Long> livestockIds) {
+        if (livestockIds == null || livestockIds.isEmpty()) {
+            return List.of();
+        }
+        return installationRepository.findByLivestockIdIn(livestockIds).stream()
+                .filter(installation -> installation.getRemovedAt() == null)
+                .map(InstallationDto::from)
+                .toList();
+    }
+
     @Transactional
     public InstallationDto removeById(Long installationId) {
         Installation installation = installationRepository.findById(installationId)

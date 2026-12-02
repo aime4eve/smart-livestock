@@ -10,8 +10,24 @@ public interface DeviceRepository {
     Device save(Device device);
    Optional<Device> findById(Long id);
    Optional<Device> findByDeviceCode(String deviceCode);
-   List<Device> findByTenantId(Long tenantId);
+    List<Device> findByTenantId(Long tenantId);
     long countByTenantIdAndStatus(Long tenantId, String status);
+
+    /**
+     * Non-deleted device count for one tenant — the device-page caliber
+     * ({@code tenant_id = ? AND deleted_at IS NULL}, the restriction being
+     * applied globally by {@code @SQLRestriction}).
+     */
+    long countByTenant(Long tenantId);
+
+    /** Platform-wide non-deleted device count (admin dashboard). */
+    long countAll();
+
+    /**
+     * Count devices among the given ids whose runtimeStatus matches
+     * (e.g. "online") — the online caliber for farm/tenant roll-ups.
+     */
+    long countByIdInAndRuntimeStatus(Collection<Long> deviceIds, String runtimeStatus);
 
     List<Device> findByTenantIdPaged(Long tenantId, int offset, int limit);
     List<Device> findByTenantIdAndKeyword(Long tenantId, String keyword, int offset, int limit);

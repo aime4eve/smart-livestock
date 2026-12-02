@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
@@ -12,6 +13,30 @@ import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_contr
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_stat_tile.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+
+/// Localized title for a dashboard metric. The repository emits semantic
+/// field keys (NIX-202 i18n: no hardcoded user-facing strings in the data
+/// layer); unknown keys (e.g. server-driven titles) pass through unchanged.
+String dashboardMetricTitle(AppLocalizations l10n, DashboardMetric metric) {
+  switch (metric.title) {
+    case 'livestockCount':
+      return l10n.dashboardMetricLivestockTotal;
+    case 'onlineDeviceCount':
+      return l10n.dashboardMetricOnlineDevices;
+    case 'activeAlertCount':
+      return l10n.dashboardMetricActiveAlerts;
+    case 'fenceCount':
+      return l10n.dashboardMetricFenceCount;
+    case 'healthy':
+      return l10n.dashboardMetricHealthy;
+    case 'warning':
+      return l10n.dashboardMetricWatch;
+    case 'critical':
+      return l10n.dashboardMetricCritical;
+    default:
+      return metric.title;
+  }
+}
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -92,7 +117,7 @@ class DashboardPage extends ConsumerWidget {
                         : null,
                     child: HighfiStatTile(
                       key: Key(m.widgetKey),
-                      title: m.title,
+                      title: dashboardMetricTitle(l10n, m),
                       value: m.value,
                       caption: l10n.dashboardTodayOverview,
                       trend: '+1.8%',

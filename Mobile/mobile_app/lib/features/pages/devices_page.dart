@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/charts/chart_readout_layer.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/features/livestock/domain/livestock_repository.dart';
@@ -1118,13 +1119,11 @@ class _DeviceHealthDialogState extends State<DeviceHealthDialog> {
     );
   }
 
+  /// Presentation-timezone chain (user override -> farm -> platform);
+  /// falls back to the raw string when unparseable (issue #30).
   String _fmtTime(String ts) {
-    try {
-      final dt = DateTime.parse(ts).toLocal();
-      return '${dt.month}/${dt.day} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return ts;
-    }
+    final dt = parseApiTime(ts);
+    return dt == null ? ts : formatMdhm(dt);
   }
 }
 
