@@ -246,10 +246,16 @@ class LivestockDetailSheet extends StatelessWidget {
   }
 
   Widget _buildHandle(BuildContext context) {
-    return Stack(
-      children: [
-        Center(
-          child: Container(
+    final l10n = AppLocalizations.of(context)!;
+    // The row must be tall enough to hold the close button (top 10 + 24 = 34).
+    // When only the drag handle sized the Stack (11px), the Positioned button
+    // below y=11 was clipped (default Clip.hardEdge) and could not be tapped.
+    return SizedBox(
+      height: 34,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
             width: 32,
             height: 3,
             margin: const EdgeInsets.only(top: 8),
@@ -258,28 +264,35 @@ class LivestockDetailSheet extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-        ),
-        Positioned(
-          top: 10,
-          right: 14,
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.close,
-                size: 14,
-                color: AppColors.textSecondary,
+          Positioned(
+            top: 10,
+            right: 14,
+            child: Semantics(
+              button: true,
+              label: l10n.commonClose,
+              child: Tooltip(
+                message: l10n.commonClose,
+                child: GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

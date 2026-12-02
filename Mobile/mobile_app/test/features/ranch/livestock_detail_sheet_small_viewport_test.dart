@@ -174,6 +174,16 @@ RanchOverview _overview() {
   );
 }
 
+/// Minimal marker shared by the sheet-only pumps.
+const _sheetMarker = RanchLivestockMarker(
+  livestockId: 'L1',
+  livestockCode: 'NLN-001',
+  latitude: 28.0,
+  longitude: 112.0,
+  healthStatus: 'NORMAL',
+  primaryAlert: '',
+);
+
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
@@ -259,14 +269,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    const marker = RanchLivestockMarker(
-      livestockId: 'L1',
-      livestockCode: 'NLN-001',
-      latitude: 28.0,
-      longitude: 112.0,
-      healthStatus: 'NORMAL',
-      primaryAlert: '',
-    );
+    const marker = _sheetMarker;
     await http.runWithClient(() async {
       await tester.pumpWidget(
         ProviderScope(
@@ -295,6 +298,61 @@ void main() {
           ),
         ),
       );
+      await pumpFrames(tester);
+    }, catchAllClient);
+  }
+
+  /// Pumps the sheet inside a real modal bottom-sheet route so the
+  /// handle-row close button's `Navigator.pop` has a route to pop.
+  /// [pumpSheetDirect] mounts the sheet below a plain Scaffold, where there
+  /// is nothing to pop, so it cannot cover the close-button journey.
+  Future<void> pumpSheetInRoute(
+    WidgetTester tester, {
+    Size viewport = smallPhone,
+    List<RanchAlertData> alerts = const [],
+  }) async {
+    tester.view.physicalSize = viewport;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            initialSessionProvider.overrideWithValue(
+              const AppSession.authenticated(
+                role: UserRole.owner,
+                accessToken: 'test-token',
+                activeFarmId: 'F1',
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () {
+                      showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (_) =>
+                            LivestockDetailSheet(marker: _sheetMarker, relatedAlerts: alerts),
+                      );
+                    },
+                    child: const Text('open-sheet'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open-sheet'));
       await pumpFrames(tester);
     }, catchAllClient);
   }
@@ -433,6 +491,36 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'the handle-row close button is hit-testable and pops the sheet route '
+    'on a 375x667 phone',
+    (tester) async {
+      await pumpSheetInRoute(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(LivestockDetailSheet), findsOneWidget);
+
+      // Regression: the handle Stack was only 11px tall (drag handle only),
+      // so the Positioned close button (top 10, height 24) hung 13px below
+      // the row and was clipped away. The button must be fully inside the
+      // row for both painting and hit testing.
+      final close = find.byIcon(Icons.close);
+      expect(close, findsOneWidget);
+      expect(close.hitTestable(), findsOneWidget);
+
+      // The close button exposes the l10n.commonClose label (关闭) for
+      // screen readers and tooltips.
+      expect(find.byTooltip('关闭'), findsOneWidget);
+
+      await tester.tap(close);
+      await pumpFrames(tester);
+      expect(tester.takeException(), isNull);
+
+      // Tapping the close icon must actually reach the button and close
+      // the sheet route.
+      expect(find.byType(LivestockDetailSheet), findsNothing);
+    },
+  );
 
   testWidgets(
     'issue #37: critical-livestock sheet keeps its action button reachable '
