@@ -68,6 +68,7 @@ class _FakeSignalRepository implements SignalRepository {
     this.forbidMap = false,
     this.cursorTooOldOnCall = 2,
     this.gateOnCall,
+    this.failingMapCalls = 0,
   });
 
   /// When true, every map fetch is refused the way the backend refuses an
@@ -85,6 +86,10 @@ class _FakeSignalRepository implements SignalRepository {
   /// One-shot exception for the next map call (non-denial failure tests);
   /// consumed before the cursor-too-old stub.
   ApiException? failNextMapWith;
+
+  /// Number of upcoming map calls to fail with a transient server error
+  /// (503) before succeeding — drives the poll-backoff tests.
+  int failingMapCalls;
 
   void releaseGate(int callNumber) {
     _gates.remove(callNumber)?.complete();
@@ -119,6 +124,14 @@ class _FakeSignalRepository implements SignalRepository {
     if (gateOnCall == mapCalls) {
       final gate = _gates.putIfAbsent(mapCalls, () => Completer<void>());
       await gate.future;
+    }
+    if (failingMapCalls > 0) {
+      failingMapCalls--;
+      throw const ServerException(
+        message: 'transient outage',
+        statusCode: 503,
+        code: 'SERVICE_UNAVAILABLE',
+      );
     }
     if (forbidMap) {
       throw const ForbiddenException(
@@ -351,9 +364,11 @@ void main() {
     expect(container.read(signalSyncControllerProvider).stale, isTrue);
 
     // Sticky across later polls: every poll clears `error` while in flight,
-    // so a flag that followed the error would flicker every three seconds.
+    // so a flag that followed the error would flicker on every poll. Failed
+    // polls now back off (3s → 6s → …), so the second pump spans the 6s
+    // backoff step that follows the first failed poll to reach poll three.
     await tester.pump(const Duration(seconds: 3));
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 7));
     expect(repository.mapCalls, greaterThanOrEqualTo(3));
     expect(container.read(signalSyncControllerProvider).forbidden, isTrue);
     expect(container.read(signalSyncControllerProvider).stale, isTrue);
@@ -472,6 +487,283 @@ void main() {
     expect(state.forbidden, isFalse);
     expect(state.error, isA<ServerException>());
   });
+
+  testWidgets('polling keeps running after a cursor-too-old resync', (
+    tester,
+  ) async {
+    // Regression: the old cursor-reset branch called _stopTimer(), which
+    // cancelled the periodic poll and nothing restarted it — with two more
+    // poll intervals producing zero map calls while the state still claimed
+    // a healthy polling loop. On iOS (no SSE events) the map froze silently.
+    final repository = _FakeSignalRepository();
+    await _pumpController(tester, repository: repository);
+
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(seconds: 3)); // poll 2 → cursor reset
+    await tester.pump(const Duration(milliseconds: 150)); // poll 3 = resync
+    final callsAfterResync = repository.mapCalls;
+    expect(callsAfterResync, 3);
+    expect(
+      containerOf(tester).read(signalSyncControllerProvider).stale,
+      isFalse,
+      reason: 'the resync restored a healthy state',
+    );
+
+    // The loop must keep polling on its own after the resync.
+    await tester.pump(const Duration(seconds: 3));
+    expect(repository.mapCalls, greaterThan(callsAfterResync));
+    await tester.pump(const Duration(seconds: 3));
+    expect(repository.mapCalls, greaterThan(callsAfterResync + 1));
+  });
+
+  testWidgets('failed polls back off and the delay caps at sixty seconds', (
+    tester,
+  ) async {
+    final repository = _FakeSignalRepository(
+      cursorTooOldOnCall: 0,
+      failingMapCalls: 6, // every poll inside the measured window fails
+    );
+    await _pumpController(tester, repository: repository);
+
+    // Call 1 fails on the subscribe-debounce path, which never consults
+    // _nextPollDelay — the backoff steps only start after the first failed
+    // poll (the timer-driven one below).
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(seconds: 3)); // first poll fails → 6s step
+    final callsAfterFirstFailure = repository.mapCalls;
+    expect(callsAfterFirstFailure, 2);
+
+    // 6s: no request before the backoff elapses, one right after.
+    await tester.pump(const Duration(seconds: 5));
+    expect(repository.mapCalls, callsAfterFirstFailure);
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.mapCalls, callsAfterFirstFailure + 1);
+
+    // 12s.
+    await tester.pump(const Duration(seconds: 11));
+    expect(repository.mapCalls, callsAfterFirstFailure + 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.mapCalls, callsAfterFirstFailure + 2);
+
+    // 24s.
+    await tester.pump(const Duration(seconds: 22));
+    expect(repository.mapCalls, callsAfterFirstFailure + 2);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.mapCalls, callsAfterFirstFailure + 3);
+
+    // 48s.
+    await tester.pump(const Duration(seconds: 46));
+    expect(repository.mapCalls, callsAfterFirstFailure + 3);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.mapCalls, callsAfterFirstFailure + 4);
+
+    // Cap: 60s — no request within 59s of the previous one, then exactly
+    // one more (an uncapped delay would be 96s and would not have fired).
+    await tester.pump(const Duration(seconds: 58));
+    expect(repository.mapCalls, callsAfterFirstFailure + 4);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.mapCalls, callsAfterFirstFailure + 5);
+  });
+
+  testWidgets('a successful poll restores the three-second cadence', (
+    tester,
+  ) async {
+    final repository = _FakeSignalRepository(
+      cursorTooOldOnCall: 0,
+      failingMapCalls: 2,
+    );
+    await _pumpController(tester, repository: repository);
+
+    await tester.pump(
+      const Duration(milliseconds: 150),
+    ); // debounced fetch fails
+    await tester.pump(const Duration(seconds: 3)); // first poll fails → 6s step
+    await tester.pump(const Duration(seconds: 7)); // backed-off poll succeeds
+    final callsAfterRecovery = repository.mapCalls;
+    expect(callsAfterRecovery, 3);
+    expect(
+      containerOf(tester).read(signalSyncControllerProvider).stale,
+      isFalse,
+    );
+
+    // Back at the healthy cadence: the next automatic poll follows 3s after
+    // the recovery, not another 6s backoff step.
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.mapCalls, callsAfterRecovery);
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.mapCalls, callsAfterRecovery + 1);
+  });
+
+  testWidgets('refreshNow re-arms the base cadence after backoff', (
+    tester,
+  ) async {
+    final repository = _FakeSignalRepository(
+      cursorTooOldOnCall: 0,
+      failingMapCalls: 2,
+    );
+    await _pumpController(tester, repository: repository);
+
+    await tester.pump(
+      const Duration(milliseconds: 150),
+    ); // debounced fetch fails
+    await tester.pump(const Duration(seconds: 3)); // poll fails → arms 6s step
+    final callsBeforeRetry = repository.mapCalls;
+    expect(callsBeforeRetry, 2);
+
+    // Manual retry succeeds and must restart the loop at the base cadence.
+    await containerOf(
+      tester,
+    ).read(signalSyncControllerProvider.notifier).refreshNow();
+    final callsAfterRetry = repository.mapCalls;
+    expect(callsAfterRetry, callsBeforeRetry + 1);
+    expect(
+      containerOf(tester).read(signalSyncControllerProvider).stale,
+      isFalse,
+    );
+
+    // The next automatic poll comes 3s after the manual one — the armed 6s
+    // backoff timer was replaced, not kept.
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.mapCalls, callsAfterRetry);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.mapCalls, callsAfterRetry + 1);
+  });
+
+  testWidgets('a connected stream keeps a thirty-second safety poll', (
+    tester,
+  ) async {
+    final repository = _FakeSignalRepository(cursorTooOldOnCall: 0);
+    final transport = _FakeTransport(supported: true);
+    await _pumpController(tester, repository: repository, transport: transport);
+
+    await tester.pump(); // transport connects; fast poll replaced by 30s
+    await tester.pump(const Duration(milliseconds: 150)); // initial fetch
+    final container = containerOf(tester);
+    expect(container.read(signalTransportStatusProvider), 'sse');
+    final callsAfterConnect = repository.mapCalls;
+    expect(callsAfterConnect, 1);
+
+    await tester.pump(const Duration(seconds: 29));
+    expect(
+      repository.mapCalls,
+      callsAfterConnect,
+      reason: 'no fast poll may run under a live stream',
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      repository.mapCalls,
+      callsAfterConnect + 1,
+      reason: 'exactly one safety poll just after 30s',
+    );
+  });
+
+  testWidgets('a later subscriber under a live stream keeps the slow cadence', (
+    tester,
+  ) async {
+    final repository = _FakeSignalRepository(cursorTooOldOnCall: 0);
+    final transport = _FakeTransport(supported: true);
+    await _pumpController(tester, repository: repository, transport: transport);
+
+    await tester.pump(); // transport connects
+    await tester.pump(const Duration(milliseconds: 150));
+
+    // A second map subscriber joins while the stream is live: its one
+    // debounced refresh runs, but it must not restart fast 3s polling.
+    containerOf(
+      tester,
+    ).read(signalSyncControllerProvider.notifier).subscribeMap();
+    await tester.pump(const Duration(milliseconds: 150));
+    final callsAfterJoin = repository.mapCalls;
+    expect(callsAfterJoin, 2);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      repository.mapCalls,
+      callsAfterJoin,
+      reason: 'no 3s poll may start under a live stream',
+    );
+  });
+
+  testWidgets('a dead stream hands polling back at the fast cadence', (
+    tester,
+  ) async {
+    final repository = _FakeSignalRepository(cursorTooOldOnCall: 0);
+    final transport = _FakeTransport(supported: true);
+    await _pumpController(tester, repository: repository, transport: transport);
+
+    await tester.pump(); // transport connects; 30s safety poll armed
+    await tester.pump(const Duration(milliseconds: 150)); // debounced fetch
+    final callsAfterConnect = repository.mapCalls;
+
+    // The stream dies: the armed 30s safety timer must be dropped so 3s
+    // polling resumes immediately (regression: the safety timer used to
+    // survive the handover and delay the next poll by up to 30s).
+    transport.messageHandler!(const SignalSseMessage(SignalSseControl.failed));
+    final container = containerOf(tester);
+    expect(container.read(signalTransportStatusProvider), 'polling');
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(repository.mapCalls, greaterThan(callsAfterConnect));
+  });
+
+  testWidgets('pause during an in-flight refresh stops the poll loop', (
+    tester,
+  ) async {
+    // Regression: the self-rescheduling loop used to re-arm its timer after
+    // a refresh that was in flight when pause() ran, ticking through the
+    // whole pause (Timer.periodic could not do that — it died with pause()).
+    final repository = _FakeSignalRepository(
+      cursorTooOldOnCall: 0,
+      gateOnCall: 2,
+    );
+    await _pumpController(tester, repository: repository);
+
+    await tester.pump(const Duration(milliseconds: 150)); // debounced fetch
+    await tester.pump(const Duration(seconds: 3)); // poll 2 parks at the gate
+    await tester.pump();
+
+    final controller = containerOf(
+      tester,
+    ).read(signalSyncControllerProvider.notifier);
+    controller.pause();
+    repository.releaseGate(2);
+    await tester.pump(const Duration(milliseconds: 50)); // refresh completes
+
+    final callsAtPause = repository.mapCalls;
+    await tester.pump(const Duration(seconds: 10));
+    final container = containerOf(tester);
+    expect(
+      repository.mapCalls,
+      callsAtPause,
+      reason: 'no polls may run while paused',
+    );
+    expect(container.read(signalTransportStatusProvider), 'paused');
+
+    controller.resume();
+    await tester.pump(const Duration(seconds: 3));
+    expect(repository.mapCalls, greaterThan(callsAtPause));
+  });
+}
+
+/// Pumps the subscription probe with the given fakes — shared setup for the
+/// poll-scheduler tests.
+Future<void> _pumpController(
+  WidgetTester tester, {
+  required _FakeSignalRepository repository,
+  _FakeTransport? transport,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sessionControllerProvider.overrideWith(_FakeSessionController.new),
+        signalRepositoryProvider.overrideWithValue(repository),
+        signalTransportProvider.overrideWithValue(
+          transport ?? _FakeTransport(),
+        ),
+      ],
+      child: _SubscriptionProbe(onSubscribed: (_) {}),
+    ),
+  );
 }
 
 ProviderContainer containerOf(WidgetTester tester) {
