@@ -145,6 +145,64 @@ class ApiClient {
     return deleteJson('/farms/$id$suffix');
   }
 
+  // ── Signal stream ticket (issue #26 native SSE) ─────────────────
+
+  /// Signal stream ticket plus the HttpOnly cookie that carries the reconnect
+  /// token. Browsers hand that cookie to EventSource themselves; native
+  /// platforms have no cookie jar, so the io stream transport must echo it.
+  Future<SignalStreamTicket> requestSignalStreamTicket(String farmId) =>
+      _withRefreshRetry(
+        () => _doPostWithSetCookie('/farms/$farmId/signals/stream-ticket'),
+      );
+
+  Future<SignalStreamTicket> _doPostWithSetCookie(String path) async {
+    // Dedicated client: the top-level http.post used by _doPost discards
+    // response headers, and the Set-Cookie header is the whole point here.
+    // Closed in finally so an aborted attempt cannot leak a connection.
+    final client = http.Client();
+    try {
+      final request = http.Request('POST', Uri.parse('$_baseUrl$path'))
+        ..headers.addAll(await _headers());
+      final response = await client.send(request).timeout(_timeout);
+      final setCookie = response.headers['set-cookie'];
+      // Response.fromStream does not decompress gzip; decompression happens
+      // in the underlying dart:io HttpClient (it adds Accept-Encoding: gzip
+      // itself and transparently decodes), so the JSON body is plain bytes
+      // here. Do not set Accept-Encoding manually on this request — that
+      // would switch the transparent decoding off.
+      final body = await http.Response.fromStream(response).timeout(_timeout);
+      final data = await _handleResponse(body);
+      final ticket = data['ticket']?.toString();
+      if (ticket == null || ticket.isEmpty) {
+        throw ServerException(
+          message: 'signal stream ticket missing in response',
+          statusCode: body.statusCode,
+        );
+      }
+      final cookiePair = _leadingCookiePair(setCookie);
+      if (cookiePair == null) {
+        throw ServerException(
+          message: 'signal stream Set-Cookie header missing',
+          statusCode: body.statusCode,
+        );
+      }
+      return SignalStreamTicket(ticket: ticket, cookie: cookiePair);
+    } finally {
+      client.close();
+    }
+  }
+
+  /// The leading `name=value` pair of a Set-Cookie header value. Some reverse
+  /// proxies rewrite the header (extra attributes glued in front of the
+  /// original ones); only the leading pair matters — everything before the
+  /// first ";" is echoed back verbatim in the stream request's Cookie header.
+  String? _leadingCookiePair(String? setCookie) {
+    if (setCookie == null) return null;
+    final pair = setCookie.split(';').first.trim();
+    if (pair.isEmpty || !pair.contains('=')) return null;
+    return pair;
+  }
+
   // ── Raw HTTP methods (no retry) ──────────────────────────────────
 
   Future<Map<String, dynamic>> _doGet(String path) async {
@@ -506,3 +564,16 @@ class ApiClient {
 
 /// Top-level so [compute] can run it in a background isolate.
 Map<String, dynamic> _decodeJsonMap(String body) => jsonDecode(body) as Map<String, dynamic>;
+
+/// One-time ticket for the signal stream plus the `name=value` cookie pair
+/// issued with it. The ticket authorizes exactly one stream connection; the
+/// cookie carries the reconnect token the server validates against it.
+class SignalStreamTicket {
+  const SignalStreamTicket({required this.ticket, required this.cookie});
+
+  final String ticket;
+
+  /// Leading `name=value` pair of the ticket's Set-Cookie header, echoed back
+  /// verbatim in the stream request's Cookie header.
+  final String cookie;
+}
