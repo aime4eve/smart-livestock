@@ -550,11 +550,17 @@ class _FenceListItem extends StatelessWidget {
                                 ),
                               ),
                               if (activeAlerts > 0)
-                                _alertChip(
-                                  text:
-                                      '⚠ ${l10n.alertFenceAlertCount(activeAlerts)}',
-                                  bg: AppColors.danger.withValues(alpha: 0.1),
-                                  fg: AppColors.danger,
+                                GestureDetector(
+                                  key: Key('fence-alert-chip-${fence.id}'),
+                                  onTap: () => context.push(
+                                    '${AppRoute.alerts.path}?asset=fence&fenceId=${fence.id}&source=fence',
+                                  ),
+                                  child: _alertChip(
+                                    text:
+                                        '⚠ ${l10n.alertFenceAlertCount(activeAlerts)}',
+                                    bg: AppColors.danger.withValues(alpha: 0.1),
+                                    fg: AppColors.danger,
+                                  ),
                                 )
                               else
                                 _alertChip(
@@ -1153,13 +1159,25 @@ class _FenceDetailCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _DetailField(
-                          label: l10n.alertFenceAlertLabel,
-                          value: l10n.alertFenceAlertCount(activeAlerts),
-                          valueColor: activeAlerts > 0
-                              ? AppColors.danger
-                              : null,
-                        ),
+                        // Tap through to the fence-filtered alert list
+                        // (issue #34: the count was display-only).
+                        child: activeAlerts > 0
+                            ? InkWell(
+                                key: Key('fence-alert-count-${fence.id}'),
+                                onTap: () => context.push(
+                                  '${AppRoute.alerts.path}?asset=fence&fenceId=${fence.id}&source=fence',
+                                ),
+                                child: _DetailField(
+                                  label: l10n.alertFenceAlertLabel,
+                                  value:
+                                      l10n.alertFenceAlertCount(activeAlerts),
+                                  valueColor: AppColors.danger,
+                                ),
+                              )
+                            : _DetailField(
+                                label: l10n.alertFenceAlertLabel,
+                                value: l10n.alertFenceAlertCount(activeAlerts),
+                              ),
                       ),
                     ],
                   ),
@@ -1170,11 +1188,24 @@ class _FenceDetailCard extends StatelessWidget {
                       metadata: fence.generationMetadata!,
                     ),
                   ],
-                  if (canManage) ...[
-                    const SizedBox(height: 8),
-                    // Action buttons
-                    Row(
-                      children: [
+                  const SizedBox(height: 8),
+                  // Action row: the fence-alerts entry is available to every
+                  // role; edit/delete stay manage-gated. (issue #34)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _DetailBtn(
+                          label: l10n.ranchSectionFenceAlerts,
+                          icon: Icons.warning_amber,
+                          bgColor: AppColors.primarySoft,
+                          fgColor: AppColors.primaryDark,
+                          onTap: () => context.push(
+                            '${AppRoute.alerts.path}?asset=fence&fenceId=${fence.id}&source=fence',
+                          ),
+                        ),
+                      ),
+                      if (canManage) ...[
+                        const SizedBox(width: 5),
                         Expanded(
                           child: _DetailBtn(
                             label: l10n.alertFenceEditBoundary,
@@ -1182,18 +1213,6 @@ class _FenceDetailCard extends StatelessWidget {
                             bgColor: AppColors.info,
                             fgColor: Colors.white,
                             onTap: onEdit,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: _DetailBtn(
-                            label: l10n.ranchSectionFenceAlerts,
-                            icon: Icons.warning_amber,
-                            bgColor: AppColors.primarySoft,
-                            fgColor: AppColors.primaryDark,
-                            onTap: () => context.push(
-                              '${AppRoute.alerts.path}?asset=fence&fenceId=${fence.id}&source=fence',
-                            ),
                           ),
                         ),
                         const SizedBox(width: 5),
@@ -1216,8 +1235,8 @@ class _FenceDetailCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ],
               ),
             ),
