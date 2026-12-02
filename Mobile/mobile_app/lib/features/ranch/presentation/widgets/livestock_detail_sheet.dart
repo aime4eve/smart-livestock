@@ -26,8 +26,9 @@ class LivestockDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final activeAlerts =
-        relatedAlerts.where((a) => a.status == 'ACTIVE').toList();
+    final activeAlerts = relatedAlerts
+        .where((a) => a.status == 'ACTIVE')
+        .toList();
     final healthColor = _healthColor(marker.healthStatus);
 
     return Container(
@@ -50,162 +51,192 @@ class LivestockDetailSheet extends StatelessWidget {
         children: [
           // Handle + close
           _buildHandle(context),
-          // Health row: dot + code + status + detail link
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                      color: healthColor, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  marker.livestockCode,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: healthColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _healthLabel(marker.healthStatus, l10n),
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: healthColor,
+          // Scrollable middle body (issue #37): every fixed block between the
+          // handle and the related-alerts section lives in a single scroll
+          // view, so tall content scrolls instead of pushing the alerts list
+          // (the tail Flexible) to zero height below the sheet cap.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Health row: dot + code + status + detail link
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: healthColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          marker.livestockCode,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: healthColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _healthLabel(marker.healthStatus, l10n),
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                              color: healthColor,
+                            ),
+                          ),
+                        ),
+                        // AI anomaly badge (Standard+, hidden when score negligible)
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final tier =
+                                ref
+                                    .watch(subscriptionControllerProvider)
+                                    .value
+                                    ?.tier ??
+                                SubscriptionTier.basic;
+                            if (!checkTierAccess(
+                              tier,
+                              FeatureFlags.healthScore,
+                            )) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: AnomalyScoreChip(
+                                livestockId: marker.livestockId,
+                              ),
+                            );
+                          },
+                        ),
+                        const Spacer(),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            context.push('/livestock/${marker.livestockId}');
+                          },
+                          child: Container(
+                            // Padded tap target: bare 9px text was untappable on phones.
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            margin: const EdgeInsets.only(left: 8),
+                            child: Text(
+                              l10n.ranchLivestockDetailBtn,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                // AI anomaly badge (Standard+, hidden when score negligible)
-                Consumer(builder: (context, ref, _) {
-                  final tier = ref.watch(subscriptionControllerProvider).value?.tier ??
-                      SubscriptionTier.basic;
-                  if (!checkTierAccess(tier, FeatureFlags.healthScore)) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: AnomalyScoreChip(livestockId: marker.livestockId),
-                  );
-                }),
-                const Spacer(),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    context.push('/livestock/${marker.livestockId}');
-                  },
-                  child: Container(
-                    // Padded tap target: bare 9px text was untappable on phones.
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
-                    margin: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      l10n.ranchLivestockDetailBtn,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
+                  // Active alert banner
+                  if (activeAlerts.isNotEmpty)
+                    _buildAlertBanner(context, activeAlerts.first, l10n),
+                  // Stats grid 2x2
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _StatCard(
+                            label: l10n.livestockSheetLastLoc,
+                            value:
+                                '${marker.latitude.toStringAsFixed(2)}°\n${marker.longitude.toStringAsFixed(2)}°',
+                            valueSize: 10,
+                            sub: l10n.livestockSheetCurrentPos,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _StatCard(
+                            label: l10n.livestockSheetHealthStatus,
+                            value: _healthLabel(marker.healthStatus, l10n),
+                            valueColor: healthColor,
+                            sub: marker.primaryAlert.isNotEmpty
+                                ? _alertLabel(marker.primaryAlert, l10n)
+                                : l10n.livestockSheetNormal,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          // Active alert banner
-          if (activeAlerts.isNotEmpty)
-            _buildAlertBanner(context, activeAlerts.first, l10n),
-          // Stats grid 2x2
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    label: l10n.livestockSheetLastLoc,
-                    value:
-                        '${marker.latitude.toStringAsFixed(2)}°\n${marker.longitude.toStringAsFixed(2)}°',
-                    valueSize: 10,
-                    sub: l10n.livestockSheetCurrentPos,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _StatCard(
-                    label: l10n.livestockSheetHealthStatus,
-                    value: _healthLabel(marker.healthStatus, l10n),
-                    valueColor: healthColor,
-                    sub: marker.primaryAlert.isNotEmpty
-                        ? _alertLabel(marker.primaryAlert, l10n)
-                        : l10n.livestockSheetNormal,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 通讯距离（NIX-219 F2/F9）
-          GatewayDistanceCard(livestockId: marker.livestockId),
-          // 运动信息（issue #23）：当前速度 / 今日行程 / 今日活动量对自身基线
-          LivestockMovementCard(livestockId: marker.livestockId),
-          // Quick actions
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _QuickAction(
-                    label: l10n.alertActionTrajectory,
-                    icon: Icons.show_chart,
-                    bgColor: AppColors.aiAnomaly.withValues(alpha: 0.1),
-                    fgColor: AppColors.aiAnomaly,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      showTrajectorySheet(
-                        context,
-                        marker.livestockId,
-                        livestockCode: marker.livestockCode,
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: _QuickAction(
-                    label: l10n.alertActionLocate,
-                    icon: Icons.location_on,
-                    bgColor: AppColors.info,
-                    fgColor: Colors.white,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                if (activeAlerts.isNotEmpty) ...[
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: _QuickAction(
-                      label: l10n.ranchSectionFenceAlerts,
-                      icon: Icons.notifications,
-                      bgColor: AppColors.danger.withValues(alpha: 0.1),
-                      fgColor: AppColors.danger,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        context.push(AppRoute.alerts.path);
-                      },
+                  // 通讯距离（NIX-219 F2/F9）
+                  GatewayDistanceCard(livestockId: marker.livestockId),
+                  // 运动信息（issue #23）：当前速度 / 今日行程 / 今日活动量对自身基线
+                  LivestockMovementCard(livestockId: marker.livestockId),
+                  // Quick actions
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _QuickAction(
+                            label: l10n.alertActionTrajectory,
+                            icon: Icons.show_chart,
+                            bgColor: AppColors.aiAnomaly.withValues(alpha: 0.1),
+                            fgColor: AppColors.aiAnomaly,
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              showTrajectorySheet(
+                                context,
+                                marker.livestockId,
+                                livestockCode: marker.livestockCode,
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: _QuickAction(
+                            label: l10n.alertActionLocate,
+                            icon: Icons.location_on,
+                            bgColor: AppColors.info,
+                            fgColor: Colors.white,
+                            onTap: () => Navigator.of(context).pop(),
+                          ),
+                        ),
+                        if (activeAlerts.isNotEmpty) ...[
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: _QuickAction(
+                              label: l10n.ranchSectionFenceAlerts,
+                              icon: Icons.notifications,
+                              bgColor: AppColors.danger.withValues(alpha: 0.1),
+                              fgColor: AppColors.danger,
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                context.push(AppRoute.alerts.path);
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
           // Related alerts
@@ -224,9 +255,11 @@ class LivestockDetailSheet extends StatelessWidget {
                 ),
               ),
             ),
-            Flexible(
+            // Bounded by Expanded instead of shrinkWrap+Flexible (issue #37):
+            // the list keeps a visible, scrollable area on small screens
+            // instead of being squeezed to zero by the fixed content above.
+            Expanded(
               child: ListView.builder(
-                shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                 itemCount: relatedAlerts.length,
                 itemBuilder: (context, index) {
@@ -243,20 +276,27 @@ class LivestockDetailSheet extends StatelessWidget {
                             color: sevColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(5),
                           ),
-                          child: Icon(_alertIcon(alert.type),
-                              size: 11, color: sevColor),
+                          child: Icon(
+                            _alertIcon(alert.type),
+                            size: 11,
+                            color: sevColor,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             alert.message,
-                            style:
-                                const TextStyle(fontSize: 9, color: AppColors.textSecondary),
+                            style: const TextStyle(
+                              fontSize: 9,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 1),
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             color: sevColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(3),
@@ -310,8 +350,11 @@ class LivestockDetailSheet extends StatelessWidget {
                 color: AppColors.surface,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.close,
-                  size: 14, color: AppColors.textSecondary),
+              child: const Icon(
+                Icons.close,
+                size: 14,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -320,7 +363,10 @@ class LivestockDetailSheet extends StatelessWidget {
   }
 
   Widget _buildAlertBanner(
-      BuildContext context, RanchAlertData alert, AppLocalizations l10n) {
+    BuildContext context,
+    RanchAlertData alert,
+    AppLocalizations l10n,
+  ) {
     final sevColor = _alertColor(alert.severity);
     return GestureDetector(
       onTap: () {
@@ -358,8 +404,11 @@ class LivestockDetailSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right,
-                size: 14, color: AppColors.textSecondary),
+            const Icon(
+              Icons.chevron_right,
+              size: 14,
+              color: AppColors.textSecondary,
+            ),
           ],
         ),
       ),
@@ -451,10 +500,7 @@ class _StatCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 8,
-              color: AppColors.textSecondary,
-            ),
+            style: const TextStyle(fontSize: 8, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 2),
           Text(

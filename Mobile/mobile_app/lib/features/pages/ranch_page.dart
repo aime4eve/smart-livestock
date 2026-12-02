@@ -449,6 +449,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
         .toList();
     showModalBottomSheet(
       context: context,
+      // Detail content (cards + related alerts) exceeds the default 9/16
+      // sheet cap on small phones (issue #37): lift the cap so the sheet's
+      // own maxHeight (0.82) governs and the alerts list stays reachable.
+      isScrollControlled: true,
       builder: (_) =>
           LivestockDetailSheet(marker: marker, relatedAlerts: relatedAlerts),
     );
@@ -935,6 +939,9 @@ class _RanchPageState extends ConsumerState<RanchPage>
   ) {
     showModalBottomSheet(
       context: context,
+      // Honor the designed 0.55 cap: without this the modal clamps the sheet
+      // to the default 9/16, squeezing the list (issue #37).
+      isScrollControlled: true,
       builder: (sheetContext) {
         final l10n = AppLocalizations.of(sheetContext)!;
         return Container(
@@ -1156,6 +1163,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
   }) {
     showModalBottomSheet(
       context: context,
+      // Designed 0.62 cap exceeds the default 9/16 sheet limit, so without
+      // this flag the modal clipped the sheet (issue #37); the bounded
+      // Flexible list below already absorbs the remaining space.
+      isScrollControlled: true,
       builder: (sheetContext) {
         return Container(
           constraints: BoxConstraints(
