@@ -1,4 +1,5 @@
 import 'signal_transport_stub.dart'
+    if (dart.library.io) 'signal_transport_io.dart'
     if (dart.library.js_interop) 'signal_transport_web.dart' as platform;
 
 enum SignalTransportKind { sse, polling }

@@ -12443,6 +12443,12 @@ abstract class AppLocalizations {
   /// **'当前账号无权获取该牧场的实时信号，实时位置与状态不可用'**
   String get signalSyncForbidden;
 
+  /// No description provided for @signalSyncConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接实时信号…'**
+  String get signalSyncConnecting;
+
   /// No description provided for @epidemicNoSourceTitle.
   ///
   /// In zh, this message translates to:

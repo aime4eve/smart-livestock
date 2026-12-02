@@ -404,8 +404,11 @@ void main() {
   // Permission-denied fallback (ruling 2026-11-24): when the live-signal
   // endpoint refuses the caller the signal store holds no fence geometry, so
   // the map paints the fences the overview payload already delivered (same
-  // geometry, snapshot counts, no live status) instead of an empty map;
-  // an empty signal store WITHOUT a denial draws nothing.
+  // geometry, snapshot counts, no live status) instead of an empty map.
+  // Issue #26 extends the fallback to the window before the first successful
+  // live frame (not loaded yet); a store that HAS loaded and holds no fences
+  // still draws nothing — an empty farm is then the truth, not a first-frame
+  // gap.
   const forbiddenBannerText = '当前账号无权获取该牧场的实时信号，实时位置与状态不可用';
 
   PolygonLayer<String> mainFenceLayer(WidgetTester tester) =>
@@ -446,19 +449,56 @@ void main() {
     expect(find.text('立即重试'), findsNothing);
   });
 
-  testWidgets('overview fences stay undrawn when signals are merely empty', (
+  testWidgets(
+      'overview fences stay undrawn once the signal store has loaded empty', (
     tester,
   ) async {
+    // Loaded-and-empty (mapLoaded: true), not the pre-first-frame gap: the
+    // store answered successfully and holds no fences, so an empty map is
+    // truthful and the overview fallback must NOT kick in (issue #26 only
+    // covers the not-yet-loaded window).
     await pumpRanchPage(
       tester,
       withMetadata: true,
       openFenceTab: false,
-      signalSync: () =>
-          _StateSignalSyncController(const SignalSyncState(farmId: 'F1')),
+      signalSync: () => _StateSignalSyncController(
+        const SignalSyncState(farmId: 'F1', mapLoaded: true),
+      ),
     );
 
     expect(mainFenceLayer(tester).polygons, isEmpty);
     expect(find.text('North Pasture'), findsNothing);
     expect(find.text(forbiddenBannerText), findsNothing);
+  });
+
+  testWidgets('first live frame not yet arrived → overview fences are listed',
+      (tester) async {
+    // Not loaded yet (mapLoaded: false, no fences in the store): the ranch
+    // page must show the overview snapshot instead of a title with no rows,
+    // while the banner stays quiet (no outage, no denial yet).
+    await pumpRanchPage(
+      tester,
+      withMetadata: true,
+      selectFence: false,
+      signalSync: () =>
+          _StateSignalSyncController(const SignalSyncState(farmId: 'F1')),
+    );
+
+    final polygons = mainFenceLayer(tester).polygons;
+    expect(polygons, hasLength(1));
+    expect(polygons.single.hitValue, '7');
+    // The fallback fence gets its name chip on the map...
+    expect(find.text('North Pasture'), findsWidgets);
+    // ...and is listed in the fence tab...
+    expect(
+      find.descendant(
+        of: find.byType(RanchFenceTab),
+        matching: find.text('North Pasture'),
+      ),
+      findsOneWidget,
+    );
+    // ...while neither banner error text shows (nothing has failed yet).
+    expect(find.text(forbiddenBannerText), findsNothing);
+    expect(find.text('实时信号同步中断，正在自动恢复'), findsNothing);
   });
 }

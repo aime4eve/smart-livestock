@@ -20,6 +20,21 @@ class JwtStorage {
   static const _rootUserInfoKey = 'root_user_info';
   static const _recentContextsKey = 'super_recent_contexts';
 
+  // Access-token memory cache (native only). Every authenticated request used
+  // to read the keychain just to attach the Authorization header; the token
+  // already lives in memory inside AppSession, so caching it adds no exposure
+  // — it removes a per-request platform-channel round trip. The web branch
+  // already reads an in-memory SharedPreferences instance and is untouched.
+  String? _accessTokenCache;
+  // Distinguishes "not cached yet" from "cached null" (nothing writes the
+  // token outside JwtStorage, so null results are cacheable too).
+  bool _accessTokenCached = false;
+  // De-duplicates concurrent cold reads into one channel round trip.
+  Future<String?>? _accessTokenRead;
+  // Bumped by every write/clear (before and after) so an in-flight read that
+  // raced a mutation can detect it must not poison the cache.
+  int _accessTokenGeneration = 0;
+
   /// Quick-switch history: last three distinct {role, tenantId, tenantName}
   /// entries, newest first (picker sheet §2.5). Cleared together with the
   /// session on logout.
@@ -60,7 +75,20 @@ class JwtStorage {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_accessTokenKey, token);
     } else {
-      await SecureBackend.write(_accessTokenKey, token);
+      // Bump before the write: reads started earlier are stale.
+      _accessTokenGeneration++;
+      try {
+        await SecureBackend.write(_accessTokenKey, token);
+        // Only trust the cache once storage confirmed the write; if the write
+        // throws, the cache still matches storage as it is.
+        _accessTokenCache = token;
+        _accessTokenCached = true;
+      } finally {
+        // Bump again and drop the shared read: reads that raced with the
+        // write must not overwrite the fresh cache value afterwards.
+        _accessTokenGeneration++;
+        _accessTokenRead = null;
+      }
     }
   }
 
@@ -69,8 +97,38 @@ class JwtStorage {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(_accessTokenKey);
     } else {
-      return SecureBackend.read(_accessTokenKey);
+      if (_accessTokenCached) return _accessTokenCache;
+      return _accessTokenRead ??= _readAccessTokenOnce();
     }
+  }
+
+  /// Single-flight cold read of the access token from secure storage.
+  /// Concurrent callers share one channel round trip; the result (even null)
+  /// is cached only if no write/clear happened meanwhile — a read that raced
+  /// a mutation still returns what it read to its own caller, but never
+  /// caches it.
+  Future<String?> _readAccessTokenOnce() async {
+    final generation = _accessTokenGeneration;
+    try {
+      final token = await SecureBackend.read(_accessTokenKey);
+      if (generation == _accessTokenGeneration) {
+        _accessTokenCache = token;
+        _accessTokenCached = true;
+      }
+      return token;
+    } finally {
+      if (generation == _accessTokenGeneration) {
+        _accessTokenRead = null;
+      }
+    }
+  }
+
+  /// Drops the cached token and marks every in-flight read stale.
+  void _invalidateAccessTokenCache() {
+    _accessTokenGeneration++;
+    _accessTokenCache = null;
+    _accessTokenCached = false;
+    _accessTokenRead = null;
   }
 
   /// Save user info (role, userId, userName, phone, tenantId, username) for session restoration.
@@ -165,12 +223,22 @@ class JwtStorage {
       await prefs.remove(_rootUserInfoKey);
       await prefs.remove(_recentContextsKey);
     } else {
-      await SecureBackend.delete(_accessTokenKey);
-      await SecureBackend.delete(_userInfoKey);
-      await SecureBackend.delete(_activeFarmIdKey);
-      await SecureBackend.delete(_rootTokenKey);
-      await SecureBackend.delete(_rootUserInfoKey);
-      await SecureBackend.delete(_recentContextsKey);
+      // Invalidate before the deletes: reads issued while the keys are being
+      // deleted must go back to the channel, not to a cached token.
+      _invalidateAccessTokenCache();
+      try {
+        await SecureBackend.delete(_accessTokenKey);
+        await SecureBackend.delete(_userInfoKey);
+        await SecureBackend.delete(_activeFarmIdKey);
+        await SecureBackend.delete(_rootTokenKey);
+        await SecureBackend.delete(_rootUserInfoKey);
+        await SecureBackend.delete(_recentContextsKey);
+      } finally {
+        // Invalidate again: a read that raced with the deletes could have
+        // cached the old token mid-delete and must not resurrect it after
+        // logout.
+        _invalidateAccessTokenCache();
+      }
     }
   }
 

@@ -6888,6 +6888,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This account cannot access live signals for this farm; live positions and status are unavailable';
 
   @override
+  String get signalSyncConnecting => 'Connecting to live signals…';
+
+  @override
   String get epidemicNoSourceTitle => 'No suspected source marked';
 
   @override

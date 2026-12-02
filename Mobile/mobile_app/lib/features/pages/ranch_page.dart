@@ -199,9 +199,16 @@ class _RanchPageState extends ConsumerState<RanchPage>
     // endpoint refuses this identity (e.g. a B2B admin without farm
     // membership), paint the fences the ranch overview already delivered —
     // same geometry, snapshot counts, no live status — instead of an empty map.
+    // Issue #26 extends the same fallback to the window before the first
+    // successful live frame: until then the signal store holds no geometry,
+    // so without it the fence section rendered as a title with no rows.
     final fences = liveSignalFences.isNotEmpty
         ? liveSignalFences
-        : signalState.forbidden
+        // No successful live frame yet — first login, a farm switch, or a
+        // first fetch that failed/timed out: show the overview snapshot
+        // instead of an empty map and list (issue #26); the first live frame
+        // replaces it.
+        : !signalState.mapLoaded || signalState.forbidden
         ? overview.fences
         : const <RanchFenceData>[];
     // Transform decision follows the tiles actually serving the farm area:
@@ -401,11 +408,14 @@ class _RanchPageState extends ConsumerState<RanchPage>
           ],
         ), // end FlutterMap Stack
 
+        // Ranch-only: the fence list/map above may show the overview snapshot
+        // while the first live frame is still owed, so the page opts into the
+        // banner's "connecting" notice (issue #26).
         const Positioned(
           left: 0,
           right: 0,
           top: 0,
-          child: SignalSyncStatusBanner(),
+          child: SignalSyncStatusBanner(showConnecting: true),
         ),
 
         // Bottom sheet with segmented tabs (overview / fence / alerts)
