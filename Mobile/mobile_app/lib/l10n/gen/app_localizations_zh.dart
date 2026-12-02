@@ -3220,6 +3220,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get livestockTrajectoryPause => '暂停';
 
   @override
+  String get trajectoryTrustedToggle => '可信轨迹';
+
+  @override
+  String get trajectoryRawToggle => '原始轨迹';
+
+  @override
   String get livestockFormFieldCodeRequired => '编号不能为空';
 
   @override

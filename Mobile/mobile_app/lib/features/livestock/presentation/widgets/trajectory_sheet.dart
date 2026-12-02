@@ -8,9 +8,11 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/core/utils/geo_utils.dart';
+import 'package:hkt_livestock_agentic/core/utils/polyline_simplify.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
+import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
 import 'package:hkt_livestock_agentic/features/fence/domain/fence_item.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/fence_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -18,12 +20,17 @@ import 'package:latlong2/latlong.dart';
 
 /// Shows a bottom sheet displaying livestock GPS trajectory with a time
 /// slider for dynamic playback.
+///
+/// [debugGpsItems] is a test seam (issue #29): when non-null the sheet parses
+/// these raw API item maps instead of fetching, so widget tests can pin the
+/// trusted/raw rendering against fixed data.
 void showTrajectorySheet(
   BuildContext context,
   String livestockId, {
   String? livestockCode,
   String? breedLabel,
   String? deviceName,
+  @visibleForTesting List<Map<String, dynamic>>? debugGpsItems,
 }) {
   showModalBottomSheet(
     context: context,
@@ -33,6 +40,7 @@ void showTrajectorySheet(
       livestockCode: livestockCode,
       breedLabel: breedLabel,
       deviceName: deviceName,
+      debugGpsItems: debugGpsItems,
     ),
   );
 }
@@ -72,6 +80,14 @@ const Duration _gpsReportInterval = Duration(minutes: 30);
 /// phone slider width ~350px, 500 points = 0.7px per point).
 const int _maxSliderPoints = 500;
 
+/// Above this point count the drawn polyline is simplified with
+/// Douglas–Peucker (issue #29): stride/threshold sampling can still hand the
+/// sheet slightly more points than the slider budget, and a naive stride
+/// flattens bends. [polylineSimplifyToleranceMeters] keeps the shape within
+/// ~30 m of the real track.
+const int _simplifyAbovePoints = 500;
+const double _simplifyToleranceMeters = 30.0;
+
 /// `MM-dd HH:mm:ss` wall clock for a GPS point timestamp.
 ///
 /// [dt] must already be resolved through [parseApiTime] — the active
@@ -96,11 +112,24 @@ class _GpsPoint {
     required this.lng,
     required this.recordedAt,
     this.accuracy,
+    this.trusted = true,
+    this.untrustedReason,
   });
   final double lat;
   final double lng;
   final DateTime recordedAt;
   final double? accuracy;
+
+  /// Query-time trusted-trajectory verdict (GitLab issue #29). Null in
+  /// responses from endpoints that do not mark (admin paths) — treated as
+  /// trusted so old payloads keep rendering.
+  final bool? trusted;
+
+  /// Why the fix was marked untrusted (SPEED_CEILING / SINGLE_STEP_JUMP /
+  /// INVALID_COORD); null when trusted or unmarked.
+  final String? untrustedReason;
+
+  bool get isTrusted => trusted ?? true;
 }
 
 class _TrajectorySheet extends ConsumerStatefulWidget {
@@ -112,6 +141,7 @@ class _TrajectorySheet extends ConsumerStatefulWidget {
    this.deviceId,
    this.deviceCode,
    this.useFarmScope = false,
+   this.debugGpsItems,
  });
   final String livestockId;
   final String? livestockCode;
@@ -120,6 +150,9 @@ class _TrajectorySheet extends ConsumerStatefulWidget {
  final int? deviceId;
  final String? deviceCode;
  final bool useFarmScope;
+
+  /// Test seam: raw API item maps rendered instead of a network fetch.
+  final List<Map<String, dynamic>>? debugGpsItems;
 
   @override
   ConsumerState<_TrajectorySheet> createState() => _TrajectorySheetState();
@@ -131,6 +164,11 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
 
   List<_GpsPoint> _points = [];
   bool _loading = true;
+
+  /// 默认画可信轨迹（GitLab issue #29）：不可信点不进主折线，只以灰色小点
+  /// 标记；切到原始轨迹时全部点连线。仅当数据里确实有不可信点时才出切换
+  /// Chip，干净数据不添乱。
+  bool _trustedOnly = true;
 
   // Playback state
   int _currentIdx = 0;
@@ -220,28 +258,34 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
               dt.millisecond)
           .toIso8601String();
 
-      var url =
-         '/livestock/${widget.livestockId}/gps-logs?startTime=${ts(start)}&endTime=${ts(now)}';
-     if (sampleSize != null) {
-       url += '&sampleSize=$sampleSize';
-     }
+      List<Map<String, dynamic>> raw;
+      if (widget.debugGpsItems != null) {
+        // Test seam: fixed data, no network.
+        raw = widget.debugGpsItems!;
+      } else {
+        var url =
+           '/livestock/${widget.livestockId}/gps-logs?startTime=${ts(start)}&endTime=${ts(now)}';
+       if (sampleSize != null) {
+         url += '&sampleSize=$sampleSize';
+       }
 
-    // Device mode: admin API (no farm scope); livestock mode: farm-scoped.
-    final isDeviceMode = widget.deviceId != null;
-    final deviceGpsPath =
-        '/devices/${widget.deviceId}/gps-logs'
-        '?startTime=${ts(start)}&endTime=${ts(now)}'
-        '${sampleSize != null ? '&sampleSize=$sampleSize' : ''}';
-    final data = isDeviceMode
-        ? (widget.useFarmScope
-            ? await ApiClient.instance.farmGet(deviceGpsPath)
-            : await ApiClient.instance.get(
-                '/admin/gps-quality$deviceGpsPath'))
-        : await ApiClient.instance.farmGet(url);
-    final items = data['items'];
-      final raw = items is List
-          ? items.whereType<Map<String, dynamic>>().toList()
-          : <Map<String, dynamic>>[];
+      // Device mode: admin API (no farm scope); livestock mode: farm-scoped.
+      final isDeviceMode = widget.deviceId != null;
+      final deviceGpsPath =
+          '/devices/${widget.deviceId}/gps-logs'
+          '?startTime=${ts(start)}&endTime=${ts(now)}'
+          '${sampleSize != null ? '&sampleSize=$sampleSize' : ''}';
+      final data = isDeviceMode
+          ? (widget.useFarmScope
+              ? await ApiClient.instance.farmGet(deviceGpsPath)
+              : await ApiClient.instance.get(
+                  '/admin/gps-quality$deviceGpsPath'))
+          : await ApiClient.instance.farmGet(url);
+      final items = data['items'];
+        raw = items is List
+            ? items.whereType<Map<String, dynamic>>().toList()
+            : <Map<String, dynamic>>[];
+      }
 
       final parsed = raw
           .map((m) {
@@ -252,11 +296,16 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
             // presentation-timezone chain instead of the host timezone.
             final timeStr = (m['recordedAt'] ?? m['timestamp']) as String?;
             final recordedAt = parseApiTime(timeStr);
+            // Trusted-trajectory verdict from the backend (issue #29);
+            // absent flag (old payloads / admin paths) means trusted.
+            final trustedFlag = m['trusted'];
             return _GpsPoint(
               lat: lat ?? 0.0,
               lng: lng ?? 0.0,
               recordedAt: recordedAt ?? now,
               accuracy: acc,
+              trusted: trustedFlag is bool ? trustedFlag : true,
+              untrustedReason: m['untrustedReason'] as String?,
             );
           })
           .where((p) => p.lat != 0.0 || p.lng != 0.0)
@@ -337,7 +386,7 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
 
  void _fitAll() {
    if (_points.isEmpty) return;
-   final latLngs = _transformAllPoints();
+   final latLngs = _displayPolyline(_points.length - 1);
    if (latLngs.isEmpty) return;
    final bounds = LatLngBounds.fromPoints(latLngs);
     _fitBounds(bounds);
@@ -365,34 +414,67 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
     return b;
 }
 
-  /// Transform follows the tiles actually serving the track area:
+  /// Transform decision follows the tiles actually serving the track area:
   /// 高德 online → GCJ-02; local offline/server OSM tiles → none.
-  bool _shouldTransformAtFirst() {
+  ///
+  /// Anchor at the registered farm center when available (issue #39 pattern
+  /// from ranch_page): probing the FIRST trajectory fix is unstable because
+  /// a drift spike can drag the first fix far off the real coverage area and
+  /// shift the whole line (issue #29). Fallback chain: farm center → first
+  /// fix → coarse online-source check.
+  bool _shouldTransformAtAnchor() {
     final t = _tileProvider;
-    if (t == null || _points.isEmpty) return false;
+    if (t == null) return false;
+    final center = ref.read(farmSwitcherControllerProvider).activeFarmCenter;
+    if (center != null) return t.shouldTransformAt(center);
+    if (_points.isEmpty) return t.shouldTransformCoordinates();
     return t.shouldTransformAt(LatLng(_points.first.lat, _points.first.lng));
   }
 
-  /// Transform ALL points (for bounds calculation).
-  List<LatLng> _transformAllPoints() {
-    final raw =
-        _points.map((p) => LatLng(p.lat, p.lng)).toList();
-    return _shouldTransformAtFirst()
+  /// Points the current mode draws, in ascending raw order up to [idx]:
+  /// trusted mode drops untrusted fixes from the polyline (issue #29), raw
+  /// mode keeps everything.
+  List<_GpsPoint> _displayPoints(int idx) {
+    if (_points.isEmpty) return [];
+    final end = (idx + 1).clamp(0, _points.length);
+    final upTo = _points.sublist(0, end);
+    if (!_trustedOnly) return upTo;
+    return upTo.where((p) => p.isTrusted).toList();
+  }
+
+  /// Polyline for the current mode and playback position [idx]: display set
+  /// → Douglas–Peucker simplification when dense (>[_simplifyAbovePoints],
+  /// shape-preserving, unlike stride sampling) → coordinate transform.
+  List<LatLng> _displayPolyline(int idx) {
+    final display = _displayPoints(idx);
+    if (display.isEmpty) return [];
+    var records = display.map((p) => (lat: p.lat, lng: p.lng)).toList();
+    if (records.length > _simplifyAbovePoints) {
+      records =
+          simplifyPolyline(records, toleranceMeters: _simplifyToleranceMeters);
+    }
+    final raw = records.map((r) => LatLng(r.lat, r.lng)).toList();
+    return _shouldTransformAtAnchor()
         ? CoordTransform.wgs84ToGcj02All(raw)
         : raw;
   }
 
-  /// Transform a sublist (0..idx) for display.
-  List<LatLng> _transformVisible(int idx) {
-    if (_points.isEmpty) return [];
-    final end = (idx + 1).clamp(0, _points.length);
-    final raw = _points
-        .sublist(0, end)
-        .map((p) => LatLng(p.lat, p.lng))
-        .toList();
-    return _shouldTransformAtFirst()
-        ? CoordTransform.wgs84ToGcj02All(raw)
-        : raw;
+  /// Raw (WGS-84) records of the current display set — the single source the
+  /// polyline and the distance/area cards share, so the numbers always match
+  /// what is drawn (issue #29). Measured untransformed: the GCJ-02 offset is
+  /// display-only and would skew haversine sums slightly.
+  List<({double lat, double lng})> _displayRecords(int idx) =>
+      _displayPoints(idx).map((p) => (lat: p.lat, lng: p.lng)).toList();
+
+  /// Current raw fix position (pulse marker), regardless of mode: the slider
+  /// walks the raw sequence, and in trusted mode an untrusted current fix is
+  /// also marked by its gray dot.
+  LatLng? _currentFix(int idx) {
+    if (_points.isEmpty) return null;
+    final i = idx.clamp(0, _points.length - 1);
+    final p = _points[i];
+    final raw = LatLng(p.lat, p.lng);
+    return _shouldTransformAtAnchor() ? CoordTransform.wgs84ToGcj02(raw) : raw;
   }
 
   /// Average of ring vertices — label anchor for a fence polygon.
@@ -411,10 +493,10 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
     return formatTrajectoryStamp(dt);
  }
 
-  double _calcArea(List<LatLng> points) {
+  double _calcArea(List<({double lat, double lng})> points) {
     if (points.length < 3) return 0;
-    final lats = points.map((p) => p.latitude).toList();
-    final lngs = points.map((p) => p.longitude).toList();
+    final lats = points.map((p) => p.lat).toList();
+    final lngs = points.map((p) => p.lng).toList();
     final minLat = lats.reduce((a, b) => a < b ? a : b);
     final maxLat = lats.reduce((a, b) => a > b ? a : b);
     final minLng = lngs.reduce((a, b) => a < b ? a : b);
@@ -618,12 +700,19 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
       return Center(child: Text(l10n.livestockTrajectoryEmpty));
     }
 
-    final visible = _transformVisible(_currentIdx);
-    final allLatLngs = _transformAllPoints();
-    final bounds = LatLngBounds.fromPoints(allLatLngs);
+    // Main polyline + bounds follow the current mode's display set: in
+    // trusted mode drift spikes neither draw nor stretch the camera
+    // viewport (issue #29).
+    final visible = _displayPolyline(_currentIdx);
+    // Degenerate case: every fix untrusted (display set empty) — fall back
+    // to the raw points so the camera still centers on the data instead of
+    // tripping LatLngBounds' empty-list assert.
+    var boundsSource = _displayPolyline(_points.length - 1);
+    if (boundsSource.isEmpty) boundsSource = _transformAll(_points);
+    final bounds = LatLngBounds.fromPoints(boundsSource);
 
     // Re-fit camera when tile source switches coordinate system
-    final shouldTransform = _shouldTransformAtFirst();
+    final shouldTransform = _shouldTransformAtAnchor();
 
     // Farm fences: only in farm-scoped contexts (livestock / farm device
     // overview). Admin device mode has no farm scope — skip entirely.
@@ -654,8 +743,16 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
     final trailStart = visible.length > 5 ? visible.length - 5 : 0;
     final trail = visible.sublist(trailStart);
 
-    final currentPoint =
-        visible.isNotEmpty ? visible[_currentIdx.clamp(0, visible.length - 1)] : null;
+    final currentPoint = _currentFix(_currentIdx);
+    // Grey dots for untrusted fixes of the visible window: kept out of the
+    // trusted polyline but still visible so the raw story stays readable
+    // (issue #29). Hidden in raw mode — everything draws there anyway.
+    final untrustedDots = _trustedOnly
+        ? _transformAll([
+            for (final p in _visibleRawRange())
+              if (!p.isTrusted) p,
+          ])
+        : const <LatLng>[];
 
     return Stack(
       children: [
@@ -723,9 +820,23 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
                 ),
               MarkerLayer(
                 markers: [
-                  if (allLatLngs.isNotEmpty)
+                  for (final dot in untrustedDots)
                     Marker(
-                      point: allLatLngs.first,
+                      point: dot,
+                      width: 8,
+                      height: 8,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.grey,
+                          shape: BoxShape.circle,
+                          border:
+                              Border.all(color: Colors.white, width: 1),
+                        ),
+                      ),
+                    ),
+                  if (visible.isNotEmpty)
+                    Marker(
+                      point: visible.first,
                       width: 14,
                       height: 14,
                       child: Container(
@@ -749,6 +860,14 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
             ],
           ),
         ),
+        // Trusted/raw toggle (issue #29): only when the data actually has
+        // untrusted fixes — clean trajectories need no mode switch.
+        if (_points.any((p) => !p.isTrusted))
+          Positioned(
+            top: 8,
+            left: 8,
+            child: _modeToggleChip(l10n),
+          ),
         // Map overlay buttons
         Positioned(
           top: 8,
@@ -777,6 +896,60 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Raw fixes of the visible playback window (0..idx), ascending.
+  List<_GpsPoint> _visibleRawRange() {
+    final end = (_currentIdx + 1).clamp(0, _points.length);
+    return _points.sublist(0, end);
+  }
+
+  /// Transform a raw point list per the anchored decision (no-op on empty).
+  List<LatLng> _transformAll(List<_GpsPoint> points) {
+    if (points.isEmpty) return [];
+    final raw = points.map((p) => LatLng(p.lat, p.lng)).toList();
+    return _shouldTransformAtAnchor()
+        ? CoordTransform.wgs84ToGcj02All(raw)
+        : raw;
+  }
+
+  /// 可信/原始双态 Chip：当前态显示自己（可信态 → 「可信轨迹」），点击切换。
+  Widget _modeToggleChip(AppLocalizations l10n) {
+    final active = _trustedOnly;
+    return GestureDetector(
+      onTap: () => setState(() => _trustedOnly = !_trustedOnly),
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          border: Border.all(
+              color: active ? AppColors.primary : AppColors.border),
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              active ? Icons.verified_outlined : Icons.route_outlined,
+              size: 14,
+              color: active ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              active
+                  ? l10n.trajectoryTrustedToggle
+                  : l10n.trajectoryRawToggle,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: active ? AppColors.primary : AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -953,11 +1126,12 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
 
   Widget _buildStats(AppLocalizations l10n) {
     if (_points.isEmpty) return const SizedBox.shrink();
-    final visible = _transformVisible(_currentIdx);
-    final distance = totalPathDistance(visible
-        .map((ll) => (lat: ll.latitude, lng: ll.longitude))
-        .toList());
-    final area = _calcArea(visible);
+    // Stats measure the same display set the polyline draws (issue #29):
+    // trusted mode accumulates trusted segments only, so a 500 m drift
+    // excursion no longer lands in the distance card.
+    final records = _displayRecords(_currentIdx);
+    final distance = totalPathDistance(records);
+    final area = _calcArea(records);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -965,7 +1139,7 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
         children: [
           _statCard(
             l10n.livestockTrajectoryPoints,
-            '${visible.length}/${_points.length}',
+            '${records.length}/${_points.length}',
           ),
           const SizedBox(width: AppSpacing.xs),
           _statCard(

@@ -6014,6 +6014,18 @@ abstract class AppLocalizations {
   /// **'暂停'**
   String get livestockTrajectoryPause;
 
+  /// No description provided for @trajectoryTrustedToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'可信轨迹'**
+  String get trajectoryTrustedToggle;
+
+  /// No description provided for @trajectoryRawToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始轨迹'**
+  String get trajectoryRawToggle;
+
   /// No description provided for @livestockFormFieldCodeRequired.
   ///
   /// In zh, this message translates to:

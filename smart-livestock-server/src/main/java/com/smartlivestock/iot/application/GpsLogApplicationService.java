@@ -1,6 +1,7 @@
 package com.smartlivestock.iot.application;
 
 import com.smartlivestock.iot.application.dto.GpsLogDto;
+import com.smartlivestock.iot.application.dto.TrajectoryPointDto;
 import com.smartlivestock.iot.domain.event.GpsLogUpdatedEvent;
 import com.smartlivestock.iot.domain.model.GpsLog;
 import com.smartlivestock.iot.domain.model.TelemetrySource;
@@ -20,6 +21,7 @@ public class GpsLogApplicationService {
 
     private final GpsLogRepository gpsLogRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final TrajectoryTrustService trajectoryTrustService;
 
     @Transactional
     public GpsLogDto logGps(Long deviceId, BigDecimal latitude, BigDecimal longitude,
@@ -61,5 +63,31 @@ public class GpsLogApplicationService {
         return gpsLogRepository.sampleByDeviceIdAndTimeRange(deviceId, from, to, stride).stream()
                 .map(GpsLogDto::from)
                 .toList();
+    }
+
+    /**
+     * Trajectory read path with query-time trusted marking (GitLab issue #29):
+     * the same raw rows as the plain getters, each point enriched with the
+     * per-point verdict from {@link TrajectoryTrustService}. Raw rows are
+     * never modified or filtered — the marking is additive only.
+     *
+     * @param maxSpeedMps  the animal's movement ruler (learned threshold, else
+     *                     species ceiling)
+     * @param from         window start, null = no time filter
+     * @param to           window end, null = no time filter
+     * @param sampleSize   stride-sampling cap, null/<=0 = full window
+     */
+    @Transactional(readOnly = true)
+    public List<TrajectoryPointDto> getTrustedTrajectory(Long deviceId, Instant from, Instant to,
+                                                         Integer sampleSize, double maxSpeedMps) {
+        List<GpsLogDto> raw;
+        if (from != null && to != null && sampleSize != null && sampleSize > 0) {
+            raw = sampleByDeviceAndTimeRange(deviceId, from, to, sampleSize);
+        } else if (from != null && to != null) {
+            raw = getByDeviceAndTimeRange(deviceId, from, to);
+        } else {
+            raw = getByDevice(deviceId);
+        }
+        return trajectoryTrustService.mark(raw, maxSpeedMps);
     }
 }

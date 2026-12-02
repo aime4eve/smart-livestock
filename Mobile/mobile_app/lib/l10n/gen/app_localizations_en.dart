@@ -3287,6 +3287,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livestockTrajectoryPause => 'Pause';
 
   @override
+  String get trajectoryTrustedToggle => 'Trusted Trajectory';
+
+  @override
+  String get trajectoryRawToggle => 'Raw Trajectory';
+
+  @override
   String get livestockFormFieldCodeRequired => 'Code is required';
 
   @override

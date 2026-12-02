@@ -45,7 +45,21 @@ public interface SpringDataGpsLogRepository extends JpaRepository<GpsLogJpaEntit
     @Query("SELECT g FROM GpsLogJpaEntity g WHERE g.deviceId = :deviceId AND (g.recordedAt BETWEEN :startTime AND :endTime) AND (g.latitude <> 0 OR g.longitude <> 0) ORDER BY g.recordedAt DESC")
     List<GpsLogJpaEntity> findByDeviceIdAndRecordedAtBetween(@Param("deviceId") Long deviceId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
-    @Query(value = "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY recorded_at ASC) AS rn FROM gps_logs WHERE device_id = :deviceId AND recorded_at BETWEEN :startTime AND :endTime AND (latitude <> 0 OR longitude <> 0)) numbered WHERE MOD(rn, :stride) = 0", nativeQuery = true)
+    // GitLab issue #29: stride sampling must keep the first (rn = 1) and the
+    // last (rn = total) fix of the window — the old MOD(rn, stride) dropped
+    // rn = 1 whenever stride > 1 and kept the last fix only when total was a
+    // multiple of stride, so sampled trajectories lost their endpoints.
+    @Query(value = """
+           SELECT id FROM (
+               SELECT id, ROW_NUMBER() OVER (ORDER BY recorded_at ASC) AS rn,
+                      COUNT(*) OVER () AS total
+               FROM gps_logs
+               WHERE device_id = :deviceId
+                 AND recorded_at BETWEEN :startTime AND :endTime
+                 AND (latitude <> 0 OR longitude <> 0)
+           ) numbered
+           WHERE MOD(rn - 1, :stride) = 0 OR rn = total
+           """, nativeQuery = true)
     List<Long> sampleIdsByDeviceIdAndTimeRange(@Param("deviceId") Long deviceId,
                                                @Param("startTime") Instant startTime,
                                                @Param("endTime") Instant endTime,
