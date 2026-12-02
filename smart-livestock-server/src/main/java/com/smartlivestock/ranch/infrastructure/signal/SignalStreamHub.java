@@ -37,7 +37,8 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
     private final Supplier<SseEmitter> emitterSupplier;
 
     // Explicit wiring marker: with two constructors and no annotation, Spring
-    // would fall back to a no-arg constructor and fail at startup.
+    // selects none of them and falls back to a no-arg constructor, which this
+    // class does not have - startup fails with "No default constructor found".
     @Autowired
     public SignalStreamHub(
             SignalRevisionService revisionService,
@@ -252,9 +253,10 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
     }
 
     /**
-     * Runs an emitter completion action ({@code complete} / {@code completeWithError})
-     * and swallows any failure it may raise on an already errored/completed async
-     * request; unrelated errors keep propagating as before.
+     * Wraps an emitter completion call ({@code complete} / {@code completeWithError})
+     * only: any {@code Exception} it raises on an already errored/completed async
+     * request is swallowed and logged at DEBUG. Exception handling on all other
+     * paths (sends, etc.) is unchanged and keeps propagating.
      */
     private void completeQuietly(Long farmId, Runnable completion) {
         try {
