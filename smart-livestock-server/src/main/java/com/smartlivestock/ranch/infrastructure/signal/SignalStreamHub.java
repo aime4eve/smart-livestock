@@ -8,6 +8,7 @@ import com.smartlivestock.ranch.application.signal.SignalStreamNotification;
 import com.smartlivestock.ranch.application.signal.SignalStreamNotificationService;
 import com.smartlivestock.ranch.application.signal.SignalStreamTicketService.TicketGrant;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 
 @Slf4j
 @Component
@@ -32,14 +34,28 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
     private final Map<Long, List<Connection>> sessionsByFarm = new ConcurrentHashMap<>();
     private final Map<String, String> connectionIdsByStreamToken = new ConcurrentHashMap<>();
     private final int maxConnectionsPerUserFarm;
+    private final Supplier<SseEmitter> emitterSupplier;
 
+    // Explicit wiring marker: with two constructors and no annotation, Spring
+    // selects none of them and falls back to a no-arg constructor, which this
+    // class does not have - startup fails with "No default constructor found".
+    @Autowired
     public SignalStreamHub(
             SignalRevisionService revisionService,
             @Value("${signal.stream.max-connections-per-user-farm:5}")
             int maxConnectionsPerUserFarm
     ) {
+        this(revisionService, maxConnectionsPerUserFarm, () -> new SseEmitter(0L));
+    }
+
+    SignalStreamHub(
+            SignalRevisionService revisionService,
+            int maxConnectionsPerUserFarm,
+            Supplier<SseEmitter> emitterSupplier
+    ) {
         this.revisionService = revisionService;
         this.maxConnectionsPerUserFarm = maxConnectionsPerUserFarm;
+        this.emitterSupplier = emitterSupplier;
     }
 
     public SseEmitter connect(
@@ -52,7 +68,7 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
             throw new IllegalStateException("Signal stream connection limit reached");
         }
 
-        SseEmitter emitter = new SseEmitter(0L);
+        SseEmitter emitter = emitterSupplier.get();
         FarmSignalRevision revision = revisionService.ensureFarm(grant.farmId());
         String initialCursor = lastEventId != null && !lastEventId.isBlank()
                 ? lastEventId : cursor;
@@ -81,7 +97,7 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
             }
         } catch (Exception e) {
             remove(grant.farmId(), connection);
-            emitter.completeWithError(e);
+            closeQuietly(connection, e);
         }
         return emitter;
     }
@@ -120,7 +136,7 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
         }
         failed.forEach(connection -> {
             remove(notification.farmId(), connection);
-            connection.emitter().completeWithError(new IOException("stream send failed"));
+            closeQuietly(connection, new IOException("stream send failed"));
         });
     }
 
@@ -137,7 +153,7 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
             }
             failed.forEach(connection -> {
                 remove(farmId, connection);
-                connection.emitter().completeWithError(new IOException("heartbeat failed"));
+                closeQuietly(connection, new IOException("heartbeat failed"));
             });
         });
     }
@@ -148,7 +164,10 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
 
         sessionsByFarm.values().forEach(connections -> connections.removeIf(connection -> {
             if (!connection.id().equals(previousId)) return false;
-            connection.emitter().complete();
+            completeQuietly(
+                    connection.grant().farmId(),
+                    connection.emitter()::complete
+            );
             return true;
         }));
     }
@@ -214,9 +233,39 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
                             .data(Map.of("farmId", farmId, "reason", "CURSOR_TOO_OLD"),
                                     MediaType.APPLICATION_JSON)
             );
-            emitter.complete();
+            completeQuietly(farmId, emitter::complete);
         } catch (Exception e) {
-            emitter.completeWithError(e);
+            completeQuietly(farmId, () -> emitter.completeWithError(e));
+        }
+    }
+
+    /**
+     * Closes a dead connection without propagating: once the send failed, the
+     * servlet async request may already be in the error/complete state, so
+     * {@code completeWithError} can throw from the container. A client going
+     * away is not a system error - cleanup failures are logged at DEBUG only.
+     */
+    private void closeQuietly(Connection connection, Throwable cause) {
+        completeQuietly(
+                connection.grant().farmId(),
+                () -> connection.emitter().completeWithError(cause)
+        );
+    }
+
+    /**
+     * Wraps an emitter completion call ({@code complete} / {@code completeWithError})
+     * only: any {@code Exception} it raises on an already errored/completed async
+     * request is swallowed and logged at DEBUG. Exception handling on all other
+     * paths (sends, etc.) is unchanged and keeps propagating.
+     */
+    private void completeQuietly(Long farmId, Runnable completion) {
+        try {
+            completion.run();
+        } catch (Exception e) {
+            log.debug(
+                    "Ignoring failure while completing signal stream emitter for farm {}: {}",
+                    farmId, e.getMessage(), e
+            );
         }
     }
 
