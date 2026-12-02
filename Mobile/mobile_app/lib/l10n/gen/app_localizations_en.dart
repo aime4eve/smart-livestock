@@ -542,6 +542,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardCreateFirstFarm => 'Create First Ranch';
 
   @override
+  String get dashboardMetricLivestockTotal => 'Livestock';
+
+  @override
+  String get dashboardMetricOnlineDevices => 'Online Devices';
+
+  @override
+  String get dashboardMetricActiveAlerts => 'Active Alerts';
+
+  @override
+  String get dashboardMetricFenceCount => 'Fences';
+
+  @override
+  String get dashboardMetricHealthy => 'Healthy';
+
+  @override
+  String get dashboardMetricWatch => 'Watch';
+
+  @override
+  String get dashboardMetricCritical => 'Abnormal';
+
+  @override
   String get twinRealtimeOverview => 'Real-time Ranch Overview';
 
   @override

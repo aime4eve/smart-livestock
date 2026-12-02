@@ -45,6 +45,9 @@ public interface AlertRepository {
                                        Long fenceId, boolean unreadOnly, Long readerId,
                                        int page, int size);
 
+    /** Platform-wide alert count with the given status (admin dashboard, NIX-202). */
+    long countByStatus(AlertStatus status);
+
     record StatusSeverityTypeCount(String status, String severity, String type, long count) {}
     record TypeCount(String type, long count) {}
     record AlertPage<T>(List<T> items, long total) {}

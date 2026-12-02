@@ -39,6 +39,7 @@ public class TenantAdminController {
     private final UserRepository userRepository;
     private final com.smartlivestock.identity.application.TenantZoneResolver tenantZoneResolver;
     private final com.smartlivestock.identity.application.TenantLifecycleService tenantLifecycleService;
+    private final com.smartlivestock.iot.application.DeviceApplicationService deviceApplicationService;
 
     /**
      * GET /api/v1/admin/tenants
@@ -69,7 +70,8 @@ public class TenantAdminController {
                             : ("disabled".equals(t.getStatus()) ? "disabled" : "active"));
                     m.put("farmCount", farmCount);
                     m.put("userCount", userCount);
-                    m.put("deviceCount", 0);
+                    // NIX-202: device-page caliber (tenant_id = ? AND deleted_at IS NULL).
+                    m.put("deviceCount", deviceApplicationService.countByTenant(t.getId()));
                     m.put("timezone", t.getTimezone());
                     m.put("utcOffsetMinutes", tenantZoneResolver.utcOffsetMinutes(t.getId()));
                     m.put("createdAt", t.getCreatedAt() != null ? t.getCreatedAt().toString() : "");
@@ -130,9 +132,12 @@ public class TenantAdminController {
                 : ("disabled".equals(t.getStatus()) ? "disabled" : "active"));
         data.put("farmCount", farmCount);
         data.put("userCount", userCount);
-        data.put("deviceCount", 0);
+        // NIX-202: device-page caliber (tenant_id = ? AND deleted_at IS NULL).
+        data.put("deviceCount", deviceApplicationService.countByTenant(tenantId));
         data.put("timezone", t.getTimezone());
         data.put("utcOffsetMinutes", tenantZoneResolver.utcOffsetMinutes(tenantId));
+        // Licenses live on the external agentic platform (no local count query);
+        // kept 0 until a license query port exists — not faked (NIX-202).
         data.put("activeLicenseCount", 0);
         data.put("createdAt", t.getCreatedAt() != null ? t.getCreatedAt().toString() : "");
         data.put("updatedAt", t.getUpdatedAt() != null ? t.getUpdatedAt().toString() : "");

@@ -34,6 +34,15 @@ public class FarmAdminController {
     private final FarmApplicationService farmApplicationService;
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
+    private final com.smartlivestock.identity.domain.port.IoTQueryPort ioTQueryPort;
+
+    /** NIX-202 farm device caliber: distinct devices behind active installations. */
+    private long countDevicesForFarm(Long farmId) {
+        return ioTQueryPort.findInstallationsByFarmId(farmId).stream()
+                .map(com.smartlivestock.identity.domain.port.dto.InstallationDto::deviceId)
+                .distinct()
+                .count();
+    }
 
     /**
      * GET /api/v1/admin/farms
@@ -68,7 +77,7 @@ public class FarmAdminController {
                     item.put("name", f.getName() != null ? f.getName() : "");
                     item.put("status", "active");
                     item.put("livestockCount", 0);
-                    item.put("deviceCount", 0);
+                    item.put("deviceCount", countDevicesForFarm(f.getId()));
                     item.put("userCount", userCount);
                     item.put("timezone", f.getTimezone());
                     item.put("createdAt", f.getCreatedAt() != null ? f.getCreatedAt().toString() : "");
@@ -141,6 +150,7 @@ public class FarmAdminController {
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "牧场不存在: " + farmId));
 
         long userCount = userRepository.findByTenantId(f.getTenantId()).size();
+        long deviceCount = countDevicesForFarm(farmId);
 
         Map<String, Object> data = Map.<String, Object>of(
                 "id", String.valueOf(f.getId()),
@@ -148,7 +158,7 @@ public class FarmAdminController {
                 "name", f.getName() != null ? f.getName() : "",
                 "status", "active",
                 "livestockCount", 0,
-                "deviceCount", 0,
+                "deviceCount", deviceCount,
                 "userCount", userCount,
                 "activeAlertCount", 0,
                 "createdAt", f.getCreatedAt() != null ? f.getCreatedAt().toString() : ""

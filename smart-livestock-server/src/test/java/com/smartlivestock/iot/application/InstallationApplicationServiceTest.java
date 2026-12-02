@@ -149,4 +149,31 @@ class InstallationApplicationServiceTest {
         assertThat(result).isPresent();
         assertThat(result.get().deviceId()).isEqualTo(6L);
     }
+
+    @Test
+    void findActiveByLivestockIdsFiltersRemovedInstallations() {
+        // NIX-202: a re-bound device (old removed row + new active row) and a
+        // fully unbound device must not appear in the active set.
+        Installation activeRebound = new Installation(7L, 20L, 1L);
+        Installation removedOldBind = new Installation(7L, 10L, 1L);
+        removedOldBind.remove();
+        Installation removedUnbound = new Installation(8L, 10L, 1L);
+        removedUnbound.remove();
+        when(installationRepository.findByLivestockIdIn(java.util.List.of(10L, 20L)))
+                .thenReturn(java.util.List.of(activeRebound, removedOldBind, removedUnbound));
+
+        var result = service.findActiveByLivestockIds(java.util.List.of(10L, 20L));
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).deviceId()).isEqualTo(7L);
+        assertThat(result.get(0).livestockId()).isEqualTo(20L);
+        assertThat(result.get(0).removedAt()).isNull();
+    }
+
+    @Test
+    void findActiveByLivestockIdsReturnsEmptyForEmptyInput() {
+        assertThat(service.findActiveByLivestockIds(java.util.List.of())).isEmpty();
+        assertThat(service.findActiveByLivestockIds(null)).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(installationRepository);
+    }
 }

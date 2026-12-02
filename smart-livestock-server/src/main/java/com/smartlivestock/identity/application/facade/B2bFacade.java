@@ -36,6 +36,11 @@ public class B2bFacade {
         return ioTQueryPort.findInstallationsByFarmId(farmId);
     }
 
+    /** NIX-202 online caliber: farm-bound devices currently runtimeStatus=online. */
+    public long countOnlineDevicesByFarm(Long farmId) {
+        return ioTQueryPort.countOnlineDevicesByFarm(farmId);
+    }
+
     public long countActiveDevicesByTenant() {
         return ioTQueryPort.countActiveDevicesByTenant();
     }

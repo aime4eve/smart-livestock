@@ -638,4 +638,29 @@ public class DeviceApplicationService {
         if (tenantId == null) return 0L;
         return deviceRepository.countByTenantIdAndStatus(tenantId, DeviceStatus.ACTIVE.name());
     }
+
+    /**
+     * Non-deleted device count for one tenant — the device-page caliber
+     * (NIX-202): admin tenant cards must agree with
+     * {@link #listByTenant(Long)} (same WHERE clause).
+     */
+    @Transactional(readOnly = true)
+    public long countByTenant(Long tenantId) {
+        return deviceRepository.countByTenant(tenantId);
+    }
+
+    /** Platform-wide non-deleted device count (admin dashboard, NIX-202). */
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return deviceRepository.countAll();
+    }
+
+    /**
+     * Online count among the given device ids (NIX-202): the online caliber
+     * is {@code runtimeStatus = 'online'} — lifecycle status is never mixed in.
+     */
+    @Transactional(readOnly = true)
+    public long countOnlineByIds(java.util.Collection<Long> deviceIds) {
+        return deviceRepository.countByIdInAndRuntimeStatus(deviceIds, Device.RUNTIME_STATUS_ONLINE);
+    }
 }

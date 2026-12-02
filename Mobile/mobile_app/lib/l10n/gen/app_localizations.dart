@@ -1088,6 +1088,48 @@ abstract class AppLocalizations {
   /// **'创建第一个牧场'**
   String get dashboardCreateFirstFarm;
 
+  /// No description provided for @dashboardMetricLivestockTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'牲畜总数'**
+  String get dashboardMetricLivestockTotal;
+
+  /// No description provided for @dashboardMetricOnlineDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线设备'**
+  String get dashboardMetricOnlineDevices;
+
+  /// No description provided for @dashboardMetricActiveAlerts.
+  ///
+  /// In zh, this message translates to:
+  /// **'活跃告警'**
+  String get dashboardMetricActiveAlerts;
+
+  /// No description provided for @dashboardMetricFenceCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏数'**
+  String get dashboardMetricFenceCount;
+
+  /// No description provided for @dashboardMetricHealthy.
+  ///
+  /// In zh, this message translates to:
+  /// **'健康'**
+  String get dashboardMetricHealthy;
+
+  /// No description provided for @dashboardMetricWatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'关注'**
+  String get dashboardMetricWatch;
+
+  /// No description provided for @dashboardMetricCritical.
+  ///
+  /// In zh, this message translates to:
+  /// **'异常'**
+  String get dashboardMetricCritical;
+
   /// No description provided for @twinRealtimeOverview.
   ///
   /// In zh, this message translates to:

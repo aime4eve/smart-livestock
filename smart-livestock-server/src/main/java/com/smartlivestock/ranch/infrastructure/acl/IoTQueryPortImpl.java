@@ -12,7 +12,7 @@ import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
-import com.smartlivestock.ranch.domain.port.dto.DeviceStatsInfo;
+import com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
@@ -58,9 +58,27 @@ public class IoTQueryPortImpl implements IoTQueryPort {
     }
 
     @Override
-    public DeviceStatsInfo getDeviceStats(Long tenantId) {
-        long active = deviceApplicationService.countActiveByTenant();
-        return new DeviceStatsInfo(active);
+    public FarmDeviceStatsInfo getDeviceStatsByFarm(Long farmId) {
+        // NIX-202: the farmId argument now actually scopes the query —
+        // farm → livestock → active installations → distinct devices, and the
+        // online subset follows the runtimeStatus caliber (never lifecycle).
+        List<Livestock> farmLivestock = farmId == null
+                ? List.of() : livestockRepository.findByFarmId(farmId);
+        if (farmLivestock.isEmpty()) {
+            return new FarmDeviceStatsInfo(0, 0);
+        }
+        List<Long> livestockIds = farmLivestock.stream().map(Livestock::getId).toList();
+        List<Long> deviceIds = installationRepository.findByLivestockIdIn(livestockIds).stream()
+                .filter(i -> i.getRemovedAt() == null)
+                .map(Installation::getDeviceId)
+                .distinct()
+                .toList();
+        if (deviceIds.isEmpty()) {
+            return new FarmDeviceStatsInfo(0, 0);
+        }
+        long online = deviceRepository.countByIdInAndRuntimeStatus(
+                deviceIds, Device.RUNTIME_STATUS_ONLINE);
+        return new FarmDeviceStatsInfo(deviceIds.size(), online);
     }
 
     // Count-based: avoids loading the entire tenant device list into memory.

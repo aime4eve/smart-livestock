@@ -48,6 +48,11 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public long countByStatus(AlertStatus status) {
+        return springDataRepo.countByStatus(status.name());
+    }
+
+    @Override
     public List<Alert> findByFarmId(Long farmId) {
         return springDataRepo.findByFarmId(farmId).stream()
                 .map(AlertMapper::toDomain)

@@ -1,7 +1,7 @@
 package com.smartlivestock.ranch.domain.port;
 
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
-import com.smartlivestock.ranch.domain.port.dto.DeviceStatsInfo;
+import com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
@@ -14,7 +14,13 @@ import java.util.Optional;
 
 public interface IoTQueryPort {
     Optional<InstallationInfo> findActiveInstallation(Long deviceId);
-    DeviceStatsInfo getDeviceStats(Long tenantId);
+
+    /**
+     * Device stats scoped to one farm (NIX-202): distinct devices behind the
+     * farm's active installations, with the runtimeStatus-online subset.
+     * Replaces the old tenant-wide lifecycle count that dropped the farmId.
+     */
+    FarmDeviceStatsInfo getDeviceStatsByFarm(Long farmId);
 
     boolean hasActiveInstallationByLivestock(Long livestockId);
 

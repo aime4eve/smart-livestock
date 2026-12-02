@@ -49,6 +49,24 @@ public class JpaDeviceRepositoryImpl implements DeviceRepository {
     }
 
     @Override
+    public long countByTenant(Long tenantId) {
+        return springDataRepo.countByTenantIdActive(tenantId);
+    }
+
+    @Override
+    public long countAll() {
+        return springDataRepo.count();
+    }
+
+    @Override
+    public long countByIdInAndRuntimeStatus(java.util.Collection<Long> deviceIds, String runtimeStatus) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return 0L;
+        }
+        return springDataRepo.countByIdInAndRuntimeStatus(deviceIds, runtimeStatus);
+    }
+
+    @Override
     public List<Device> findByTenantIdPaged(Long tenantId, int offset, int limit) {
         org.springframework.data.domain.Pageable pageable =
                 org.springframework.data.domain.PageRequest.of(offset / limit, limit);

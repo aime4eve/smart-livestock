@@ -8,51 +8,57 @@ class DashboardApiRepository implements DashboardRepository {
   @override
   Future<DashboardViewData> load() async {
     final data = await ApiClient.instance.farmGet('/dashboard/summary');
+    return DashboardViewData(metrics: dashboardMetricsFromSummary(data));
+  }
+}
 
-    final metricsRaw = data['metrics'];
-    if (metricsRaw is List) {
-      final metrics = metricsRaw.whereType<Map<String, dynamic>>().map((m) {
-        final key = m['key'];
-        return DashboardMetric(
-          widgetKey: 'dashboard-metric-${key is int ? key : key ?? ''}',
-          title: m['title'] as String? ?? '',
-          value: m['value']?.toString() ?? '',
-        );
-      }).toList();
-      return DashboardViewData(metrics: metrics);
+/// Summary payload → stat tiles. Titles are semantic field keys —
+/// the presentation layer resolves localized labels via l10n (NIX-202:
+/// the data layer must not hardcode user-facing strings). The legacy
+/// server-driven `metrics` list passes its titles through unchanged.
+List<DashboardMetric> dashboardMetricsFromSummary(Map<String, dynamic> data) {
+  final metricsRaw = data['metrics'];
+  if (metricsRaw is List) {
+    return metricsRaw.whereType<Map<String, dynamic>>().map((m) {
+      final key = m['key'];
+      return DashboardMetric(
+        widgetKey: 'dashboard-metric-${key is int ? key : key ?? ''}',
+        title: m['title'] as String? ?? '',
+        value: m['value']?.toString() ?? '',
+      );
+    }).toList();
+  }
+
+  // Flat Spring Boot format
+  const entries = <String>{
+    'livestockCount',
+    'onlineDeviceCount',
+    'activeAlertCount',
+    'fenceCount',
+  };
+  final metrics = <DashboardMetric>[];
+  for (final key in entries) {
+    final raw = data[key];
+    if (raw != null) {
+      metrics.add(DashboardMetric(
+        widgetKey: 'dashboard-metric-$key',
+        title: key,
+        value: raw.toString(),
+      ));
     }
-
-    // Flat Spring Boot format
-    final entries = <String, String>{
-      'livestockCount': '牲畜总数',
-      'onlineDeviceCount': '在线设备',
-      'activeAlertCount': '活跃告警',
-      'fenceCount': '围栏数',
-    };
-    final metrics = <DashboardMetric>[];
-    for (final e in entries.entries) {
-      final raw = data[e.key];
+  }
+  final health = data['healthSummary'] as Map<String, dynamic>?;
+  if (health != null) {
+    for (final key in ['healthy', 'warning', 'critical']) {
+      final raw = health[key];
       if (raw != null) {
         metrics.add(DashboardMetric(
-          widgetKey: 'dashboard-metric-${e.key}',
-          title: e.value,
+          widgetKey: 'dashboard-metric-health-$key',
+          title: key,
           value: raw.toString(),
         ));
       }
     }
-    final health = data['healthSummary'] as Map<String, dynamic>?;
-    if (health != null) {
-      for (final (key, label) in [('healthy', '健康'), ('warning', '关注'), ('critical', '异常')]) {
-        final raw = health[key];
-        if (raw != null) {
-          metrics.add(DashboardMetric(
-            widgetKey: 'dashboard-metric-health-$key',
-            title: label,
-            value: raw.toString(),
-          ));
-        }
-      }
-    }
-    return DashboardViewData(metrics: metrics);
   }
+  return metrics;
 }

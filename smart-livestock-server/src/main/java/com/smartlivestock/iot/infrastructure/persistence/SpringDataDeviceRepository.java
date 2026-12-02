@@ -55,6 +55,16 @@ public interface SpringDataDeviceRepository extends JpaRepository<DeviceJpaEntit
     @Query("SELECT COUNT(d) FROM DeviceJpaEntity d WHERE d.tenantId = :tenantId")
     long countByTenantIdActive(@Param("tenantId") Long tenantId);
 
+    /**
+     * Online caliber (NIX-202): count devices among the given ids whose
+     * runtimeStatus matches (e.g. "online"). DISTINCT is a guard — a device
+     * id can only appear once per table row.
+     */
+    @Query("SELECT COUNT(DISTINCT d.id) FROM DeviceJpaEntity d " +
+           "WHERE d.id IN :deviceIds AND d.runtimeStatus = :runtimeStatus")
+    long countByIdInAndRuntimeStatus(@Param("deviceIds") java.util.Collection<Long> deviceIds,
+                                     @Param("runtimeStatus") String runtimeStatus);
+
     @Query("SELECT COUNT(d) FROM DeviceJpaEntity d WHERE d.tenantId = :tenantId " +
            "AND (LOWER(d.deviceCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
            "OR LOWER(d.serialNo) LIKE LOWER(CONCAT('%', :keyword, '%')) " +

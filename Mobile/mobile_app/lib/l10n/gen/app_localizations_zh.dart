@@ -534,6 +534,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashboardCreateFirstFarm => '创建第一个牧场';
 
   @override
+  String get dashboardMetricLivestockTotal => '牲畜总数';
+
+  @override
+  String get dashboardMetricOnlineDevices => '在线设备';
+
+  @override
+  String get dashboardMetricActiveAlerts => '活跃告警';
+
+  @override
+  String get dashboardMetricFenceCount => '围栏数';
+
+  @override
+  String get dashboardMetricHealthy => '健康';
+
+  @override
+  String get dashboardMetricWatch => '关注';
+
+  @override
+  String get dashboardMetricCritical => '异常';
+
+  @override
   String get twinRealtimeOverview => '牧场实时概览';
 
   @override

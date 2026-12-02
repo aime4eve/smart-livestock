@@ -12,6 +12,10 @@ import java.util.List;
 
 public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity, Long> {
     List<AlertJpaEntity> findByFarmId(Long farmId);
+
+    /** Platform-wide count by status string (admin dashboard, NIX-202). */
+    long countByStatus(String status);
+
     List<AlertJpaEntity> findByLivestockIdAndTypeAndStatus(Long livestockId, String type, String status);
     List<AlertJpaEntity> findByDeviceIdAndTypeAndStatus(Long deviceId, String type, String status);
     List<AlertJpaEntity> findByLivestockIdAndStatusAndSource(Long livestockId, String status, String source);

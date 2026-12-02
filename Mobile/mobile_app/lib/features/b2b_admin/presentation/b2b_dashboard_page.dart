@@ -8,6 +8,15 @@ import 'package:hkt_livestock_agentic/features/b2b_admin/domain/b2b_repository.d
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
+/// NIX-202: a null online rate means "no farm-bound devices — unknown",
+/// rendered as N/A instead of a fake 0%.
+String b2bDeviceOnlineRateText(AppLocalizations l10n, double? rate) {
+  if (rate == null) {
+    return l10n.commonNotApplicable;
+  }
+  return '${(rate * 100).toStringAsFixed(0)}%';
+}
+
 class B2bDashboardPage extends ConsumerStatefulWidget {
   const B2bDashboardPage({super.key});
 
@@ -218,7 +227,8 @@ class _KpiTab extends StatelessWidget {
                   children: [
                    _HeroInfoItem(
                         label: l10n.b2bStatDeviceOnlineRate,
-                       value: '${(data.deviceOnlineRate * 100).toStringAsFixed(0)}%'),
+                        // NIX-202: null rate (no farm-bound devices) renders N/A.
+                       value: b2bDeviceOnlineRateText(l10n, data.deviceOnlineRate)),
                    const SizedBox(width: AppSpacing.xl),
                    _HeroInfoItem(
                         label: l10n.b2bStatDeviceTotal, value: '${data.totalDevices}'),

@@ -27,6 +27,8 @@ public class DashboardAdminController {
     private final SpringDataTenantRepository springDataTenantRepository;
     private final SpringDataFarmRepository springDataFarmRepository;
     private final SpringDataUserRepository springDataUserRepository;
+    private final com.smartlivestock.iot.application.DeviceApplicationService deviceApplicationService;
+    private final com.smartlivestock.ranch.application.AlertApplicationService alertApplicationService;
 
     /**
      * GET /api/v1/admin/dashboard
@@ -39,13 +41,19 @@ public class DashboardAdminController {
         long tenantCount = springDataTenantRepository.count();
         long farmCount = springDataFarmRepository.count();
         long userCount = springDataUserRepository.count();
+        // NIX-202: real cross-context counts instead of hardcoded zeros —
+        // deviceCount is the non-deleted fleet, activeAlertCount the
+        // platform-wide ACTIVE alerts.
+        long deviceCount = deviceApplicationService.countAll();
+        long activeAlertCount = alertApplicationService.countByStatus(
+                com.smartlivestock.ranch.domain.model.AlertStatus.ACTIVE);
 
         Map<String, Object> summary = Map.of(
                 "tenantCount", tenantCount,
                 "farmCount", farmCount,
                 "userCount", userCount,
-                "deviceCount", 0,
-                "activeAlertCount", 0
+                "deviceCount", deviceCount,
+                "activeAlertCount", activeAlertCount
         );
 
         // Trends: empty until Phase 2b (Health time-series data)
