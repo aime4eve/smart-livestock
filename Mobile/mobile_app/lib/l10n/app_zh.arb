@@ -3596,6 +3596,8 @@
       }
     }
   },
+  "ranchFenceInFenceCountInactive": "未启用 · 不统计",
+  "@ranchFenceInFenceCountInactive": {},
   "ranchFenceLocationGap": "未定位 {noGps} 头 · 栏外 {outside} 头",
   "@ranchFenceLocationGap": {
     "placeholders": {

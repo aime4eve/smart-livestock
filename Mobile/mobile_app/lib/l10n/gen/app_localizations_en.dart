@@ -4534,6 +4534,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ranchFenceInFenceCountInactive => 'Disabled · not counted';
+
+  @override
   String ranchFenceLocationGap(int noGps, int outside) {
     return '$noGps unlocated · $outside outside fences';
   }

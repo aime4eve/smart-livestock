@@ -4440,6 +4440,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get ranchFenceInFenceCountInactive => '未启用 · 不统计';
+
+  @override
   String ranchFenceLocationGap(int noGps, int outside) {
     return '未定位 $noGps 头 · 栏外 $outside 头';
   }

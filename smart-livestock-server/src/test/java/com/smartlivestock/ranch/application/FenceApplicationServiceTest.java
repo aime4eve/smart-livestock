@@ -56,7 +56,7 @@ class FenceApplicationServiceTest {
     void setUp() {
         service = new FenceApplicationService(
                 fenceRepository, alertRepository, fenceZoneRepository, livestockRepository,
-                bufferPolygonCalculator, new FenceLivestockCounter(),
+                bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService);
     }
 

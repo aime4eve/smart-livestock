@@ -6,14 +6,20 @@ import com.smartlivestock.health.domain.repository.HealthSnapshotRepository;
 import com.smartlivestock.health.infrastructure.persistence.jpa.AnomalyScoreJpaRepository;
 import com.smartlivestock.ranch.application.signal.SignalDtos.LivestockSignal;
 import com.smartlivestock.ranch.application.signal.SignalDtos.LivestockSignalResponse;
+import com.smartlivestock.ranch.application.signal.SignalDtos.MapFenceSignal;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
+import com.smartlivestock.ranch.domain.model.Fence;
+import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
 import com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.SpringDataAlertRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.entity.AlertJpaEntity;
+import com.smartlivestock.ranch.infrastructure.persistence.entity.LivestockLocationSnapshotJpaEntity;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +31,8 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +82,10 @@ class SignalQueryServiceTest {
                 alertRepository,
                 fenceRepository,
                 ioTQueryPort,
-                farmAccessPolicy
+                farmAccessPolicy,
+                // Real counter: the live frame must agree with the overview
+                // by construction, not by parallel reimplementation.
+                new FenceLivestockCounter(Clock.systemUTC())
         );
     }
 
@@ -181,6 +192,96 @@ class SignalQueryServiceTest {
         ))
                 .isInstanceOf(ApiException.class)
                 .hasFieldOrPropertyWithValue("code", ErrorCode.SIGNAL_CURSOR_INVALID);
+    }
+
+    // ── Fence-signal counting rule unification (GitLab issue #35) ──
+
+    @Test
+    void fenceSignalsCountOnlyFreshTrackerFixesInsideActiveFences() {
+        mockRevision(0L, 0L, 0L);
+        when(revisionService.validateMapCursor(revisionService.ensureFarm(1L), "0:0:0"))
+                .thenReturn(new SignalRevisionService.MapCursor(0L, 0L, 0L));
+        when(livestockRepository.findByFarmId(1L)).thenReturn(List.of());
+        when(alertRepository.findByFarmIdAndStatus(1L, "ACTIVE")).thenReturn(List.of());
+        when(alertRepository.countActiveUnreadByLivestock(1L, 9L)).thenReturn(List.of());
+        when(healthSnapshotRepository.findByFarmId(1L)).thenReturn(List.of());
+        when(anomalyScoreRepository.findLatestByLivestockIds(any(), any())).thenReturn(List.of());
+
+        Fence active = polygon("东区", 10L);
+        Fence inactive = polygon("西区", 11L);
+        inactive.disable();
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(active, inactive));
+
+        Instant now = Instant.now();
+        // (a/b/c fixture): tracker+fresh inside, tracker+stale inside,
+        // non-tracker fresh inside — only the first may count.
+        when(locationRepository.findByFarmId(1L)).thenReturn(List.of(
+                snapshot(1L, 28.05, 112.05, now.minus(Duration.ofMinutes(5))),
+                snapshot(2L, 28.06, 112.05,
+                        now.minus(FenceLivestockCounter.POSITION_MAX_AGE).minus(Duration.ofHours(1))),
+                snapshot(3L, 28.07, 112.05, now.minus(Duration.ofMinutes(5)))
+        ));
+        when(ioTQueryPort.findActiveDevicesByLivestockIds(any())).thenReturn(Map.of(
+                1L, List.of(new DeviceBrief(101L, "GPS-1", null, "TRACKER")),
+                2L, List.of(new DeviceBrief(102L, "GPS-2", null, "TRACKER")),
+                // Livestock 3 wears a non-TRACKER device only.
+                3L, List.of(new DeviceBrief(103L, "COLLAR-3", null, "COLLAR"))
+        ));
+
+        var response = service.getMapSignals(1L, "0:0:0", false, 9L);
+
+        MapFenceSignal activeSignal = fenceSignal(response, 10L);
+        MapFenceSignal inactiveSignal = fenceSignal(response, 11L);
+        // (a) inactive fences report zero on the live frame, like the overview.
+        assertThat(inactiveSignal.livestockCount()).isZero();
+        // (b) non-TRACKER snapshots are not counted on the live frame.
+        // (c) fixes beyond the freshness window are not counted.
+        assertThat(activeSignal.livestockCount()).isEqualTo(1);
+        // (d) same input, same output as the shared counter on the
+        // overview-shaped aggregate list.
+        Livestock overviewShaped = new Livestock();
+        overviewShaped.setId(1L);
+        overviewShaped.reconstitutePosition(
+                BigDecimal.valueOf(28.05), BigDecimal.valueOf(112.05),
+                now.minus(Duration.ofMinutes(5)));
+        int overviewShapedCount = new FenceLivestockCounter(Clock.systemUTC())
+                .countInFence(List.of(overviewShaped), active);
+        assertThat(activeSignal.livestockCount()).isEqualTo(overviewShapedCount);
+    }
+
+    private Fence polygon(String name, long id) {
+        Fence fence = new Fence(1L, name, List.of(
+                new GpsCoordinate("28.0", "112.0"),
+                new GpsCoordinate("28.1", "112.0"),
+                new GpsCoordinate("28.1", "112.1"),
+                new GpsCoordinate("28.0", "112.1")
+        ), "#4CAF50");
+        fence.setId(id);
+        return fence;
+    }
+
+    private LivestockLocationSnapshotJpaEntity snapshot(
+            long livestockId, double lat, double lng, Instant recordedAt) {
+        LivestockLocationSnapshotJpaEntity entity = new LivestockLocationSnapshotJpaEntity();
+        entity.setLivestockId(livestockId);
+        entity.setFarmId(1L);
+        entity.setDeviceId(100L + livestockId);
+        entity.setLatitude(lat);
+        entity.setLongitude(lng);
+        entity.setRecordedAt(recordedAt);
+        entity.setSource("AGENTIC_PLATFORM");
+        entity.setPositionRevision(1L);
+        entity.setUpdatedAt(recordedAt);
+        return entity;
+    }
+
+    private MapFenceSignal fenceSignal(
+            com.smartlivestock.ranch.application.signal.SignalDtos.MapSignalResponse response,
+            long fenceId) {
+        return response.fences().stream()
+                .filter(fence -> fence.fenceId().equals(fenceId))
+                .findFirst()
+                .orElseThrow();
     }
 
     private FarmSignalRevision mockRevision(long status, long position, long geometry) {

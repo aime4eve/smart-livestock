@@ -8297,6 +8297,12 @@ abstract class AppLocalizations {
   /// **'栏内 {count} 头'**
   String ranchFenceInFenceCount(int count);
 
+  /// No description provided for @ranchFenceInFenceCountInactive.
+  ///
+  /// In zh, this message translates to:
+  /// **'未启用 · 不统计'**
+  String get ranchFenceInFenceCountInactive;
+
   /// No description provided for @ranchFenceLocationGap.
   ///
   /// In zh, this message translates to:

@@ -28,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -60,7 +61,7 @@ class RanchOverviewApplicationServiceTest {
         service = new RanchOverviewApplicationService(
                 fenceRepository, livestockRepository, alertRepository, healthQueryPort,
                 ioTQueryPort, identityQueryPort, readStatusRepository, fenceZoneRepository,
-                new FenceLivestockCounter(), null, null, alertMessageLocalizer,
+                new FenceLivestockCounter(Clock.systemUTC()), null, null, alertMessageLocalizer,
                 sceneGatePort, lockedTilePolicyPort);
     }
 

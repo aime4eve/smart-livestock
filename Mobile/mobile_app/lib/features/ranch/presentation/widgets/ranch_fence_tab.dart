@@ -536,8 +536,11 @@ class _FenceListItem extends StatelessWidget {
                                   TextSpan(
                                     children: [
                                       TextSpan(
+                                        // Inactive fences are not counted
+                                        // (issue #35): say so instead of a
+                                        // misleading "0 in fence".
                                         text:
-                                            '${l10n.ranchFenceInFenceCount(fence.livestockCount)} · ${l10n.alertFenceArea(fence.areaHectares.toStringAsFixed(1))}',
+                                            '${fence.active ? l10n.ranchFenceInFenceCount(fence.livestockCount) : l10n.ranchFenceInFenceCountInactive} · ${l10n.alertFenceArea(fence.areaHectares.toStringAsFixed(1))}',
                                       ),
                                     ],
                                   ),
@@ -1152,9 +1155,12 @@ class _FenceDetailCard extends StatelessWidget {
                       Expanded(
                         child: _DetailField(
                           label: l10n.alertFenceLivestockLabel,
-                          value: l10n.alertFenceLivestockCount(
-                            fence.livestockCount,
-                          ),
+                          // Inactive fences are not counted (issue #35).
+                          value: fence.active
+                              ? l10n.alertFenceLivestockCount(
+                                  fence.livestockCount,
+                                )
+                              : l10n.ranchFenceInFenceCountInactive,
                         ),
                       ),
                       const SizedBox(width: 8),

@@ -3599,6 +3599,8 @@
       }
     }
   },
+  "ranchFenceInFenceCountInactive": "Disabled · not counted",
+  "@ranchFenceInFenceCountInactive": {},
   "ranchFenceLocationGap": "{noGps} unlocated · {outside} outside fences",
   "@ranchFenceLocationGap": {
     "placeholders": {
