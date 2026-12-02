@@ -74,13 +74,12 @@ class _ImageHttpResponse extends Fake implements HttpClientResponse {
     Function? onError,
     void Function()? onDone,
     bool? cancelOnError,
-  }) =>
-      Stream<List<int>>.value(_transparentImage).listen(
-        onData,
-        onError: onError,
-        onDone: onDone,
-        cancelOnError: cancelOnError,
-      );
+  }) => Stream<List<int>>.value(_transparentImage).listen(
+    onData,
+    onError: onError,
+    onDone: onDone,
+    cancelOnError: cancelOnError,
+  );
 }
 
 /// Skips the polling/transport machinery (periodic timer + websocket) which
@@ -88,37 +87,37 @@ class _ImageHttpResponse extends Fake implements HttpClientResponse {
 class _BreachSignalSyncController extends SignalSyncController {
   @override
   SignalSyncState build() => SignalSyncState(
-        farmId: 'F1',
-        mapLoaded: true,
-        livestockSignals: {
-          'L1': const LivestockSignal(
-            livestockId: 'L1',
-            livestockCode: 'NLN-001',
-            revision: 1,
-            health: HealthSignal(
-              status: 'CRITICAL',
-              activeAlertTypes: ['FENCE_BREACH'],
-            ),
-            ai: AiSignal(status: 'NONE'),
-            fence: FenceSignal(status: 'BREACH'),
-            presence: PresenceSignal(status: 'NORMAL'),
-            device: DeviceSignal(status: 'NORMAL'),
-            alerts: AlertSummarySignal(activeCount: 12, unreadCount: 12),
-          ),
-        },
-        positions: {
-          'L1': PositionSignal(
-            livestockId: 'L1',
-            revision: 1,
-            latitude: 28.0,
-            longitude: 112.0,
-            recordedAt: DateTime.utc(2026, 11, 20, 8),
-            ageSeconds: 5,
-            freshness: SignalFreshness.fresh,
-            source: 'LIVE',
-          ),
-        },
-      );
+    farmId: 'F1',
+    mapLoaded: true,
+    livestockSignals: {
+      'L1': const LivestockSignal(
+        livestockId: 'L1',
+        livestockCode: 'NLN-001',
+        revision: 1,
+        health: HealthSignal(
+          status: 'CRITICAL',
+          activeAlertTypes: ['FENCE_BREACH'],
+        ),
+        ai: AiSignal(status: 'NONE'),
+        fence: FenceSignal(status: 'BREACH'),
+        presence: PresenceSignal(status: 'NORMAL'),
+        device: DeviceSignal(status: 'NORMAL'),
+        alerts: AlertSummarySignal(activeCount: 12, unreadCount: 12),
+      ),
+    },
+    positions: {
+      'L1': PositionSignal(
+        livestockId: 'L1',
+        revision: 1,
+        latitude: 28.0,
+        longitude: 112.0,
+        recordedAt: DateTime.utc(2026, 11, 20, 8),
+        ageSeconds: 5,
+        freshness: SignalFreshness.fresh,
+        source: 'LIVE',
+      ),
+    },
+  );
 }
 
 class _FakeRanchController extends RanchController {
@@ -186,11 +185,13 @@ void main() {
     HttpOverrides.global = null;
   });
 
-  http.Client catchAllClient() => MockClient((req) async => http.Response(
-        jsonEncode({'code': 'OK', 'data': const {}}),
-        200,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      ));
+  http.Client catchAllClient() => MockClient(
+    (req) async => http.Response(
+      jsonEncode({'code': 'OK', 'data': const {}}),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    ),
+  );
 
   Future<void> pumpRanchPageSmallPhone(WidgetTester tester) async {
     // Small-phone viewport (issue #37 reproduces here; default test surface
@@ -240,75 +241,116 @@ void main() {
   }
 
   testWidgets(
-      'issue #37: outside-fence row opens the detail sheet with a bounded, '
-      'gesture-reachable related-alerts list on a small phone', (tester) async {
-    await pumpRanchPageSmallPhone(tester);
-    expect(tester.takeException(), isNull);
+    'issue #37: outside-fence row opens the detail sheet with a bounded, '
+    'gesture-reachable related-alerts list on a small phone',
+    (tester) async {
+      await pumpRanchPageSmallPhone(tester);
+      expect(tester.takeException(), isNull);
 
-    // 「需要处理」hero chips live inside the overview tab scroll area.
-    final outsideChip = find.text('1 头越栏').last;
-    await tester.ensureVisible(outsideChip);
-    await pumpFrames(tester);
-    await tester.tap(outsideChip);
-    await pumpFrames(tester);
+      // 「需要处理」hero chips live inside the overview tab scroll area.
+      final outsideChip = find.text('1 头越栏').last;
+      await tester.ensureVisible(outsideChip);
+      await pumpFrames(tester);
+      await tester.tap(outsideChip);
+      await pumpFrames(tester);
 
-    // The outside-fence sheet itself must not overflow and its action button
-    // must stay reachable on the small viewport.
-    expect(tester.takeException(), isNull);
-    final outsideAction = find.text('查看围栏状态');
-    expect(outsideAction.hitTestable(), findsOneWidget);
+      // The outside-fence sheet itself must not overflow and its action button
+      // must stay reachable on the small viewport.
+      expect(tester.takeException(), isNull);
+      final outsideAction = find.text('查看围栏状态');
+      expect(outsideAction.hitTestable(), findsOneWidget);
 
-    // Open the livestock detail sheet from the outside-fence row (the exact
-    // journey from the issue: 需要处理 → 越栏牲畜 → 详情).
-    final row = find.descendant(
-      of: find.byType(BottomSheet),
-      matching: find.text('NLN-001'),
-    );
-    expect(row, findsOneWidget);
-    await tester.tap(row);
-    await pumpFrames(tester);
+      // Open the livestock detail sheet from the outside-fence row (the exact
+      // journey from the issue: 需要处理 → 越栏牲畜 → 详情).
+      final row = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('NLN-001'),
+      );
+      expect(row, findsOneWidget);
+      await tester.tap(row);
+      await pumpFrames(tester);
 
-    // No RenderFlex overflow anywhere in the stacked sheets.
-    expect(tester.takeException(), isNull);
-    final sheetFinder = find.byType(LivestockDetailSheet);
-    expect(sheetFinder, findsOneWidget);
+      // No RenderFlex overflow anywhere in the stacked sheets.
+      expect(tester.takeException(), isNull);
+      final sheetFinder = find.byType(LivestockDetailSheet);
+      expect(sheetFinder, findsOneWidget);
 
-    // The related-alerts list must keep a visible area (the old layout
-    // collapsed its tail Flexible to zero height below the sheet cap).
-    final listFinder = find.descendant(
-      of: sheetFinder,
-      matching: find.byType(ListView),
-    );
-    expect(listFinder, findsOneWidget);
-    final listRect = tester.getRect(listFinder);
-    expect(listRect.height, greaterThan(60));
-
-    // The list must answer drag gestures and reveal the last alert: on the
-    // old layout the zero-height list never received gestures. Two bounded
-    // drags clamp at max scroll extent (ClampingScrollPhysics).
-    await tester.drag(listFinder, const Offset(0, -100));
-    await pumpFrames(tester);
-    await tester.drag(listFinder, const Offset(0, -100));
-    await pumpFrames(tester);
-    expect(tester.takeException(), isNull);
-    expect(find.text('FENCE-ALERT-12').hitTestable(), findsOneWidget);
-  });
+      // The sheet body must answer drag gestures and reveal the last related
+      // alert. The old layout pinned the cards and the alerts list into two
+      // competing scroll areas, so the tail alert was unreachable.
+      final bodyScroll = find.descendant(
+        of: sheetFinder,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(bodyScroll, findsOneWidget);
+      await tester.drag(bodyScroll, const Offset(0, -240));
+      await pumpFrames(tester);
+      await tester.drag(bodyScroll, const Offset(0, -240));
+      await pumpFrames(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('FENCE-ALERT-12').hitTestable(), findsOneWidget);
+    },
+  );
 
   testWidgets(
-      'issue #37: critical-livestock sheet keeps its action button reachable '
-      'on a small phone', (tester) async {
-    await pumpRanchPageSmallPhone(tester);
-    expect(tester.takeException(), isNull);
+    'issue #37: the sheet body itself scrolls tall content into reach on a '
+    'small phone',
+    (tester) async {
+      await pumpRanchPageSmallPhone(tester);
+      expect(tester.takeException(), isNull);
 
-    final criticalChip = find.text('1 只健康严重').last;
-    await tester.ensureVisible(criticalChip);
-    await pumpFrames(tester);
-    await tester.tap(criticalChip);
-    await pumpFrames(tester);
+      final outsideChip = find.text('1 头越栏').last;
+      await tester.ensureVisible(outsideChip);
+      await pumpFrames(tester);
+      await tester.tap(outsideChip);
+      await pumpFrames(tester);
 
-    expect(tester.takeException(), isNull);
-    expect(find.text('健康严重牲畜'), findsOneWidget);
-    expect(find.text('NLN-001').hitTestable(), findsWidgets);
-    expect(find.text('查看健康告警记录').hitTestable(), findsOneWidget);
-  });
+      final row = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('NLN-001'),
+      );
+      expect(row, findsOneWidget);
+      await tester.tap(row);
+      await pumpFrames(tester);
+
+      final sheetFinder = find.byType(LivestockDetailSheet);
+      expect(sheetFinder, findsOneWidget);
+      final bodyScroll = find.descendant(
+        of: sheetFinder,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(bodyScroll, findsOneWidget);
+
+      // The quick actions sit below the fold on this viewport. Scrolling the
+      // middle body must move them up; the old fixed column left them clipped
+      // with no way to reach them.
+      final trajectory = find.text('查看轨迹');
+      final before = tester.getTopLeft(trajectory).dy;
+      await tester.drag(bodyScroll, const Offset(0, -180));
+      await pumpFrames(tester);
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(trajectory).dy, lessThan(before));
+      expect(trajectory.hitTestable(), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'issue #37: critical-livestock sheet keeps its action button reachable '
+    'on a small phone',
+    (tester) async {
+      await pumpRanchPageSmallPhone(tester);
+      expect(tester.takeException(), isNull);
+
+      final criticalChip = find.text('1 只健康严重').last;
+      await tester.ensureVisible(criticalChip);
+      await pumpFrames(tester);
+      await tester.tap(criticalChip);
+      await pumpFrames(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('健康严重牲畜'), findsOneWidget);
+      expect(find.text('NLN-001').hitTestable(), findsWidgets);
+      expect(find.text('查看健康告警记录').hitTestable(), findsOneWidget);
+    },
+  );
 }

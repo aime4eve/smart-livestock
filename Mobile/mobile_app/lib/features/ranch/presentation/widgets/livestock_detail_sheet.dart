@@ -51,10 +51,10 @@ class LivestockDetailSheet extends StatelessWidget {
         children: [
           // Handle + close
           _buildHandle(context),
-          // Scrollable middle body (issue #37): every fixed block between the
-          // handle and the related-alerts section lives in a single scroll
-          // view, so tall content scrolls instead of pushing the alerts list
-          // (the tail Flexible) to zero height below the sheet cap.
+          // Single scroll body (issue #37): the cards and the related-alerts
+          // list share one scroll view. Two competing scroll areas left the
+          // fixed cards clipped in one and an oversized empty list in the
+          // other on small phones.
           Flexible(
             child: SingleChildScrollView(
               child: Column(
@@ -235,90 +235,11 @@ class LivestockDetailSheet extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (relatedAlerts.isNotEmpty) _buildRelatedAlerts(l10n),
                 ],
               ),
             ),
           ),
-          // Related alerts
-          if (relatedAlerts.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '${l10n.livestockSheetRelatedAlerts} (${relatedAlerts.length})',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-            // Bounded by Expanded instead of shrinkWrap+Flexible (issue #37):
-            // the list keeps a visible, scrollable area on small screens
-            // instead of being squeezed to zero by the fixed content above.
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                itemCount: relatedAlerts.length,
-                itemBuilder: (context, index) {
-                  final alert = relatedAlerts[index];
-                  final sevColor = _alertColor(alert.severity);
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: sevColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Icon(
-                            _alertIcon(alert.type),
-                            size: 11,
-                            color: sevColor,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            alert.message,
-                            style: const TextStyle(
-                              fontSize: 9,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: sevColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                          child: Text(
-                            alert.severity == 'CRITICAL'
-                                ? l10n.alertSeverityCritical
-                                : l10n.alertSeverityWarning,
-                            style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w600,
-                              color: sevColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -412,6 +333,93 @@ class LivestockDetailSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Related alerts live inside the sheet's single scroll body. A separate
+  /// bounded list competed with the card area for height and left one half
+  /// clipped and the other half empty on small phones (issue #37).
+  Widget _buildRelatedAlerts(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${l10n.livestockSheetRelatedAlerts} (${relatedAlerts.length})',
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Column(
+            children: [
+              for (final alert in relatedAlerts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: _alertColor(
+                            alert.severity,
+                          ).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Icon(
+                          _alertIcon(alert.type),
+                          size: 11,
+                          color: _alertColor(alert.severity),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          alert.message,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _alertColor(
+                            alert.severity,
+                          ).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: Text(
+                          alert.severity == 'CRITICAL'
+                              ? l10n.alertSeverityCritical
+                              : l10n.alertSeverityWarning,
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w600,
+                            color: _alertColor(alert.severity),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
