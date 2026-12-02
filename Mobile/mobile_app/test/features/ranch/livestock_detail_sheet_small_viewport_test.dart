@@ -193,10 +193,17 @@ void main() {
     ),
   );
 
-  Future<void> pumpRanchPageSmallPhone(WidgetTester tester) async {
-    // Small-phone viewport (issue #37 reproduces here; default test surface
-    // is too large to hit the sheet height cap).
-    tester.view.physicalSize = const Size(375, 667);
+  /// Issue #37 reproduces on small phones; the default test surface is too
+  /// large to hit the sheet height cap. 430x600 is the shortest supported
+  /// phone viewport, so it is the worst case for the sheet's 0.82 cap.
+  const smallPhone = Size(375, 667);
+  const shortPhone = Size(430, 600);
+
+  Future<void> pumpRanchPageSmallPhone(
+    WidgetTester tester, {
+    Size viewport = smallPhone,
+  }) async {
+    tester.view.physicalSize = viewport;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -240,99 +247,192 @@ void main() {
     }
   }
 
-  testWidgets(
-    'issue #37: outside-fence row opens the detail sheet with a bounded, '
-    'gesture-reachable related-alerts list on a small phone',
-    (tester) async {
-      await pumpRanchPageSmallPhone(tester);
-      expect(tester.takeException(), isNull);
-
-      // 「需要处理」hero chips live inside the overview tab scroll area.
-      final outsideChip = find.text('1 头越栏').last;
-      await tester.ensureVisible(outsideChip);
-      await pumpFrames(tester);
-      await tester.tap(outsideChip);
-      await pumpFrames(tester);
-
-      // The outside-fence sheet itself must not overflow and its action button
-      // must stay reachable on the small viewport.
-      expect(tester.takeException(), isNull);
-      final outsideAction = find.text('查看围栏状态');
-      expect(outsideAction.hitTestable(), findsOneWidget);
-
-      // Open the livestock detail sheet from the outside-fence row (the exact
-      // journey from the issue: 需要处理 → 越栏牲畜 → 详情).
-      final row = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('NLN-001'),
+  /// Pumps the sheet on its own so the zero-related-alert layout can be
+  /// asserted without going through the outside-fence journey (which always
+  /// carries alerts).
+  Future<void> pumpSheetDirect(
+    WidgetTester tester, {
+    Size viewport = smallPhone,
+    List<RanchAlertData> alerts = const [],
+  }) async {
+    tester.view.physicalSize = viewport;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const marker = RanchLivestockMarker(
+      livestockId: 'L1',
+      livestockCode: 'NLN-001',
+      latitude: 28.0,
+      longitude: 112.0,
+      healthStatus: 'NORMAL',
+      primaryAlert: '',
+    );
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            initialSessionProvider.overrideWithValue(
+              const AppSession.authenticated(
+                role: UserRole.owner,
+                accessToken: 'test-token',
+                activeFarmId: 'F1',
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: LivestockDetailSheet(
+                  marker: marker,
+                  relatedAlerts: alerts,
+                ),
+              ),
+            ),
+          ),
+        ),
       );
-      expect(row, findsOneWidget);
-      await tester.tap(row);
       await pumpFrames(tester);
+    }, catchAllClient);
+  }
 
-      // No RenderFlex overflow anywhere in the stacked sheets.
-      expect(tester.takeException(), isNull);
-      final sheetFinder = find.byType(LivestockDetailSheet);
-      expect(sheetFinder, findsOneWidget);
+  for (final viewport in const [smallPhone, shortPhone]) {
+    final viewportLabel =
+        '${viewport.width.toInt()}x${viewport.height.toInt()}';
 
-      // The sheet body must answer drag gestures and reveal the last related
-      // alert. The old layout pinned the cards and the alerts list into two
-      // competing scroll areas, so the tail alert was unreachable.
-      final bodyScroll = find.descendant(
-        of: sheetFinder,
-        matching: find.byType(SingleChildScrollView),
-      );
-      expect(bodyScroll, findsOneWidget);
-      await tester.drag(bodyScroll, const Offset(0, -240));
-      await pumpFrames(tester);
-      await tester.drag(bodyScroll, const Offset(0, -240));
-      await pumpFrames(tester);
-      expect(tester.takeException(), isNull);
-      expect(find.text('FENCE-ALERT-12').hitTestable(), findsOneWidget);
-    },
-  );
+    testWidgets(
+      'issue #37: outside-fence row opens the detail sheet with a bounded, '
+      'gesture-reachable related-alerts list on a $viewportLabel phone',
+      (tester) async {
+        await pumpRanchPageSmallPhone(tester, viewport: viewport);
+        expect(tester.takeException(), isNull);
 
-  testWidgets(
-    'issue #37: the sheet body itself scrolls tall content into reach on a '
-    'small phone',
-    (tester) async {
-      await pumpRanchPageSmallPhone(tester);
-      expect(tester.takeException(), isNull);
+        // 「需要处理」hero chips live inside the overview tab scroll area.
+        final outsideChip = find.text('1 头越栏').last;
+        await tester.ensureVisible(outsideChip);
+        await pumpFrames(tester);
+        await tester.tap(outsideChip);
+        await pumpFrames(tester);
 
-      final outsideChip = find.text('1 头越栏').last;
-      await tester.ensureVisible(outsideChip);
-      await pumpFrames(tester);
-      await tester.tap(outsideChip);
-      await pumpFrames(tester);
+        // The outside-fence sheet itself must not overflow and its action button
+        // must stay reachable on the small viewport.
+        expect(tester.takeException(), isNull);
+        final outsideAction = find.text('查看围栏状态');
+        expect(outsideAction.hitTestable(), findsOneWidget);
 
-      final row = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('NLN-001'),
-      );
-      expect(row, findsOneWidget);
-      await tester.tap(row);
-      await pumpFrames(tester);
+        // Open the livestock detail sheet from the outside-fence row (the exact
+        // journey from the issue: 需要处理 → 越栏牲畜 → 详情).
+        final row = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('NLN-001'),
+        );
+        expect(row, findsOneWidget);
+        await tester.tap(row);
+        await pumpFrames(tester);
 
-      final sheetFinder = find.byType(LivestockDetailSheet);
-      expect(sheetFinder, findsOneWidget);
-      final bodyScroll = find.descendant(
-        of: sheetFinder,
-        matching: find.byType(SingleChildScrollView),
-      );
-      expect(bodyScroll, findsOneWidget);
+        // No RenderFlex overflow anywhere in the stacked sheets.
+        expect(tester.takeException(), isNull);
+        final sheetFinder = find.byType(LivestockDetailSheet);
+        expect(sheetFinder, findsOneWidget);
 
-      // The quick actions sit below the fold on this viewport. Scrolling the
-      // middle body must move them up; the old fixed column left them clipped
-      // with no way to reach them.
-      final trajectory = find.text('查看轨迹');
-      final before = tester.getTopLeft(trajectory).dy;
-      await tester.drag(bodyScroll, const Offset(0, -180));
-      await pumpFrames(tester);
-      expect(tester.takeException(), isNull);
-      expect(tester.getTopLeft(trajectory).dy, lessThan(before));
-      expect(trajectory.hitTestable(), findsOneWidget);
-    },
-  );
+        // The sheet body must answer drag gestures and reveal the last related
+        // alert. The old layout pinned the cards and the alerts list into two
+        // competing scroll areas, so the tail alert was unreachable.
+        final bodyScroll = find.descendant(
+          of: sheetFinder,
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(bodyScroll, findsOneWidget);
+        await tester.drag(bodyScroll, const Offset(0, -240));
+        await pumpFrames(tester);
+        await tester.drag(bodyScroll, const Offset(0, -240));
+        await pumpFrames(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('FENCE-ALERT-12').hitTestable(), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'issue #37: the sheet body itself scrolls tall content into reach on a '
+      '$viewportLabel phone',
+      (tester) async {
+        await pumpRanchPageSmallPhone(tester, viewport: viewport);
+        expect(tester.takeException(), isNull);
+
+        final outsideChip = find.text('1 头越栏').last;
+        await tester.ensureVisible(outsideChip);
+        await pumpFrames(tester);
+        await tester.tap(outsideChip);
+        await pumpFrames(tester);
+
+        final row = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('NLN-001'),
+        );
+        expect(row, findsOneWidget);
+        await tester.tap(row);
+        await pumpFrames(tester);
+
+        final sheetFinder = find.byType(LivestockDetailSheet);
+        expect(sheetFinder, findsOneWidget);
+        final bodyScroll = find.descendant(
+          of: sheetFinder,
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(bodyScroll, findsOneWidget);
+
+        // The quick actions sit below the fold on this viewport. Scrolling the
+        // body must move them up and keep them reachable in the new layout.
+        final trajectory = find.text('查看轨迹');
+        final before = tester.getTopLeft(trajectory).dy;
+        await tester.drag(bodyScroll, const Offset(0, -180));
+        await pumpFrames(tester);
+        expect(tester.takeException(), isNull);
+        expect(tester.getTopLeft(trajectory).dy, lessThan(before));
+        expect(trajectory.hitTestable(), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'issue #37: a $viewportLabel sheet without related alerts shows the '
+      'existing cards and quick actions and no empty alerts block',
+      (tester) async {
+        await pumpSheetDirect(tester, viewport: viewport);
+        expect(tester.takeException(), isNull);
+
+        // Health header, stat cards, distance card, movement card and quick
+        // actions all survive the zero-alert branch.
+        expect(find.text('NLN-001'), findsOneWidget);
+        expect(find.text('健康状态'), findsOneWidget);
+        expect(find.text('最后定位'), findsOneWidget);
+        expect(find.text('通讯距离'), findsOneWidget);
+        expect(find.text('运动信息'), findsOneWidget);
+
+        // No related-alert header, list, or trailing blank block.
+        expect(find.textContaining('关联告警'), findsNothing);
+
+        final bodyScroll = find.descendant(
+          of: find.byType(LivestockDetailSheet),
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(bodyScroll, findsOneWidget);
+        await tester.drag(bodyScroll, const Offset(0, -400));
+        await pumpFrames(tester);
+        expect(tester.takeException(), isNull);
+        final locate = find.text('地图定位');
+        expect(locate.hitTestable(), findsOneWidget);
+        // The quick-action row is the last block, so the sheet must end right
+        // below it instead of leaving an empty alerts region.
+        final sheetBottom = tester
+            .getBottomLeft(find.byType(LivestockDetailSheet))
+            .dy;
+        expect(tester.getBottomLeft(locate).dy, greaterThan(sheetBottom - 30));
+      },
+    );
+  }
 
   testWidgets(
     'issue #37: critical-livestock sheet keeps its action button reachable '
