@@ -49,8 +49,10 @@ class _Attempt {
 }
 
 /// Shared plumbing: fake one-time tickets, recording clients with one
-/// StreamController per attempt, and short injected timeouts so the whole
-/// file runs on the real event loop in well under a second.
+/// StreamController per attempt, and short injected timeouts. The unit tests
+/// below run under `testWidgets` (fake clock): the timeouts are deterministic
+/// numbers, not real-time races — under full-suite load a real 40ms window is
+/// routinely missed and a watchdog would eat a frame the test already sent.
 class _Fixture {
   _Fixture({int Function(int attempt)? statusFor, this.throwOnTicket = false})
       : _statusFor = statusFor;
@@ -103,42 +105,29 @@ class _Fixture {
       headers: const {'content-type': 'text/event-stream'},
     );
   }
+}
 
-  /// Polls the real event loop until [condition] holds.
-  Future<void> pumpUntil(
-    bool Function() condition, {
-    Duration limit = const Duration(seconds: 3),
-  }) async {
-    final deadline = DateTime.now().add(limit);
-    while (!condition() && DateTime.now().isBefore(deadline)) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    expect(condition(), isTrue, reason: 'condition not reached within $limit');
-  }
-
-  /// Closes everything and waits past a full retry delay + watchdog, so a
-  /// timer the transport forgot to cancel would have fired by now.
-  Future<void> dispose() async {
-    transport.close();
-    for (final attempt in attempts) {
-      await attempt.end();
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-  }
+/// Flushes stream frames through the async* generator chain. Each frame
+/// crosses several microtask boundaries; `pump()` flushes microtasks without
+/// advancing the fake clock, so no watchdog can race a frame the test has
+/// already sent.
+Future<void> flushFrames(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
 }
 
 void main() {
   group('PlatformSignalTransport (io)', () {
-    test('stream request carries Accept, Cookie pair, query, no Authorization',
-        () async {
+    testWidgets(
+        'stream request carries Accept, Cookie pair, query, no Authorization',
+        (tester) async {
       final fixture = _Fixture();
       fixture.transport.start(
         farmId: '7',
         cursor: '9:8:7',
         onMessage: fixture.messages.add,
       );
-      await fixture.pumpUntil(() => fixture.attempts.isNotEmpty);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await tester.pump(); // ticket + send settle (microtasks only)
 
       expect(fixture.tickets, 1);
       final request = fixture.attempts.single.asRequest;
@@ -156,43 +145,42 @@ void main() {
       );
       expect(fixture.transport.isActive, isTrue);
 
-      await fixture.dispose();
+      fixture.transport.close();
+      await tester.pump();
       expect(fixture.messages, isEmpty);
     });
 
-    test('frame mapping: connected, changed with decoded JSON, '
-        'reconnect + expected close emits nothing further', () async {
+    testWidgets(
+        'frame mapping: connected, changed with decoded JSON, '
+        'reconnect + expected close emits nothing further', (tester) async {
       final fixture = _Fixture();
       fixture.transport.start(
         farmId: '7',
         cursor: '0:0:0',
         onMessage: fixture.messages.add,
       );
-      await fixture.pumpUntil(() => fixture.attempts.isNotEmpty);
+      await tester.pump();
+      expect(fixture.attempts, hasLength(1));
 
       fixture.attempts[0].addFrame(':connected\n\n');
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.connected),
-      );
+      await flushFrames(tester);
+      expect(fixture.messages.single.control, SignalSseControl.connected);
 
       fixture.attempts[0].addFrame(
         'id:5:6:7\nevent:signal-changed\n'
         'data:{"farmId":"7","livestockIds":[6,1],"fenceIds":[],'
         '"statusRevision":5,"positionRevision":6,"fenceGeometryRevision":7}\n\n',
       );
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.changed),
-      );
+      await flushFrames(tester);
 
       fixture.attempts[0].addFrame(
         'event:signal-reconnect\ndata:{"reason":"session-refresh"}\n\n',
       );
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.reconnect),
-      );
+      await flushFrames(tester);
+
       // The server closes the stream right after signal-reconnect.
-      await fixture.attempts[0].end();
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      unawaited(fixture.attempts[0].end());
+      await flushFrames(tester);
 
       expect(
         [for (final m in fixture.messages) m.control],
@@ -211,13 +199,16 @@ void main() {
       // The server-intended close ends the session by itself (no message,
       // isActive false); the controller normally closes before onDone lands.
       expect(fixture.transport.isActive, isFalse);
+      expect(fixture.tickets, 1);
 
-      await fixture.dispose();
+      fixture.transport.close();
+      await tester.pump();
       expect(fixture.messages, hasLength(3));
     });
 
-    test('connect watchdog: no connected frame → retries with fresh tickets '
-        '→ failed, aborted clients closed', () async {
+    testWidgets(
+        'connect watchdog: no connected frame → retries with fresh tickets '
+        '→ failed, aborted clients closed', (tester) async {
       // Handlers answer 200 but never send a byte (buffering proxy shape).
       final fixture = _Fixture();
       fixture.transport.start(
@@ -225,12 +216,17 @@ void main() {
         cursor: '0:0:0',
         onMessage: fixture.messages.add,
       );
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.failed),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await tester.pump();
+      expect(fixture.attempts, hasLength(1));
 
-      // Initial attempt + three retries, each with a fresh ticket.
+      // Initial attempt + three retries, each killed by its own watchdog.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(_Fixture.connectTimeout); // watchdog drops
+        await tester.pump(_Fixture.retryDelays[0]); // fresh ticket → next
+        expect(fixture.attempts, hasLength(i + 2));
+      }
+      await tester.pump(_Fixture.connectTimeout); // last watchdog → failed
+
       expect(fixture.tickets, 4);
       expect(fixture.attempts, hasLength(4));
       expect(
@@ -246,12 +242,11 @@ void main() {
       );
       expect(fixture.clients.every((client) => client.closed), isTrue);
       expect(fixture.transport.isActive, isFalse);
-
-      await fixture.dispose();
       expect(fixture.messages, hasLength(1));
     });
 
-    test('a slow ticket alone does not trigger the connect watchdog', () async {
+    testWidgets('a slow ticket alone does not trigger the connect watchdog',
+        (tester) async {
       // The watchdog only covers send() and the wait for `:connected`; the
       // ticket phase is bounded by ApiClient's own timeout, so parking the
       // ticket longer than connectTimeout must not drop or retry anything.
@@ -284,19 +279,20 @@ void main() {
         onMessage: messages.add,
       );
 
-      // Park the ticket well past the connect window.
-      await Future<void>.delayed(const Duration(milliseconds: 90));
+      // Three connect windows pass while the ticket is parked — nothing may
+      // fire: no watchdog is armed during the ticket phase.
+      await tester.pump(_Fixture.connectTimeout * 3);
       expect(messages, isEmpty);
-      expect(attempts, isEmpty, reason: 'no stream attempt before the ticket');
+      expect(attempts, isEmpty);
 
       ticketCompleter.complete(
         const SignalStreamTicket(ticket: 'slow-1', cookie: 'a=b'),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 15));
+      await tester.pump();
       expect(attempts, hasLength(1), reason: 'stream starts after the ticket');
-      attempts[0].addFrame(':connected\n\n');
-      await Future<void>.delayed(const Duration(milliseconds: 15));
 
+      attempts[0].addFrame(':connected\n\n');
+      await flushFrames(tester);
       expect(
         [for (final m in messages) m.control],
         [SignalSseControl.connected],
@@ -305,38 +301,42 @@ void main() {
       expect(clients, hasLength(1));
 
       transport.close();
-      await attempts[0].end();
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await tester.pump();
       expect(messages, hasLength(1));
     });
 
-    test('unexpected drop → three retries → failed', () async {
+    testWidgets('unexpected drop → three retries → failed', (tester) async {
       final fixture = _Fixture();
       fixture.transport.start(
         farmId: '7',
         cursor: '0:0:0',
         onMessage: fixture.messages.add,
       );
-      // Every attempt: connect, then a bare EOF (no signal-reconnect).
+      // Every attempt: connect, then a bare EOF (no signal-reconnect). All
+      // timing is fake-clock driven, so the connect watchdog can never eat a
+      // frame between the attempt appearing and `:connected` being handled.
       for (var i = 0; i < 4; i++) {
-        await fixture.pumpUntil(() => fixture.attempts.length > i);
+        if (i > 0) {
+          await tester.pump(_Fixture.retryDelays[0]); // retry → next attempt
+        }
+        await tester.pump(); // ticket + send settle
+        expect(fixture.attempts, hasLength(i + 1));
         fixture.attempts[i].addFrame(':connected\n\n');
-        await fixture.pumpUntil(
-          () =>
-              fixture.messages.where((m) => m.control == SignalSseControl.connected).length >
-                  i,
+        await flushFrames(tester);
+        expect(
+          fixture.messages
+              .where((m) => m.control == SignalSseControl.connected)
+              .length,
+          i + 1,
         );
-        await fixture.attempts[i].end();
+        unawaited(fixture.attempts[i].end()); // bare EOF → drop
+        await flushFrames(tester);
+        expect(fixture.attempts, hasLength(i + 1));
       }
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.failed),
-      );
 
       expect(fixture.tickets, 4);
       expect(
-        [
-          for (final m in fixture.messages) m.control,
-        ],
+        [for (final m in fixture.messages) m.control],
         [
           SignalSseControl.connected,
           SignalSseControl.connected,
@@ -347,12 +347,10 @@ void main() {
       );
       expect(fixture.clients.every((client) => client.closed), isTrue);
       expect(fixture.transport.isActive, isFalse);
-
-      await fixture.dispose();
       expect(fixture.messages, hasLength(5));
     });
 
-    test('stream error → retries → failed', () async {
+    testWidgets('stream error → retries → failed', (tester) async {
       final fixture = _Fixture();
       fixture.transport.start(
         farmId: '7',
@@ -360,12 +358,15 @@ void main() {
         onMessage: fixture.messages.add,
       );
       for (var i = 0; i < 4; i++) {
-        await fixture.pumpUntil(() => fixture.attempts.length > i);
+        if (i > 0) {
+          await tester.pump(_Fixture.retryDelays[0]);
+        }
+        await tester.pump();
+        expect(fixture.attempts, hasLength(i + 1));
         fixture.attempts[i].addError(StateError('socket reset'));
+        await flushFrames(tester);
+        expect(fixture.attempts, hasLength(i + 1));
       }
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.failed),
-      );
 
       expect(fixture.tickets, 4);
       expect(
@@ -373,15 +374,14 @@ void main() {
         [SignalSseControl.failed],
       );
       expect(fixture.clients.every((client) => client.closed), isTrue);
-
-      await fixture.dispose();
+      expect(fixture.transport.isActive, isFalse);
       expect(fixture.messages, hasLength(1));
     });
 
-    test('close() during a pending ticket: timers cancelled, client closed, '
-        'no callbacks afterwards, isActive false', () async {
+    testWidgets(
+        'close() during a pending ticket: timers cancelled, client closed, '
+        'no callbacks afterwards, isActive false', (tester) async {
       final ticketCompleter = Completer<SignalStreamTicket>();
-      var tickets = 0;
       final clients = <_RecordingClient>[];
       final messages = <SignalSseMessage>[];
       final transport = PlatformSignalTransport(
@@ -397,36 +397,35 @@ void main() {
         },
       );
       transport.start(farmId: '7', cursor: '0:0:0', onMessage: messages.add);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await tester.pump();
       expect(transport.isActive, isTrue);
       expect(clients, hasLength(1));
 
       transport.close();
       expect(transport.isActive, isFalse);
       // The ticket answers AFTER close — its completion must be ignored.
-      tickets++;
       ticketCompleter.complete(
-        SignalStreamTicket(ticket: 'late-$tickets', cookie: 'a=b'),
+        const SignalStreamTicket(ticket: 'late-1', cookie: 'a=b'),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await flushFrames(tester);
 
       expect(messages, isEmpty);
       expect(clients.single.closed, isTrue);
     });
 
-    test('close() during a live stream: no callbacks afterwards, isActive false',
-        () async {
+    testWidgets(
+        'close() during a live stream: no callbacks afterwards, isActive false',
+        (tester) async {
       final fixture = _Fixture();
       fixture.transport.start(
         farmId: '7',
         cursor: '0:0:0',
         onMessage: fixture.messages.add,
       );
-      await fixture.pumpUntil(() => fixture.attempts.isNotEmpty);
+      await tester.pump();
       fixture.attempts[0].addFrame(':connected\n\n');
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.connected),
-      );
+      await flushFrames(tester);
+      expect(fixture.messages.single.control, SignalSseControl.connected);
 
       fixture.transport.close();
       expect(fixture.transport.isActive, isFalse);
@@ -435,29 +434,28 @@ void main() {
       fixture.attempts[0].addFrame(
         'event:signal-changed\ndata:{"late":true}\n\n',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await flushFrames(tester);
       expect(
         [for (final m in fixture.messages) m.control],
         [SignalSseControl.connected],
       );
-
-      await fixture.dispose();
       expect(fixture.messages, hasLength(1));
     });
 
-    test('non-200 on the stream → failed at once, no retry', () async {
+    testWidgets('non-200 on the stream → failed at once, no retry',
+        (tester) async {
       final fixture = _Fixture(statusFor: (_) => 401);
       fixture.transport.start(
         farmId: '7',
         cursor: '0:0:0',
         onMessage: fixture.messages.add,
       );
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.failed),
-      );
-      // Let the drain finish; no retry may follow.
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await tester.pump();
+      expect(fixture.attempts, hasLength(1));
 
+      // The 401 body never ends; the bounded drain gives up within the
+      // connect window and the transport stops without retrying.
+      await tester.pump(_Fixture.connectTimeout);
       expect(fixture.tickets, 1);
       expect(fixture.attempts, hasLength(1));
       expect(
@@ -466,22 +464,18 @@ void main() {
       );
       expect(fixture.clients.single.closed, isTrue);
       expect(fixture.transport.isActive, isFalse);
-
-      await fixture.dispose();
       expect(fixture.messages, hasLength(1));
     });
 
-    test('ticket request throws → failed at once, no retry', () async {
+    testWidgets('ticket request throws → failed at once, no retry',
+        (tester) async {
       final fixture = _Fixture(throwOnTicket: true);
       fixture.transport.start(
         farmId: '7',
         cursor: '0:0:0',
         onMessage: fixture.messages.add,
       );
-      await fixture.pumpUntil(
-        () => fixture.messages.any((m) => m.control == SignalSseControl.failed),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await tester.pump();
 
       expect(fixture.tickets, 1);
       expect(fixture.attempts, isEmpty);
@@ -491,14 +485,14 @@ void main() {
       );
       expect(fixture.clients.single.closed, isTrue);
       expect(fixture.transport.isActive, isFalse);
-
-      await fixture.dispose();
       expect(fixture.messages, hasLength(1));
     });
   });
 
   test('end-to-end: loopback server, real ApiClient ticket + cookie stream',
       () async {
+    // Kept as a plain test(): real sockets cannot progress under the fake
+    // clock of testWidgets.
     TestWidgetsFlutterBinding.ensureInitialized();
     // The binding installs an HttpOverrides stub (answers 400) at
     // initialization; drop it AFTER that so real loopback sockets work.
@@ -506,6 +500,7 @@ void main() {
     final previousOverrides = HttpOverrides.current;
     HttpOverrides.global = null;
     addTearDown(() => HttpOverrides.global = previousOverrides);
+
     // JwtStorage reads the access token through the flutter_secure_storage
     // method channel; unit tests have no plugin, so mock a read.
     const secureChannel =
