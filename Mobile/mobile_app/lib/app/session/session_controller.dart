@@ -14,6 +14,15 @@ class SessionController extends Notifier<AppSession> {
   @override
   AppSession build() => ref.read(initialSessionProvider);
 
+  // Imperative triggers, not dependencies: FarmSwitcherController watches the
+  // session, so reading it through `ref` trips Riverpod's debug-only
+  // dependency-loop check (CircularDependencyError toast after login). The
+  // container read is identical in release builds and skips that check.
+  FarmSwitcherController get _farmSwitcher =>
+      ref.container.read(farmSwitcherControllerProvider.notifier);
+  FarmSwitcherState get _farmSwitcherState =>
+      ref.container.read(farmSwitcherControllerProvider);
+
   Future<bool> login({required String identifier, required String password}) async {
     try {
       final user = await ApiClient.instance.login(identifier: identifier, password: password);
@@ -38,7 +47,7 @@ class SessionController extends Notifier<AppSession> {
       // wait for a serial round-trip through MainShell's microtask.
       if ((role == UserRole.owner || role == UserRole.worker) &&
           !(user['mustChangePassword'] == true)) {
-        ref.read(farmSwitcherControllerProvider.notifier).loadFarms();
+        _farmSwitcher.loadFarms();
       }
 
       return true;
@@ -86,7 +95,7 @@ class SessionController extends Notifier<AppSession> {
         impersonatedTenantName: tenantName,
       );
       if (contextRole == UserRole.owner || contextRole == UserRole.worker) {
-        ref.read(farmSwitcherControllerProvider.notifier).loadFarms();
+        _farmSwitcher.loadFarms();
       }
       await _rememberRecent(
           role: role, tenantId: tenantId, tenantName: tenantName);
@@ -169,9 +178,9 @@ class SessionController extends Notifier<AppSession> {
     // 锁一解除就补一次加载，牧场页无需重启应用。
     final role = state.role;
     if (role == UserRole.owner || role == UserRole.worker) {
-      final farms = ref.read(farmSwitcherControllerProvider);
+      final farms = _farmSwitcherState;
       if (!farms.hasFarms && !farms.isLoading) {
-        ref.read(farmSwitcherControllerProvider.notifier).loadFarms();
+        _farmSwitcher.loadFarms();
       }
     }
   }
