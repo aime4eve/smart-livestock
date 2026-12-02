@@ -5541,6 +5541,8 @@
   "@signalSyncRetry": {},
   "signalSyncForbidden": "This account cannot access live signals for this farm; live positions and status are unavailable",
   "@signalSyncForbidden": {},
+  "signalSyncConnecting": "Connecting to live signals…",
+  "@signalSyncConnecting": {},
   "epidemicNoSourceTitle": "No suspected source marked",
   "@epidemicNoSourceTitle": {},
   "epidemicNoSourceBodyV2": "None confirmed diseased yet. Pick an animal from the fence tab and mark it suspected on its detail page; tracing and dispositions generate automatically.",

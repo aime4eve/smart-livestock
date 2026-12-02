@@ -6730,6 +6730,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signalSyncForbidden => '当前账号无权获取该牧场的实时信号，实时位置与状态不可用';
 
   @override
+  String get signalSyncConnecting => '正在连接实时信号…';
+
+  @override
   String get epidemicNoSourceTitle => '暂无标记的疑似源头';
 
   @override
