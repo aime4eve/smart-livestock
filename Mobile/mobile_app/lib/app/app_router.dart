@@ -200,7 +200,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoute.ranch.path,
             name: AppRoute.ranch.routeName,
-            builder: (context, state) => const RanchPage(),
+            // Tab switches swap the whole shell child, so the default
+            // Cupertino transition would keep the outgoing (map-heavy) page
+            // compositing on screen for the whole 500ms animation — the
+            // "ghost map" on iOS. Tabs are hard switches (issue #25).
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const RanchPage(),
+            ),
           ),
           GoRoute(
             path: AppRoute.twin.path,
@@ -301,26 +308,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoute.alerts.path,
             name: AppRoute.alerts.routeName,
-           builder: (context, state) => Consumer(
-             builder: (context, ref, child) {
-               final role = ref.watch(sessionControllerProvider).role!;
-              final category = state.uri.queryParameters['category'];
-              final fenceId = state.uri.queryParameters['fenceId'];
-               return AlertsPage(
-                 role: role,
-                 bucket: state.uri.queryParameters['bucket'],
-                 asset: state.uri.queryParameters['asset'],
-                 category: category,
-                 fenceId: fenceId,
-                 source: state.uri.queryParameters['source'],
-               );
-              },
+           pageBuilder: (context, state) => NoTransitionPage(
+             key: state.pageKey,
+             child: Consumer(
+               builder: (context, ref, child) {
+                 final role = ref.watch(sessionControllerProvider).role!;
+                final category = state.uri.queryParameters['category'];
+                final fenceId = state.uri.queryParameters['fenceId'];
+                 return AlertsPage(
+                   role: role,
+                   bucket: state.uri.queryParameters['bucket'],
+                   asset: state.uri.queryParameters['asset'],
+                   category: category,
+                   fenceId: fenceId,
+                   source: state.uri.queryParameters['source'],
+                 );
+                },
+              ),
             ),
           ),
           GoRoute(
             path: AppRoute.mine.path,
             name: AppRoute.mine.routeName,
-            builder: (context, state) => const MinePage(),
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const MinePage(),
+            ),
           ),
           GoRoute(
             path: AppRoute.workerManagement.path,
