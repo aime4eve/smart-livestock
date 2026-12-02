@@ -1,0 +1,182 @@
+package com.smartlivestock.iot.application;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartlivestock.identity.domain.repository.AuditLogRepository;
+import com.smartlivestock.iot.domain.model.Device;
+import com.smartlivestock.iot.domain.model.DeviceType;
+import com.smartlivestock.iot.domain.model.TbDeviceBinding;
+import com.smartlivestock.iot.domain.port.RanchQueryPort;
+import com.smartlivestock.iot.domain.port.dto.LivestockInfo;
+import com.smartlivestock.iot.domain.repository.DeviceRepository;
+import com.smartlivestock.iot.domain.repository.InstallationRepository;
+import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
+import com.smartlivestock.iot.infrastructure.client.devicehub.DeviceHubClient;
+import com.smartlivestock.iot.infrastructure.client.devicehub.dto.RegisterDeviceResult;
+import com.smartlivestock.shared.common.ApiException;
+import com.smartlivestock.shared.common.ErrorCode;
+import feign.FeignException;
+import feign.Request;
+import feign.Response;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class DeviceHubProvisioningServiceTest {
+
+    private static final String EUI = "001a0103ff000262";
+    private static final Long TENANT_ID = 1L;
+    private static final Long FARM_ID = 1L;
+    private static final Long OPERATOR_ID = 2L;
+
+    @Mock private DeviceHubClient deviceHubClient;
+    @Mock private DeviceRepository deviceRepository;
+    @Mock private TbDeviceBindingRepository bindingRepository;
+    @Mock private InstallationRepository installationRepository;
+    @Mock private AuditLogRepository auditLogRepository;
+    @Mock private RanchQueryPort ranchQueryPort;
+
+    private DeviceHubProvisioningService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new DeviceHubProvisioningService(deviceHubClient, deviceRepository,
+                bindingRepository, installationRepository, auditLogRepository,
+                ranchQueryPort, new ObjectMapper());
+    }
+
+    @Test
+    void provisionShouldReportAppFacingFieldsOnHubSuccess() {
+        when(deviceHubClient.register(any())).thenReturn(new RegisterDeviceResult(
+                7L, EUI, "LIVESTOCK", "tb-hub-1", "ACTIVE", "REGISTERED"));
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, TENANT_ID))
+                .thenReturn(List.of());
+        when(deviceRepository.findByDeviceCode("TB-CAP-1")).thenReturn(Optional.empty());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> {
+            Device device = invocation.getArgument(0);
+            device.setId(100L);
+            return device;
+        });
+        when(bindingRepository.findByProviderAndExternalDeviceId("THINGSBOARD", "tb-hub-1"))
+                .thenReturn(Optional.empty());
+        when(bindingRepository.findByDeviceIdAndProvider(100L, "THINGSBOARD"))
+                .thenReturn(Optional.empty());
+        when(bindingRepository.save(any(TbDeviceBinding.class))).thenAnswer(invocation -> {
+            TbDeviceBinding binding = invocation.getArgument(0);
+            if (binding.getId() == null) binding.setId(9L);
+            return binding;
+        });
+        when(installationRepository.findActiveByDeviceId(100L)).thenReturn(Optional.empty());
+        when(ranchQueryPort.findAllByFarmId(FARM_ID)).thenReturn(List.of(
+                new LivestockInfo(9L, 1L, "ST-99", "MALE", null, null)));
+
+        var result = service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, "TB-CAP-1", DeviceType.CAPSULE, 9L),
+                TENANT_ID, FARM_ID, OPERATOR_ID);
+
+        // The app wizard renders the result page from these fields; they must
+        // match the local rollout path's ProvisionResult shape.
+        assertThat(result.localDeviceId()).isEqualTo(100L);
+        assertThat(result.deviceCode()).isEqualTo("TB-CAP-1");
+        assertThat(result.bindingId()).isEqualTo(9L);
+        assertThat(result.bindingStatus()).isEqualTo("RESOLVED");
+        assertThat(result.bindingWritten()).isTrue();
+        assertThat(result.deviceStatus()).isEqualTo("ACTIVE");
+        assertThat(result.livestockId()).isEqualTo(9L);
+        assertThat(result.installationCreated()).isTrue();
+        assertThat(result.deviceType()).isEqualTo("CAPSULE");
+        verify(auditLogRepository).save(any());
+    }
+
+    @Test
+    void provisionWithoutDeviceTypeShouldSkipLocalWriteBackAndLeaveAppFieldsEmpty() {
+        when(deviceHubClient.register(any())).thenReturn(new RegisterDeviceResult(
+                7L, EUI, "LIVESTOCK", "tb-hub-1", "ACTIVE", "REGISTERED"));
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, TENANT_ID))
+                .thenReturn(List.of());
+
+        var result = service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(EUI, null, null, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID);
+
+        // Hub registration succeeded but nothing local happened: the app-facing
+        // fields stay empty instead of implying an installation.
+        assertThat(result.tbDeviceId()).isEqualTo("tb-hub-1");
+        assertThat(result.localDeviceId()).isNull();
+        assertThat(result.deviceStatus()).isNull();
+        assertThat(result.livestockId()).isNull();
+        assertThat(result.installationCreated()).isFalse();
+        assertThat(result.deviceType()).isNull();
+        verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void provisionShouldMapHubDuplicateAnswerToAlreadyRegisteredMessage() {
+        when(deviceHubClient.register(any())).thenThrow(hubUnprocessableEntity(
+                "{\"id\":7,\"devEui\":\"" + EUI + "\",\"project\":\"LIVESTOCK\","
+                        + "\"tbDeviceId\":null,\"status\":\"FAILED\","
+                        + "\"result\":\"ALREADY_REGISTERED\"}"));
+
+        // livestockId stays null: the livestock guard runs before the hub call,
+        // and this test targets the hub failure mapping only.
+        assertThatThrownBy(() -> service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, "TB-CAP-1", DeviceType.CAPSULE, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getMessage())
+                            .isEqualTo("iot.devicehub.deviceAlreadyRegistered");
+                    assertThat(exception.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT);
+                    assertThat(exception.getMessageArgs()).containsExactly(EUI);
+                });
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void provisionShouldKeepGenericFailureForNonDuplicateHubRejections() {
+        when(deviceHubClient.register(any())).thenThrow(hubUnprocessableEntity(
+                "{\"result\":\"FAILED: TB connection refused\"}"));
+
+        assertThatThrownBy(() -> service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, "TB-CAP-1", DeviceType.CAPSULE, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getMessage())
+                            .isEqualTo("iot.devicehub.registerFailed");
+                    assertThat(exception.getMessageArgs())
+                            .containsExactly(EUI, "FAILED: TB connection refused");
+                });
+    }
+
+    private static FeignException hubUnprocessableEntity(String body) {
+        Request request = Request.create(
+                Request.HttpMethod.POST,
+                "http://devicehub.test/api/v1/devices/register",
+                Map.of(), null, StandardCharsets.UTF_8);
+        return FeignException.errorStatus("register", Response.builder()
+                .status(422)
+                .reason("Unprocessable Entity")
+                .request(request)
+                .headers(Map.of())
+                .body(body, StandardCharsets.UTF_8)
+                .build());
+    }
+}

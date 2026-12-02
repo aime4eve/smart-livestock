@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -68,7 +69,11 @@ public class DeviceHubProvisioningService {
     public record ProvisionResult(
             String eui, String tbDeviceId, String hubStatus, String hubResult,
             Long localDeviceId, String deviceCode, Long bindingId, String bindingStatus,
-            boolean bindingWritten) {}
+            boolean bindingWritten,
+            // Mirrors TbDeviceProvisioningService.ProvisionResult so the app
+            // wizard renders both rollout paths from the same result shape.
+            String deviceStatus, Long livestockId, boolean installationCreated,
+            String deviceType) {}
 
     public record ImportItem(String eui, String deviceCode) {}
 
@@ -104,7 +109,10 @@ public class DeviceHubProvisioningService {
             log.warn("[DeviceHub] {} registered (tbDeviceId={}) but no local device and no deviceType "
                     + "provided; skipping local binding write-back", eui, result.tbDeviceId());
             return new ProvisionResult(eui, result.tbDeviceId(), result.status(), result.result(),
-                    null, null, null, null, false);
+                    null, null, null, null, false,
+                    // No local device write-back happened: keep the app-facing
+                    // fields empty instead of implying an installation.
+                    null, null, false, null);
         }
 
         boolean installationCreated = false;
@@ -155,8 +163,12 @@ public class DeviceHubProvisioningService {
                 "bindingId", binding.getId() == null ? "" : binding.getId(),
                 "installationCreated", installationCreated,
                 "livestockId", command.livestockId() == null ? "" : command.livestockId()));
+        DeviceType effectiveType = device.getDeviceType() != null
+                ? device.getDeviceType() : command.deviceType();
         return new ProvisionResult(eui, result.tbDeviceId(), result.status(), result.result(),
-                device.getId(), device.getDeviceCode(), binding.getId(), binding.getStatus().name(), true);
+                device.getId(), device.getDeviceCode(), binding.getId(), binding.getStatus().name(),
+                true, device.getStatus().name(), command.livestockId(), installationCreated,
+                effectiveType == null ? null : effectiveType.name());
     }
 
     @Transactional
@@ -221,9 +233,23 @@ public class DeviceHubProvisioningService {
             // DeviceHub answers 422 with the RegisterResult body on business failures.
             RegisterDeviceResult failure = decodeFailureBody(e);
             String detail = failure != null ? failure.result() : e.getMessage();
+            if (isAlreadyRegistered(detail)) {
+                throw new ApiException(ErrorCode.STATE_CONFLICT,
+                        "iot.devicehub.deviceAlreadyRegistered", new Object[]{eui});
+            }
             throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.devicehub.registerFailed",
                     new Object[]{eui, detail});
         }
+    }
+
+    // The hub flags an EUI that is already claimed by the project with an
+    // already-exists/duplicate detail ("ALREADY_REGISTERED", ...). Surface a
+    // dedicated "device already exists" message so re-adding reads as a
+    // duplicate hint, not a generic registration failure.
+    private static boolean isAlreadyRegistered(String detail) {
+        if (detail == null) return false;
+        String normalized = detail.toLowerCase(Locale.ROOT);
+        return normalized.contains("already") || normalized.contains("duplicate");
     }
 
     private RegisterDeviceResult decodeFailureBody(FeignException e) {

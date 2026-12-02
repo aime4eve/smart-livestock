@@ -5565,6 +5565,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'The immediate TB pull failed and will retry on schedule.';
 
   @override
+  String tbWizardProvisionSuccess(String deviceCode) {
+    return 'Device $deviceCode added successfully';
+  }
+
+  @override
+  String get tbWizardDeviceExists =>
+      'This device already exists. Resubmitting only refreshes the binding; no duplicate device is created.';
+
+  @override
+  String get tbWizardResultPending => 'Pending';
+
+  @override
+  String get tbWizardErrorGeneric =>
+      'Operation failed. Try again later or contact an administrator.';
+
+  @override
   String get tbWizardLivestockSearchHint => 'Search code, device, or gender';
 
   @override

@@ -41,6 +41,10 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
   int _livestockTotal = 0;
   String? _selectedLivestockId;
   bool _livestockLoading = true;
+  // Guards the success SnackBar so each provision fires it exactly once,
+  // no matter whether the sheet is closed via the confirm button or the
+  // title-row close icon.
+  bool _successNotified = false;
 
   @override
   void initState() {
@@ -133,7 +137,37 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
     ref.read(tbDeviceWizardControllerProvider.notifier).reset();
     _euiController.clear();
     _deviceCodeController.clear();
+    // Re-arm the success SnackBar for the next provision run.
+    _successNotified = false;
     setState(() {});
+  }
+
+  /// Result step confirm: acknowledge the successful provision with a
+  /// SnackBar on the page behind the sheet, then close the sheet.
+  void _confirmResult() {
+    _notifyProvisionSuccess();
+    Navigator.of(context).pop();
+  }
+
+  /// Title-row close: closing from the result step still acknowledges the
+  /// success so the user never leaves without feedback.
+  void _closeSheet() {
+    final state = ref.read(tbDeviceWizardControllerProvider);
+    if (state.result != null) _notifyProvisionSuccess();
+    Navigator.of(context).pop();
+  }
+
+  void _notifyProvisionSuccess() {
+    if (_successNotified) return;
+    final result = ref.read(tbDeviceWizardControllerProvider).result;
+    if (result == null) return;
+    _successNotified = true;
+    // Fall back to the EUI when the backend could not report a device code.
+    final deviceCode =
+        result.deviceCode.isNotEmpty ? result.deviceCode : result.eui;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.tbWizardProvisionSuccess(deviceCode))),
+    );
   }
 
   @override
@@ -178,7 +212,7 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
                     key: const Key('tb-wizard-close'),
                     tooltip: l10n.commonClose,
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _closeSheet,
                   ),
                 ),
               ],
@@ -188,7 +222,12 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
             const SizedBox(height: AppSpacing.lg),
             if (state.error != null) ...[
               _MessageTile(
-                message: state.error!,
+                // ConflictException with an empty message (toString() returns
+                // it verbatim) falls back to a localized generic text so the
+                // tile never renders a bare string.
+                message: state.error!.trim().isEmpty
+                    ? l10n.tbWizardErrorGeneric
+                    : state.error!,
                 backgroundColor: AppColors.dangerSoft,
                 foregroundColor: AppColors.danger,
                 icon: Icons.error_outline,
@@ -219,6 +258,7 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
               ),
               _WizardStep.result => _ResultStep(
                 result: state.result!,
+                onConfirm: _confirmResult,
                 onRestart: _provisionAnother,
               ),
             },
@@ -366,6 +406,18 @@ class _ConfirmStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PreflightCard(preflight: preflight),
+        // A non-empty localDeviceId means this EUI already maps to a local
+        // device: re-adding only refreshes the binding (GitLab issue #27).
+        if (preflight.localDeviceId != null &&
+            preflight.localDeviceId!.isNotEmpty) ...[
+          _MessageTile(
+            message: l10n.tbWizardDeviceExists,
+            backgroundColor: AppColors.warningSoft,
+            foregroundColor: AppColors.warningStrong,
+            icon: Icons.info_outline,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (preflight.candidates.length > 1) ...[
           _MessageTile(
             message: l10n.tbWizardAmbiguousWarning,
@@ -1004,15 +1056,24 @@ class _PreflightCard extends StatelessWidget {
 }
 
 class _ResultStep extends StatelessWidget {
-  const _ResultStep({required this.result, required this.onRestart});
+  const _ResultStep({
+    required this.result,
+    required this.onConfirm,
+    required this.onRestart,
+  });
 
   final TbDeviceProvisionResult result;
+  final VoidCallback onConfirm;
   final VoidCallback onRestart;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final installed = result.livestockId != null;
+    // Hub-shaped results from an older backend (or the no-deviceType early
+    // return) leave the status fields empty; show neutral values instead of
+    // implying an installation failure the wizard cannot verify.
+    final hasStatus = result.deviceStatus.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1026,33 +1087,49 @@ class _ResultStep extends StatelessWidget {
           children: [
             _ResultTile(
               title: l10n.tbWizardResultDevice,
-              value: result.localDeviceId,
-              done: true,
+              value: result.localDeviceId.isEmpty
+                  ? l10n.tbWizardResultPending
+                  : result.localDeviceId,
+              done: result.localDeviceId.isNotEmpty,
+              neutral: result.localDeviceId.isEmpty,
             ),
             _ResultTile(
               title: l10n.tbWizardResultBinding,
-              value: result.bindingStatus,
+              value: result.bindingStatus.isEmpty
+                  ? l10n.tbWizardResultPending
+                  : result.bindingStatus,
               done: result.bindingStatus == 'RESOLVED',
+              neutral: result.bindingStatus.isEmpty,
             ),
             _ResultTile(
               title: l10n.tbWizardResultActivation,
-              value: result.deviceStatus,
+              value: hasStatus ? result.deviceStatus : l10n.tbWizardResultPending,
               done: result.deviceStatus == 'ACTIVE',
+              neutral: !hasStatus,
             ),
             _ResultTile(
               title: l10n.tbWizardResultInstallation,
-              value: installed ? l10n.tbWizardInstalled : l10n.tbWizardSkipped,
-              done: installed,
+              value: !hasStatus
+                  ? l10n.tbWizardResultPending
+                  : (installed ? l10n.tbWizardInstalled : l10n.tbWizardSkipped),
+              done: hasStatus && installed,
+              neutral: !hasStatus,
             ),
             _ResultTile(
               title: l10n.tbWizardResultFence,
-              value: installed ? l10n.tbWizardEnabled : l10n.tbWizardDisabled,
-              done: installed,
+              value: !hasStatus
+                  ? l10n.tbWizardResultPending
+                  : (installed ? l10n.tbWizardEnabled : l10n.tbWizardDisabled),
+              done: hasStatus && installed,
+              neutral: !hasStatus,
             ),
             _ResultTile(
               title: l10n.tbWizardResultHealth,
-              value: installed ? l10n.tbWizardEnabled : l10n.tbWizardDisabled,
-              done: installed,
+              value: !hasStatus
+                  ? l10n.tbWizardResultPending
+                  : (installed ? l10n.tbWizardEnabled : l10n.tbWizardDisabled),
+              done: hasStatus && installed,
+              neutral: !hasStatus,
             ),
           ],
         ),
@@ -1083,7 +1160,7 @@ class _ResultStep extends StatelessWidget {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: onConfirm,
                 child: Text(l10n.commonConfirm),
               ),
             ),
@@ -1098,12 +1175,17 @@ class _ResultTile extends StatelessWidget {
   const _ResultTile({
     required this.title,
     required this.value,
-    required this.done,
+    this.done = false,
+    this.neutral = false,
   });
 
   final String title;
   final String value;
   final bool done;
+
+  /// Neutral state for values the backend could not report (empty result
+  /// fields): neither a success check nor a warning mark.
+  final bool neutral;
 
   @override
   Widget build(BuildContext context) {
@@ -1127,9 +1209,13 @@ class _ResultTile extends StatelessWidget {
           Row(
             children: [
               Icon(
-                done ? Icons.check_circle : Icons.remove_circle_outline,
+                neutral
+                    ? Icons.remove
+                    : (done ? Icons.check_circle : Icons.remove_circle_outline),
                 size: 14,
-                color: done ? AppColors.success : AppColors.warning,
+                color: neutral
+                    ? AppColors.textSecondary
+                    : (done ? AppColors.success : AppColors.warning),
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(

@@ -5439,6 +5439,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tbWizardTriggerFailed => 'TB 拉取触发失败，将等待下轮调度。';
 
   @override
+  String tbWizardProvisionSuccess(String deviceCode) {
+    return '设备 $deviceCode 添加成功';
+  }
+
+  @override
+  String get tbWizardDeviceExists => '该设备已存在，重复提交只会更新绑定，不会重复创建设备。';
+
+  @override
+  String get tbWizardResultPending => '待确认';
+
+  @override
+  String get tbWizardErrorGeneric => '操作失败，请稍后重试或联系管理员。';
+
+  @override
   String get tbWizardLivestockSearchHint => '搜索编号、设备或性别';
 
   @override

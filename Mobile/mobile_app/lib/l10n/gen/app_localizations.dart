@@ -10157,6 +10157,30 @@ abstract class AppLocalizations {
   /// **'TB 拉取触发失败，将等待下轮调度。'**
   String get tbWizardTriggerFailed;
 
+  /// No description provided for @tbWizardProvisionSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备 {deviceCode} 添加成功'**
+  String tbWizardProvisionSuccess(String deviceCode);
+
+  /// No description provided for @tbWizardDeviceExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备已存在，重复提交只会更新绑定，不会重复创建设备。'**
+  String get tbWizardDeviceExists;
+
+  /// No description provided for @tbWizardResultPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待确认'**
+  String get tbWizardResultPending;
+
+  /// No description provided for @tbWizardErrorGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请稍后重试或联系管理员。'**
+  String get tbWizardErrorGeneric;
+
   /// No description provided for @tbWizardLivestockSearchHint.
   ///
   /// In zh, this message translates to:

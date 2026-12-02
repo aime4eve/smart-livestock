@@ -4377,6 +4377,20 @@
   "@tbWizardTriggerBindingMissing": {},
   "tbWizardTriggerFailed": "The immediate TB pull failed and will retry on schedule.",
   "@tbWizardTriggerFailed": {},
+  "tbWizardProvisionSuccess": "Device {deviceCode} added successfully",
+  "@tbWizardProvisionSuccess": {
+    "placeholders": {
+      "deviceCode": {
+        "type": "String"
+      }
+    }
+  },
+  "tbWizardDeviceExists": "This device already exists. Resubmitting only refreshes the binding; no duplicate device is created.",
+  "@tbWizardDeviceExists": {},
+  "tbWizardResultPending": "Pending",
+  "@tbWizardResultPending": {},
+  "tbWizardErrorGeneric": "Operation failed. Try again later or contact an administrator.",
+  "@tbWizardErrorGeneric": {},
   "tbWizardLivestockSearchHint": "Search code, device, or gender",
   "@tbWizardLivestockSearchHint": {},
   "tbWizardFilterAll": "All",

@@ -4374,6 +4374,20 @@
   "@tbWizardTriggerBindingMissing": {},
   "tbWizardTriggerFailed": "TB 拉取触发失败，将等待下轮调度。",
   "@tbWizardTriggerFailed": {},
+  "tbWizardProvisionSuccess": "设备 {deviceCode} 添加成功",
+  "@tbWizardProvisionSuccess": {
+    "placeholders": {
+      "deviceCode": {
+        "type": "String"
+      }
+    }
+  },
+  "tbWizardDeviceExists": "该设备已存在，重复提交只会更新绑定，不会重复创建设备。",
+  "@tbWizardDeviceExists": {},
+  "tbWizardResultPending": "待确认",
+  "@tbWizardResultPending": {},
+  "tbWizardErrorGeneric": "操作失败，请稍后重试或联系管理员。",
+  "@tbWizardErrorGeneric": {},
   "tbWizardLivestockSearchHint": "搜索编号、设备或性别",
   "@tbWizardLivestockSearchHint": {},
   "tbWizardFilterAll": "全部",
