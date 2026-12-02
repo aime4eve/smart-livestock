@@ -154,8 +154,8 @@
   "@deviceDetailRuntime": {},
   "deviceDetailLifecycle": "生命周期",
   "@deviceDetailLifecycle": {},
-  "deviceDetailLastSync": "最近同步",
-  "@deviceDetailLastSync": {},
+  "deviceDetailLastReport": "最近上报",
+  "@deviceDetailLastReport": {},
   "deviceDetailGateway": "最近网关",
   "@deviceDetailGateway": {},
   "deviceDetailSerial": "序列号",
@@ -564,6 +564,14 @@
   "@livestockHealthData": {},
   "dataUpdatedAt": "数据更新于 {time}",
   "@dataUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataRefreshedAt": "刷新于 {time}",
+  "@dataRefreshedAt": {
     "placeholders": {
       "time": {
         "type": "String"

@@ -3,6 +3,7 @@ import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 
 /// Full device health detail dialog — shows all real data from agentic-platform.
 /// Triggered by tapping on a device tile.
@@ -133,11 +134,11 @@ class _DeviceHealthDialogState extends State<DeviceHealthDialog> {
     return _Badge(color: online ? AppColors.success : AppColors.danger, label: online ? '在线' : '离线');
   }
 
+  /// Presentation-timezone chain (user override -> farm -> platform);
+  /// falls back to the raw string when unparseable (issue #30).
   String _fmtTime(String ts) {
-    try {
-      final dt = DateTime.parse(ts).toLocal();
-      return '${dt.month}/${dt.day} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-    } catch (_) { return ts; }
+    final dt = parseApiTime(ts);
+    return dt == null ? ts : formatMdhm(dt);
   }
 }
 

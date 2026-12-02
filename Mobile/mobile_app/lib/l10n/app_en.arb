@@ -154,8 +154,8 @@
   "@deviceDetailRuntime": {},
   "deviceDetailLifecycle": "Lifecycle",
   "@deviceDetailLifecycle": {},
-  "deviceDetailLastSync": "Last sync",
-  "@deviceDetailLastSync": {},
+  "deviceDetailLastReport": "Last report",
+  "@deviceDetailLastReport": {},
   "deviceDetailGateway": "Last gateway",
   "@deviceDetailGateway": {},
   "deviceDetailSerial": "Serial no.",
@@ -567,6 +567,14 @@
   "@livestockHealthData": {},
   "dataUpdatedAt": "Updated at {time}",
   "@dataUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataRefreshedAt": "Refreshed at {time}",
+  "@dataRefreshedAt": {
     "placeholders": {
       "time": {
         "type": "String"

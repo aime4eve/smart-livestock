@@ -233,7 +233,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceDetailLifecycle => '生命周期';
 
   @override
-  String get deviceDetailLastSync => '最近同步';
+  String get deviceDetailLastReport => '最近上报';
 
   @override
   String get deviceDetailGateway => '最近网关';
@@ -770,6 +770,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String dataUpdatedAt(String time) {
     return '数据更新于 $time';
+  }
+
+  @override
+  String dataRefreshedAt(String time) {
+    return '刷新于 $time';
   }
 
   @override

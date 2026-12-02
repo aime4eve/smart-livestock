@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/core/utils/geo_utils.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
@@ -70,6 +71,17 @@ const Duration _gpsReportInterval = Duration(minutes: 30);
 /// Maximum points for comfortable slider interaction (physical constraint:
 /// phone slider width ~350px, 500 points = 0.7px per point).
 const int _maxSliderPoints = 500;
+
+/// `MM-dd HH:mm:ss` wall clock for a GPS point timestamp.
+///
+/// [dt] must already be resolved through [parseApiTime] — the active
+/// presentation timezone chain (user override → farm → platform), never the
+/// host timezone (issue #30).
+String formatTrajectoryStamp(DateTime dt) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(dt.month)}-${two(dt.day)} '
+      '${two(dt.hour)}:${two(dt.minute)}:${two(dt.second)}';
+}
 
 /// Compute server sampleSize for a given range duration.
 /// Returns null (no sampling) when expected points ≤ limit.
@@ -236,10 +248,10 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
             final lat = (m['latitude'] as num?)?.toDouble();
             final lng = (m['longitude'] as num?)?.toDouble();
             final acc = (m['accuracy'] as num?)?.toDouble();
-            // recordedAt is the backend field name
+            // recordedAt is the backend field name; resolve through the
+            // presentation-timezone chain instead of the host timezone.
             final timeStr = (m['recordedAt'] ?? m['timestamp']) as String?;
-            final recordedAt =
-                timeStr != null ? DateTime.tryParse(timeStr) : null;
+            final recordedAt = parseApiTime(timeStr);
             return _GpsPoint(
               lat: lat ?? 0.0,
               lng: lng ?? 0.0,
@@ -394,11 +406,9 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
   }
 
   String _fmtTime(DateTime dt) {
-   String two(int v) => v.toString().padLeft(2, '0');
-   final local = dt.toLocal();
-    // Always include date: 月-日 时:分:秒
-    return '${two(local.month)}-${two(local.day)} '
-        '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
+    // Always include date: 月-日 时:分:秒 — rendered in the presentation
+    // timezone resolved at parse time (no host-timezone toLocal() here).
+    return formatTrajectoryStamp(dt);
  }
 
   double _calcArea(List<LatLng> points) {

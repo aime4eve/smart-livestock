@@ -190,13 +190,20 @@ public class TelemetryIngestionService {
                 source != null ? source.name() : "UNKNOWN");
         eventPublisher.publishEvent(event);
 
-        // 8. Advance sync cursor to the ingested reportTime (not Instant.now()).
-        // The cursor and reportTime must share the same time basis so the
-        // > cursor filter in syncDevice() correctly skips already-processed
-        // records. Using Instant.now() here created an 8-hour gap when the
-        // platform reportTime is a local (UTC+8) value stored as UTC, causing
-        // every dispatch to re-ingest the same records.
-        if (source == TelemetrySource.AGENTIC_PLATFORM) {
+        // 8. Advance lastTelemetrySyncedAt to the ingested reportTime (not
+        // Instant.now()). The cursor and reportTime must share the same time
+        // basis so the > cursor filter in syncDevice() correctly skips
+        // already-processed records. Using Instant.now() here created an
+        // 8-hour gap when the platform reportTime is a local (UTC+8) value
+        // stored as UTC, causing every dispatch to re-ingest the same
+        // records.
+        // THINGSBOARD also stamps reportTime (issue #30): the field doubles
+        // as the device's "last data report time" surfaced to the app, and TB
+        // devices otherwise leave it permanently empty. TB devices never go
+        // through AgenticPlatformTelemetrySyncJob, so the cursor consumers
+        // are unaffected.
+        if (source == TelemetrySource.AGENTIC_PLATFORM
+                || source == TelemetrySource.THINGSBOARD) {
             device.setLastTelemetrySyncedAt(effectiveRecordedAt);
             deviceRepository.save(device);
         }

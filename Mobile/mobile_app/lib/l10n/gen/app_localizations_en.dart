@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceDetailLifecycle => 'Lifecycle';
 
   @override
-  String get deviceDetailLastSync => 'Last sync';
+  String get deviceDetailLastReport => 'Last report';
 
   @override
   String get deviceDetailGateway => 'Last gateway';
@@ -785,6 +785,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dataUpdatedAt(String time) {
     return 'Updated at $time';
+  }
+
+  @override
+  String dataRefreshedAt(String time) {
+    return 'Refreshed at $time';
   }
 
   @override

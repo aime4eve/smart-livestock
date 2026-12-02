@@ -3,14 +3,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/devices/data/devices_api_repository.dart';
+import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 class DeviceDetailPage extends ConsumerStatefulWidget {
-  const DeviceDetailPage({super.key, required this.deviceId});
+  const DeviceDetailPage({
+    super.key,
+    required this.deviceId,
+    this.loadDetailOverride,
+    this.loadInstallationsOverride,
+  });
 
   final String deviceId;
+
+  /// Test seams (same pattern as DeviceHealthDialog.healthLoader): widget
+  /// tests inject fixed data instead of reaching the real API client, whose
+  /// sockets never settle inside the fake-async test zone. Null in production
+  /// — the default DevicesApiRepository path is unchanged.
+  @visibleForTesting
+  final Future<DeviceItem> Function(String id)? loadDetailOverride;
+  @visibleForTesting
+  final Future<List<Installation>> Function({int? pageSize})?
+      loadInstallationsOverride;
 
   @override
   ConsumerState<DeviceDetailPage> createState() => _DeviceDetailPageState();
@@ -39,12 +56,16 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
 
   Future<_DeviceDetailData> _load() async {
     const repository = DevicesApiRepository();
-    final device = await repository.loadDetail(widget.deviceId);
+    final device = widget.loadDetailOverride != null
+        ? await widget.loadDetailOverride!(widget.deviceId)
+        : await repository.loadDetail(widget.deviceId);
     String? livestockId;
     String? livestockCode;
 
     try {
-      final installations = await repository.loadInstallations(pageSize: 500);
+      final installations = widget.loadInstallationsOverride != null
+          ? await widget.loadInstallationsOverride!(pageSize: 500)
+          : await repository.loadInstallations(pageSize: 500);
       final active = installations
           .where(
             (item) =>
@@ -154,8 +175,8 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                     ),
                   if (data.device.lastTelemetrySyncedAt != null)
                     _Row(
-                      label: l10n.deviceDetailLastSync,
-                      value: data.device.lastTelemetrySyncedAt,
+                      label: l10n.deviceDetailLastReport,
+                      value: _fmtReportTime(data.device.lastTelemetrySyncedAt),
                     ),
                 ],
               ),
@@ -187,6 +208,14 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
       DeviceType.rumenCapsule => l10n.deviceTypeRumenCapsule,
       DeviceType.earTag => l10n.deviceTypeEarTag,
     };
+  }
+
+  /// Last telemetry report time rendered through the presentation-timezone
+  /// chain (issue #30) — never the raw ISO string. '--' for unparseable
+  /// input.
+  String _fmtReportTime(String? raw) {
+    final dt = parseApiTime(raw);
+    return dt == null ? '--' : formatMdhm(dt);
   }
 }
 

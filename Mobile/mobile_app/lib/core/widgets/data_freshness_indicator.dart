@@ -69,7 +69,7 @@ class DataFreshnessIndicator extends StatelessWidget
         children: [
           Icon(Icons.sync, size: 11, color: fg.withValues(alpha: 0.7)),
           const SizedBox(width: 4),
-          Text(AppLocalizations.of(context)!.dataUpdatedAt(time),
+          Text(AppLocalizations.of(context)!.dataRefreshedAt(time),
               style: style),
         ],
       ),

@@ -542,11 +542,11 @@ abstract class AppLocalizations {
   /// **'生命周期'**
   String get deviceDetailLifecycle;
 
-  /// No description provided for @deviceDetailLastSync.
+  /// No description provided for @deviceDetailLastReport.
   ///
   /// In zh, this message translates to:
-  /// **'最近同步'**
-  String get deviceDetailLastSync;
+  /// **'最近上报'**
+  String get deviceDetailLastReport;
 
   /// No description provided for @deviceDetailGateway.
   ///
@@ -1531,6 +1531,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'数据更新于 {time}'**
   String dataUpdatedAt(String time);
+
+  /// No description provided for @dataRefreshedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新于 {time}'**
+  String dataRefreshedAt(String time);
 
   /// No description provided for @latestDataAt.
   ///
