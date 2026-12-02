@@ -100,37 +100,38 @@ void main() {
   test('build loads first page', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
 
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(livestockListControllerProvider.future);
 
     final state = container.read(livestockListControllerProvider);
     expect(state.value, isNotNull);
     expect(state.value!.items.length, 20);
     expect(repo.lastPage, 1);
+    sub.close();
   });
 
   test('search sets keyword and resets to page 1', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
 
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-
+    await container.read(livestockListControllerProvider.future);
     await container
         .read(livestockListControllerProvider.notifier)
         .search('SL-001');
 
     expect(repo.lastKeyword, 'SL-001');
     expect(repo.lastPage, 1);
+    sub.close();
   });
 
   test('goToPage fetches requested page', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
 
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(livestockListControllerProvider.future);
 
     final controller = container.read(livestockListControllerProvider.notifier);
     // total=45, pageSize=20 → 3 pages
@@ -138,14 +139,15 @@ void main() {
 
     await controller.goToPage(3);
     expect(repo.lastPage, 3);
+    sub.close();
   });
 
   test('goToPage ignores out-of-range pages', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
 
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(livestockListControllerProvider.future);
 
     final controller = container.read(livestockListControllerProvider.notifier);
     final callsBefore = repo.loadCallCount;
@@ -155,14 +157,15 @@ void main() {
     await controller.goToPage(1); // same as current
 
     expect(repo.loadCallCount, callsBefore);
+    sub.close();
   });
 
   test('refresh reloads current page', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
 
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(livestockListControllerProvider.future);
 
     final controller = container.read(livestockListControllerProvider.notifier);
     await controller.goToPage(2);
@@ -171,22 +174,53 @@ void main() {
     await controller.refresh();
     expect(repo.loadCallCount, callsBefore + 1);
     expect(repo.lastPage, 2);
+    sub.close();
   });
 
-  test('farm switch triggers rebuild', () async {
+  test('farm switch triggers rebuild and clears the keyword', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
 
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(livestockListControllerProvider.future);
+    await container
+        .read(livestockListControllerProvider.notifier)
+        .search('SL-001');
+    expect(repo.lastKeyword, 'SL-001');
 
     container
         .read(sessionControllerProvider.notifier)
         .updateActiveFarm('farm-2');
-    container.read(livestockListControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(livestockListControllerProvider.future);
 
     expect(repo.loadCallCount, greaterThanOrEqualTo(2));
+    expect(repo.lastKeyword, isNull);
+    expect(repo.lastPage, 1);
+    sub.close();
+  });
+
+  test('re-entering the page after dispose starts unfiltered', () async {
+    final container = setup();
+    addTearDown(container.dispose);
+    final sub = container.listen(livestockListControllerProvider, (_, __) {});
+
+    await container.read(livestockListControllerProvider.future);
+    await container
+        .read(livestockListControllerProvider.notifier)
+        .search('SL-001');
+    sub.close();
+
+    // Leaving the page drops the last listener so the autoDispose controller
+    // is destroyed; re-entering must rebuild from a clean keyword. Whether the
+    // scheduler already disposed it or invalidate forces a fresh rebuild, the
+    // keyword must be gone either way (issue #33).
+    container.invalidate(livestockListControllerProvider);
+    final sub2 = container.listen(livestockListControllerProvider, (_, __) {});
+    await container.read(livestockListControllerProvider.future);
+
+    expect(repo.lastKeyword, isNull);
+    expect(repo.lastPage, 1);
+    sub2.close();
   });
 
   test('LivestockDetailController loads by id', () async {
