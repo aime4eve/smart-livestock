@@ -2012,7 +2012,8 @@ class _RanchPageState extends ConsumerState<RanchPage>
       );
       return;
     }
-    // 无围栏：退回牧场登记坐标 + 默认缩放（同首帧定位的退路）。
+    // No fences: fall back to the registered ranch coordinate and the
+    // default zoom (same fallback as the initial positioning).
     final farm = ref.read(farmSwitcherControllerProvider).activeFarm;
     final center = resolveFarmMapCenter(
       fenceRings: [for (final f in fences) f.points],
