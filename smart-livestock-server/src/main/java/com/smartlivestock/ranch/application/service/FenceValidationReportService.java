@@ -280,7 +280,7 @@ public class FenceValidationReportService {
                 !Objects.equals(conclusionA, conclusionB),
                 metrics,
                 new FenceValidationCompareDto.Flags(
-                        !Objects.equals(a.getSiteFenceId(), b.getSiteFenceId()),
+                        !Objects.equals(fenceIdentity(a), fenceIdentity(b)),
                         forced(a) || forced(b)));
     }
 
@@ -424,19 +424,34 @@ public class FenceValidationReportService {
         return readiness != null && Boolean.TRUE.equals(readiness.forced());
     }
 
+    /**
+     * Fence identity for cross-session compare. Once the fence is deleted the
+     * live FK is null, so the original-id snapshot is the stable identity.
+     */
+    private static Long fenceIdentity(FenceValidationSession session) {
+        return session.getSiteFenceOriginalId() != null
+                ? session.getSiteFenceOriginalId()
+                : session.getSiteFenceId();
+    }
+
     private FenceValidationSessionDto sessionDto(FenceValidationSession session) {
         long controlledRounds = eventRepository.countBySessionIdAndKindAndOutcomeNot(
                 session.getId(), ValidationEventKind.EXIT, ValidationOutcome.VOID);
         long validExits = eventRepository.countValidControlledExits(session.getId());
-        return FenceValidationSessionDto.of(session, fenceName(session.getSiteFenceId()),
+        return FenceValidationSessionDto.of(session, fenceName(session),
                 readReadiness(session), controlledRounds, validExits);
     }
 
-    private String fenceName(Long fenceId) {
-        if (fenceId == null) {
-            return null;
+    private String fenceName(FenceValidationSession session) {
+        Long fenceId = session.getSiteFenceId();
+        if (fenceId != null) {
+            String live = fenceRepository.findById(fenceId).map(Fence::getName).orElse(null);
+            if (live != null) {
+                return live;
+            }
         }
-        return fenceRepository.findById(fenceId).map(Fence::getName).orElse(null);
+        // The fence was deleted: fall back to the creation-time snapshot.
+        return session.getSiteFenceName();
     }
 
     /** Livestock codes for the alerts of one session, so the review list shows ear tags. */

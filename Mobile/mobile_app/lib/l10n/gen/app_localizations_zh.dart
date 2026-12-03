@@ -332,6 +332,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get fenceDeleteValidationWarning => '该围栏关联的进行中验证会话将被自动中止，历史记录保留。';
+
+  @override
+  String ranchFenceDeletedWithSessions(String name, int count) {
+    return '已删除围栏「$name」，并中止 $count 个验证会话（历史已保留）';
+  }
+
+  @override
   String ranchConfirmDeleteFence(String name) {
     return '确认删除「$name」？删除后无法恢复。';
   }

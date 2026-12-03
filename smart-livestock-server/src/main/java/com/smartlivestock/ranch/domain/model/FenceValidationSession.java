@@ -26,6 +26,15 @@ public class FenceValidationSession extends AggregateRoot {
     private Long farmId;
     private Long siteFenceId;
 
+    /**
+     * Creation-time snapshot of the site fence name. Kept after the fence is
+     * deleted (siteFenceId becomes null) so history stays readable.
+     */
+    private String siteFenceName;
+
+    /** Original fence id, retained after deletion so cross-session compare is stable. */
+    private Long siteFenceOriginalId;
+
     /** EXISTING (an existing fence) or NEW (created through the wizard). */
     private String siteSource;
 
@@ -66,6 +75,12 @@ public class FenceValidationSession extends AggregateRoot {
 
     public Long getSiteFenceId() { return siteFenceId; }
     public void setSiteFenceId(Long siteFenceId) { this.siteFenceId = siteFenceId; }
+
+    public String getSiteFenceName() { return siteFenceName; }
+    public void setSiteFenceName(String siteFenceName) { this.siteFenceName = siteFenceName; }
+
+    public Long getSiteFenceOriginalId() { return siteFenceOriginalId; }
+    public void setSiteFenceOriginalId(Long siteFenceOriginalId) { this.siteFenceOriginalId = siteFenceOriginalId; }
 
     public String getSiteSource() { return siteSource; }
     public void setSiteSource(String siteSource) { this.siteSource = siteSource; }

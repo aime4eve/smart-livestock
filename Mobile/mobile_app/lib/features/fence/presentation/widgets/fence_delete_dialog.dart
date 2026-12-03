@@ -32,6 +32,11 @@ Future<FenceDeleteAlertsChoice?> showFenceDeleteConfirmDialog(
               children: [
                 Text(l10n.ranchConfirmDeleteFence(fenceName)),
                 const SizedBox(height: 8),
+                Text(
+                  l10n.fenceDeleteValidationWarning,
+                  key: const Key('fence-delete-validation-warning'),
+                ),
+                const SizedBox(height: 8),
                 Text(l10n.fenceDeleteAlertsPrompt),
                 RadioListTile<FenceDeleteAlertsChoice>(
                   key: const Key('fence-delete-choice-keep'),

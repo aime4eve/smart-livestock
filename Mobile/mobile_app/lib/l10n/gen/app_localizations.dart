@@ -728,6 +728,18 @@ abstract class AppLocalizations {
   /// **'已删除围栏「{name}」及 {count} 条历史告警'**
   String ranchFenceDeletedWithAlerts(String name, int count);
 
+  /// No description provided for @fenceDeleteValidationWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'该围栏关联的进行中验证会话将被自动中止，历史记录保留。'**
+  String get fenceDeleteValidationWarning;
+
+  /// No description provided for @ranchFenceDeletedWithSessions.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除围栏「{name}」，并中止 {count} 个验证会话（历史已保留）'**
+  String ranchFenceDeletedWithSessions(String name, int count);
+
   /// No description provided for @ranchConfirmDeleteFence.
   ///
   /// In zh, this message translates to:

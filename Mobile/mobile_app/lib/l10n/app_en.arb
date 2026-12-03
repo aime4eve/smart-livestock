@@ -219,6 +219,19 @@
       }
     }
   },
+  "fenceDeleteValidationWarning": "A validation session linked to this fence will be aborted automatically; its history is kept.",
+  "@fenceDeleteValidationWarning": {},
+  "ranchFenceDeletedWithSessions": "Deleted fence {name}; aborted {count} validation session(s) (history kept)",
+  "@ranchFenceDeletedWithSessions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ranchConfirmDeleteFence": "Confirm delete {name}? This cannot be undone.",
   "fenceDeleteAlertsPrompt": "How should this fence's alert history be handled?",
   "@fenceDeleteAlertsPrompt": {},
