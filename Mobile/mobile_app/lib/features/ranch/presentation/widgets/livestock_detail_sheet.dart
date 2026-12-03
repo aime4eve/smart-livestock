@@ -247,10 +247,18 @@ class LivestockDetailSheet extends StatelessWidget {
 
   Widget _buildHandle(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // The row must be tall enough to hold the close button (top 10 + 24 = 34).
-    // When only the drag handle sized the Stack (11px), the Positioned button
-    // below y=11 was clipped (default Clip.hardEdge) and could not be tapped.
+    // The row must span the sheet's full width: a Stack sizes itself to its
+    // non-positioned children (the 32px drag handle), so a shrink-wrapped row
+    // made `Positioned(right: 14)` measure from the handle's edge and parked
+    // the close button on top of the drag handle instead of the sheet's
+    // top-right corner. Stretching the row (the parent Column hands out a
+    // loose but bounded width constraint, so double.infinity resolves to the
+    // sheet width) re-anchors `right: 14` to the sheet's corner.
+    // The row must also be tall enough to hold the close button (top 10 + 24
+    // = 34); when it was only 11px tall the button below y=11 was clipped
+    // (default Clip.hardEdge) and could not be tapped.
     return SizedBox(
+      width: double.infinity,
       height: 34,
       child: Stack(
         alignment: Alignment.topCenter,
