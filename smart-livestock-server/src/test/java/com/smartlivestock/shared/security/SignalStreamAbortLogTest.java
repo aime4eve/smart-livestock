@@ -392,6 +392,31 @@ class SignalStreamAbortLogTest {
         }
     }
 
+    /**
+     * Review fix for #61: a handler method that declares a path variable its
+     * mapping template does not have (the {@code ghost=1} gated stub endpoint
+     * below is exactly that shape) is a server-side routing bug: it must keep
+     * the generic 500 with its ERROR log, not the client-error 400 of the
+     * request-binding family handler.
+     */
+    @Test
+    void missingPathVariableStaysServerErrorWith500() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=x&ghost=1");
+            assertTrue(firstLine(response).contains(" 500"),
+                    "a missing path variable is a server-side routing bug and must stay 500, got: "
+                            + firstLine(response) + describeOwnErrorEvents());
+            settle();
+            stopContext();
+            assertServerErrorForMissingPathVariable();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
     // ----- application lifecycle -----
 
     /**
@@ -519,6 +544,43 @@ class SignalStreamAbortLogTest {
         String prefix = REQUEST_THREAD_PREFIX.get();
         return (prefix != null && threadName.startsWith(prefix))
                 || HEARTBEAT_THREAD_NAME.equals(threadName);
+    }
+
+    /**
+     * The server-error path keeps the generic handler's logging on this
+     * server's threads: exactly one ERROR carrying the missing path-variable
+     * exception, no plain WARN line (that would be the client-error treatment
+     * the review rejected), and no container SEVERE record.
+     */
+    private void assertServerErrorForMissingPathVariable() {
+        if (REQUEST_THREAD_PREFIX.get() == null) {
+            fail("no request thread of this server was observed; the quiet assertion would be vacuous");
+        }
+        List<ILoggingEvent> ownErrors = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        List<ILoggingEvent> ownPlainWarns = logbackCapture.list.stream()
+                .filter(event -> event.getLevel() == Level.WARN)
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        List<String> juliSevere = juliCapture.records.stream()
+                .filter(record -> isOwnThread(record.threadName()))
+                .filter(record -> record.line().startsWith("SEVERE"))
+                .map(JuliCapture.Record::line)
+                .toList();
+        assertEquals(1, ownErrors.size(),
+                () -> "expected exactly one ERROR for the server-side bug, got: " + ownErrors.size());
+        assertEquals("org.springframework.web.bind.MissingPathVariableException",
+                ownErrors.get(0).getThrowableProxy() == null
+                        ? null
+                        : ownErrors.get(0).getThrowableProxy().getClassName(),
+                "the ERROR must carry the missing path-variable exception");
+        assertEquals(0, ownPlainWarns.size(),
+                () -> "a server-side routing bug must not be logged as a client WARN, got: "
+                        + ownPlainWarns.stream().map(ILoggingEvent::getFormattedMessage).toList());
+        assertEquals(0, juliSevere.size(),
+                () -> "the container must stay quiet for the handled server error, got: " + juliSevere);
     }
 
     private void assertNoWarnOrAbove() {
@@ -926,6 +988,22 @@ class SignalStreamAbortLogTest {
         @PreDestroy
         void shutdown() {
             heartbeatExecutor.shutdownNow();
+        }
+
+        /**
+         * A handler method that reads a path variable its mapping template
+         * does not provide is a server-side routing bug; this stub has
+         * exactly that shape on the same stream path, gated to
+         * {@code ghost=1} requests so it never interferes with the regular
+         * scenarios. Argument resolution fails with
+         * MissingPathVariableException before the method runs, which is the
+         * production failure the review of issue #61 asked to keep a server
+         * error.
+         */
+        @GetMapping(path = STREAM_PATH, params = "ghost=1")
+        public SseEmitter misroutedTemplateVariable(@PathVariable("ghost") long ghost) {
+            // Never runs: argument resolution fails first.
+            return null;
         }
 
         @GetMapping(path = STREAM_PATH, produces = "text/event-stream")

@@ -13,6 +13,8 @@ import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.bind.MissingMatrixVariableException;
+import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -32,7 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the caller's fault and gets a 400 with {@link ErrorCode#VALIDATION_ERROR}
  * instead of the generic 500, while SSE callers (Accept: text/event-stream)
  * get a bodyless 400 because no JSON converter can satisfy that Accept and a
- * JSON body attempt would raise HttpMediaTypeNotAcceptableException.
+ * JSON body attempt would raise HttpMediaTypeNotAcceptableException. The
+ * missing path/matrix variable subclasses are the carved-out exception: they
+ * signal a server-side routing bug and keep the generic 500 with its ERROR
+ * log (review of issue #61).
  */
 class GlobalExceptionHandlerBadRequestTest {
 
@@ -154,6 +159,28 @@ class GlobalExceptionHandlerBadRequestTest {
                 "Spring's negotiation ignores unparsable Accept entries, so the body is safe");
     }
 
+    @Test
+    void missingPathVariableStaysAServerError() throws NoSuchMethodException {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleMissingTemplateVariable(
+                new MissingPathVariableException("farmId", stringParameter()));
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+        assertNotNull(response.getBody(), "a server-side template bug keeps the 500 body");
+        assertEquals(ErrorCode.INTERNAL_ERROR.name(), response.getBody().getCode());
+        assertServerSideErrorLog();
+    }
+
+    @Test
+    void missingMatrixVariableStaysAServerError() throws NoSuchMethodException {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleMissingTemplateVariable(
+                new MissingMatrixVariableException("matrixVar", stringParameter()));
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(ErrorCode.INTERNAL_ERROR.name(), response.getBody().getCode());
+        assertServerSideErrorLog();
+    }
+
     private void assertExactlyOneWarnLine() {
         List<ILoggingEvent> warnPlus = eventsAtLeast(Level.WARN);
         assertEquals(1, warnPlus.size(),
@@ -174,6 +201,30 @@ class GlobalExceptionHandlerBadRequestTest {
 
     @SuppressWarnings("unused")
     private static void sampleEndpoint(String anyHeader) {
+    }
+
+    /**
+     * The server-error contract of {@code handleMissingTemplateVariable}:
+     * the generic handler's logging is kept — exactly one ERROR carrying the
+     * stack trace, and no plain WARN line (that would be the client-error
+     * treatment the review of issue #61 rejected for these server-side bugs).
+     */
+    private void assertServerSideErrorLog() {
+        List<ILoggingEvent> errors = eventsAtLeast(Level.ERROR);
+        assertEquals(1, errors.size(),
+                () -> "expected exactly one ERROR log event, got: "
+                        + describe(eventsAtLeast(Level.DEBUG)));
+        assertNotNull(errors.get(0).getThrowableProxy(),
+                "the server-error path must keep the stack trace");
+        assertEquals(0, eventsAt(Level.WARN).size(),
+                () -> "a server-side bug must not be logged as a client WARN, got: "
+                        + describe(eventsAtLeast(Level.DEBUG)));
+    }
+
+    private List<ILoggingEvent> eventsAt(Level level) {
+        return appender.list.stream()
+                .filter(event -> event.getLevel() == level)
+                .toList();
     }
 
     private List<ILoggingEvent> eventsAtLeast(Level level) {

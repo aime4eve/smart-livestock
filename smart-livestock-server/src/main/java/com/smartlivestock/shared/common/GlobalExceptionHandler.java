@@ -19,6 +19,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingMatrixVariableException;
+import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.ServletRequestBindingException;
@@ -156,11 +158,14 @@ public class GlobalExceptionHandler {
      * {@link ServletRequestBindingException}) or a value that cannot be
      * converted ({@link MethodArgumentTypeMismatchException}) — is the
      * caller's fault and gets a 400 instead of the generic 500 (issue #61).
-     * SSE callers advertise {@code Accept: text/event-stream}, which no JSON
-     * converter satisfies, so writing the JSON body would raise
-     * HttpMediaTypeNotAcceptableException and let the original exception
-     * escape as a 500 again (the "Failure in {@code @ExceptionHandler}"
-     * noise from issue #43): those requests get a bodyless 400.
+     * The missing path/matrix variable subclasses are carved out below:
+     * they are server-side routing bugs and keep the server-error
+     * treatment. SSE callers advertise {@code Accept: text/event-stream},
+     * which no JSON converter satisfies, so writing the JSON body would
+     * raise HttpMediaTypeNotAcceptableException and let the original
+     * exception escape as a 500 again (the "Failure in
+     * {@code @ExceptionHandler}" noise from issue #43): those requests get
+     * a bodyless 400.
      */
     @ExceptionHandler({ServletRequestBindingException.class,
             MethodArgumentTypeMismatchException.class})
@@ -221,6 +226,23 @@ public class GlobalExceptionHandler {
         }
         return acceptable.stream()
                 .anyMatch(candidate -> candidate.isCompatibleWith(MediaType.APPLICATION_JSON));
+    }
+
+    /**
+     * A missing path or matrix variable is not the client's fault: the
+     * handler method declares a template variable its mapping does not
+     * provide, which is a server-side routing bug (Spring's own
+     * DefaultHandlerExceptionResolver answers it as a server error too).
+     * This mapping is more specific than the request-binding family handler
+     * above — Spring resolves {@code @ExceptionHandler} by the closest
+     * exception type — so the two exceptions are carved out of the 400 and
+     * keep the generic 500 with its ERROR log (review of issue #61).
+     */
+    @ExceptionHandler({MissingPathVariableException.class,
+            MissingMatrixVariableException.class})
+    public ResponseEntity<ApiResponse<Void>> handleMissingTemplateVariable(
+            ServletRequestBindingException ex) {
+        return handleGenericException(ex);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
