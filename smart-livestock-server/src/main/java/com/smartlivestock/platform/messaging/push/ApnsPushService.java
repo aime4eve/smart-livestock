@@ -12,8 +12,10 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -45,8 +47,11 @@ public class ApnsPushService {
                         Consumer<String> invalidTokenSink) {
         ApnsClient client = clientFor(properties.getEnvironment());
         if (client == null) {
+            // "key configured" must reflect an actually usable key source
+            // (non-blank base64 or path) — a null check alone lies because
+            // the yml placeholder defaults bind empty strings (#42).
             log.warn("[push] APNs client unavailable (enabled={}, key configured: {}) — skipping {} sends",
-                    properties.isEnabled(), properties.getKeyPath() != null, tokens.size());
+                    properties.isEnabled(), hasKeyMaterial(), tokens.size());
             return;
         }
         for (UserPushTokenJpaEntity tokenRow : tokens) {
@@ -85,9 +90,25 @@ public class ApnsPushService {
                 return existing;
             }
         }
-        if (properties.getKeyId() == null || properties.getTeamId() == null
-                || (properties.getKeyBase64() == null && properties.getKeyPath() == null)) {
-            log.error("[push] APNs enabled but key-id/team-id/key material incomplete — push disabled");
+        // Blank-aware completeness guard: the yml placeholder defaults bind
+        // empty strings, so null checks never fired and a blank keyPath
+        // reached the file loader as a bare FileNotFoundException (#42).
+        // Screened here — before the try block — so loadSigningKey() is only
+        // ever called with a complete config and no runtime exception can
+        // escape into the dispatch thread.
+        List<String> missing = new ArrayList<>();
+        if (isBlank(properties.getKeyId())) {
+            missing.add("key-id");
+        }
+        if (isBlank(properties.getTeamId())) {
+            missing.add("team-id");
+        }
+        if (!hasKeyMaterial()) {
+            missing.add("key-base64 or key-path (one required)");
+        }
+        if (!missing.isEmpty()) {
+            log.error("[push] APNs client unavailable (environment={}): missing {} — push disabled",
+                    environment, missing);
             return null;
         }
         try {
@@ -114,16 +135,33 @@ public class ApnsPushService {
     /** Base64 env var wins over the file path — see PushProperties.keyBase64. */
     private ApnsSigningKey loadSigningKey()
             throws IOException, GeneralSecurityException {
-        if (properties.getKeyBase64() != null && !properties.getKeyBase64().isBlank()) {
+        if (!isBlank(properties.getKeyBase64())) {
             byte[] pem = java.util.Base64.getDecoder()
                     .decode(properties.getKeyBase64().replaceAll("\\s", ""));
             return ApnsSigningKey.loadFromInputStream(
                     new java.io.ByteArrayInputStream(pem),
                     properties.getTeamId(), properties.getKeyId());
         }
+        if (isBlank(properties.getKeyPath())) {
+            // clientFor() screens this before the try block; kept as a hard
+            // stop so a blank path can never surface as a bare
+            // FileNotFoundException with an empty path name.
+            throw new IllegalStateException(
+                    "APNs signing key not configured: set either "
+                            + "smartlivestock.push.apns.key-base64 or smartlivestock.push.apns.key-path");
+        }
         return ApnsSigningKey.loadFromPkcs8File(
                 new File(properties.getKeyPath()),
                 properties.getTeamId(), properties.getKeyId());
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    /** True when at least one key source (base64 or file path) is non-blank. */
+    private boolean hasKeyMaterial() {
+        return !isBlank(properties.getKeyBase64()) || !isBlank(properties.getKeyPath());
     }
 
     private static String tail(String token) {
