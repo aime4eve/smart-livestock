@@ -54,8 +54,13 @@ class SignalStreamHubTest {
             assertThat(hub.countUserFarmConnections(9L, 1L)).isEqualTo(index + 1);
         }
 
+        // Issue #61: the over-limit connect is a deliberate rejection (429
+        // via the handler), not a server failure - and it must leave the five
+        // established connections untouched.
         assertThatThrownBy(() -> hub.connect(grant(), "2:3:4", null, 5))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(SignalStreamLimitReachedException.class)
+                .hasMessage("Signal stream connection limit reached");
+        assertThat(hub.countUserFarmConnections(9L, 1L)).isEqualTo(5);
     }
 
     private TicketGrant grant() {

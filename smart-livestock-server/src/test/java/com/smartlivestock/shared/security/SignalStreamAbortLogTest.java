@@ -5,6 +5,12 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.smartlivestock.identity.application.TenantSubscriptionResolver;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService.MapCursor;
+import com.smartlivestock.ranch.application.signal.SignalStreamTicketService;
+import com.smartlivestock.ranch.application.signal.SignalStreamTicketService.TicketGrant;
+import com.smartlivestock.ranch.infrastructure.signal.SignalStreamHub;
 import com.smartlivestock.shared.common.GlobalExceptionHandler;
 import com.smartlivestock.shared.common.MessageResolver;
 import jakarta.annotation.PreDestroy;
@@ -18,6 +24,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
 import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
@@ -43,6 +50,11 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.when;
 
 /**
  * Regression test for GitLab issue #43: when a client drops an SSE stream,
@@ -92,11 +105,20 @@ class SignalStreamAbortLogTest {
     private static final long SETTLE_MS = 3_000;
     private static final String STREAM_PATH = "/api/v1/farms/{farmId}/signals/stream";
     private static final String HEARTBEAT_THREAD_NAME = "signal-stream-test-heartbeat";
+    /**
+     * Per-user-farm stream limit wired into the real {@link SignalStreamHub}
+     * for the connection-limit scenario (issue #61), via the test property
+     * source.
+     */
+    private static final int STREAM_LIMIT = 2;
+    private static final Long LIMIT_USER_ID = 9L;
+    private static final Long LIMIT_TENANT_ID = 7L;
     /** Thread-name prefix of this server's Tomcat endpoint, recorded by {@link RequestThreadRecorder}. */
     private static final AtomicReference<String> REQUEST_THREAD_PREFIX = new AtomicReference<>();
 
     private AnnotationConfigServletWebServerApplicationContext context;
     private StubSignalStreamController stubController;
+    private SignalRevisionService signalRevisionService;
     private ListAppender<ILoggingEvent> logbackCapture;
     private JuliCapture juliCapture;
 
@@ -281,6 +303,49 @@ class SignalStreamAbortLogTest {
         }
     }
 
+    /**
+     * Issue #61: with the real {@link SignalStreamHub} wired (limit
+     * {@value #STREAM_LIMIT} via the test property source), the first
+     * {@value #STREAM_LIMIT} stream connects are answered normally with their
+     * first frame, while the next connect is rejected with 429 (not 500) and
+     * without an ERROR log. The SSE-accept request gets the bodyless 429; a
+     * request without an Accept header gets the JSON body carrying
+     * RATE_LIMIT_EXCEEDED.
+     */
+    @Test
+    void connectionLimitIsAnswered429WithoutErrorLog() throws Exception {
+        List<Socket> openConnections = new ArrayList<>();
+        try {
+            startApplication(300);
+            stubRevisionForLimit(1L);
+            String limitStream = STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID() + "&probe=limit";
+            for (int slot = 0; slot < STREAM_LIMIT; slot++) {
+                openConnections.add(openStreamAndKeep(port(), limitStream));
+            }
+            String sseRejected = httpGet(port(), limitStream, "text/event-stream");
+            assertTrue(firstLine(sseRejected).contains(" 429"),
+                    "the over-limit SSE request must get 429, got: " + firstLine(sseRejected)
+                            + describeOwnErrorEvents());
+            assertFalse(sseRejected.contains("RATE_LIMIT_EXCEEDED"),
+                    "the SSE branch must not attempt a JSON body, got: " + sseRejected);
+            String jsonRejected = httpGet(port(), limitStream);
+            assertTrue(firstLine(jsonRejected).contains(" 429"),
+                    "the over-limit request without Accept must get 429, got: "
+                            + firstLine(jsonRejected) + describeOwnErrorEvents());
+            assertTrue(jsonRejected.contains("RATE_LIMIT_EXCEEDED"),
+                    "the JSON body must carry the rate-limit code, got: " + jsonRejected);
+            closeQuietly(openConnections);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            closeQuietly(openConnections);
+            stopContext();
+            detachCapture();
+        }
+    }
+
     // ----- application lifecycle -----
 
     /**
@@ -295,7 +360,10 @@ class SignalStreamAbortLogTest {
         REQUEST_THREAD_PREFIX.set(null);
         context = new AnnotationConfigServletWebServerApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
-                "signal-stream-abort-test", Map.of("server.port", "0", "server.address", "127.0.0.1")));
+                "signal-stream-abort-test", Map.of(
+                "server.port", "0",
+                "server.address", "127.0.0.1",
+                "signal.stream.max-connections-per-user-farm", String.valueOf(STREAM_LIMIT))));
         context.register(
                 SecurityConfig.class,
                 GlobalExceptionHandler.class,
@@ -305,6 +373,7 @@ class SignalStreamAbortLogTest {
         context.refresh();
         stubController = context.getBean(StubSignalStreamController.class);
         stubController.configureHeartbeat(heartbeatMs);
+        signalRevisionService = context.getBean(SignalRevisionService.class);
     }
 
     private void stopContext() {
@@ -348,6 +417,20 @@ class SignalStreamAbortLogTest {
 
     private int port() {
         return context.getWebServer().getPort();
+    }
+
+    /**
+     * Stubs the mocked {@link SignalRevisionService} so the real hub's
+     * connect reaches its first {@code :connected} frame for the limit
+     * scenario: current revision equals the requested cursor, so no
+     * signal-changed event follows the comment.
+     */
+    private void stubRevisionForLimit(Long farmId) {
+        FarmSignalRevision revision = new FarmSignalRevision(
+                farmId, 1L, 0L, 0L, Instant.parse("2026-09-28T00:00:00Z"));
+        when(signalRevisionService.ensureFarm(farmId)).thenReturn(revision);
+        when(signalRevisionService.validateMapCursor(revision, "0:0:0"))
+                .thenReturn(new MapCursor(1L, 0L, 0L));
     }
 
     // ----- assertions -----
@@ -536,6 +619,44 @@ class SignalStreamAbortLogTest {
     }
 
     /**
+     * Opens one SSE request with a raw socket and returns the still-open
+     * socket once the first {@code :connected} frame arrived; used to hold
+     * stream connections open while a later request tests the connection
+     * limit (issue #61). Fails if the server closes before the first frame.
+     */
+    private static Socket openStreamAndKeep(int port, String pathWithQuery) throws IOException {
+        Socket socket = new Socket();
+        socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
+        socket.setSoTimeout(8000);
+        socket.getOutputStream().write(("GET " + pathWithQuery
+                + " HTTP/1.1\r\nHost: localhost\r\nAccept: text/event-stream\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        socket.getOutputStream().flush();
+        StringBuilder received = new StringBuilder();
+        byte[] buf = new byte[256];
+        while (received.indexOf(":connected") < 0 && received.length() < 4096) {
+            int n = socket.getInputStream().read(buf);
+            if (n < 0) {
+                throw new IOException(
+                        "server closed the stream before the first frame, got: " + received);
+            }
+            received.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+        }
+        return socket;
+    }
+
+    /** Best-effort close of kept-open stream sockets; the container also notices dead sockets. */
+    private static void closeQuietly(List<Socket> sockets) {
+        for (Socket socket : sockets) {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+                // already dead
+            }
+        }
+    }
+
+    /**
      * Opens one SSE request with a raw socket, waits for the first
      * {@code :connected} frame, then aborts: RST (soLinger 0) emulates an
      * abrupt client death that the server only notices on its next write;
@@ -653,6 +774,33 @@ class SignalStreamAbortLogTest {
         MessageResolver messageResolver() {
             return Mockito.mock(MessageResolver.class);
         }
+
+        /**
+         * The real signal-stream beans behind the connection-limit scenario
+         * (issue #61): the production hub constructor reads the small limit
+         * from the test property source; revision stubs only validate the
+         * cursor so connect reaches its first frame.
+         */
+        @Bean
+        SignalRevisionService signalRevisionService() {
+            return Mockito.mock(SignalRevisionService.class);
+        }
+
+        @Bean
+        SignalStreamTicketService signalStreamTicketService() {
+            return new SignalStreamTicketService(
+                    Clock.fixed(Instant.parse("2026-09-28T00:00:00Z"), ZoneOffset.UTC),
+                    Duration.ofSeconds(30),
+                    Duration.ofMinutes(10));
+        }
+
+        @Bean
+        SignalStreamHub signalStreamHub(
+                SignalRevisionService revisionService,
+                @Value("${signal.stream.max-connections-per-user-farm:5}")
+                int maxConnectionsPerUserFarm) {
+            return new SignalStreamHub(revisionService, maxConnectionsPerUserFarm);
+        }
     }
 
     /** Test-only filter that records the thread-name prefix of this server's Tomcat request threads. */
@@ -689,6 +837,15 @@ class SignalStreamAbortLogTest {
                 });
         private final List<SseEmitter> live = new CopyOnWriteArrayList<>();
         private final AtomicInteger closedConnections = new AtomicInteger();
+        private final SignalStreamHub signalStreamHub;
+        private final SignalStreamTicketService ticketService;
+
+        StubSignalStreamController(
+                SignalStreamHub signalStreamHub,
+                SignalStreamTicketService ticketService) {
+            this.signalStreamHub = signalStreamHub;
+            this.ticketService = ticketService;
+        }
 
         private volatile long heartbeatMs = 300;
 
@@ -732,6 +889,28 @@ class SignalStreamAbortLogTest {
                 // Forces a real container error-page dispatch on an uncommitted response.
                 response.sendError(418);
                 return null;
+            }
+            if ("limit".equals(probe)) {
+                // Route through the real SignalStreamHub (the test property
+                // source sets a small per-user-farm limit): every request
+                // issues a fresh grant, so the (N+1)th connect is rejected by
+                // the hub. Same shape as the production controller: pass the
+                // hub's live count for this user+farm pair (issue #61).
+                TicketGrant issued = ticketService.issue(LIMIT_USER_ID, LIMIT_TENANT_ID, farmId);
+                TicketGrant grant = ticketService.consume(
+                        issued.ticket(), LIMIT_USER_ID, LIMIT_TENANT_ID, farmId,
+                        issued.streamToken());
+                SseEmitter emitter = signalStreamHub.connect(
+                        grant,
+                        "0:0:0",
+                        null,
+                        signalStreamHub.countUserFarmConnections(LIMIT_USER_ID, farmId));
+                // Track the hub emitter like the stub's own ones so teardown
+                // drains it: a hub emitter still open at container shutdown
+                // expires through AsyncRequestTimeoutException and the generic
+                // 500 handler would log ERROR for it (issue #61 quietness).
+                live.add(emitter);
+                return emitter;
             }
             SseEmitter emitter = new SseEmitter(0L);
             emitter.send(SseEmitter.event().comment("connected"));

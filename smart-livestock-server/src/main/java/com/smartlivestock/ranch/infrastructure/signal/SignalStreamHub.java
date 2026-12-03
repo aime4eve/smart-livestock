@@ -4,6 +4,7 @@ import com.smartlivestock.ranch.application.signal.SignalCursorTooOldException;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.MapCursor;
+import com.smartlivestock.ranch.application.signal.SignalStreamLimitReachedException;
 import com.smartlivestock.ranch.application.signal.SignalStreamNotification;
 import com.smartlivestock.ranch.application.signal.SignalStreamNotificationService;
 import com.smartlivestock.ranch.application.signal.SignalStreamTicketService.TicketGrant;
@@ -65,7 +66,7 @@ public class SignalStreamHub implements SignalStreamNotificationService.Broadcas
             int activeConnections
     ) {
         if (activeConnections >= maxConnectionsPerUserFarm) {
-            throw new IllegalStateException("Signal stream connection limit reached");
+            throw new SignalStreamLimitReachedException("Signal stream connection limit reached");
         }
 
         SseEmitter emitter = emitterSupplier.get();

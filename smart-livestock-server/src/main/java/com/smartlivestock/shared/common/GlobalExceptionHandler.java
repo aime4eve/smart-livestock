@@ -1,6 +1,7 @@
 package com.smartlivestock.shared.common;
 
 import com.smartlivestock.ranch.application.signal.SignalCursorTooOldException;
+import com.smartlivestock.ranch.application.signal.SignalStreamLimitReachedException;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -71,6 +72,27 @@ public class GlobalExceptionHandler {
                         Map.of("resyncRequired", true),
                         requestId
                 ));
+    }
+
+    /**
+     * A stream request from a client that already holds the configured number
+     * of connections for its user+farm pair is deliberately rejected instead
+     * of answered 500: 429 tells the client it hit a limit, not a server
+     * failure (issue #61). SSE callers (Accept: text/event-stream) get the
+     * bodyless variant, for the same content-negotiation reason as the
+     * bad-request handler above.
+     */
+    @ExceptionHandler(SignalStreamLimitReachedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSignalStreamLimitReached(
+            SignalStreamLimitReachedException ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        log.warn("[{}] Signal stream limit reached: {}", requestId, ex.getMessage());
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ApiResponse.error(ErrorCode.RATE_LIMIT_EXCEEDED, ex.getMessage(), requestId));
     }
 
     @ExceptionHandler(DomainException.class)
