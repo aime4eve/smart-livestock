@@ -298,7 +298,11 @@ class HealthApplicationServiceMarkDiseasedTest {
     @Test
     @DisplayName("contactsGenerated=0 时响应附 error.epidemicNoGpsWindow 提示码，>0 时无提示")
     void controllerAttachesNoGpsWarningOnlyOnZeroContacts() {
-        EpidemicController controller = new EpidemicController(service, workbenchService);
+        // GitLab #60: the controller now takes an ownership guard; this test
+        // never sets a tenant context, so the guard skips without touching
+        // its (null) repositories.
+        EpidemicController controller = new EpidemicController(service, workbenchService,
+                new com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard(null, null, null));
 
         when(contactAnalysisService.analyzeAndStore(anyLong(), anyLong(), any())).thenReturn(0);
         var empty = controller.markDiseased(FARM_ID, new MarkDiseaseRequest(22L, "牛结核疑似", null));

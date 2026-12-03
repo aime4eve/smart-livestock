@@ -3,6 +3,7 @@ package com.smartlivestock.health.interfaces.app;
 import com.smartlivestock.health.application.dto.HealthDtos.*;
 import com.smartlivestock.health.application.service.EpidemicWorkbenchService;
 import com.smartlivestock.health.application.service.HealthApplicationService;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.common.ApiResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +21,7 @@ public class EpidemicController {
 
     private final HealthApplicationService healthService;
     private final EpidemicWorkbenchService workbenchService;
+    private final AppOwnershipGuard appOwnershipGuard;
 
     /** Warning code surfaced when the instant analysis found no GPS data in
      *  the window (spec §4.2): HTTP stays 200, the client shows a no-GPS
@@ -76,6 +78,10 @@ public class EpidemicController {
     @PostMapping("/epidemic/mark")
     public ResponseEntity<ApiResponse<MarkDiseaseResponse>> markDiseased(
             @PathVariable Long farmId, @RequestBody MarkDiseaseRequest request) {
+        // GitLab #60: the marked animal must belong to the path farm — the
+        // trace update itself is farm-scoped, but an unvalidated foreign id
+        // would still be written into this farm's trace rows.
+        appOwnershipGuard.requireLivestockInFarm(request.livestockId(), farmId);
         HealthApplicationService.MarkDiseasedResult result = healthService.markDiseased(
                 farmId, request.livestockId(), request.diseaseType(), request.windowHours());
         String warning = result.contactsGenerated() == 0 ? WARNING_NO_GPS_WINDOW : null;
@@ -85,6 +91,10 @@ public class EpidemicController {
     @DeleteMapping("/epidemic/mark/{livestockId}")
     public ResponseEntity<ApiResponse<Void>> unmarkDiseased(
             @PathVariable Long farmId, @PathVariable Long livestockId) {
+        // GitLab #60: unmarking clears flags and cancels disposition tasks by
+        // the livestock id alone — without the farm check a foreign tenant's
+        // epidemic marks could be wiped.
+        appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         healthService.unmarkDiseased(farmId, livestockId);
         workbenchService.cancelActiveBySource(livestockId);
         return ResponseEntity.ok(ApiResponse.ok(null));

@@ -50,6 +50,16 @@ public class GatewayRegistryController {
             @PathVariable String gatewayId,
             @RequestBody MarkPositionRequest request) {
         verifyFarmOwnership(farmId);
+        // GitLab #60: gateway_registry has no ownership column (one global
+        // row per physical gateway), so ownership cannot be checked directly.
+        // The markable set is the farm's discovery window — the exact list
+        // GET /gateways offers — computed by the same service method as the
+        // discovery endpoint. Platform admin direct logins (empty tenant)
+        // skip, mirroring verifyFarmOwnership above.
+        if (TenantContext.getCurrentTenant() != null
+                && !gatewayRegistryService.isGatewayVisibleFromFarm(gatewayId, farmId)) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "网关不存在: " + gatewayId);
+        }
         GatewayRegistryService.MarkResult result = gatewayRegistryService.markPosition(
                 gatewayId,
                 request.latitude(),
