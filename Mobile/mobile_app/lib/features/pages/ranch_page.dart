@@ -13,6 +13,7 @@ import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
 import 'package:hkt_livestock_agentic/core/map/tile_source_watermark.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/core/map/farm_map_center.dart';
+import 'package:hkt_livestock_agentic/core/map/fence_camera.dart';
 import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/features/fence/domain/track_draft_area.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_scope.dart';
@@ -427,6 +428,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
             context,
             overview,
             canManage,
+            shouldTransform: shouldTransform,
             fenceStatusMap: fenceStatusMap,
             outsideFenceCount: signalOutsideFenceCount,
             noPositionCodes: signalNoPositionCodes,
@@ -460,10 +462,23 @@ class _RanchPageState extends ConsumerState<RanchPage>
 
   // ── Bottom sheet with segmented tabs ──
 
+  /// Height of the screen currently (potentially) covered by the bottom
+  /// sheet at its snap position — the single source for both the sheet's
+  /// maxHeight and the fence-selection camera padding (GitLab #59), so the
+  /// two can never drift apart.
+  double _sheetOcclusionHeight(BuildContext context) {
+    return switch (_sheetSnap) {
+      0 => 80.0, // peek: handle + tab bar only
+      1 => MediaQuery.of(context).size.height * 0.40,
+      _ => MediaQuery.of(context).size.height * 0.85,
+    };
+  }
+
   Widget _buildBottomSheet(
     BuildContext context,
     RanchOverview overview,
     bool canManage, {
+    required bool shouldTransform,
     required Map<String, String> fenceStatusMap,
     required int outsideFenceCount,
     required List<String> noPositionCodes,
@@ -479,13 +494,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
     return AnimatedContainer(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
-      constraints: BoxConstraints(
-        maxHeight: switch (_sheetSnap) {
-          0 => 80.0, // peek: handle + tab bar only
-          1 => MediaQuery.of(context).size.height * 0.40,
-          _ => MediaQuery.of(context).size.height * 0.85,
-        },
-      ),
+      constraints: BoxConstraints(maxHeight: _sheetOcclusionHeight(context)),
       decoration: const BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -603,11 +612,42 @@ class _RanchPageState extends ConsumerState<RanchPage>
                           final fence = fences
                               .where((f) => f.id == id)
                               .firstOrNull;
-                          if (fence != null) {
-                            _mapController.move(
-                              _fenceCenter(fence.points),
-                              16.0,
-                            );
+                          // Camera target must live in the same datum as the
+                          // polygon layer (GitLab #59): raw WGS-84 targets on
+                          // GCJ-02 tiles land ~660 m away from the drawn fence.
+                          if (fence != null && fence.points.isNotEmpty) {
+                            if (fence.points.length >= 3) {
+                              // Fit the fence into the area actually visible
+                              // above the bottom sheet (pad the bottom by the
+                              // current snap height so the sheet never hides
+                              // the selection).
+                              _mapController.fitCamera(
+                                CameraFit.bounds(
+                                  bounds: LatLngBounds.fromPoints(
+                                    fenceDisplayPoints(
+                                      fence.points,
+                                      gcjTiles: shouldTransform,
+                                    ),
+                                  ),
+                                  padding: EdgeInsets.fromLTRB(
+                                    48,
+                                    48,
+                                    48,
+                                    _sheetOcclusionHeight(context) + 16,
+                                  ),
+                                  maxZoom: 16,
+                                ),
+                              );
+                            } else {
+                              // Degenerate ring (< 3 vertices): center on it.
+                              final center = fenceDisplayCenter(
+                                fence.points,
+                                gcjTiles: shouldTransform,
+                              );
+                              if (center != null) {
+                                _mapController.move(center, 16.0);
+                              }
+                            }
                           }
                         }
                       });

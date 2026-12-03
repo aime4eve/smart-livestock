@@ -14,6 +14,7 @@ import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
 import 'package:hkt_livestock_agentic/core/map/tile_source_watermark.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
+import 'package:hkt_livestock_agentic/core/map/fence_camera.dart';
 import 'package:hkt_livestock_agentic/core/models/view_state.dart';
 import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
@@ -442,10 +443,19 @@ class _FencePageState extends ConsumerState<FencePage>
                                 canManage: canManage,
                                 onTap: () {
                                   controller.select(fence.id);
-                                  _mapController.move(
-                                    _fenceCenter(fence.points),
-                                    16.0,
+                                  // Camera target must share the polygon
+                                  // layer's datum (GitLab #59): the browse
+                                  // polygons are drawn transformed on GCJ-02
+                                  // tiles, so the camera must be too.
+                                  final center = fenceDisplayCenter(
+                                    fence.points,
+                                    gcjTiles: _shouldTransformAt(
+                                      _browseAnchor(fenceState),
+                                    ),
                                   );
+                                  if (center != null) {
+                                    _mapController.move(center, 16.0);
+                                  }
                                   setState(
                                       () => _panelOpen = false);
                                 },
@@ -453,10 +463,15 @@ class _FencePageState extends ConsumerState<FencePage>
                                   controller.select(fence.id);
                                   controller
                                       .startEditing(fence.id);
-                                  _mapController.move(
-                                    _fenceCenter(fence.points),
-                                    16.0,
+                                  final center = fenceDisplayCenter(
+                                    fence.points,
+                                    gcjTiles: _shouldTransformAt(
+                                      _browseAnchor(fenceState),
+                                    ),
                                   );
+                                  if (center != null) {
+                                    _mapController.move(center, 16.0);
+                                  }
                                   setState(
                                       () => _panelOpen = false);
                                 },

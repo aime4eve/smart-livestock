@@ -501,4 +501,39 @@ void main() {
     expect(find.text(forbiddenBannerText), findsNothing);
     expect(find.text('实时信号同步中断，正在自动恢复'), findsNothing);
   });
+
+  // GitLab #59 regression: selecting a fence must aim the camera at the SAME
+  // datum the polygon layer paints (GCJ-02 on 高德 tiles, raw WGS-84 on
+  // offline/OSM tiles) and place the fence fully inside the visible area
+  // above the bottom sheet. Asserted through the painted vertices' screen
+  // positions, so it holds whether this environment's tile probing picks
+  // GCJ-02 or WGS-84 tiles — a stale raw-WGS-84 camera target on GCJ-02
+  // tiles is ~660 m (~300 px at zoom 16) off and fails either range.
+  testWidgets(
+      'selected fence is fitted above the bottom sheet in the painted datum',
+      (tester) async {
+    await pumpRanchPage(tester, withMetadata: true);
+    final camera = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera;
+    final painted = mainFenceLayer(tester).polygons.single.points;
+    // Viewport is 430x1400 logical px; the sheet sits at snap 1 (40% height)
+    // → its top edge is at y = 840. The camera fit must keep every painted
+    // vertex inside [48, 1400-560-16] × [48, 430-48] (±1 px rounding).
+    const sheetTop = 840.0;
+    for (final vertex in painted) {
+      final screen = camera.latLngToScreenOffset(vertex);
+      expect(
+        screen.dy,
+        inInclusiveRange(47, sheetTop - 15),
+        reason: 'painted fence vertex must sit fully above the bottom sheet',
+      );
+      expect(
+        screen.dx,
+        inInclusiveRange(47, 430 - 47),
+        reason: 'painted fence vertex must respect the horizontal padding',
+      );
+    }
+  });
 }
