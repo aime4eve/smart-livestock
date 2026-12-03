@@ -288,6 +288,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonLoadFailed => 'Loading Failed';
 
   @override
+  String get resourceNotFoundTitle =>
+      'This record is not in the current farm, or it has been deleted';
+
+  @override
+  String get resourceNotFoundDescription =>
+      'Switch to the farm that owns this record and try again';
+
+  @override
+  String get resourceNotFoundBack => 'Back to ranch';
+
+  @override
   String commonDeleteFailed(String error) {
     return 'Delete failed: $error';
   }

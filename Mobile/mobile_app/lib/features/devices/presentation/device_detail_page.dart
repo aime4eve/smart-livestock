@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/devices/data/devices_api_repository.dart';
@@ -108,6 +110,11 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
+            // GitLab #60: a 404 means the device is not on this farm (or is
+            // gone) — friendly view instead of a raw error.
+            if (snapshot.error is NotFoundException) {
+              return const ResourceNotFoundView();
+            }
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -644,6 +644,24 @@ abstract class AppLocalizations {
   /// **'加载失败'**
   String get commonLoadFailed;
 
+  /// No description provided for @resourceNotFoundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'该记录不在当前牧场或已被删除'**
+  String get resourceNotFoundTitle;
+
+  /// No description provided for @resourceNotFoundDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'可切换到该记录所在的牧场后再试'**
+  String get resourceNotFoundDescription;
+
+  /// No description provided for @resourceNotFoundBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回牧场'**
+  String get resourceNotFoundBack;
+
   /// No description provided for @commonDeleteFailed.
   ///
   /// In zh, this message translates to:
