@@ -13,12 +13,16 @@ import 'package:hkt_livestock_agentic/app/app_route.dart';
 ///    (`/fence/form` — create AND edit, the draft was drawn against the
 ///    old farm; `/fence-validation/new|compare|:sessionId`).
 ///
-/// List-style pages (`/livestock`, `/devices`, `/twin/epidemic`,
-/// `/fence`, ...) are deliberately NOT matched — they refetch with the
-/// new activeFarmId. The validation guide page is static help content and
-/// stays as well.
+/// List-style pages (`/livestock`, `/devices`, `/fence`, ...) are
+/// deliberately NOT matched — they refetch with the new activeFarmId.
+/// One exception (ruling on the Task A review): the epidemic workbench
+/// drilled into a traced animal (`/twin/epidemic?sourceLivestockId=...`,
+/// where the contacts route redirects) IS matched, because that id rides
+/// the query of the list path. The validation guide page is static help
+/// content and stays as well.
 bool isResourceDetailRoute(String location) {
-  final path = _normalizePath(location);
+  final uri = Uri.parse(location);
+  final path = _normalizePath(uri.path);
   if (path.isEmpty) return false;
 
   // Whole-path literals.
@@ -47,6 +51,15 @@ bool isResourceDetailRoute(String location) {
     path,
     '${AppRoute.twinEpidemicContact.path}/:livestockId',
   )) {
+    return true;
+  }
+
+  // Epidemic workbench drilled into one livestock: the contacts route
+  // lands here, with the traced animal id riding the query of the list
+  // path — that id will 404 on the new farm, so the workbench must be
+  // left behind too.
+  if (path == AppRoute.twinEpidemic.path &&
+      (uri.queryParameters['sourceLivestockId'] ?? '').isNotEmpty) {
     return true;
   }
 

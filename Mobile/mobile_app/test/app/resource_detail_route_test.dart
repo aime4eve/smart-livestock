@@ -31,6 +31,15 @@ void main() {
       expect(isResourceDetailRoute('/twin/epidemic/contacts/7'), isTrue);
     });
 
+    test('epidemic workbench drilled into one livestock (query id)', () {
+      expect(
+        isResourceDetailRoute(
+          '/twin/epidemic?view=network&sourceLivestockId=7',
+        ),
+        isTrue,
+      );
+    });
+
     test('fence form (create)', () {
       expect(isResourceDetailRoute('/fence/form'), isTrue);
     });
@@ -73,10 +82,14 @@ void main() {
       expect(isResourceDetailRoute('/alerts'), isFalse);
     });
 
-    test('epidemic list, also with a source query', () {
+    test('epidemic list without a drilled-in livestock stays a list', () {
       expect(isResourceDetailRoute('/twin/epidemic'), isFalse);
+      expect(isResourceDetailRoute('/twin/epidemic?view=network'), isFalse);
+    });
+
+    test('epidemic list with an empty sourceLivestockId stays a list', () {
       expect(
-        isResourceDetailRoute('/twin/epidemic?view=network&sourceLivestockId=7'),
+        isResourceDetailRoute('/twin/epidemic?sourceLivestockId='),
         isFalse,
       );
     });
