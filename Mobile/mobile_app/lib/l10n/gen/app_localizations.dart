@@ -4552,6 +4552,24 @@ abstract class AppLocalizations {
   /// **'点击地图添加顶点（至少3个）'**
   String get fenceFormBannerPolyStart;
 
+  /// No description provided for @fenceFormLocate.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位到当前位置'**
+  String get fenceFormLocate;
+
+  /// No description provided for @fenceFormLocateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位失败，请检查设备定位是否可用'**
+  String get fenceFormLocateFailed;
+
+  /// No description provided for @fenceFormLocatePermissionDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获得定位权限，请在系统设置中开启'**
+  String get fenceFormLocatePermissionDenied;
+
   /// No description provided for @fenceFormFooterHint.
   ///
   /// In zh, this message translates to:

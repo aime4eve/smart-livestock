@@ -2503,6 +2503,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap the map to add vertices (at least 3)';
 
   @override
+  String get fenceFormLocate => 'Locate my position';
+
+  @override
+  String get fenceFormLocateFailed =>
+      'Location failed. Check that device location is available';
+
+  @override
+  String get fenceFormLocatePermissionDenied =>
+      'Location permission denied. Enable it in system settings';
+
+  @override
   String get fenceFormFooterHint =>
       'Tap Start Drawing in the top-right to set the area, or use Manual Entry';
 
