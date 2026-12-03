@@ -1,6 +1,8 @@
 package com.smartlivestock.shared.common;
 
 import com.smartlivestock.ranch.application.signal.SignalCursorTooOldException;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.io.IOException;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -139,6 +142,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(ErrorCode.STATE_CONFLICT, message, requestId));
+    }
+
+    /**
+     * An IOException surfacing on an ASYNC dispatch (or on the container's
+     * error-page re-dispatch) means a streaming response could not be written
+     * because the client is gone: Tomcat's ClientAbortException, Spring's
+     * AsyncRequestNotUsableException or a plain broken pipe. Nothing can be
+     * sent anymore and the server itself is healthy, so this only logs at
+     * DEBUG and does not attempt to write a body into the dead response
+     * (issue #43). On a REQUEST dispatch an IOException is a real failure and
+     * falls through to the generic handler (ERROR log + 500 body), exactly as
+     * before.
+     */
+    @ExceptionHandler(IOException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIOException(IOException ex, HttpServletRequest request) {
+        if (request.getDispatcherType() != DispatcherType.REQUEST) {
+            log.debug("[{}] Streaming response could not be written, client is gone: {}",
+                    currentRequestId(), ex.toString());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+        return handleGenericException(ex);
     }
 
     @ExceptionHandler(Exception.class)

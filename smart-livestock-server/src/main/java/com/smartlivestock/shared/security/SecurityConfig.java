@@ -1,7 +1,10 @@
 package com.smartlivestock.shared.security;
 
+import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,6 +19,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.List;
@@ -32,6 +36,27 @@ public class SecurityConfig {
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ApiKeyAuthFilter apiKeyAuthFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.apiKeyAuthFilter = apiKeyAuthFilter;
+    }
+
+    /**
+     * The container renders the error page for an already committed response
+     * (SSE, downloads) with an INCLUDE dispatch. Registered for INCLUDE only
+     * and ordered ahead of this configuration's filter chain (which Boot
+     * registers for every dispatcher type), the filter ends such a dispatch
+     * before the chain can reject it for anonymous endpoints and before Spring
+     * MVC replays the pending async result, which turned every client
+     * disconnect into several ERROR lines (issue #43). The authorization
+     * rules themselves are left untouched.
+     */
+    @Bean
+    public FilterRegistrationBean<CommittedResponseErrorPageFilter> committedResponseErrorPageFilter(
+            ServerProperties serverProperties) {
+        FilterRegistrationBean<CommittedResponseErrorPageFilter> registration = new FilterRegistrationBean<>(
+                new CommittedResponseErrorPageFilter(serverProperties.getError().getPath()));
+        registration.setDispatcherTypes(DispatcherType.INCLUDE);
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns("/*");
+        return registration;
     }
 
     @Bean

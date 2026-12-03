@@ -1,0 +1,611 @@
+package com.smartlivestock.shared.security;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.smartlivestock.identity.application.TenantSubscriptionResolver;
+import com.smartlivestock.shared.common.GlobalExceptionHandler;
+import com.smartlivestock.shared.common.MessageResolver;
+import jakarta.annotation.PreDestroy;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
+import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.error.ErrorMvcAutoConfiguration;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.web.servlet.context.AnnotationConfigServletWebServerApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.Ordered;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * Regression test for GitLab issue #43: when a client drops an SSE stream,
+ * Tomcat renders the error page for the already committed response via an
+ * INCLUDE dispatch. Left alone, the security chain denies that include for
+ * the anonymous stream endpoint (two ERROR lines) and the plain IOException
+ * from the failed heartbeat write falls into the generic 500 handler (ERROR +
+ * WARN). {@link CommittedResponseErrorPageFilter} now ends the include before
+ * the security chain and Spring MVC can see it, and
+ * {@link GlobalExceptionHandler} keeps non-REQUEST-dispatch IOExceptions
+ * quiet. Permitting the include instead (the first attempt) let Spring MVC
+ * consume the pending async result, so the queued ASYNC dispatch re-ran the
+ * stream handler; the exact closed-connection count guards against that.
+ * <p>
+ * The test runs a real embedded Tomcat with the project's real security
+ * configuration and the real {@link GlobalExceptionHandler} (no copies, no
+ * subclasses), plus a stub SSE controller shaped like the production signal
+ * stream endpoint. Sockets are aborted with RST or FIN to emulate clients
+ * going away. Noise is counted on both channels Tomcat can take: logback
+ * (application logging) and JULI (Tomcat's own logger, which an embedded
+ * context does not bridge through logback).
+ * <p>
+ * The whole suite runs in one JVM and other tests' cached Spring contexts
+ * keep logging from their own background schedulers, so only events logged
+ * on threads owned by this test's server are counted (see {@link #isOwnThread}).
+ */
+class SignalStreamAbortLogTest {
+
+    private static final int CONNECTIONS = 12;
+    private static final long CLOSED_COUNT_TIMEOUT_MS = 15_000;
+    private static final long SETTLE_MS = 3_000;
+    private static final String STREAM_PATH = "/api/v1/farms/{farmId}/signals/stream";
+    private static final String HEARTBEAT_THREAD_NAME = "signal-stream-test-heartbeat";
+    /** Thread-name prefix of this server's Tomcat endpoint, recorded by {@link RequestThreadRecorder}. */
+    private static final AtomicReference<String> REQUEST_THREAD_PREFIX = new AtomicReference<>();
+
+    private AnnotationConfigServletWebServerApplicationContext context;
+    private StubSignalStreamController stubController;
+    private ListAppender<ILoggingEvent> logbackCapture;
+    private JuliCapture juliCapture;
+
+    // ----- scenarios -----
+
+    /**
+     * The application notices the dead socket first: the 300 ms heartbeat send
+     * fails on every reset-aborted connection and the hub's
+     * completeWithError(IOException) re-dispatch must stay silent.
+     */
+    @Test
+    void appDetectsFirstRstAbortsQuietly() throws Exception {
+        try {
+            startApplication(300);
+            int connected = abortStreams(true);
+            awaitAppNoticedClosedConnections();
+            settle();
+            stopContext();
+            assertAbortsWereQuiet(connected);
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * The client goes away behind a proxy that closes the upstream with FIN:
+     * the first heartbeat after the FIN still succeeds, the next one fails.
+     */
+    @Test
+    void appDetectsFirstFinAbortsQuietly() throws Exception {
+        try {
+            startApplication(1000);
+            int connected = abortStreams(false);
+            awaitAppNoticedClosedConnections();
+            settle();
+            stopContext();
+            assertAbortsWereQuiet(connected);
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * The application never writes again (heartbeat far in the future), so
+     * only the container could notice the FIN: whatever the container does,
+     * it must not log WARN+ either.
+     */
+    @Test
+    void containerOnlyDetectionStaysQuiet() throws Exception {
+        try {
+            startApplication(600_000);
+            int connected = abortStreams(false);
+            settle();
+            stopContext();
+            assertEquals(CONNECTIONS, connected,
+                    "every connection must have received the first frame before the abort");
+            assertNoWarnOrAbove();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * A container error-page dispatch on an uncommitted response must keep its
+     * existing behaviour (ERROR dispatch is still authorized and an anonymous
+     * caller gets the 401 entry point) and must not log at WARN+.
+     */
+    @Test
+    void errorPageDispatchOnUncommittedResponseStillReturns401() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=x&probe=sendError");
+            settle();
+            stopContext();
+            assertTrue(firstLine(response).contains(" 401"),
+                    "sendError on the stream endpoint must keep the existing 401 behaviour, got: "
+                            + firstLine(response));
+            assertNoWarnOrAbove();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /** Ordinary anonymous requests stay rejected exactly as before. */
+    @Test
+    void anonymousRequestsStayDenied() throws Exception {
+        try {
+            startApplication(300);
+            String anyApi = httpGet(port(), "/api/v1/anything");
+            String errorPage = httpGet(port(), "/error");
+            settle();
+            stopContext();
+            assertTrue(firstLine(anyApi).contains(" 401"),
+                    "anonymous API access must stay denied, got: " + firstLine(anyApi));
+            assertTrue(firstLine(errorPage).contains(" 401"),
+                    "direct /error access must stay denied, got: " + firstLine(errorPage));
+            assertNoWarnOrAbove();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    // ----- application lifecycle -----
+
+    /**
+     * Starts a real servlet container with the project's SecurityConfig and the
+     * project's GlobalExceptionHandler. SecurityAutoConfiguration is left out
+     * on purpose: Boot's default chain would win the ordering over the
+     * project's. The capture is attached before the scenario so that events
+     * logged up to and after context.close() all count.
+     */
+    private void startApplication(long heartbeatMs) {
+        attachCapture();
+        REQUEST_THREAD_PREFIX.set(null);
+        context = new AnnotationConfigServletWebServerApplicationContext();
+        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
+                "signal-stream-abort-test", Map.of("server.port", "0", "server.address", "127.0.0.1")));
+        context.register(
+                SecurityConfig.class,
+                GlobalExceptionHandler.class,
+                TestBeans.class,
+                WebLayer.class,
+                StubSignalStreamController.class);
+        context.refresh();
+        stubController = context.getBean(StubSignalStreamController.class);
+        stubController.configureHeartbeat(heartbeatMs);
+    }
+
+    private void stopContext() {
+        if (context != null) {
+            if (stubController != null && stubController.completeAllLive() > 0) {
+                // End still-open streams before the container stops: expiring
+                // live async requests at shutdown raises AsyncRequestTimeoutException
+                // through the generic handler. That is graceful-shutdown behaviour,
+                // unrelated to the client-disconnect noise under test (issue #43).
+                // Give the ASYNC re-dispatches of the drained emitters time to finish
+                // so the capture below still sees everything they log.
+                try {
+                    Thread.sleep(1_000L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            context.close();
+            context = null;
+        }
+    }
+
+    private void attachCapture() {
+        logbackCapture = new ListAppender<>();
+        logbackCapture.start();
+        ((Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME)).addAppender(logbackCapture);
+        juliCapture = new JuliCapture();
+        java.util.logging.Logger.getLogger("").addHandler(juliCapture);
+    }
+
+    private void detachCapture() {
+        if (juliCapture != null) {
+            java.util.logging.Logger.getLogger("").removeHandler(juliCapture);
+            juliCapture = null;
+        }
+        if (logbackCapture != null) {
+            ((Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME)).detachAppender(logbackCapture);
+            logbackCapture = null;
+        }
+    }
+
+    private int port() {
+        return context.getWebServer().getPort();
+    }
+
+    // ----- assertions -----
+
+    private void awaitAppNoticedClosedConnections() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + CLOSED_COUNT_TIMEOUT_MS;
+        while (System.currentTimeMillis() < deadline
+                && stubController.closedConnections() < CONNECTIONS) {
+            Thread.sleep(100);
+        }
+    }
+
+    private static void settle() throws InterruptedException {
+        // Fixed grace period so async re-dispatches and container error handling
+        // have finished before the captures are read.
+        Thread.sleep(SETTLE_MS);
+    }
+
+    private void assertAbortsWereQuiet(int connected) {
+        assertEquals(CONNECTIONS, connected,
+                "every connection must have received the first frame before the abort");
+        assertEquals(CONNECTIONS, stubController.closedConnections(),
+                "the application must have noticed all " + CONNECTIONS + " dead connections");
+        assertNoWarnOrAbove();
+    }
+
+    /**
+     * Whether a logging thread belongs to this test's embedded application.
+     * Tomcat names request threads {@code <endpoint name>-exec-N} (poller and
+     * acceptor threads share the endpoint name), and the endpoint name is
+     * unique per embedded server inside a JVM. Everything else, such as the
+     * scheduler of a Spring context some other test left running, is foreign
+     * and says nothing about this application. The prefix is recorded by a
+     * filter that sees every dispatch, so scenarios that never reach the
+     * stream endpoint (anonymous access) count the server's logs as well.
+     */
+    private static boolean isOwnThread(String threadName) {
+        String prefix = REQUEST_THREAD_PREFIX.get();
+        return (prefix != null && threadName.startsWith(prefix))
+                || HEARTBEAT_THREAD_NAME.equals(threadName);
+    }
+
+    private void assertNoWarnOrAbove() {
+        if (REQUEST_THREAD_PREFIX.get() == null) {
+            fail("no request thread of this server was observed; the quiet assertion would be vacuous");
+        }
+        List<ILoggingEvent> ownWarnPlus = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        long foreignWarnPlus = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                .filter(event -> !isOwnThread(event.getThreadName()))
+                .count();
+        List<String> juliWarningPlus = juliCapture.records.stream()
+                .filter(record -> isOwnThread(record.threadName()))
+                .map(JuliCapture.Record::line)
+                .toList();
+        if (ownWarnPlus.isEmpty() && juliWarningPlus.isEmpty()) {
+            return;
+        }
+        StringBuilder failure = new StringBuilder(
+                "client disconnects must not produce WARN+ logs on any channel ("
+                        + foreignWarnPlus + " WARN+ events from foreign threads were ignored)");
+        failure.append("\nlogback WARN+ events (").append(ownWarnPlus.size()).append("):");
+        for (ILoggingEvent event : ownWarnPlus) {
+            String throwable = event.getThrowableProxy() == null ? ""
+                    : " | " + event.getThrowableProxy().getClassName();
+            failure.append("\n  [").append(event.getLevel()).append("] ")
+                    .append(event.getThreadName()).append(" ")
+                    .append(event.getLoggerName()).append(" : ")
+                    .append(event.getFormattedMessage()).append(throwable);
+        }
+        failure.append("\nJULI WARNING+ records (").append(juliWarningPlus.size()).append("):");
+        for (String record : juliWarningPlus) {
+            failure.append("\n  ").append(record);
+        }
+        fail(failure.toString());
+    }
+
+    // ----- socket helpers -----
+
+    /** Opens every stream connection in turn and aborts it (RST or FIN). Returns how many saw the first frame. */
+    private int abortStreams(boolean reset) throws IOException {
+        int connected = 0;
+        for (int i = 0; i < CONNECTIONS; i++) {
+            String received = openStreamAndAbort(port(), reset);
+            if (received.contains(":connected")) {
+                connected++;
+            }
+        }
+        return connected;
+    }
+
+    /** Plain GET on a raw socket; reads everything until the server closes the connection. */
+    private static String httpGet(int port, String path) throws IOException {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
+            socket.setSoTimeout(8000);
+            socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            socket.getOutputStream().flush();
+            StringBuilder received = new StringBuilder();
+            byte[] buf = new byte[1024];
+            while (received.length() < 4096) {
+                int n = socket.getInputStream().read(buf);
+                if (n < 0) {
+                    break;
+                }
+                received.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+            }
+            return received.toString();
+        }
+    }
+
+    private static String firstLine(String response) {
+        int end = response.indexOf("\r\n");
+        return end < 0 ? response : response.substring(0, end);
+    }
+
+    /**
+     * Opens one SSE request with a raw socket, waits for the first
+     * {@code :connected} frame, then aborts: RST (soLinger 0) emulates an
+     * abrupt client death that the server only notices on its next write;
+     * a plain close (FIN) emulates a proxy dropping the upstream.
+     */
+    private static String openStreamAndAbort(int port, boolean reset) throws IOException {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
+            socket.setSoTimeout(8000);
+            socket.getOutputStream().write(("GET " + STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID()
+                    + " HTTP/1.1\r\nHost: localhost\r\nAccept: text/event-stream\r\n\r\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            socket.getOutputStream().flush();
+            StringBuilder received = new StringBuilder();
+            byte[] buf = new byte[256];
+            while (received.indexOf(":connected") < 0 && received.length() < 4096) {
+                int n = socket.getInputStream().read(buf);
+                if (n < 0) {
+                    break;
+                }
+                received.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+            }
+            if (reset) {
+                socket.setSoLinger(true, 0);
+            }
+            return received.toString();
+        }
+    }
+
+    /** Collects Tomcat's own WARNING+ records (JULI), which logback never sees in an embedded context. */
+    private static final class JuliCapture extends java.util.logging.Handler {
+
+        record Record(String threadName, String line) {
+        }
+
+        private final ConcurrentLinkedQueue<Record> records = new ConcurrentLinkedQueue<>();
+
+        @Override
+        public void publish(java.util.logging.LogRecord record) {
+            if (record.getLevel().intValue() < java.util.logging.Level.WARNING.intValue()) {
+                return;
+            }
+            // A LogRecord carries a thread id, not a name. JULI publishes
+            // synchronously on the logging thread, so the id matches here.
+            String threadName = record.getLongThreadID() == Thread.currentThread().getId()
+                    ? Thread.currentThread().getName()
+                    : "thread-id-" + record.getLongThreadID();
+            StringBuilder line = new StringBuilder(record.getLevel() + " " + record.getLoggerName()
+                    + " : " + record.getMessage());
+            for (Throwable t = record.getThrown(); t != null; t = t.getCause()) {
+                line.append(" | ").append(t.getClass().getName()).append(": ").append(t.getMessage());
+            }
+            records.add(new Record(threadName, line.toString()));
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+
+    // ----- test wiring -----
+
+    /** The web layer of a web-slice test, composed by hand so a real servlet container is used. */
+    @Configuration(proxyBeanMethods = false)
+    @Import({
+            ServletWebServerFactoryAutoConfiguration.class,
+            DispatcherServletAutoConfiguration.class,
+            WebMvcAutoConfiguration.class,
+            HttpMessageConvertersAutoConfiguration.class,
+            JacksonAutoConfiguration.class,
+            PropertyPlaceholderAutoConfiguration.class,
+            ErrorMvcAutoConfiguration.class,
+            // SecurityAutoConfiguration is left out on purpose: it would also
+            // register Boot's default chain, which then wins on ordering.
+            SecurityFilterAutoConfiguration.class})
+    static class WebLayer {
+    }
+
+    /** The two security filters with mocked dependencies, a mocked message resolver, and the thread recorder. */
+    @Configuration(proxyBeanMethods = false)
+    static class TestBeans {
+
+        // Test-only: placed right behind the production include filter so it
+        // sees every dispatch the server processes, including those the
+        // security chain is about to reject.
+        @Bean
+        FilterRegistrationBean<Filter> requestThreadRecorder() {
+            FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>(new RequestThreadRecorder());
+            registration.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));
+            registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+            registration.addUrlPatterns("/*");
+            return registration;
+        }
+
+        // The real filters: both pass anonymous requests through unchanged
+        // (a mocked filter would swallow the chain).
+        @Bean
+        JwtAuthenticationFilter jwtAuthenticationFilter() {
+            return new JwtAuthenticationFilter(Mockito.mock(JwtTokenProvider.class));
+        }
+
+        @Bean
+        ApiKeyAuthFilter apiKeyAuthFilter() {
+            return new ApiKeyAuthFilter(
+                    Mockito.mock(ApiKeyAuthService.class),
+                    Mockito.mock(TenantSubscriptionResolver.class));
+        }
+
+        @Bean
+        MessageResolver messageResolver() {
+            return Mockito.mock(MessageResolver.class);
+        }
+    }
+
+    /** Test-only filter that records the thread-name prefix of this server's Tomcat request threads. */
+    static class RequestThreadRecorder implements Filter {
+        @Override
+        public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+                throws IOException, ServletException {
+            String threadName = Thread.currentThread().getName();
+            int exec = threadName.lastIndexOf("-exec-");
+            if (exec > 0) {
+                REQUEST_THREAD_PREFIX.compareAndSet(null, threadName.substring(0, exec));
+            }
+            chain.doFilter(request, response);
+        }
+    }
+
+    /**
+     * Stub controller shaped like the production signal stream endpoint (first
+     * frame immediately, then a comment heartbeat; on a failed send the hub
+     * completes the emitter with a plain IOException). No @ExceptionHandler of
+     * its own, so errors surface through the real GlobalExceptionHandler.
+     */
+    @RestController
+    static class StubSignalStreamController {
+
+        private final ScheduledExecutorService heartbeatExecutor =
+                Executors.newSingleThreadScheduledExecutor(runnable -> {
+                    Thread thread = new Thread(runnable, HEARTBEAT_THREAD_NAME);
+                    thread.setDaemon(true);
+                    return thread;
+                });
+        private final List<SseEmitter> live = new CopyOnWriteArrayList<>();
+        private final AtomicInteger closedConnections = new AtomicInteger();
+
+        private volatile long heartbeatMs = 300;
+
+        void configureHeartbeat(long heartbeatMs) {
+            this.heartbeatMs = heartbeatMs;
+        }
+
+        int closedConnections() {
+            return closedConnections.get();
+        }
+
+        /**
+         * Teardown only: gracefully ends every still-open emitter so container
+         * shutdown stays clean. Returns how many emitters were still open.
+         */
+        int completeAllLive() {
+            int drained = 0;
+            for (SseEmitter emitter : live) {
+                live.remove(emitter);
+                drained++;
+                try {
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // the client may already be gone
+                }
+            }
+            return drained;
+        }
+
+        @PreDestroy
+        void shutdown() {
+            heartbeatExecutor.shutdownNow();
+        }
+
+        @GetMapping(path = STREAM_PATH, produces = "text/event-stream")
+        public SseEmitter stream(@PathVariable long farmId,
+                                 @RequestParam(required = false) String probe,
+                                 HttpServletResponse response) throws IOException {
+            if ("sendError".equals(probe)) {
+                // Forces a real container error-page dispatch on an uncommitted response.
+                response.sendError(418);
+                return null;
+            }
+            SseEmitter emitter = new SseEmitter(0L);
+            emitter.send(SseEmitter.event().comment("connected"));
+            live.add(emitter);
+            heartbeatExecutor.scheduleAtFixedRate(() -> {
+                if (!live.contains(emitter)) {
+                    return;
+                }
+                try {
+                    emitter.send(SseEmitter.event().comment("heartbeat"));
+                } catch (Exception sendFailed) {
+                    // Same shape as SignalStreamHub: remove first, then complete with error.
+                    live.remove(emitter);
+                    closedConnections.incrementAndGet();
+                    try {
+                        emitter.completeWithError(new IOException("heartbeat failed"));
+                    } catch (Exception ignored) {
+                        // the async request may already be in an error state
+                    }
+                }
+            }, heartbeatMs, heartbeatMs, TimeUnit.MILLISECONDS);
+            return emitter;
+        }
+    }
+}
