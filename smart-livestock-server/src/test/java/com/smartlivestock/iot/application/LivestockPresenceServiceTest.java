@@ -2,7 +2,10 @@ package com.smartlivestock.iot.application;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import com.smartlivestock.iot.domain.model.GatewayLatestFix;
+import com.smartlivestock.iot.domain.model.GatewayRegistry;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -10,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -30,6 +34,9 @@ class LivestockPresenceServiceTest {
     @Mock com.smartlivestock.iot.domain.repository.DeviceRepository deviceRepo;
     @Mock com.smartlivestock.iot.domain.repository.LivestockRoamRepository roamRepo;
     @Mock com.smartlivestock.ranch.domain.repository.AlertRepository alertRepo;
+    // Constructor injection by type: collaborators without a mock above stay null,
+    // which nearestGatewayDistance never touches once no fix is left.
+    @InjectMocks LivestockPresenceService service;
 
 
     private static final double MAD_MULT = 3.0;
@@ -89,15 +96,35 @@ class LivestockPresenceServiceTest {
         // Regression 2026-11-06: synthetic datagen-gw-01 fixes have no registered
         // position; measuring them against the only real gateway invented ~8.9 km
         // "outlier" alerts. Datagen-only devices must yield null (scenario skipped).
-        com.smartlivestock.iot.domain.model.GatewayLatestFix datagenFix =
-                new com.smartlivestock.iot.domain.model.GatewayLatestFix(
-                        "datagen-gw-01", Instant.now(),
-                        new BigDecimal("28.2281"), new BigDecimal("112.9388"));
+        GatewayLatestFix datagenFix = new GatewayLatestFix(
+                "datagen-gw-01", Instant.now(),
+                new BigDecimal("28.2281"), new BigDecimal("112.9388"));
         when(telemetryRepo.findLatestFixesByGateway(eq(119L), any())).thenReturn(List.of(datagenFix));
-        LivestockPresenceService service = new LivestockPresenceService(
-                installationRepo, deviceRepo, null, registryRepo, telemetryRepo,
-                roamRepo, alertRepo, null, null);
+        // Without the skip the synthetic fix would be measured against this
+        // registered gateway 100 m away and a distance reported.
+        lenient().when(registryRepo.count()).thenReturn(1L);
+        lenient().when(registryRepo.findAll()).thenReturn(List.of(gateway100mNorth()));
+
         assertThat(service.nearestGatewayDistance(119L)).isNull();
+    }
+
+    @Test
+    void realGatewayFixes_areStillMeasured() {
+        GatewayLatestFix realFix = new GatewayLatestFix(
+                "gw-real-01", Instant.now(),
+                new BigDecimal("28.2281"), new BigDecimal("112.9388"));
+        when(telemetryRepo.findLatestFixesByGateway(eq(119L), any())).thenReturn(List.of(realFix));
+        when(registryRepo.count()).thenReturn(1L);
+        when(registryRepo.findAll()).thenReturn(List.of(gateway100mNorth()));
+
+        assertThat(service.nearestGatewayDistance(119L)).isCloseTo(100.0, within(1.0));
+    }
+
+    private static GatewayRegistry gateway100mNorth() {
+        GatewayRegistry gateway = new GatewayRegistry();
+        gateway.setLatitude(new BigDecimal("28.2290"));
+        gateway.setLongitude(new BigDecimal("112.9388"));
+        return gateway;
     }
 
     private static double median(List<Double> values) {
