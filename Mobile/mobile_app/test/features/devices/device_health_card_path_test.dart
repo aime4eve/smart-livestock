@@ -13,8 +13,12 @@ import 'package:hkt_livestock_agentic/features/devices/presentation/widgets/devi
 /// Task C of the #60 front-end companion: the device health card fetched
 /// `devices/<id>/health` WITHOUT a leading slash, so farmGet produced
 /// `/farms/<farm>devices/...` — a permanent 404 silently swallowed by the
-/// catch, and the health score never rendered. The request path must be
-/// `/farms/<farm>/devices/<id>/health` and the payload must reach the UI.
+/// catch. Two fixes pinned here: the request path must be
+/// `/api/v1/farms/<farm>/devices/<id>/health`, and the card must render
+/// the payload directly — farmGet already unwraps the response envelope,
+/// so the payload arrives as `{deviceId, score, grade, dimensions}` (real
+/// device 5 response shape below); an extra ['data'] lookup would keep the
+/// card hidden forever.
 void main() {
   setUp(() {
     // _headers() reads the token from secure storage; without the mock the
@@ -32,16 +36,23 @@ void main() {
     final requestPaths = <String>[];
     Future<http.Response> mockClient(http.Request req) async {
       requestPaths.add('${req.method} ${req.url.path}');
-      // farmGet unwraps the envelope (returns body['data']) and the card
-      // then reads health['data'] — so the mock nests accordingly.
+      // Real test-environment response shape (device 5): single-layer data
+      // envelope, which ApiClient unwraps before the card sees it.
       return http.Response(
         jsonEncode({
           'code': 'OK',
+          'message': 'success',
+          'requestId': 'req-1',
           'data': {
-            'data': {
-              'score': 88,
-              'grade': 'HEALTHY',
-              'dimensions': const {'battery': 90, 'signal': 80},
+            'deviceId': 5,
+            'score': 38,
+            'grade': 'CRITICAL',
+            'dimensions': {
+              'battery': 10,
+              'reporting': 20,
+              'tamper': 100,
+              'signal': 80,
+              'online': 10,
             },
           },
         }),
@@ -72,9 +83,9 @@ void main() {
       requestPaths,
       contains('GET /api/v1/farms/F1/devices/153/health'),
     );
-    // The fetched health data actually renders (the swallowed 404 used to
-    // hide the score card entirely).
-    expect(find.text('88'), findsOneWidget);
-    expect(find.text('HEALTHY'), findsOneWidget);
+    // The fetched health data actually renders (the swallowed 404, then the
+    // double-unwrap, used to hide the score card entirely).
+    expect(find.text('38'), findsOneWidget);
+    expect(find.text('CRITICAL'), findsOneWidget);
   });
 }

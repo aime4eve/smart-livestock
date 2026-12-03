@@ -43,9 +43,11 @@ class _DeviceHealthDialogState extends State<DeviceHealthDialog> {
     try {
       // farmGet joins '/farms/<farmId>' + suffix; the suffix must carry its
       // own leading slash or the farm id glues to the first segment (#60).
+      // farmGet already unwraps the response envelope (returns body['data']),
+      // so `health` IS the payload map — an extra ['data'] lookup always
+      // yields null and kept the score card hidden even after the 404 fix.
       final health = await ApiClient.instance.farmGet('/devices/${widget.device.id}/health');
-      final d = health['data'];
-      if (d is Map) _healthData = d.cast<String, dynamic>();
+      _healthData = health;
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
