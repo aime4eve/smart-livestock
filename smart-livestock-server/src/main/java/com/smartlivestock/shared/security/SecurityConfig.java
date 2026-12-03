@@ -1,7 +1,10 @@
 package com.smartlivestock.shared.security;
 
+import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -35,6 +38,27 @@ public class SecurityConfig {
         this.apiKeyAuthFilter = apiKeyAuthFilter;
     }
 
+    /**
+     * The container renders the error page for an already committed response
+     * (SSE, downloads) with an INCLUDE dispatch. Registered for INCLUDE only
+     * and ordered ahead of this configuration's filter chain (which Boot
+     * registers for every dispatcher type), the filter ends such a dispatch
+     * before the chain can reject it for anonymous endpoints and before Spring
+     * MVC replays the pending async result, which turned every client
+     * disconnect into several ERROR lines (issue #43). The authorization
+     * rules themselves are left untouched.
+     */
+    @Bean
+    public FilterRegistrationBean<CommittedResponseErrorPageFilter> committedResponseErrorPageFilter(
+            ServerProperties serverProperties) {
+        FilterRegistrationBean<CommittedResponseErrorPageFilter> registration = new FilterRegistrationBean<>(
+                new CommittedResponseErrorPageFilter(serverProperties.getError().getPath()));
+        registration.setDispatcherTypes(DispatcherType.INCLUDE);
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns("/*");
+        return registration;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
@@ -43,16 +67,6 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // The container renders the error page for an already
-                        // committed response (SSE, downloads) via an INCLUDE
-                        // dispatch. Such a dispatch only ever happens on a
-                        // request that already passed authorization on its
-                        // REQUEST dispatch, so re-authorizing it adds nothing;
-                        // the signal stream is anonymous to Spring Security
-                        // (its ticket travels in a cookie), and blocking the
-                        // include turned every client disconnect into two
-                        // ERROR log lines (issue #43).
-                        .dispatcherTypeMatchers(DispatcherType.INCLUDE).permitAll()
                         .requestMatchers(
                                 HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"
                         ).permitAll()
