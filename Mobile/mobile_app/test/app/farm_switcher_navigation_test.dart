@@ -19,6 +19,27 @@ class _FakeFarmSwitcherController extends FarmSwitcherController {
       );
 }
 
+/// The persisted activeFarmId ('F9') is no longer in the farm list, so the
+/// dropdown falls back to showing farms.first. Records switchFarm calls so
+/// the self-healing pick can be asserted.
+class _RecordingFarmSwitcherController extends FarmSwitcherController {
+  final List<String> switchCalls = [];
+
+  @override
+  FarmSwitcherState build() => const FarmSwitcherState(
+        farms: [
+          FarmInfo(id: 'F1', name: 'Farm One'),
+          FarmInfo(id: 'F2', name: 'Farm Two'),
+        ],
+        activeFarmId: 'F9',
+      );
+
+  @override
+  void switchFarm(String farmId) {
+    switchCalls.add(farmId);
+  }
+}
+
 class _StaticPage extends StatelessWidget {
   const _StaticPage(this.label);
 
@@ -123,5 +144,33 @@ void main() {
 
     expect(find.text('page-livestock-detail'), findsOneWidget);
     expect(find.text('page-ranch'), findsNothing);
+  });
+
+  // The persisted activeFarmId ('F9') was dropped from the farm list: the
+  // dropdown shows the farms.first fallback (F1). Picking that shown farm
+  // must STILL call switchFarm — a guard against the fallback value would
+  // swallow the pick and leave every request on the stale farm (#60).
+  testWidgets('stale persisted farm id: picking the shown farm switches',
+      (tester) async {
+    final controller = _RecordingFarmSwitcherController();
+    final router = _router(initial: '/devices');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          farmSwitcherControllerProvider.overrideWith(() => controller),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('page-devices'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('farm-switcher')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Farm One').last);
+    await tester.pumpAndSettle();
+
+    expect(controller.switchCalls, ['F1']);
+    expect(find.text('page-devices'), findsOneWidget);
   });
 }

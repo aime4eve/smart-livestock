@@ -50,7 +50,11 @@ class FarmSwitcher extends ConsumerWidget {
                   ),
               ],
               onChanged: (farmId) {
-                if (farmId == null || farmId == activeFarmId) return;
+                // Guard on the PERSISTED activeFarmId, not the display
+                // fallback: when the persisted farm is gone from the list,
+                // picking the shown (fallback) farm must still switch, or
+                // every request keeps hitting the stale farm (#60).
+                if (farmId == null || farmId == farmState.activeFarmId) return;
                 ref
                     .read(farmSwitcherControllerProvider.notifier)
                     .switchFarm(farmId);
