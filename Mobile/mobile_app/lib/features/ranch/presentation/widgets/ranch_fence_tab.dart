@@ -351,16 +351,21 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
       widget.onFenceSelected('');
       ref.read(ranchControllerProvider.notifier).refresh();
       final deletedAlerts = (result['deletedAlerts'] as num?)?.toInt() ?? 0;
+      final abortedSessions =
+          (result['abortedSessions'] as num?)?.toInt() ?? 0;
+      final String message;
+      if (abortedSessions > 0) {
+        message = l10n.ranchFenceDeletedWithSessions(
+            fence.name, abortedSessions);
+      } else if (deleteAlerts && deletedAlerts > 0) {
+        message = l10n.ranchFenceDeletedWithAlerts(fence.name, deletedAlerts);
+      } else {
+        message = l10n.ranchFenceDeleted(fence.name);
+      }
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(
-              deleteAlerts && deletedAlerts > 0
-                  ? l10n.ranchFenceDeletedWithAlerts(fence.name, deletedAlerts)
-                  : l10n.ranchFenceDeleted(fence.name),
-            ),
-          ),
+          SnackBar(content: Text(message)),
         );
     } catch (e) {
       if (!mounted) return;

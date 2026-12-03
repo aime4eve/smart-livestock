@@ -50,6 +50,11 @@ public class JpaFenceRepositoryImpl implements FenceRepository {
     }
 
     @Override
+    public void flush() {
+        springDataRepo.flush();
+    }
+
+    @Override
     public long countByFarmId(Long farmId) {
         return springDataRepo.countByFarmId(farmId);
     }

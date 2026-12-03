@@ -118,6 +118,49 @@ class FenceValidationRepositoryIntegrationTest {
                 saved.getId(), ValidationEventKind.EXIT, ValidationOutcome.VOID)).isEqualTo(2L);
     }
 
+    @Test
+    void deletingFenceNullsSessionReferenceAndKeepsSnapshot() {
+        Long farmId = seedFarmId();
+        Long fenceId = seedFenceId(farmId);
+
+        FenceValidationSession session = new FenceValidationSession();
+        session.setFarmId(farmId);
+        session.setSiteFenceId(fenceId);
+        session.setSiteFenceName("snapshot name");
+        session.setSiteFenceOriginalId(fenceId);
+        session.setSiteSource("EXISTING");
+        session.setStatus(ValidationSessionStatus.ABORTED);
+        session.setCreatedBy(1L);
+        Long sessionId = sessionRepository.save(session).getId();
+        entityManager.flush();
+
+        entityManager.createNativeQuery("DELETE FROM fences WHERE id = :id")
+                .setParameter("id", fenceId)
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+
+        FenceValidationSession reloaded = sessionRepository.findById(sessionId).orElseThrow();
+        assertThat(reloaded.getSiteFenceId()).isNull();
+        assertThat(reloaded.getSiteFenceName()).isEqualTo("snapshot name");
+        assertThat(reloaded.getSiteFenceOriginalId()).isEqualTo(fenceId);
+    }
+
+    @Test
+    void everyForeignKeyOnFencesIsDeletionSafe() {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager.createNativeQuery(
+                        "SELECT conname, confdeltype FROM pg_constraint "
+                                + "WHERE contype = 'f' AND confrelid = 'fences'::regclass")
+                .getResultList();
+
+        assertThat(rows).isNotEmpty();
+        assertThat(rows)
+                .allSatisfy(row -> assertThat(String.valueOf(row[1]))
+                        .as("foreign key %s must use ON DELETE CASCADE or SET NULL", row[0])
+                        .isIn("c", "n"));
+    }
+
     private FenceValidationEvent exitEvent(
             Long sessionId, Long livestockId, Instant occurredAt,
             ValidationOutcome outcome, L3Verdict l3Verdict) {

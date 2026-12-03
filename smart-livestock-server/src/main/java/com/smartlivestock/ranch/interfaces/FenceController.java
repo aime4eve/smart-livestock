@@ -5,6 +5,7 @@ import com.smartlivestock.ranch.application.FenceTrackDraftService;
 import com.smartlivestock.ranch.application.FenceTrackParseService;
 import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.command.UpdateFenceCommand;
+import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.FenceTrackParseResultDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftCandidatesDto;
@@ -210,8 +211,10 @@ public class FenceController {
             @PathVariable Long fenceId,
             @RequestParam(name = "deleteAlerts", defaultValue = "false") boolean deleteAlerts) {
         verifyFarmOwnership(farmId);
-        int deletedAlerts = fenceApplicationService.deleteFence(fenceId, deleteAlerts);
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("deletedAlerts", deletedAlerts)));
+        FenceDeletionResult result = fenceApplicationService.deleteFence(fenceId, deleteAlerts);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of(
+                "deletedAlerts", result.deletedAlerts(),
+                "abortedSessions", result.abortedSessions())));
     }
 
     /**

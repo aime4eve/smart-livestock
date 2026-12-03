@@ -99,6 +99,8 @@ public class FenceValidationApplicationService {
         FenceValidationSession session = new FenceValidationSession();
         session.setFarmId(farmId);
         session.setSiteFenceId(fence.getId());
+        session.setSiteFenceName(fence.getName());
+        session.setSiteFenceOriginalId(fence.getId());
         session.setSiteSource(siteSource);
         session.setStatus(ValidationSessionStatus.DRAFT);
         session.setParticipantLivestockIds(participants);
@@ -120,7 +122,7 @@ public class FenceValidationApplicationService {
     @Transactional(readOnly = true)
     public FenceValidationSessionDto get(Long farmId, Long sessionId) {
         FenceValidationSession session = requireSession(farmId, sessionId);
-        return toDto(session, fenceName(session.getSiteFenceId()));
+        return toDto(session, fenceName(session));
     }
 
     @Transactional(readOnly = true)
@@ -130,7 +132,7 @@ public class FenceValidationApplicationService {
         ValidationSessionStatus filter = parseStatus(status);
         List<FenceValidationSessionDto> items = sessionRepository
                 .findPageByFarmId(farmId, filter, safePage, safePageSize).stream()
-                .map(session -> toDto(session, fenceName(session.getSiteFenceId())))
+                .map(session -> toDto(session, fenceName(session)))
                 .toList();
         long total = sessionRepository.countByFarmId(farmId, filter);
         Map<String, Object> data = new LinkedHashMap<>();
@@ -162,7 +164,7 @@ public class FenceValidationApplicationService {
         return new ActiveSessionDto(
                 session.getId(),
                 session.getSiteFenceId(),
-                fenceName(session.getSiteFenceId()),
+                fenceName(session),
                 session.getStatus().name(),
                 controlledRounds,
                 session.getMinControlledEvents(),
@@ -193,6 +195,8 @@ public class FenceValidationApplicationService {
         if (hasSiteFence) {
             Fence fence = requireActiveFence(farmId, request.siteFenceId());
             session.setSiteFenceId(fence.getId());
+            session.setSiteFenceName(fence.getName());
+            session.setSiteFenceOriginalId(fence.getId());
         }
         if (hasParticipants) {
             List<Long> participants = normalizeParticipants(request.participantLivestockIds());
@@ -207,7 +211,7 @@ public class FenceValidationApplicationService {
         session.setReadinessSnapshot(null);
         session.setStatus(ValidationSessionStatus.DRAFT);
         FenceValidationSession saved = sessionRepository.save(session);
-        return toDto(saved, fenceName(saved.getSiteFenceId()));
+        return toDto(saved, fenceName(saved));
     }
 
     @Transactional
@@ -259,7 +263,7 @@ public class FenceValidationApplicationService {
             throw new ApiException(
                     ErrorCode.FENCE_VALIDATION_ALREADY_ACTIVE, "error.fenceValidation.alreadyActive");
         }
-        return toDto(saved, fenceName(saved.getSiteFenceId()));
+        return toDto(saved, fenceName(saved));
     }
 
     @Transactional
@@ -284,7 +288,7 @@ public class FenceValidationApplicationService {
         session.setControlledEndedAt(now);
         session.setNaturalStartedAt(now);
         FenceValidationSession saved = sessionRepository.save(session);
-        return toDto(saved, fenceName(saved.getSiteFenceId()));
+        return toDto(saved, fenceName(saved));
     }
 
     @Transactional
@@ -313,7 +317,7 @@ public class FenceValidationApplicationService {
         session.setConclusionSnapshot(writeConclusionSnapshot(snapshot));
 
         FenceValidationSession saved = sessionRepository.save(session);
-        return toDto(saved, fenceName(saved.getSiteFenceId()));
+        return toDto(saved, fenceName(saved));
     }
 
     @Transactional
@@ -333,10 +337,45 @@ public class FenceValidationApplicationService {
         session.setStatus(ValidationSessionStatus.ABORTED);
         session.setAbortReason(reason);
         FenceValidationSession saved = sessionRepository.save(session);
-        return toDto(saved, fenceName(saved.getSiteFenceId()));
+        return toDto(saved, fenceName(saved));
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    /**
+     * Deletion hook: abort every session of the fence that is not terminal yet,
+     * so deleting a fence never fails on the session FK. Terminal sessions
+     * (COMPLETED/ABORTED) are left untouched; their {@code siteFenceId} is
+     * nulled by the database {@code ON DELETE SET NULL}, while the name/id
+     * snapshot keeps the history readable.
+     *
+     * @return number of sessions aborted by this call
+     */
+    @Transactional
+    public int abortSessionsForFenceDeletion(Long farmId, Long fenceId) {
+        List<FenceValidationSession> sessions = sessionRepository.findBySiteFenceId(fenceId);
+        int aborted = 0;
+        for (FenceValidationSession session : sessions) {
+            if (!Objects.equals(session.getFarmId(), farmId)) {
+                continue;
+            }
+            if (session.getStatus() == ValidationSessionStatus.COMPLETED
+                    || session.getStatus() == ValidationSessionStatus.ABORTED) {
+                continue;
+            }
+            if (session.getStatus() == ValidationSessionStatus.RUNNING
+                    || session.getStatus() == ValidationSessionStatus.NATURAL) {
+                // No PENDING event may outlive the session; same forced sweep
+                // as the explicit abort path.
+                timeoutSweeper.sweepSession(session.getId());
+            }
+            session.setStatus(ValidationSessionStatus.ABORTED);
+            session.setAbortReason("FENCE_DELETED");
+            sessionRepository.save(session);
+            aborted++;
+        }
+        return aborted;
+    }
 
     /**
      * Auto-abort never-started sessions (DRAFT/READY) older than 24h — the
@@ -584,11 +623,16 @@ public class FenceValidationApplicationService {
                 .orElse(null);
     }
 
-    private String fenceName(Long fenceId) {
-        if (fenceId == null) {
-            return null;
+    private String fenceName(FenceValidationSession session) {
+        Long fenceId = session.getSiteFenceId();
+        if (fenceId != null) {
+            String live = fenceRepository.findById(fenceId).map(Fence::getName).orElse(null);
+            if (live != null) {
+                return live;
+            }
         }
-        return fenceRepository.findById(fenceId).map(Fence::getName).orElse(null);
+        // The fence was deleted: fall back to the creation-time snapshot.
+        return session.getSiteFenceName();
     }
 
     private String writeConclusionSnapshot(FenceValidationConclusionSnapshot snapshot) {

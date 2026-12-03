@@ -37,8 +37,14 @@ public class FenceValidationSessionJpaEntity {
     @Column(name = "farm_id", nullable = false)
     private Long farmId;
 
-    @Column(name = "site_fence_id", nullable = false)
+    @Column(name = "site_fence_id")
     private Long siteFenceId;
+
+    @Column(name = "site_fence_name", length = 100)
+    private String siteFenceName;
+
+    @Column(name = "site_fence_original_id")
+    private Long siteFenceOriginalId;
 
     @Column(name = "site_source", nullable = false, length = 20)
     private String siteSource;
@@ -136,6 +142,12 @@ public class FenceValidationSessionJpaEntity {
 
     public Long getSiteFenceId() { return siteFenceId; }
     public void setSiteFenceId(Long siteFenceId) { this.siteFenceId = siteFenceId; }
+
+    public String getSiteFenceName() { return siteFenceName; }
+    public void setSiteFenceName(String siteFenceName) { this.siteFenceName = siteFenceName; }
+
+    public Long getSiteFenceOriginalId() { return siteFenceOriginalId; }
+    public void setSiteFenceOriginalId(Long siteFenceOriginalId) { this.siteFenceOriginalId = siteFenceOriginalId; }
 
     public String getSiteSource() { return siteSource; }
     public void setSiteSource(String siteSource) { this.siteSource = siteSource; }

@@ -45,6 +45,8 @@ public final class FenceValidationSessionMapper {
             ObjectMapper objectMapper) {
         jpa.setFarmId(session.getFarmId());
         jpa.setSiteFenceId(session.getSiteFenceId());
+        jpa.setSiteFenceName(session.getSiteFenceName());
+        jpa.setSiteFenceOriginalId(session.getSiteFenceOriginalId());
         jpa.setSiteSource(session.getSiteSource());
         jpa.setStatus(session.getStatus());
         jpa.setAlertTimeoutSeconds(session.getAlertTimeoutSeconds());
@@ -77,6 +79,8 @@ public final class FenceValidationSessionMapper {
         session.setId(jpa.getId());
         session.setFarmId(jpa.getFarmId());
         session.setSiteFenceId(jpa.getSiteFenceId());
+        session.setSiteFenceName(jpa.getSiteFenceName());
+        session.setSiteFenceOriginalId(jpa.getSiteFenceOriginalId());
         session.setSiteSource(jpa.getSiteSource());
         session.setStatus(jpa.getStatus());
         session.setAlertTimeoutSeconds(jpa.getAlertTimeoutSeconds());

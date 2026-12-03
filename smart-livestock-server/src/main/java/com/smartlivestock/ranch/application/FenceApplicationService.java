@@ -6,7 +6,9 @@ import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.command.UpdateFenceCommand;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
+import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
+import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -21,6 +23,7 @@ import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.TopologyException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +46,7 @@ public class FenceApplicationService {
     private final BufferPolygonCalculator bufferPolygonCalculator;
     private final FenceLivestockCounter fenceLivestockCounter;
     private final SignalRevisionService signalRevisionService;
+    private final FenceValidationApplicationService fenceValidationApplicationService;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
     private static final List<String> VALID_SHAPES = List.of("polygon", "circle", "rectangle");
@@ -156,15 +160,23 @@ public class FenceApplicationService {
      * them (alerts.fence_id = NULL; rendered text carries the fence name
      * snapshot, so display is unaffected).
      *
-     * @return number of alerts removed when {@code deleteAlerts} is true
+     * <p>Validation sessions attached to the fence are aborted when they are
+     * still non-terminal, so a pilot in progress can never block deletion.
+     * The database detaches every remaining reference via
+     * {@code ON DELETE SET NULL}; a leftover constraint is surfaced as a 409
+     * instead of a 500.</p>
+     *
+     * @return deleted alert count plus the number of auto-aborted sessions
      */
     @Transactional
-    public int deleteFence(Long id, boolean deleteAlerts) {
+    public FenceDeletionResult deleteFence(Long id, boolean deleteAlerts) {
         if (fenceRepository.findById(id).isEmpty()) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id);
         }
         Fence fence = fenceRepository.findById(id).orElseThrow();
         Long farmId = fence.getFarmId();
+        int abortedSessions = fenceValidationApplicationService
+                .abortSessionsForFenceDeletion(farmId, id);
         int deletedAlerts = 0;
         if (deleteAlerts) {
             alertRepository.deleteReadStatusByFenceId(id);
@@ -174,11 +186,19 @@ public class FenceApplicationService {
         }
         fenceZoneRepository.deleteByFenceId(id);
         fenceRepository.deleteById(id);
+        try {
+            // Flush inside this transaction so a constraint added by a future
+            // migration fails fast (and predictably) instead of at commit.
+            fenceRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            log.warn("Fence {} still referenced after delete; aborting transaction", id, e);
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.deleteBlocked");
+        }
         signalRevisionService.bumpStatus(
                 farmId, SignalEventType.FENCE_SIGNAL_CHANGED, "FENCE", id);
         signalRevisionService.bumpFenceGeometry(
                 farmId, SignalEventType.FENCE_GEOMETRY_CHANGED, "FENCE", id);
-        return deletedAlerts;
+        return new FenceDeletionResult(deletedAlerts, abortedSessions);
     }
 
     /**

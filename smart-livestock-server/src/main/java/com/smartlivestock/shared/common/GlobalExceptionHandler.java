@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -119,6 +120,25 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(ErrorCode.AUTH_FORBIDDEN, "权限不足", requestId));
+    }
+
+    /**
+     * Last-resort safety net for a reference that a migration did not make
+     * deletable: answer 409 with a localized message instead of leaking the
+     * database text through the generic 500 path.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex) {
+        String requestId = currentRequestId();
+        Throwable cause = ex.getMostSpecificCause();
+        log.warn("[{}] Data integrity violation: {}",
+                requestId, cause != null ? cause.getMessage() : ex.getMessage());
+        String message = messageResolver.resolve(
+                "error.dataIntegrityConflict", null, LocaleContextHolder.getLocale());
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ErrorCode.STATE_CONFLICT, message, requestId));
     }
 
     @ExceptionHandler(Exception.class)

@@ -380,6 +380,45 @@ class FenceValidationApplicationServiceTest {
     }
 
     @Test
+    void abortSessionsForFenceDeletionAbortsOnlyNonTerminalSessionsOfTheFarm() {
+        FenceValidationSession draft = status(ValidationSessionStatus.DRAFT);
+        FenceValidationSession running = status(ValidationSessionStatus.RUNNING);
+        FenceValidationSession completed = status(ValidationSessionStatus.COMPLETED);
+        FenceValidationSession foreignFarm = status(ValidationSessionStatus.DRAFT);
+        foreignFarm.setFarmId(OTHER_FARM_ID);
+        when(sessionRepository.findBySiteFenceId(FENCE_ID))
+                .thenReturn(List.of(draft, running, completed, foreignFarm));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        int aborted = service.abortSessionsForFenceDeletion(FARM_ID, FENCE_ID);
+
+        assertThat(aborted).isEqualTo(2);
+        assertThat(draft.getStatus()).isEqualTo(ValidationSessionStatus.ABORTED);
+        assertThat(draft.getAbortReason()).isEqualTo("FENCE_DELETED");
+        assertThat(running.getStatus()).isEqualTo(ValidationSessionStatus.ABORTED);
+        assertThat(running.getAbortReason()).isEqualTo("FENCE_DELETED");
+        assertThat(completed.getStatus()).isEqualTo(ValidationSessionStatus.COMPLETED);
+        assertThat(foreignFarm.getStatus()).isEqualTo(ValidationSessionStatus.DRAFT);
+        // Only the RUNNING session needs the forced timeout sweep.
+        verify(timeoutSweeper).sweepSession(SESSION_ID);
+        verify(sessionRepository, times(2)).save(any());
+    }
+
+    @Test
+    void getFallsBackToSnapshotNameAfterFenceWasDeleted() {
+        FenceValidationSession completed = status(ValidationSessionStatus.COMPLETED);
+        completed.setSiteFenceId(null);
+        completed.setSiteFenceOriginalId(FENCE_ID);
+        completed.setSiteFenceName("轨迹围栏 11-26o");
+        givenSession(completed);
+
+        FenceValidationSessionDto dto = service.get(FARM_ID, SESSION_ID);
+
+        assertThat(dto.siteFenceId()).isNull();
+        assertThat(dto.siteFenceName()).isEqualTo("轨迹围栏 11-26o");
+    }
+
+    @Test
     void getActiveWithoutActiveSessionReturnsNull() {
         when(sessionRepository.findActiveByFarmId(FARM_ID)).thenReturn(Optional.empty());
 

@@ -337,6 +337,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fenceDeleteValidationWarning =>
+      'A validation session linked to this fence will be aborted automatically; its history is kept.';
+
+  @override
+  String ranchFenceDeletedWithSessions(String name, int count) {
+    return 'Deleted fence $name; aborted $count validation session(s) (history kept)';
+  }
+
+  @override
   String ranchConfirmDeleteFence(String name) {
     return 'Confirm delete $name? This cannot be undone.';
   }
