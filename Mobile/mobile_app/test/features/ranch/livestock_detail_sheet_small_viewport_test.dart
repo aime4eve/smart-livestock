@@ -523,6 +523,32 @@ void main() {
   );
 
   testWidgets(
+    'issue #37: the handle-row close button anchors to the sheet top-right '
+    'corner on a 375x667 phone',
+    (tester) async {
+      await pumpSheetInRoute(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(LivestockDetailSheet), findsOneWidget);
+
+      // The handle Stack shrink-wraps its non-positioned children (the 32px
+      // drag handle), so without a stretched row `Positioned(right: 14)`
+      // measures from the handle's right edge and the button lands near the
+      // sheet center. The button must sit at the sheet's top-right corner:
+      // its right edge 14px from the sheet's right edge (tolerance up to 24px
+      // absorbs rounding) and its top edge 10px below the sheet's top edge
+      // (tolerance up to 14px).
+      final sheetRect = tester.getRect(find.byType(LivestockDetailSheet));
+      final closeRect = tester.getRect(find.byIcon(Icons.close));
+      final rightGap = sheetRect.right - closeRect.right;
+      final topGap = closeRect.top - sheetRect.top;
+      expect(rightGap, greaterThanOrEqualTo(14));
+      expect(rightGap, lessThanOrEqualTo(24));
+      expect(topGap, greaterThanOrEqualTo(10));
+      expect(topGap, lessThanOrEqualTo(14));
+    },
+  );
+
+  testWidgets(
     'issue #37: critical-livestock sheet keeps its action button reachable '
     'on a small phone',
     (tester) async {

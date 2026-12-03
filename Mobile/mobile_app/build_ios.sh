@@ -29,6 +29,11 @@ fi
 BUILD_NUMBER=$(cat "$BUILD_NUMBER_FILE" | tr -d '[:space:]')
 MAJOR_VERSION=$(grep "def majorVersion" "$BUILD_GRADLE" | sed "s/.*?: *'//; s/'.*//")
 APP_VERSION="${MAJOR_VERSION}-b${BUILD_NUMBER}"
+# CFBundleVersion. Defaults to the release number. A re-cut of the same release
+# must upload a HIGHER build number: App Store Connect rejects a second upload
+# with the same version + build pair. IOS_BUILD_NUMBER overrides it without
+# moving the user-facing release number (e.g. 773.1 for a re-cut of b773).
+IOS_BUILD_NUMBER="${IOS_BUILD_NUMBER:-$BUILD_NUMBER}"
 
 ENV="${1:-test}"
 case "$ENV" in
@@ -37,7 +42,7 @@ case "$ENV" in
   *)    echo "Unknown env: $ENV (expected: test | dev)"; exit 1 ;;
 esac
 
-echo "==> Building release IPA v${APP_VERSION} ($ENV env, $API_BASE_URL)"
+echo "==> Building release IPA v${APP_VERSION} (build ${IOS_BUILD_NUMBER}; $ENV env, $API_BASE_URL)"
 
 # Check signing identity
 # Default team = Apple Developer Program team of tech@hktchn.com
@@ -57,7 +62,7 @@ flutter build ipa --release \
   --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=APP_VERSION="$APP_VERSION" \
   --build-name="$MAJOR_VERSION" \
-  --build-number="$BUILD_NUMBER" \
+  --build-number="$IOS_BUILD_NUMBER" \
   --export-options-plist=ios/ExportOptions.plist
 
 # Rename IPA
