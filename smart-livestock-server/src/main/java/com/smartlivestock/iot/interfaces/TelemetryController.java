@@ -1,6 +1,7 @@
 package com.smartlivestock.iot.interfaces;
 
 import com.smartlivestock.iot.application.TelemetryIngestionService;
+import com.smartlivestock.iot.interfaces.support.AppResourceOwnershipGuard;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.Map;
 public class TelemetryController {
 
     private final TelemetryIngestionService telemetryIngestionService;
+    private final AppResourceOwnershipGuard appResourceOwnershipGuard;
 
     /**
      * POST /api/v1/farms/{farmId}/telemetry
@@ -55,6 +57,11 @@ public class TelemetryController {
                     .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR,
                             "readings 不能为空"));
         }
+
+        // GitLab #60: the device must belong to the current tenant before any
+        // reading is written (telemetry ingestion can otherwise pollute a
+        // foreign tenant's time series and trigger its alerts).
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
 
         int processed = 0;
         for (Map<String, Object> reading : readings) {

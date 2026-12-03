@@ -3,6 +3,7 @@ package com.smartlivestock.iot.interfaces;
 import com.smartlivestock.iot.application.DeviceLicenseApplicationService;
 import com.smartlivestock.iot.application.command.ActivateLicenseCommand;
 import com.smartlivestock.iot.application.dto.DeviceLicenseDto;
+import com.smartlivestock.iot.interfaces.support.AppResourceOwnershipGuard;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -21,6 +22,7 @@ import java.util.Map;
 public class DeviceLicenseController {
 
     private final DeviceLicenseApplicationService deviceLicenseApplicationService;
+    private final AppResourceOwnershipGuard appResourceOwnershipGuard;
 
     /**
      * GET /api/v1/device-licenses
@@ -51,6 +53,7 @@ public class DeviceLicenseController {
      */
     @GetMapping("/{licenseId}")
     public ResponseEntity<ApiResponse<DeviceLicenseDto>> getLicense(@PathVariable Long licenseId) {
+        appResourceOwnershipGuard.requireLicenseInTenant(licenseId);
         DeviceLicenseDto license = deviceLicenseApplicationService.findById(licenseId);
         return ResponseEntity.ok(ApiResponse.ok(license));
     }
@@ -76,6 +79,7 @@ public class DeviceLicenseController {
     @PutMapping("/{licenseId}/revoke")
     public ResponseEntity<ApiResponse<DeviceLicenseDto>> revokeLicense(
             @PathVariable Long licenseId) {
+        appResourceOwnershipGuard.requireLicenseInTenant(licenseId);
         DeviceLicenseDto revoked = deviceLicenseApplicationService.revoke(licenseId);
         return ResponseEntity.ok(ApiResponse.ok(revoked));
     }

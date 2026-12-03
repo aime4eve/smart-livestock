@@ -6,6 +6,7 @@ import com.smartlivestock.iot.application.command.RegisterDeviceCommand;
 import com.smartlivestock.iot.application.command.UpdateDeviceCommand;
 import com.smartlivestock.iot.application.dto.DeviceDto;
 import com.smartlivestock.iot.domain.model.DeviceType;
+import com.smartlivestock.iot.interfaces.support.AppResourceOwnershipGuard;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -28,6 +29,7 @@ public class DeviceController {
 
     private final DeviceApplicationService deviceApplicationService;
     private final DeviceHealthScoreService deviceHealthScoreService;
+    private final AppResourceOwnershipGuard appResourceOwnershipGuard;
 
     /**
      * GET /api/v1/farms/{farmId}/devices
@@ -97,6 +99,7 @@ public class DeviceController {
     public ResponseEntity<ApiResponse<DeviceDto>> getDevice(
             @PathVariable Long farmId,
             @PathVariable Long deviceId) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         DeviceDto device = deviceApplicationService.getDevice(deviceId);
         return ResponseEntity.ok(ApiResponse.ok(device));
     }
@@ -111,6 +114,7 @@ public class DeviceController {
             @PathVariable Long farmId,
             @PathVariable Long deviceId,
             @RequestBody Map<String, Object> body) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
        // Current service only supports register/get/list/activate/decommission.
        // Return current device for now. Full update will be added when needed.
         UpdateDeviceCommand command = new UpdateDeviceCommand(
@@ -130,6 +134,7 @@ public class DeviceController {
     public ResponseEntity<ApiResponse<DeviceDto>> activateDevice(
             @PathVariable Long farmId,
             @PathVariable Long deviceId) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         DeviceDto device = deviceApplicationService.activateDevice(deviceId);
         return ResponseEntity.ok(ApiResponse.ok(device));
     }
@@ -142,6 +147,7 @@ public class DeviceController {
     public ResponseEntity<ApiResponse<DeviceHealthScoreService.DeviceHealthScore>> getDeviceHealth(
             @PathVariable Long farmId,
             @PathVariable Long deviceId) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         return ResponseEntity.ok(ApiResponse.ok(deviceHealthScoreService.calculate(deviceId)));
     }
 
@@ -154,6 +160,7 @@ public class DeviceController {
     public ResponseEntity<ApiResponse<DeviceDto>> registerWithPlatform(
             @PathVariable Long farmId,
             @PathVariable Long deviceId) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         DeviceDto device = deviceApplicationService.registerWithPlatform(deviceId);
         return ResponseEntity.ok(ApiResponse.ok(device));
     }
@@ -167,6 +174,7 @@ public class DeviceController {
     public ResponseEntity<ApiResponse<DeviceDto>> decommissionDevice(
             @PathVariable Long farmId,
             @PathVariable Long deviceId) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         deviceApplicationService.decommissionDevice(deviceId);
         DeviceDto device = deviceApplicationService.getDevice(deviceId);
         return ResponseEntity.ok(ApiResponse.ok(device));
@@ -181,6 +189,7 @@ public class DeviceController {
     public ResponseEntity<ApiResponse<Void>> deleteDevice(
             @PathVariable Long farmId,
             @PathVariable Long deviceId) {
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         deviceApplicationService.deleteDevice(deviceId, getCurrentUserId());
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
