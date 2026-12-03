@@ -65,6 +65,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  * going away. Noise is counted on both channels Tomcat can take: logback
  * (application logging) and JULI (Tomcat's own logger, which an embedded
  * context does not bridge through logback).
+ * <p>
+ * The whole suite runs in one JVM and other tests' cached Spring contexts
+ * keep logging from their own background schedulers, so only events logged
+ * on threads owned by this test's server are counted (see {@link #isOwnThread}).
  */
 class SignalStreamAbortLogTest {
 
@@ -72,6 +76,7 @@ class SignalStreamAbortLogTest {
     private static final long CLOSED_COUNT_TIMEOUT_MS = 15_000;
     private static final long SETTLE_MS = 3_000;
     private static final String STREAM_PATH = "/api/v1/farms/{farmId}/signals/stream";
+    private static final String HEARTBEAT_THREAD_NAME = "signal-stream-test-heartbeat";
 
     private AnnotationConfigServletWebServerApplicationContext context;
     private StubSignalStreamController stubController;
@@ -275,21 +280,45 @@ class SignalStreamAbortLogTest {
         assertNoWarnOrAbove();
     }
 
+    /**
+     * Whether a logging thread belongs to this test's embedded application.
+     * Tomcat names request threads {@code <endpoint name>-exec-N} (poller and
+     * acceptor threads share the endpoint name), and the endpoint name is
+     * unique per embedded server inside a JVM. Everything else, such as the
+     * scheduler of a Spring context some other test left running, is foreign
+     * and says nothing about this application.
+     */
+    private boolean isOwnThread(String threadName) {
+        String prefix = stubController.requestThreadPrefix();
+        return (prefix != null && threadName.startsWith(prefix))
+                || HEARTBEAT_THREAD_NAME.equals(threadName);
+    }
+
     private void assertNoWarnOrAbove() {
-        List<ILoggingEvent> warnPlus = logbackCapture.list.stream()
+        List<ILoggingEvent> ownWarnPlus = logbackCapture.list.stream()
                 .filter(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                .filter(event -> isOwnThread(event.getThreadName()))
                 .toList();
-        List<String> juliWarningPlus = List.copyOf(juliCapture.records);
-        if (warnPlus.isEmpty() && juliWarningPlus.isEmpty()) {
+        long foreignWarnPlus = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                .filter(event -> !isOwnThread(event.getThreadName()))
+                .count();
+        List<String> juliWarningPlus = juliCapture.records.stream()
+                .filter(record -> isOwnThread(record.threadName()))
+                .map(JuliCapture.Record::line)
+                .toList();
+        if (ownWarnPlus.isEmpty() && juliWarningPlus.isEmpty()) {
             return;
         }
         StringBuilder failure = new StringBuilder(
-                "client disconnects must not produce WARN+ logs on any channel");
-        failure.append("\nlogback WARN+ events (").append(warnPlus.size()).append("):");
-        for (ILoggingEvent event : warnPlus) {
+                "client disconnects must not produce WARN+ logs on any channel ("
+                        + foreignWarnPlus + " WARN+ events from foreign threads were ignored)");
+        failure.append("\nlogback WARN+ events (").append(ownWarnPlus.size()).append("):");
+        for (ILoggingEvent event : ownWarnPlus) {
             String throwable = event.getThrowableProxy() == null ? ""
                     : " | " + event.getThrowableProxy().getClassName();
             failure.append("\n  [").append(event.getLevel()).append("] ")
+                    .append(event.getThreadName()).append(" ")
                     .append(event.getLoggerName()).append(" : ")
                     .append(event.getFormattedMessage()).append(throwable);
         }
@@ -374,19 +403,27 @@ class SignalStreamAbortLogTest {
     /** Collects Tomcat's own WARNING+ records (JULI), which logback never sees in an embedded context. */
     private static final class JuliCapture extends java.util.logging.Handler {
 
-        private final ConcurrentLinkedQueue<String> records = new ConcurrentLinkedQueue<>();
+        record Record(String threadName, String line) {
+        }
+
+        private final ConcurrentLinkedQueue<Record> records = new ConcurrentLinkedQueue<>();
 
         @Override
         public void publish(java.util.logging.LogRecord record) {
             if (record.getLevel().intValue() < java.util.logging.Level.WARNING.intValue()) {
                 return;
             }
+            // A LogRecord carries a thread id, not a name. JULI publishes
+            // synchronously on the logging thread, so the id matches here.
+            String threadName = record.getLongThreadID() == Thread.currentThread().getId()
+                    ? Thread.currentThread().getName()
+                    : "thread-id-" + record.getLongThreadID();
             StringBuilder line = new StringBuilder(record.getLevel() + " " + record.getLoggerName()
                     + " : " + record.getMessage());
             for (Throwable t = record.getThrown(); t != null; t = t.getCause()) {
                 line.append(" | ").append(t.getClass().getName()).append(": ").append(t.getMessage());
             }
-            records.add(line.toString());
+            records.add(new Record(threadName, line.toString()));
         }
 
         @Override
@@ -451,17 +488,23 @@ class SignalStreamAbortLogTest {
 
         private final ScheduledExecutorService heartbeatExecutor =
                 Executors.newSingleThreadScheduledExecutor(runnable -> {
-                    Thread thread = new Thread(runnable, "signal-stream-test-heartbeat");
+                    Thread thread = new Thread(runnable, HEARTBEAT_THREAD_NAME);
                     thread.setDaemon(true);
                     return thread;
                 });
         private final List<SseEmitter> live = new CopyOnWriteArrayList<>();
         private final AtomicInteger closedConnections = new AtomicInteger();
+        private volatile String requestThreadPrefix;
 
         private volatile long heartbeatMs = 300;
 
         void configureHeartbeat(long heartbeatMs) {
             this.heartbeatMs = heartbeatMs;
+        }
+
+        /** Thread-name prefix of this server's Tomcat endpoint, learned from the first request thread. */
+        String requestThreadPrefix() {
+            return requestThreadPrefix;
         }
 
         int closedConnections() {
@@ -495,6 +538,11 @@ class SignalStreamAbortLogTest {
         public SseEmitter stream(@PathVariable long farmId,
                                  @RequestParam(required = false) String probe,
                                  HttpServletResponse response) throws IOException {
+            String threadName = Thread.currentThread().getName();
+            int exec = threadName.lastIndexOf("-exec-");
+            if (exec > 0) {
+                requestThreadPrefix = threadName.substring(0, exec);
+            }
             if ("sendError".equals(probe)) {
                 // Forces a real container error-page dispatch on an uncommitted response.
                 response.sendError(418);
