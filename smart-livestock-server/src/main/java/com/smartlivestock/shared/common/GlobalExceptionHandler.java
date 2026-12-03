@@ -6,7 +6,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -14,10 +17,17 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -93,6 +103,79 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR, message, requestId));
+    }
+
+    /**
+     * A request that fails binding before any controller code runs — a
+     * missing required parameter or header (subclasses of
+     * {@link ServletRequestBindingException}) or a value that cannot be
+     * converted ({@link MethodArgumentTypeMismatchException}) — is the
+     * caller's fault and gets a 400 instead of the generic 500 (issue #61).
+     * SSE callers advertise {@code Accept: text/event-stream}, which no JSON
+     * converter satisfies, so writing the JSON body would raise
+     * HttpMediaTypeNotAcceptableException and let the original exception
+     * escape as a 500 again (the "Failure in {@code @ExceptionHandler}"
+     * noise from issue #43): those requests get a bodyless 400.
+     */
+    @ExceptionHandler({ServletRequestBindingException.class,
+            MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> handleServletRequestBinding(
+            Exception ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        String message = describeBindingProblem(ex);
+        log.warn("[{}] Bad request binding: {}", requestId, message);
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+        return ResponseEntity
+                .badRequest()
+                .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR, message, requestId));
+    }
+
+    /**
+     * English developer text in the style of the {@code field: message}
+     * lines of {@code handleValidationException}, naming the parameter or
+     * header that could not be bound.
+     */
+    private static String describeBindingProblem(Exception ex) {
+        if (ex instanceof MissingServletRequestParameterException missing) {
+            return "Missing required parameter: " + missing.getParameterName();
+        }
+        if (ex instanceof MissingRequestHeaderException missingHeader) {
+            return "Missing required header: " + missingHeader.getHeaderName();
+        }
+        if (ex instanceof MethodArgumentTypeMismatchException mismatch) {
+            Class<?> requiredType = mismatch.getRequiredType();
+            String expected = requiredType != null ? requiredType.getSimpleName() : "convertible";
+            return "Malformed parameter '" + mismatch.getName() + "': expected " + expected;
+        }
+        return ex.getMessage();
+    }
+
+    /**
+     * Whether content negotiation allows writing a JSON error body into this
+     * request. An absent or fully unparsable Accept header yields no
+     * acceptable type and behaves like a wildcard in Spring's content
+     * negotiation, so the body is safe; a concrete incompatible type such as
+     * {@code text/event-stream} is not.
+     */
+    private static boolean clientAcceptsJson(HttpServletRequest request) {
+        List<MediaType> acceptable = new ArrayList<>();
+        Enumeration<String> acceptHeaders = request.getHeaders(HttpHeaders.ACCEPT);
+        while (acceptHeaders.hasMoreElements()) {
+            try {
+                acceptable.addAll(MediaType.parseMediaTypes(acceptHeaders.nextElement()));
+            }
+            catch (InvalidMediaTypeException ignored) {
+                // Spring's negotiation also treats an unparsable Accept as a
+                // wildcard, so the JSON body stays safe.
+            }
+        }
+        if (acceptable.isEmpty()) {
+            return true;
+        }
+        return acceptable.stream()
+                .anyMatch(candidate -> candidate.isCompatibleWith(MediaType.APPLICATION_JSON));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

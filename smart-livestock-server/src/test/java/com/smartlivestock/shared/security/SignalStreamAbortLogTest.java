@@ -56,6 +56,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -198,6 +199,82 @@ class SignalStreamAbortLogTest {
             assertTrue(firstLine(errorPage).contains(" 401"),
                     "direct /error access must stay denied, got: " + firstLine(errorPage));
             assertNoWarnOrAbove();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    // ----- issue #61: bad stream requests are 400s, not 500s -----
+
+    /**
+     * Issue #61: a stream request without the required {@code ticket}
+     * parameter is the caller's fault and must be answered 400 by the
+     * request-binding handler instead of the generic 500, and must not log
+     * ERROR (the WARN line of the handler is expected).
+     */
+    @Test
+    void missingTicketParameterReturns400WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1"));
+            assertTrue(firstLine(response).contains(" 400"),
+                    "missing ticket must yield 400, got: " + firstLine(response)
+                            + describeOwnErrorEvents());
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * An SSE client advertises {@code Accept: text/event-stream}: the answer
+     * must still be 400 (not 406/500) and without a JSON body — writing the
+     * JSON error body into a text/event-stream-only request would raise
+     * HttpMediaTypeNotAcceptableException and let the original exception
+     * escape as a 500 again (issue #61, the "Failure in @ExceptionHandler"
+     * noise from #43).
+     */
+    @Test
+    void missingTicketWithSseAcceptReturnsBodyless400WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1"),
+                    "text/event-stream");
+            assertTrue(firstLine(response).contains(" 400"),
+                    "missing ticket with SSE accept must yield 400, got: " + firstLine(response)
+                            + describeOwnErrorEvents());
+            assertFalse(response.contains("VALIDATION_ERROR"),
+                    "the SSE branch must not attempt a JSON body, got: " + response);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * A path variable of the wrong type ({@code farmId} is numeric) fails
+     * binding exactly like a missing parameter and must be a 400 too
+     * (issue #61).
+     */
+    @Test
+    void malformedFarmIdReturns400WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "not-a-number")
+                    + "?ticket=" + UUID.randomUUID());
+            assertTrue(firstLine(response).contains(" 400"),
+                    "malformed farmId must yield 400, got: " + firstLine(response)
+                            + describeOwnErrorEvents());
+            settle();
+            stopContext();
+            assertNoError();
         } finally {
             stopContext();
             detachCapture();
@@ -351,6 +428,66 @@ class SignalStreamAbortLogTest {
         fail(failure.toString());
     }
 
+    /**
+     * The WARN-allowing sibling of {@link #assertNoWarnOrAbove()} for issue
+     * #61: a bad request is answered with a deliberate one-line WARN, so only
+     * ERROR+ is forbidden; same thread isolation and vacuity guard as above.
+     */
+    private void assertNoError() {
+        if (REQUEST_THREAD_PREFIX.get() == null) {
+            fail("no request thread of this server was observed; the quiet assertion would be vacuous");
+        }
+        List<ILoggingEvent> ownErrors = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        List<String> juliSevere = juliCapture.records.stream()
+                .filter(record -> isOwnThread(record.threadName()))
+                .filter(record -> record.line().startsWith("SEVERE"))
+                .map(JuliCapture.Record::line)
+                .toList();
+        if (ownErrors.isEmpty() && juliSevere.isEmpty()) {
+            return;
+        }
+        StringBuilder failure = new StringBuilder(
+                "bad requests must not produce ERROR logs on any channel");
+        failure.append("\nlogback ERROR+ events (").append(ownErrors.size()).append("):");
+        for (ILoggingEvent event : ownErrors) {
+            String throwable = event.getThrowableProxy() == null ? ""
+                    : " | " + event.getThrowableProxy().getClassName();
+            failure.append("\n  [").append(event.getLevel()).append("] ")
+                    .append(event.getThreadName()).append(" ")
+                    .append(event.getLoggerName()).append(" : ")
+                    .append(event.getFormattedMessage()).append(throwable);
+        }
+        failure.append("\nJULI SEVERE records (").append(juliSevere.size()).append("):");
+        for (String record : juliSevere) {
+            failure.append("\n  ").append(record);
+        }
+        fail(failure.toString());
+    }
+
+    /** Diagnostic-only formatting of this server's ERROR+ events (no vacuity guard, never fails). */
+    private String describeOwnErrorEvents() {
+        List<ILoggingEvent> ownErrors = logbackCapture == null ? List.of()
+                : logbackCapture.list.stream()
+                        .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
+                        .filter(event -> isOwnThread(event.getThreadName()))
+                        .toList();
+        if (ownErrors.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder("\nERROR+ events while serving the request:");
+        for (ILoggingEvent event : ownErrors) {
+            String throwable = event.getThrowableProxy() == null ? ""
+                    : " | " + event.getThrowableProxy().getClassName();
+            out.append("\n  [").append(event.getLevel()).append("] ")
+                    .append(event.getLoggerName()).append(" : ")
+                    .append(event.getFormattedMessage()).append(throwable);
+        }
+        return out.toString();
+    }
+
     // ----- socket helpers -----
 
     /** Opens every stream connection in turn and aborts it (RST or FIN). Returns how many saw the first frame. */
@@ -367,10 +504,17 @@ class SignalStreamAbortLogTest {
 
     /** Plain GET on a raw socket; reads everything until the server closes the connection. */
     private static String httpGet(int port, String path) throws IOException {
+        return httpGet(port, path, null);
+    }
+
+    /** Same as {@link #httpGet(int, String)} with an explicit Accept header (null = none). */
+    private static String httpGet(int port, String path, String acceptHeader) throws IOException {
+        String acceptLine = acceptHeader == null ? "" : "Accept: " + acceptHeader + "\r\n";
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
             socket.setSoTimeout(8000);
-            socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\n"
+                    + acceptLine + "Connection: close\r\n\r\n")
                     .getBytes(StandardCharsets.UTF_8));
             socket.getOutputStream().flush();
             StringBuilder received = new StringBuilder();
@@ -529,7 +673,10 @@ class SignalStreamAbortLogTest {
      * Stub controller shaped like the production signal stream endpoint (first
      * frame immediately, then a comment heartbeat; on a failed send the hub
      * completes the emitter with a plain IOException). No @ExceptionHandler of
-     * its own, so errors surface through the real GlobalExceptionHandler.
+     * its own, so errors surface through the real GlobalExceptionHandler. The
+     * stream method declares the same required {@code ticket} parameter as the
+     * production endpoint, so a request without it fails binding the same way
+     * (issue #61).
      */
     @RestController
     static class StubSignalStreamController {
@@ -578,6 +725,7 @@ class SignalStreamAbortLogTest {
 
         @GetMapping(path = STREAM_PATH, produces = "text/event-stream")
         public SseEmitter stream(@PathVariable long farmId,
+                                 @RequestParam String ticket,
                                  @RequestParam(required = false) String probe,
                                  HttpServletResponse response) throws IOException {
             if ("sendError".equals(probe)) {
