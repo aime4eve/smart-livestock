@@ -188,6 +188,11 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
     super.initState();
     _initTileProvider();
     _load();
+    // Hardening (GitLab #55): refresh the global fence cache from the
+    // server once when the sheet opens, so the boundary drawn here never
+    // lingers on a fence deleted elsewhere (e.g. offline replay while the
+    // cache was stale).
+    ref.read(fenceControllerProvider.notifier).ensureLoaded();
   }
 
   Future<void> _initTileProvider() async {
