@@ -350,6 +350,10 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
       if (!mounted) return;
       widget.onFenceSelected('');
       ref.read(ranchControllerProvider.notifier).refresh();
+      // Keep the global fence cache in sync with the deletion (GitLab #55):
+      // the ranch refresh only updates the ranch page's own overview, while
+      // fence_page / trajectory_sheet read fenceControllerProvider.
+      ref.read(fenceControllerProvider.notifier).delete(fence.id);
       final deletedAlerts = (result['deletedAlerts'] as num?)?.toInt() ?? 0;
       final abortedSessions =
           (result['abortedSessions'] as num?)?.toInt() ?? 0;

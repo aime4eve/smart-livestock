@@ -5,15 +5,21 @@ import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/database/app_database.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/fence_controller.dart';
 import 'package:hkt_livestock_agentic/features/offline_fences/domain/cached_fence.dart';
 
 typedef ConflictCallback = void Function(FenceConflict conflict, int localRowId);
 
+/// Fired after a pending local deletion was replayed to the server, so the
+/// caller can drop the fence from the global in-memory cache (GitLab #55).
+typedef FenceDeletedCallback = void Function(String fenceId);
+
 class FenceSyncService {
   final AppDatabase _db;
   final ApiClient _apiClient;
+  final FenceDeletedCallback? onFenceDeleted;
 
-  FenceSyncService(this._db, this._apiClient);
+  FenceSyncService(this._db, this._apiClient, {this.onFenceDeleted});
 
   Future<void> cacheFencesFromServer(int farmId) async {
     int page = 1;
@@ -80,6 +86,11 @@ class FenceSyncService {
             await _apiClient.farmDelete('/fences/${fence['remote_id']}');
           }
           _db.deleteCachedFence(fence['id'] as int);
+          // GitLab #55: the deletion is now durable server-side — drop it
+          // from the global fence cache too, otherwise fence_page /
+          // trajectory_sheet keep drawing it until the next full reload.
+          final remoteId = fence['remote_id'];
+          if (remoteId != null) onFenceDeleted?.call(remoteId.toString());
           continue;
         }
 
@@ -167,5 +178,11 @@ class FenceSyncService {
 }
 
 final fenceSyncServiceProvider = Provider<FenceSyncService>((ref) {
-  return FenceSyncService(AppDatabase.instance, ApiClient.instance);
+  return FenceSyncService(
+    AppDatabase.instance,
+    ApiClient.instance,
+    // GitLab #55: replayed deletions must leave the global fence cache.
+    onFenceDeleted: (fenceId) =>
+        ref.read(fenceControllerProvider.notifier).delete(fenceId),
+  );
 });

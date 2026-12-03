@@ -91,10 +91,14 @@ class _ImageHttpResponse extends Fake implements HttpClientResponse {
 /// Fakes that skip the polling/transport machinery (3s periodic timer +
 /// websocket) which would hang the fake-async widget-test zone.
 class _FakeSignalSyncController extends SignalSyncController {
+  _FakeSignalSyncController([this.extraFences = const {}]);
+
+  final Map<String, MapFenceSignal> extraFences;
+
   @override
-  SignalSyncState build() => const SignalSyncState(
+  SignalSyncState build() => SignalSyncState(
         farmId: 'F1',
-        fences: {'7': _signalFence},
+        fences: {'7': _signalFence, ...extraFences},
         mapLoaded: true,
       );
 }
@@ -132,6 +136,27 @@ const _signalFence = MapFenceSignal(
     [28.0, 112.0],
     [28.01, 112.0],
     [28.01, 112.01],
+  ],
+);
+
+/// Second fence used only by the deselect-restore test: far enough from
+/// 'North Pasture' (~5 km) that the whole-farm bounds differ from the
+/// selected-fence bounds, so "camera restored" is observable on screen.
+const _secondSignalFence = MapFenceSignal(
+  fenceId: '8',
+  name: 'South Pasture',
+  revision: 1,
+  status: 'OK',
+  activeAlertTypes: [],
+  livestockCount: 0,
+  active: true,
+  color: '#2196F3',
+  fenceType: 'sub',
+  version: 1,
+  geometry: [
+    [27.95, 112.05],
+    [27.955, 112.05],
+    [27.955, 112.055],
   ],
 );
 
@@ -239,6 +264,7 @@ void main() {
     SignalSyncController Function() signalSync = _FakeSignalSyncController.new,
     bool openFenceTab = true,
     bool selectFence = true,
+    bool twoFences = false,
   }) async {
     tester.view.physicalSize = const Size(430, 1400);
     tester.view.devicePixelRatio = 1;
@@ -261,7 +287,13 @@ void main() {
                 withBuffer: withBuffer,
               )),
             ),
-            signalSyncControllerProvider.overrideWith(signalSync),
+            signalSyncControllerProvider.overrideWith(
+              twoFences
+                  ? () => _FakeSignalSyncController(const {
+                        '8': _secondSignalFence,
+                      })
+                  : signalSync,
+            ),
           ],
           child: const MaterialApp(
             locale: Locale('zh'),
@@ -500,5 +532,103 @@ void main() {
     // ...while neither banner error text shows (nothing has failed yet).
     expect(find.text(forbiddenBannerText), findsNothing);
     expect(find.text('实时信号同步中断，正在自动恢复'), findsNothing);
+  });
+
+  // GitLab #59 regression: selecting a fence must aim the camera at the SAME
+  // datum the polygon layer paints (GCJ-02 on 高德 tiles, raw WGS-84 on
+  // offline/OSM tiles) and place the fence fully inside the visible area
+  // above the bottom sheet. Asserted through the painted vertices' screen
+  // positions, so it holds whether this environment's tile probing picks
+  // GCJ-02 or WGS-84 tiles — a stale raw-WGS-84 camera target on GCJ-02
+  // tiles is ~660 m (~300 px at zoom 16) off and fails either range.
+  testWidgets(
+      'selected fence is fitted above the bottom sheet in the painted datum',
+      (tester) async {
+    await pumpRanchPage(tester, withMetadata: true);
+    final camera = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera;
+    final painted = mainFenceLayer(tester).polygons.single.points;
+    // Viewport is 430x1400 logical px; the sheet sits at snap 1 (40% height)
+    // → its top edge is at y = 840. The camera fit must keep every painted
+    // vertex inside [48, 1400-560-16] × [48, 430-48] (±1 px rounding).
+    const sheetTop = 840.0;
+    for (final vertex in painted) {
+      final screen = camera.latLngToScreenOffset(vertex);
+      expect(
+        screen.dy,
+        inInclusiveRange(47, sheetTop - 15),
+        reason: 'painted fence vertex must sit fully above the bottom sheet',
+      );
+      expect(
+        screen.dx,
+        inInclusiveRange(47, 430 - 47),
+        reason: 'painted fence vertex must respect the horizontal padding',
+      );
+    }
+  });
+
+  // GitLab #59 acceptance: deselecting a fence (list-card collapse AND a
+  // blank map tap) restores the whole-farm view. With a second fence ~5 km
+  // away the whole-farm bounds differ from the selected-fence bounds, so
+  // "both fences' painted vertices are back inside the visible area" fails
+  // if the camera was never restored (South Pasture stays ~1700 px off
+  // screen at the selection fit).
+  testWidgets(
+      'deselecting restores the whole-farm view via collapse and blank tap',
+      (tester) async {
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+    }
+
+    void expectWholeFarmVisible() {
+      final camera = tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .mapController!
+          .camera;
+      final polygons = mainFenceLayer(tester).polygons;
+      expect(polygons, hasLength(2));
+      for (final polygon in polygons) {
+        for (final vertex in polygon.points) {
+          final screen = camera.latLngToScreenOffset(vertex);
+          expect(
+            screen.dy,
+            inInclusiveRange(47, 825),
+            reason: 'whole-farm view: ${polygon.hitValue ?? 'band'} vertex '
+                'must sit above the bottom sheet',
+          );
+          expect(
+            screen.dx,
+            inInclusiveRange(47, 383),
+            reason: 'whole-farm view: ${polygon.hitValue ?? 'band'} vertex '
+                'must respect the horizontal padding',
+          );
+        }
+      }
+    }
+
+    await pumpRanchPage(tester, withMetadata: true, twoFences: true);
+
+    // Path 1: collapse the selection via the detail card ('收起').
+    await tester.tap(find.text('收起').first);
+    await settle();
+    expectWholeFarmVisible();
+
+    // Path 2: re-select North Pasture, then tap a blank map spot (below the
+    // fitted fence, above the bottom sheet at y=840).
+    final northCard = find.descendant(
+      of: find.byType(RanchFenceTab),
+      matching: find.text('North Pasture'),
+    );
+    await tester.ensureVisible(northCard.first);
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(northCard.first);
+    await settle();
+    await tester.tapAt(const Offset(215, 780));
+    await settle();
+    expectWholeFarmVisible();
   });
 }

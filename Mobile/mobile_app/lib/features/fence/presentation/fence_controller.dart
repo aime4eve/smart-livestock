@@ -41,11 +41,14 @@ class FenceController extends FarmScopedNotifier<FenceState> {
         livestockPositions: positions,
       );
     } catch (_) {
-      state = FenceState(
-       fences: [],
-       viewState: ViewState.error,
-       message: L10n.instance.fenceLoadFailed,
-     );
+      // Keep any fences already in memory (e.g. the trajectory drawer's
+      // ensureLoaded() after the network drops): only flip the view state,
+      // same as reloadFromRepository's failure path. A first-load failure
+      // keeps the initial empty list, so the outcome there is unchanged.
+      state = state.copyWith(
+        viewState: ViewState.error,
+        message: L10n.instance.fenceLoadFailed,
+      );
     }
   }
 

@@ -17,6 +17,7 @@ import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
 import 'package:hkt_livestock_agentic/core/map/tile_auto_trigger.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
+import 'package:hkt_livestock_agentic/core/map/fence_camera.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/domain/b2b_worker_management_repository.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_worker_management_controller.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/widgets/async_fallback_views.dart';
@@ -1022,14 +1023,45 @@ class _MapPreview extends StatefulWidget {
 class _MapPreviewState extends State<_MapPreview> {
   final _mapController = MapController();
 
+  /// NIX-237: per-tile GCJ-02 decision anchored at the farm center — offline
+  /// mbtiles / server OSM tiles are WGS-84, only 高德 online is GCJ-02.
+  /// Single source for both the polygon layer and the camera moves (GitLab
+  /// #59): a raw WGS-84 camera target on GCJ-02 tiles lands hundreds of
+  /// metres away from the drawn fence.
+  bool get _gcjTiles {
+    final center = widget.farmCenter ?? const LatLng(28.229, 112.938);
+    return widget.tileProvider?.shouldTransformAt(center) ?? false;
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
   }
 
+  @override
+  void didUpdateWidget(covariant _MapPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // GitLab #59: the parent page delivers fences / tile provider via async
+    // setState after this widget has already mounted, so the initState fit
+    // ran with nothing to aim at. Re-fit once per actual data change — the
+    // parent passes the same list/provider instances on unrelated rebuilds,
+    // so a user-dragged camera is never pulled back.
+    final dataChanged = !identical(widget.fences, oldWidget.fences) ||
+        !identical(widget.tileProvider, oldWidget.tileProvider);
+    if (dataChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _fitBounds();
+      });
+    }
+  }
+
   void _fitBounds() {
-    final allPoints = _collectAllPoints();
+    final allPoints = fenceDisplayPoints(
+      _collectAllPoints(),
+      gcjTiles: _gcjTiles,
+    );
     if (allPoints.isEmpty) return;
     if (allPoints.length == 1) {
       _mapController.move(allPoints.first, 14);
@@ -1061,10 +1093,13 @@ class _MapPreviewState extends State<_MapPreview> {
 
   void flyToFence(Map<String, dynamic> fence) {
     final verts = fence['vertices'] as List<dynamic>? ?? [];
-    final points = verts.whereType<Map<String, dynamic>>().map((v) => LatLng(
-      (v['lat'] as num?)?.toDouble() ?? 0,
-      (v['lng'] as num?)?.toDouble() ?? 0,
-    )).toList();
+    final points = fenceDisplayPoints(
+      verts.whereType<Map<String, dynamic>>().map((v) => LatLng(
+        (v['lat'] as num?)?.toDouble() ?? 0,
+        (v['lng'] as num?)?.toDouble() ?? 0,
+      )).toList(),
+      gcjTiles: _gcjTiles,
+    );
     if (points.isEmpty) return;
     if (points.length >= 3) {
       final bounds = LatLngBounds.fromPoints(points);
@@ -1140,9 +1175,7 @@ class _MapPreviewState extends State<_MapPreview> {
     }
 
     final center = widget.farmCenter ?? const LatLng(28.229, 112.938);
-    // NIX-237: per-tile decision anchored at the farm center — offline
-    // mbtiles / server OSM tiles are WGS-84, only 高德 online is GCJ-02.
-    final shouldTransform = widget.tileProvider?.shouldTransformAt(center) ?? false;
+    final shouldTransform = _gcjTiles;
     final polygons = _buildPolygons(shouldTransform);
 
     return Container(

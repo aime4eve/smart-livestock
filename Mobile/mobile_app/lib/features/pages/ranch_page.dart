@@ -13,6 +13,7 @@ import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
 import 'package:hkt_livestock_agentic/core/map/tile_source_watermark.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/core/map/farm_map_center.dart';
+import 'package:hkt_livestock_agentic/core/map/fence_camera.dart';
 import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/features/fence/domain/track_draft_area.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_scope.dart';
@@ -264,7 +265,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
             initialCenter:
                 _activeFarmCenter(shouldTransform) ?? MapConstants.mapCenter,
             initialZoom: MapConstants.defaultZoom,
-            onTap: (_, point) => _handleMapTap(point),
+            onTap: (_, point) => _handleMapTap(point, fences, shouldTransform),
           ),
           children: [
             TileLayer(
@@ -427,6 +428,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
             context,
             overview,
             canManage,
+            shouldTransform: shouldTransform,
             fenceStatusMap: fenceStatusMap,
             outsideFenceCount: signalOutsideFenceCount,
             noPositionCodes: signalNoPositionCodes,
@@ -460,10 +462,23 @@ class _RanchPageState extends ConsumerState<RanchPage>
 
   // ── Bottom sheet with segmented tabs ──
 
+  /// Height of the screen currently (potentially) covered by the bottom
+  /// sheet at its snap position — the single source for both the sheet's
+  /// maxHeight and the fence-selection camera padding (GitLab #59), so the
+  /// two can never drift apart.
+  double _sheetOcclusionHeight(BuildContext context) {
+    return switch (_sheetSnap) {
+      0 => 80.0, // peek: handle + tab bar only
+      1 => MediaQuery.of(context).size.height * 0.40,
+      _ => MediaQuery.of(context).size.height * 0.85,
+    };
+  }
+
   Widget _buildBottomSheet(
     BuildContext context,
     RanchOverview overview,
     bool canManage, {
+    required bool shouldTransform,
     required Map<String, String> fenceStatusMap,
     required int outsideFenceCount,
     required List<String> noPositionCodes,
@@ -479,13 +494,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
     return AnimatedContainer(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
-      constraints: BoxConstraints(
-        maxHeight: switch (_sheetSnap) {
-          0 => 80.0, // peek: handle + tab bar only
-          1 => MediaQuery.of(context).size.height * 0.40,
-          _ => MediaQuery.of(context).size.height * 0.85,
-        },
-      ),
+      constraints: BoxConstraints(maxHeight: _sheetOcclusionHeight(context)),
       decoration: const BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -598,17 +607,54 @@ class _RanchPageState extends ConsumerState<RanchPage>
                     canManage: canManage,
                     onFenceSelected: (id) {
                       setState(() {
+                        final hadSelection = _selectedFenceId != null;
                         _selectedFenceId = id.isEmpty ? null : id;
                         if (id.isNotEmpty) {
                           final fence = fences
                               .where((f) => f.id == id)
                               .firstOrNull;
-                          if (fence != null) {
-                            _mapController.move(
-                              _fenceCenter(fence.points),
-                              16.0,
-                            );
+                          // Camera target must live in the same datum as the
+                          // polygon layer (GitLab #59): raw WGS-84 targets on
+                          // GCJ-02 tiles land ~660 m away from the drawn fence.
+                          if (fence != null && fence.points.isNotEmpty) {
+                            if (fence.points.length >= 3) {
+                              // Fit the fence into the area actually visible
+                              // above the bottom sheet (pad the bottom by the
+                              // current snap height so the sheet never hides
+                              // the selection).
+                              _mapController.fitCamera(
+                                CameraFit.bounds(
+                                  bounds: LatLngBounds.fromPoints(
+                                    fenceDisplayPoints(
+                                      fence.points,
+                                      gcjTiles: shouldTransform,
+                                    ),
+                                  ),
+                                  padding: EdgeInsets.fromLTRB(
+                                    48,
+                                    48,
+                                    48,
+                                    _sheetOcclusionHeight(context) + 16,
+                                  ),
+                                  maxZoom: 16,
+                                ),
+                              );
+                            } else {
+                              // Degenerate ring (< 3 vertices): center on it.
+                              final center = fenceDisplayCenter(
+                                fence.points,
+                                gcjTiles: shouldTransform,
+                              );
+                              if (center != null) {
+                                _mapController.move(center, 16.0);
+                              }
+                            }
                           }
+                        } else if (hadSelection) {
+                          // GitLab #59 acceptance: collapsing a selection
+                          // restores the whole-farm view (never fires when
+                          // switching fence → fence).
+                          _restoreFarmCamera(fences, shouldTransform);
                         }
                       });
                     },
@@ -1918,7 +1964,11 @@ class _RanchPageState extends ConsumerState<RanchPage>
     );
   }
 
-  void _handleMapTap(LatLng point) {
+  void _handleMapTap(
+    LatLng point,
+    List<RanchFenceData> fences,
+    bool shouldTransform,
+  ) {
     // Taps on a fence polygon also arrive here (the polygon hitNotifier does
     // not consume the event) — skip the deselect when a fence was just hit
     // so the two notifications cannot cancel each other regardless of order.
@@ -1926,7 +1976,54 @@ class _RanchPageState extends ConsumerState<RanchPage>
         DateTime.now().difference(_lastFenceTapAt!) <
             const Duration(milliseconds: 80);
     if (recentFenceTap) return;
-    setState(() => _selectedFenceId = null);
+    final hadSelection = _selectedFenceId != null;
+    setState(() {
+      _selectedFenceId = null;
+      if (hadSelection) {
+        // GitLab #59 acceptance: deselecting via a blank map tap restores
+        // the whole-farm view.
+        _restoreFarmCamera(fences, shouldTransform);
+      }
+    });
+  }
+
+  /// Restores the whole-farm camera after a fence is deselected (GitLab #59
+  /// acceptance): the same bounds/center computation as the first-frame
+  /// [_centerOnFarmOnce], but with the panel-aware padding so the fences
+  /// stay above the bottom sheet. Call sites guard on a non-null → null
+  /// selection transition, so this never fights the one-shot first framing
+  /// (_centeredFarmId is untouched) nor fence→fence switches.
+  void _restoreFarmCamera(
+    List<RanchFenceData> fences,
+    bool shouldTransform,
+  ) {
+    final allFencePoints = _allFenceDisplayPoints(fences, shouldTransform);
+    if (allFencePoints.length >= 3) {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(allFencePoints),
+          padding: EdgeInsets.fromLTRB(
+            48,
+            48,
+            48,
+            _sheetOcclusionHeight(context) + 16,
+          ),
+        ),
+      );
+      return;
+    }
+    // No fences: fall back to the registered ranch coordinate and the
+    // default zoom (same fallback as the initial positioning).
+    final farm = ref.read(farmSwitcherControllerProvider).activeFarm;
+    final center = resolveFarmMapCenter(
+      fenceRings: [for (final f in fences) f.points],
+      farmLatitude: farm?.latitude,
+      farmLongitude: farm?.longitude,
+      shouldTransform: shouldTransform,
+    );
+    if (center != null) {
+      _mapController.move(center, MapConstants.defaultZoom);
+    }
   }
 
   LatLng _fenceCenter(List<LatLng> points) {
@@ -1955,6 +2052,20 @@ class _RanchPageState extends ConsumerState<RanchPage>
     return provider.shouldTransformCoordinates();
   }
 
+  /// All fence vertices converted to the display CRS — the exact
+  /// computation the polygon layers use, shared by the first framing
+  /// (_centerOnFarmOnce) and the deselected restore (_restoreFarmCamera).
+  List<LatLng> _allFenceDisplayPoints(
+    Iterable<RanchFenceData> fenceList,
+    bool shouldTransform,
+  ) {
+    return [
+      for (final ring in fenceList.map((f) => f.points))
+        if (ring.isNotEmpty)
+          ...fenceDisplayPoints(ring, gcjTiles: shouldTransform),
+    ];
+  }
+
   /// 首次加载/切换牧场后把地图定位到当前牧场的实际范围：
   /// 已画围栏→fitCamera 到全部围栏 bounds（缩放级别自动适配「正好看全」）；
   /// 尚未画围栏→退回登记坐标+默认缩放，避免停在演示默认点。
@@ -1973,10 +2084,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
         .map((f) => f.points)
         .where((ring) => ring.isNotEmpty)
         .toList();
-    final allFencePoints = <LatLng>[
-      for (final ring in fenceRings)
-        ...(shouldTransform ? CoordTransform.wgs84ToGcj02All(ring) : ring),
-    ];
+    final allFencePoints = _allFenceDisplayPoints(
+      overview.fences,
+      shouldTransform,
+    );
 
     _centeredFarmId = farmKey;
     WidgetsBinding.instance.addPostFrameCallback((_) {

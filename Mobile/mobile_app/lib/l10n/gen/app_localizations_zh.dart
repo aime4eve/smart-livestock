@@ -2455,6 +2455,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceFormBannerPolyStart => '点击地图添加顶点（至少3个）';
 
   @override
+  String get fenceFormLocate => '定位到当前位置';
+
+  @override
+  String get fenceFormLocateFailed => '定位失败，请检查设备定位是否可用';
+
+  @override
+  String get fenceFormLocatePermissionDenied => '未获得定位权限，请在系统设置中开启';
+
+  @override
   String get fenceFormFooterHint => '点击地图右上角「开始绘制」后在地图上设置范围，或用手动录入';
 
   @override

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -145,6 +146,55 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
       onSourceChanged: () { if (mounted) setState(() {}); },
     );
     if (mounted) setState(() {});
+  }
+
+  /// GPS locate (GitLab #56): move the camera onto the phone's current
+  /// position, lifted above the map's bottom overlay bar. The GPS fix is
+  /// WGS-84; the display conversion follows the same per-tile decision as
+  /// the drawn vertices (_screenSpaceIsGcj02, NIX-237) so the fix lands on
+  /// the fence geometry's datum (gateway_mark_page _locate precedent).
+  Future<void> _locateToGps() async {
+    try {
+      if (!await _ensureGpsPermission()) {
+        if (mounted) {
+          _showLocateMessage(
+            AppLocalizations.of(context)!.fenceFormLocatePermissionDenied,
+          );
+        }
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
+      final fix = LatLng(pos.latitude, pos.longitude);
+      final display =
+          _screenSpaceIsGcj02 ? CoordTransform.wgs84ToGcj02(fix) : fix;
+      // Lift the fix 40 px above the map centre so the bottom overlay bar
+      // (done-drawing button) cannot cover it.
+      _formMapController.move(display, 16, offset: const Offset(0, -40));
+    } catch (e) {
+      // Browser/device location may be unavailable; form editing stays usable.
+      if (mounted) {
+        _showLocateMessage(
+          AppLocalizations.of(context)!.fenceFormLocateFailed,
+        );
+      }
+    }
+  }
+
+  /// gateway_mark_page precedent: ask once, request when still denied.
+  Future<bool> _ensureGpsPermission() async {
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    return !(permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever);
+  }
+
+  void _showLocateMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Safe exit (integration-test feedback 2026-11-12 #2): after a browser
@@ -1380,6 +1430,25 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
                                 ],
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                      // GPS locate (GitLab #56): bottom-right of the map
+                      // stack, mirroring gateway_mark_page's my-location
+                      // button.
+                      Positioned(
+                        right: AppSpacing.md,
+                        bottom: AppSpacing.md,
+                        child: Semantics(
+                          label: l10n.fenceFormLocate,
+                          button: true,
+                          child: FloatingActionButton.small(
+                            key: const Key('fence-form-locate'),
+                            heroTag: 'fence-form-locate',
+                            backgroundColor: AppColors.surfaceAlt,
+                            foregroundColor: AppColors.info,
+                            onPressed: _locateToGps,
+                            child: const Icon(Icons.gps_fixed),
                           ),
                         ),
                       ),
