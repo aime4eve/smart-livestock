@@ -194,6 +194,20 @@ class SignalQueryServiceTest {
                 .hasFieldOrPropertyWithValue("code", ErrorCode.SIGNAL_CURSOR_INVALID);
     }
 
+    @Test
+    void malformedMapCursorUsesDedicatedErrorCode() {
+        // Issue #61: cursor "0" has no three components, so the map endpoint
+        // must convert it to the dedicated code like the list endpoint does
+        // instead of leaking a raw exception to the generic 500.
+        FarmSignalRevision revision = mockRevision(5L, 6L, 7L);
+        doThrow(new SignalCursorInvalidException(
+                "cursor must be statusRevision:positionRevision:fenceGeometryRevision"))
+                .when(revisionService).validateMapCursor(revision, "0");
+        assertThatThrownBy(() -> service.getMapSignals(1L, "0", false, 9L))
+                .isInstanceOf(ApiException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.SIGNAL_CURSOR_INVALID);
+    }
+
     // ── Fence-signal counting rule unification (GitLab issue #35) ──
 
     @Test

@@ -1,12 +1,17 @@
 package com.smartlivestock.shared.common;
 
+import com.smartlivestock.ranch.application.signal.SignalCursorInvalidException;
 import com.smartlivestock.ranch.application.signal.SignalCursorTooOldException;
+import com.smartlivestock.ranch.application.signal.SignalStreamLimitReachedException;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -14,10 +19,19 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingMatrixVariableException;
+import org.springframework.web.bind.MissingPathVariableException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -63,6 +77,49 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    /**
+     * A stream request from a client that already holds the configured number
+     * of connections for its user+farm pair is deliberately rejected instead
+     * of answered 500: 429 tells the client it hit a limit, not a server
+     * failure (issue #61). SSE callers (Accept: text/event-stream) get the
+     * bodyless variant, for the same content-negotiation reason as the
+     * bad-request handler above.
+     */
+    @ExceptionHandler(SignalStreamLimitReachedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSignalStreamLimitReached(
+            SignalStreamLimitReachedException ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        log.warn("[{}] Signal stream limit reached: {}", requestId, ex.getMessage());
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ApiResponse.error(ErrorCode.RATE_LIMIT_EXCEEDED, ex.getMessage(), requestId));
+    }
+
+    /**
+     * A stream or map request whose cursor cannot be parsed against the
+     * current revision is the caller's fault: it gets a 409 with the
+     * dedicated {@code SIGNAL_CURSOR_INVALID} code instead of the generic
+     * 500 (issue #61), while a merely too-old cursor keeps its own 410
+     * handler above. SSE callers (Accept: text/event-stream) get the
+     * bodyless variant, for the same content-negotiation reason as the
+     * bad-request handler above.
+     */
+    @ExceptionHandler(SignalCursorInvalidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSignalCursorInvalid(
+            SignalCursorInvalidException ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        log.warn("[{}] Signal cursor invalid: {}", requestId, ex.getMessage());
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ErrorCode.SIGNAL_CURSOR_INVALID, ex.getMessage(), requestId));
+    }
+
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiResponse<Void>> handleDomainException(DomainException ex) {
         String requestId = currentRequestId();
@@ -93,6 +150,99 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR, message, requestId));
+    }
+
+    /**
+     * A request that fails binding before any controller code runs — a
+     * missing required parameter or header (subclasses of
+     * {@link ServletRequestBindingException}) or a value that cannot be
+     * converted ({@link MethodArgumentTypeMismatchException}) — is the
+     * caller's fault and gets a 400 instead of the generic 500 (issue #61).
+     * The missing path/matrix variable subclasses are carved out below:
+     * they are server-side routing bugs and keep the server-error
+     * treatment. SSE callers advertise {@code Accept: text/event-stream},
+     * which no JSON converter satisfies, so writing the JSON body would
+     * raise HttpMediaTypeNotAcceptableException and let the original
+     * exception escape as a 500 again (the "Failure in
+     * {@code @ExceptionHandler}" noise from issue #43): those requests get
+     * a bodyless 400.
+     */
+    @ExceptionHandler({ServletRequestBindingException.class,
+            MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> handleServletRequestBinding(
+            Exception ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        String message = describeBindingProblem(ex);
+        log.warn("[{}] Bad request binding: {}", requestId, message);
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+        return ResponseEntity
+                .badRequest()
+                .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR, message, requestId));
+    }
+
+    /**
+     * English developer text in the style of the {@code field: message}
+     * lines of {@code handleValidationException}, naming the parameter or
+     * header that could not be bound.
+     */
+    private static String describeBindingProblem(Exception ex) {
+        if (ex instanceof MissingServletRequestParameterException missing) {
+            return "Missing required parameter: " + missing.getParameterName();
+        }
+        if (ex instanceof MissingRequestHeaderException missingHeader) {
+            return "Missing required header: " + missingHeader.getHeaderName();
+        }
+        if (ex instanceof MethodArgumentTypeMismatchException mismatch) {
+            Class<?> requiredType = mismatch.getRequiredType();
+            String expected = requiredType != null ? requiredType.getSimpleName() : "convertible";
+            return "Malformed parameter '" + mismatch.getName() + "': expected " + expected;
+        }
+        return ex.getMessage();
+    }
+
+    /**
+     * Whether content negotiation allows writing a JSON error body into this
+     * request. An absent or fully unparsable Accept header yields no
+     * acceptable type and behaves like a wildcard in Spring's content
+     * negotiation, so the body is safe; a concrete incompatible type such as
+     * {@code text/event-stream} is not.
+     */
+    private static boolean clientAcceptsJson(HttpServletRequest request) {
+        List<MediaType> acceptable = new ArrayList<>();
+        Enumeration<String> acceptHeaders = request.getHeaders(HttpHeaders.ACCEPT);
+        while (acceptHeaders.hasMoreElements()) {
+            try {
+                acceptable.addAll(MediaType.parseMediaTypes(acceptHeaders.nextElement()));
+            }
+            catch (InvalidMediaTypeException ignored) {
+                // Spring's negotiation also treats an unparsable Accept as a
+                // wildcard, so the JSON body stays safe.
+            }
+        }
+        if (acceptable.isEmpty()) {
+            return true;
+        }
+        return acceptable.stream()
+                .anyMatch(candidate -> candidate.isCompatibleWith(MediaType.APPLICATION_JSON));
+    }
+
+    /**
+     * A missing path or matrix variable is not the client's fault: the
+     * handler method declares a template variable its mapping does not
+     * provide, which is a server-side routing bug (Spring's own
+     * DefaultHandlerExceptionResolver answers it as a server error too).
+     * This mapping is more specific than the request-binding family handler
+     * above — Spring resolves {@code @ExceptionHandler} by the closest
+     * exception type — so the two exceptions are carved out of the 400 and
+     * keep the generic 500 with its ERROR log (review of issue #61).
+     */
+    @ExceptionHandler({MissingPathVariableException.class,
+            MissingMatrixVariableException.class})
+    public ResponseEntity<ApiResponse<Void>> handleMissingTemplateVariable(
+            ServletRequestBindingException ex) {
+        return handleGenericException(ex);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

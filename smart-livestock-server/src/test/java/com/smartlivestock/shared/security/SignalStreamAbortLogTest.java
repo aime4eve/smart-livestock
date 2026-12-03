@@ -5,6 +5,13 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.smartlivestock.identity.application.TenantSubscriptionResolver;
+import com.smartlivestock.ranch.application.signal.SignalCursorInvalidException;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
+import com.smartlivestock.ranch.application.signal.SignalRevisionService.MapCursor;
+import com.smartlivestock.ranch.application.signal.SignalStreamTicketService;
+import com.smartlivestock.ranch.application.signal.SignalStreamTicketService.TicketGrant;
+import com.smartlivestock.ranch.infrastructure.signal.SignalStreamHub;
 import com.smartlivestock.shared.common.GlobalExceptionHandler;
 import com.smartlivestock.shared.common.MessageResolver;
 import jakarta.annotation.PreDestroy;
@@ -18,6 +25,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
 import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
@@ -43,6 +51,11 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -56,8 +69,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.when;
 
 /**
  * Regression test for GitLab issue #43: when a client drops an SSE stream,
@@ -91,11 +106,20 @@ class SignalStreamAbortLogTest {
     private static final long SETTLE_MS = 3_000;
     private static final String STREAM_PATH = "/api/v1/farms/{farmId}/signals/stream";
     private static final String HEARTBEAT_THREAD_NAME = "signal-stream-test-heartbeat";
+    /**
+     * Per-user-farm stream limit wired into the real {@link SignalStreamHub}
+     * for the connection-limit scenario (issue #61), via the test property
+     * source.
+     */
+    private static final int STREAM_LIMIT = 2;
+    private static final Long LIMIT_USER_ID = 9L;
+    private static final Long LIMIT_TENANT_ID = 7L;
     /** Thread-name prefix of this server's Tomcat endpoint, recorded by {@link RequestThreadRecorder}. */
     private static final AtomicReference<String> REQUEST_THREAD_PREFIX = new AtomicReference<>();
 
     private AnnotationConfigServletWebServerApplicationContext context;
     private StubSignalStreamController stubController;
+    private SignalRevisionService signalRevisionService;
     private ListAppender<ILoggingEvent> logbackCapture;
     private JuliCapture juliCapture;
 
@@ -204,6 +228,195 @@ class SignalStreamAbortLogTest {
         }
     }
 
+    // ----- issue #61: bad stream requests are 400s, not 500s -----
+
+    /**
+     * Issue #61: a stream request without the required {@code ticket}
+     * parameter is the caller's fault and must be answered 400 by the
+     * request-binding handler instead of the generic 500, and must not log
+     * ERROR (the WARN line of the handler is expected).
+     */
+    @Test
+    void missingTicketParameterReturns400WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1"));
+            assertTrue(firstLine(response).contains(" 400"),
+                    "missing ticket must yield 400, got: " + firstLine(response)
+                            + describeOwnErrorEvents());
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * An SSE client advertises {@code Accept: text/event-stream}: the answer
+     * must still be 400 (not 406/500) and without a JSON body — writing the
+     * JSON error body into a text/event-stream-only request would raise
+     * HttpMediaTypeNotAcceptableException and let the original exception
+     * escape as a 500 again (issue #61, the "Failure in @ExceptionHandler"
+     * noise from #43).
+     */
+    @Test
+    void missingTicketWithSseAcceptReturnsBodyless400WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1"),
+                    "text/event-stream");
+            assertTrue(firstLine(response).contains(" 400"),
+                    "missing ticket with SSE accept must yield 400, got: " + firstLine(response)
+                            + describeOwnErrorEvents());
+            assertFalse(response.contains("VALIDATION_ERROR"),
+                    "the SSE branch must not attempt a JSON body, got: " + response);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * A path variable of the wrong type ({@code farmId} is numeric) fails
+     * binding exactly like a missing parameter and must be a 400 too
+     * (issue #61).
+     */
+    @Test
+    void malformedFarmIdReturns400WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "not-a-number")
+                    + "?ticket=" + UUID.randomUUID());
+            assertTrue(firstLine(response).contains(" 400"),
+                    "malformed farmId must yield 400, got: " + firstLine(response)
+                            + describeOwnErrorEvents());
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * Issue #61: with the real {@link SignalStreamHub} wired (limit
+     * {@value #STREAM_LIMIT} via the test property source), the first
+     * {@value #STREAM_LIMIT} stream connects are answered normally with their
+     * first frame, while the next connect is rejected with 429 (not 500) and
+     * without an ERROR log. The SSE-accept request gets the bodyless 429; a
+     * request without an Accept header gets the JSON body carrying
+     * RATE_LIMIT_EXCEEDED.
+     */
+    @Test
+    void connectionLimitIsAnswered429WithoutErrorLog() throws Exception {
+        List<Socket> openConnections = new ArrayList<>();
+        try {
+            startApplication(300);
+            stubRevisionForLimit(1L);
+            String limitStream = STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID() + "&probe=limit";
+            for (int slot = 0; slot < STREAM_LIMIT; slot++) {
+                openConnections.add(openStreamAndKeep(port(), limitStream));
+            }
+            String sseRejected = httpGet(port(), limitStream, "text/event-stream");
+            assertTrue(firstLine(sseRejected).contains(" 429"),
+                    "the over-limit SSE request must get 429, got: " + firstLine(sseRejected)
+                            + describeOwnErrorEvents());
+            assertFalse(sseRejected.contains("RATE_LIMIT_EXCEEDED"),
+                    "the SSE branch must not attempt a JSON body, got: " + sseRejected);
+            String jsonRejected = httpGet(port(), limitStream);
+            assertTrue(firstLine(jsonRejected).contains(" 429"),
+                    "the over-limit request without Accept must get 429, got: "
+                            + firstLine(jsonRejected) + describeOwnErrorEvents());
+            assertTrue(jsonRejected.contains("RATE_LIMIT_EXCEEDED"),
+                    "the JSON body must carry the rate-limit code, got: " + jsonRejected);
+            closeQuietly(openConnections);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            closeQuietly(openConnections);
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * Issue #61: a stream request whose cursor cannot be parsed (the mock
+     * validator throws for the same shapes the real one rejects: "0" has no
+     * three components, "abc" has non-numeric components) must be answered
+     * 409 with the dedicated code instead of the generic 500, and must not
+     * log ERROR. The SSE-accept request gets the bodyless 409; a request
+     * without an Accept header gets the JSON body carrying
+     * SIGNAL_CURSOR_INVALID.
+     */
+    @Test
+    void invalidStreamCursorIsAnswered409WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            FarmSignalRevision revision = stubRevisionForLimit(1L);
+            when(signalRevisionService.validateMapCursor(revision, "0"))
+                    .thenThrow(new SignalCursorInvalidException(
+                            "cursor must be statusRevision:positionRevision:fenceGeometryRevision"));
+            when(signalRevisionService.validateMapCursor(revision, "abc"))
+                    .thenThrow(new SignalCursorInvalidException(
+                            "cursor components must be non-negative integers"));
+            String zeroCursor = STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID() + "&probe=limit&cursor=0";
+            String sseRejected = httpGet(port(), zeroCursor, "text/event-stream");
+            assertTrue(firstLine(sseRejected).contains(" 409"),
+                    "the zero-cursor SSE request must get 409, got: " + firstLine(sseRejected)
+                            + describeOwnErrorEvents());
+            assertFalse(sseRejected.contains("SIGNAL_CURSOR_INVALID"),
+                    "the SSE branch must not attempt a JSON body, got: " + sseRejected);
+            String nonNumericCursor = STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID() + "&probe=limit&cursor=abc";
+            String jsonRejected = httpGet(port(), nonNumericCursor);
+            assertTrue(firstLine(jsonRejected).contains(" 409"),
+                    "the non-numeric-cursor request without Accept must get 409, got: "
+                            + firstLine(jsonRejected) + describeOwnErrorEvents());
+            assertTrue(jsonRejected.contains("SIGNAL_CURSOR_INVALID"),
+                    "the JSON body must carry the cursor code, got: " + jsonRejected);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * Review fix for #61: a handler method that declares a path variable its
+     * mapping template does not have (the {@code ghost=1} gated stub endpoint
+     * below is exactly that shape) is a server-side routing bug: it must keep
+     * the generic 500 with its ERROR log, not the client-error 400 of the
+     * request-binding family handler.
+     */
+    @Test
+    void missingPathVariableStaysServerErrorWith500() throws Exception {
+        try {
+            startApplication(300);
+            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=x&ghost=1");
+            assertTrue(firstLine(response).contains(" 500"),
+                    "a missing path variable is a server-side routing bug and must stay 500, got: "
+                            + firstLine(response) + describeOwnErrorEvents());
+            settle();
+            stopContext();
+            assertServerErrorForMissingPathVariable();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
     // ----- application lifecycle -----
 
     /**
@@ -218,7 +431,10 @@ class SignalStreamAbortLogTest {
         REQUEST_THREAD_PREFIX.set(null);
         context = new AnnotationConfigServletWebServerApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
-                "signal-stream-abort-test", Map.of("server.port", "0", "server.address", "127.0.0.1")));
+                "signal-stream-abort-test", Map.of(
+                "server.port", "0",
+                "server.address", "127.0.0.1",
+                "signal.stream.max-connections-per-user-farm", String.valueOf(STREAM_LIMIT))));
         context.register(
                 SecurityConfig.class,
                 GlobalExceptionHandler.class,
@@ -228,6 +444,7 @@ class SignalStreamAbortLogTest {
         context.refresh();
         stubController = context.getBean(StubSignalStreamController.class);
         stubController.configureHeartbeat(heartbeatMs);
+        signalRevisionService = context.getBean(SignalRevisionService.class);
     }
 
     private void stopContext() {
@@ -273,6 +490,22 @@ class SignalStreamAbortLogTest {
         return context.getWebServer().getPort();
     }
 
+    /**
+     * Stubs the mocked {@link SignalRevisionService} so the real hub's
+     * connect reaches its first {@code :connected} frame for the limit
+     * scenario: current revision equals the requested cursor, so no
+     * signal-changed event follows the comment. Returns the revision so
+     * other scenarios can stub further cursor validations against it.
+     */
+    private FarmSignalRevision stubRevisionForLimit(Long farmId) {
+        FarmSignalRevision revision = new FarmSignalRevision(
+                farmId, 1L, 0L, 0L, Instant.parse("2026-09-28T00:00:00Z"));
+        when(signalRevisionService.ensureFarm(farmId)).thenReturn(revision);
+        when(signalRevisionService.validateMapCursor(revision, "0:0:0"))
+                .thenReturn(new MapCursor(1L, 0L, 0L));
+        return revision;
+    }
+
     // ----- assertions -----
 
     private void awaitAppNoticedClosedConnections() throws InterruptedException {
@@ -313,6 +546,43 @@ class SignalStreamAbortLogTest {
                 || HEARTBEAT_THREAD_NAME.equals(threadName);
     }
 
+    /**
+     * The server-error path keeps the generic handler's logging on this
+     * server's threads: exactly one ERROR carrying the missing path-variable
+     * exception, no plain WARN line (that would be the client-error treatment
+     * the review rejected), and no container SEVERE record.
+     */
+    private void assertServerErrorForMissingPathVariable() {
+        if (REQUEST_THREAD_PREFIX.get() == null) {
+            fail("no request thread of this server was observed; the quiet assertion would be vacuous");
+        }
+        List<ILoggingEvent> ownErrors = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        List<ILoggingEvent> ownPlainWarns = logbackCapture.list.stream()
+                .filter(event -> event.getLevel() == Level.WARN)
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        List<String> juliSevere = juliCapture.records.stream()
+                .filter(record -> isOwnThread(record.threadName()))
+                .filter(record -> record.line().startsWith("SEVERE"))
+                .map(JuliCapture.Record::line)
+                .toList();
+        assertEquals(1, ownErrors.size(),
+                () -> "expected exactly one ERROR for the server-side bug, got: " + ownErrors.size());
+        assertEquals("org.springframework.web.bind.MissingPathVariableException",
+                ownErrors.get(0).getThrowableProxy() == null
+                        ? null
+                        : ownErrors.get(0).getThrowableProxy().getClassName(),
+                "the ERROR must carry the missing path-variable exception");
+        assertEquals(0, ownPlainWarns.size(),
+                () -> "a server-side routing bug must not be logged as a client WARN, got: "
+                        + ownPlainWarns.stream().map(ILoggingEvent::getFormattedMessage).toList());
+        assertEquals(0, juliSevere.size(),
+                () -> "the container must stay quiet for the handled server error, got: " + juliSevere);
+    }
+
     private void assertNoWarnOrAbove() {
         if (REQUEST_THREAD_PREFIX.get() == null) {
             fail("no request thread of this server was observed; the quiet assertion would be vacuous");
@@ -351,6 +621,66 @@ class SignalStreamAbortLogTest {
         fail(failure.toString());
     }
 
+    /**
+     * The WARN-allowing sibling of {@link #assertNoWarnOrAbove()} for issue
+     * #61: a bad request is answered with a deliberate one-line WARN, so only
+     * ERROR+ is forbidden; same thread isolation and vacuity guard as above.
+     */
+    private void assertNoError() {
+        if (REQUEST_THREAD_PREFIX.get() == null) {
+            fail("no request thread of this server was observed; the quiet assertion would be vacuous");
+        }
+        List<ILoggingEvent> ownErrors = logbackCapture.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
+                .filter(event -> isOwnThread(event.getThreadName()))
+                .toList();
+        List<String> juliSevere = juliCapture.records.stream()
+                .filter(record -> isOwnThread(record.threadName()))
+                .filter(record -> record.line().startsWith("SEVERE"))
+                .map(JuliCapture.Record::line)
+                .toList();
+        if (ownErrors.isEmpty() && juliSevere.isEmpty()) {
+            return;
+        }
+        StringBuilder failure = new StringBuilder(
+                "bad requests must not produce ERROR logs on any channel");
+        failure.append("\nlogback ERROR+ events (").append(ownErrors.size()).append("):");
+        for (ILoggingEvent event : ownErrors) {
+            String throwable = event.getThrowableProxy() == null ? ""
+                    : " | " + event.getThrowableProxy().getClassName();
+            failure.append("\n  [").append(event.getLevel()).append("] ")
+                    .append(event.getThreadName()).append(" ")
+                    .append(event.getLoggerName()).append(" : ")
+                    .append(event.getFormattedMessage()).append(throwable);
+        }
+        failure.append("\nJULI SEVERE records (").append(juliSevere.size()).append("):");
+        for (String record : juliSevere) {
+            failure.append("\n  ").append(record);
+        }
+        fail(failure.toString());
+    }
+
+    /** Diagnostic-only formatting of this server's ERROR+ events (no vacuity guard, never fails). */
+    private String describeOwnErrorEvents() {
+        List<ILoggingEvent> ownErrors = logbackCapture == null ? List.of()
+                : logbackCapture.list.stream()
+                        .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
+                        .filter(event -> isOwnThread(event.getThreadName()))
+                        .toList();
+        if (ownErrors.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder("\nERROR+ events while serving the request:");
+        for (ILoggingEvent event : ownErrors) {
+            String throwable = event.getThrowableProxy() == null ? ""
+                    : " | " + event.getThrowableProxy().getClassName();
+            out.append("\n  [").append(event.getLevel()).append("] ")
+                    .append(event.getLoggerName()).append(" : ")
+                    .append(event.getFormattedMessage()).append(throwable);
+        }
+        return out.toString();
+    }
+
     // ----- socket helpers -----
 
     /** Opens every stream connection in turn and aborts it (RST or FIN). Returns how many saw the first frame. */
@@ -367,10 +697,17 @@ class SignalStreamAbortLogTest {
 
     /** Plain GET on a raw socket; reads everything until the server closes the connection. */
     private static String httpGet(int port, String path) throws IOException {
+        return httpGet(port, path, null);
+    }
+
+    /** Same as {@link #httpGet(int, String)} with an explicit Accept header (null = none). */
+    private static String httpGet(int port, String path, String acceptHeader) throws IOException {
+        String acceptLine = acceptHeader == null ? "" : "Accept: " + acceptHeader + "\r\n";
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
             socket.setSoTimeout(8000);
-            socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\n"
+                    + acceptLine + "Connection: close\r\n\r\n")
                     .getBytes(StandardCharsets.UTF_8));
             socket.getOutputStream().flush();
             StringBuilder received = new StringBuilder();
@@ -389,6 +726,44 @@ class SignalStreamAbortLogTest {
     private static String firstLine(String response) {
         int end = response.indexOf("\r\n");
         return end < 0 ? response : response.substring(0, end);
+    }
+
+    /**
+     * Opens one SSE request with a raw socket and returns the still-open
+     * socket once the first {@code :connected} frame arrived; used to hold
+     * stream connections open while a later request tests the connection
+     * limit (issue #61). Fails if the server closes before the first frame.
+     */
+    private static Socket openStreamAndKeep(int port, String pathWithQuery) throws IOException {
+        Socket socket = new Socket();
+        socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
+        socket.setSoTimeout(8000);
+        socket.getOutputStream().write(("GET " + pathWithQuery
+                + " HTTP/1.1\r\nHost: localhost\r\nAccept: text/event-stream\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        socket.getOutputStream().flush();
+        StringBuilder received = new StringBuilder();
+        byte[] buf = new byte[256];
+        while (received.indexOf(":connected") < 0 && received.length() < 4096) {
+            int n = socket.getInputStream().read(buf);
+            if (n < 0) {
+                throw new IOException(
+                        "server closed the stream before the first frame, got: " + received);
+            }
+            received.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+        }
+        return socket;
+    }
+
+    /** Best-effort close of kept-open stream sockets; the container also notices dead sockets. */
+    private static void closeQuietly(List<Socket> sockets) {
+        for (Socket socket : sockets) {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+                // already dead
+            }
+        }
     }
 
     /**
@@ -509,6 +884,33 @@ class SignalStreamAbortLogTest {
         MessageResolver messageResolver() {
             return Mockito.mock(MessageResolver.class);
         }
+
+        /**
+         * The real signal-stream beans behind the connection-limit scenario
+         * (issue #61): the production hub constructor reads the small limit
+         * from the test property source; revision stubs only validate the
+         * cursor so connect reaches its first frame.
+         */
+        @Bean
+        SignalRevisionService signalRevisionService() {
+            return Mockito.mock(SignalRevisionService.class);
+        }
+
+        @Bean
+        SignalStreamTicketService signalStreamTicketService() {
+            return new SignalStreamTicketService(
+                    Clock.fixed(Instant.parse("2026-09-28T00:00:00Z"), ZoneOffset.UTC),
+                    Duration.ofSeconds(30),
+                    Duration.ofMinutes(10));
+        }
+
+        @Bean
+        SignalStreamHub signalStreamHub(
+                SignalRevisionService revisionService,
+                @Value("${signal.stream.max-connections-per-user-farm:5}")
+                int maxConnectionsPerUserFarm) {
+            return new SignalStreamHub(revisionService, maxConnectionsPerUserFarm);
+        }
     }
 
     /** Test-only filter that records the thread-name prefix of this server's Tomcat request threads. */
@@ -529,7 +931,10 @@ class SignalStreamAbortLogTest {
      * Stub controller shaped like the production signal stream endpoint (first
      * frame immediately, then a comment heartbeat; on a failed send the hub
      * completes the emitter with a plain IOException). No @ExceptionHandler of
-     * its own, so errors surface through the real GlobalExceptionHandler.
+     * its own, so errors surface through the real GlobalExceptionHandler. The
+     * stream method declares the same required {@code ticket} parameter as the
+     * production endpoint, so a request without it fails binding the same way
+     * (issue #61).
      */
     @RestController
     static class StubSignalStreamController {
@@ -542,6 +947,15 @@ class SignalStreamAbortLogTest {
                 });
         private final List<SseEmitter> live = new CopyOnWriteArrayList<>();
         private final AtomicInteger closedConnections = new AtomicInteger();
+        private final SignalStreamHub signalStreamHub;
+        private final SignalStreamTicketService ticketService;
+
+        StubSignalStreamController(
+                SignalStreamHub signalStreamHub,
+                SignalStreamTicketService ticketService) {
+            this.signalStreamHub = signalStreamHub;
+            this.ticketService = ticketService;
+        }
 
         private volatile long heartbeatMs = 300;
 
@@ -576,14 +990,56 @@ class SignalStreamAbortLogTest {
             heartbeatExecutor.shutdownNow();
         }
 
+        /**
+         * A handler method that reads a path variable its mapping template
+         * does not provide is a server-side routing bug; this stub has
+         * exactly that shape on the same stream path, gated to
+         * {@code ghost=1} requests so it never interferes with the regular
+         * scenarios. Argument resolution fails with
+         * MissingPathVariableException before the method runs, which is the
+         * production failure the review of issue #61 asked to keep a server
+         * error.
+         */
+        @GetMapping(path = STREAM_PATH, params = "ghost=1")
+        public SseEmitter misroutedTemplateVariable(@PathVariable("ghost") long ghost) {
+            // Never runs: argument resolution fails first.
+            return null;
+        }
+
         @GetMapping(path = STREAM_PATH, produces = "text/event-stream")
         public SseEmitter stream(@PathVariable long farmId,
+                                 @RequestParam String ticket,
+                                 @RequestParam(defaultValue = "0:0:0") String cursor,
                                  @RequestParam(required = false) String probe,
                                  HttpServletResponse response) throws IOException {
             if ("sendError".equals(probe)) {
                 // Forces a real container error-page dispatch on an uncommitted response.
                 response.sendError(418);
                 return null;
+            }
+            if ("limit".equals(probe)) {
+                // Route through the real SignalStreamHub (the test property
+                // source sets a small per-user-farm limit): every request
+                // issues a fresh grant, so the (N+1)th connect is rejected by
+                // the hub. The optional cursor parameter also drives the
+                // invalid-cursor scenario. Same shape as the production
+                // controller: pass the hub's live count for this user+farm
+                // pair (issue #61).
+                TicketGrant issued = ticketService.issue(LIMIT_USER_ID, LIMIT_TENANT_ID, farmId);
+                TicketGrant grant = ticketService.consume(
+                        issued.ticket(), LIMIT_USER_ID, LIMIT_TENANT_ID, farmId,
+                        issued.streamToken());
+                SseEmitter emitter = signalStreamHub.connect(
+                        grant,
+                        cursor,
+                        null,
+                        signalStreamHub.countUserFarmConnections(LIMIT_USER_ID, farmId));
+                // Track the hub emitter like the stub's own ones so teardown
+                // drains it: a hub emitter still open at container shutdown
+                // expires through AsyncRequestTimeoutException and the generic
+                // 500 handler would log ERROR for it (issue #61 quietness).
+                live.add(emitter);
+                return emitter;
             }
             SseEmitter emitter = new SseEmitter(0L);
             emitter.send(SseEmitter.event().comment("connected"));
