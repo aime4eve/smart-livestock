@@ -16,6 +16,7 @@ import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -45,6 +46,7 @@ public class FenceController {
     private final FenceTrackParseService fenceTrackParseService;
     private final FenceTrackDraftService fenceTrackDraftService;
     private final IdentityQueryPort identityQueryPort;
+    private final AppOwnershipGuard appOwnershipGuard;
 
     private void verifyFarmOwnership(Long farmId) {
         var farm = identityQueryPort.findFarmById(farmId)
@@ -145,6 +147,7 @@ public class FenceController {
             @PathVariable Long farmId,
             @PathVariable Long fenceId) {
         verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireFenceInFarm(fenceId, farmId);
         FenceDto fence = fenceApplicationService.getFence(fenceId);
         return ResponseEntity.ok(ApiResponse.ok(fence));
     }
@@ -156,6 +159,7 @@ public class FenceController {
             @PathVariable Long fenceId,
             @RequestBody Map<String, Object> body) {
         verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireFenceInFarm(fenceId, farmId);
         Integer expectedVersion = body.get("expectedVersion") != null
                 ? ((Number) body.get("expectedVersion")).intValue() : null;
         UpdateFenceCommand command = new UpdateFenceCommand(
@@ -211,6 +215,7 @@ public class FenceController {
             @PathVariable Long fenceId,
             @RequestParam(name = "deleteAlerts", defaultValue = "false") boolean deleteAlerts) {
         verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireFenceInFarm(fenceId, farmId);
         FenceDeletionResult result = fenceApplicationService.deleteFence(fenceId, deleteAlerts);
         return ResponseEntity.ok(ApiResponse.ok(Map.of(
                 "deletedAlerts", result.deletedAlerts(),

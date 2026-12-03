@@ -1,0 +1,227 @@
+package com.smartlivestock.ranch.interfaces;
+
+import com.smartlivestock.ranch.application.LivestockApplicationService;
+import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService;
+import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
+import com.smartlivestock.shared.common.GlobalExceptionHandler;
+import com.smartlivestock.shared.common.MessageResolver;
+import com.smartlivestock.shared.tenant.TenantContext;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.ReloadableResourceBundleMessageSource;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.Locale;
+
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * GitLab #60 batch 1: the livestock detail endpoints must prove the
+ * addressed {@code livestockId} belongs to the path farm before the
+ * application service runs; cross-farm and unknown ids answer 404 without
+ * revealing existence, and the empty-tenant (platform admin direct login)
+ * case keeps its by-design cross-tenant passthrough. The real
+ * {@link AppOwnershipGuard} is wired to mocked repositories so the
+ * assertions exercise the production check, not a stub.
+ *
+ * <p>Assembly note (same limitation as {@code EstrusFeedbackControllerTest}):
+ * plain standalone MockMvc does not evaluate {@code @PreAuthorize} role
+ * guards — the write-endpoint role checks are enforced by method security in
+ * the full application context and are out of scope here; {@code
+ * FarmScopeInterceptor} is likewise not part of the standalone chain.</p>
+ */
+@ExtendWith(MockitoExtension.class)
+class LivestockControllerTest {
+
+    private static final long FARM_ID = 10L;
+    private static final long OTHER_FARM_ID = 20L;
+    private static final long TENANT_ID = 42L;
+    private static final long LIVESTOCK_ID = 1L;
+    private static final String BASE = "/api/v1/farms/" + FARM_ID + "/livestock";
+
+    @Mock
+    private LivestockApplicationService livestockApplicationService;
+
+    @Mock
+    private LivestockMovementSummaryService movementSummaryService;
+
+    @Mock
+    private LivestockRepository livestockRepository;
+
+    @Mock
+    private FenceRepository fenceRepository;
+
+    @Mock
+    private AlertRepository alertRepository;
+
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH); // stable message assertions
+        AppOwnershipGuard guard = new AppOwnershipGuard(
+                livestockRepository, fenceRepository, alertRepository);
+        GlobalExceptionHandler advice = new GlobalExceptionHandler(
+                new MessageResolver(testMessageSource()));
+        mvc = MockMvcBuilders.standaloneSetup(new LivestockController(
+                        livestockApplicationService, movementSummaryService, guard))
+                .setControllerAdvice(advice)
+                .build();
+        TenantContext.setCurrentTenant(TENANT_ID);
+    }
+
+    @AfterEach
+    void tearDown() {
+        TenantContext.clear();
+        SecurityContextHolder.clearContext();
+        LocaleContextHolder.setLocale(null);
+    }
+
+    private void loginAs(Long userId, String... roles) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken(userId, "n/a", roles));
+    }
+
+    private static ReloadableResourceBundleMessageSource testMessageSource() {
+        ReloadableResourceBundleMessageSource source = new ReloadableResourceBundleMessageSource();
+        source.setBasename("classpath:messages");
+        source.setDefaultEncoding("UTF-8");
+        source.setUseCodeAsDefaultMessage(true);
+        return source;
+    }
+
+    private void givenLivestockOnOtherFarm() {
+        Livestock livestock = new Livestock();
+        livestock.setId(LIVESTOCK_ID);
+        livestock.setFarmId(OTHER_FARM_ID);
+        when(livestockRepository.findById(LIVESTOCK_ID)).thenReturn(java.util.Optional.of(livestock));
+    }
+
+    // ── Livestock-level ownership guard (GitLab #60) ──────────────
+
+    @Nested
+    class LivestockResourceOwnershipGuard {
+
+        @Test
+        void crossFarmLivestockDetailYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenLivestockOnOtherFarm();
+
+            mvc.perform(get(BASE + "/" + LIVESTOCK_ID))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(livestockApplicationService);
+        }
+
+        @Test
+        void crossFarmLivestockUpdateYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenLivestockOnOtherFarm();
+
+            mvc.perform(put(BASE + "/" + LIVESTOCK_ID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"livestockCode\":\"N001\",\"breed\":\"西门塔尔\"}"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(livestockApplicationService);
+        }
+
+        @Test
+        void crossFarmLivestockDeleteYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenLivestockOnOtherFarm();
+
+            mvc.perform(delete(BASE + "/" + LIVESTOCK_ID))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(livestockApplicationService);
+        }
+
+        @Test
+        void crossFarmMovementSummaryYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenLivestockOnOtherFarm();
+
+            mvc.perform(get(BASE + "/" + LIVESTOCK_ID + "/movement-summary"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(movementSummaryService);
+        }
+
+        @Test
+        void unknownLivestockDetailYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            when(livestockRepository.findById(999L)).thenReturn(java.util.Optional.empty());
+
+            mvc.perform(get(BASE + "/999"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(livestockApplicationService);
+        }
+
+        /** Same-farm id passes the guard and reaches the service. */
+        @Test
+        void sameFarmLivestockDetailPasses() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            Livestock livestock = new Livestock();
+            livestock.setId(LIVESTOCK_ID);
+            livestock.setFarmId(FARM_ID);
+            when(livestockRepository.findById(LIVESTOCK_ID))
+                    .thenReturn(java.util.Optional.of(livestock));
+            when(livestockApplicationService.getLivestock(LIVESTOCK_ID)).thenReturn(null);
+
+            mvc.perform(get(BASE + "/" + LIVESTOCK_ID))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"));
+
+            verify(livestockApplicationService).getLivestock(LIVESTOCK_ID);
+        }
+
+        /** Empty tenant context (platform admin direct login) skips the guard. */
+        @Test
+        void emptyTenantContextSkipsLivestockGuard() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            TenantContext.clear(); // platform admin direct login
+            Livestock livestock = new Livestock();
+            livestock.setId(LIVESTOCK_ID);
+            livestock.setFarmId(OTHER_FARM_ID);
+            lenient().when(livestockRepository.findById(LIVESTOCK_ID))
+                    .thenReturn(java.util.Optional.of(livestock));
+            when(livestockApplicationService.getLivestock(LIVESTOCK_ID)).thenReturn(null);
+
+            mvc.perform(get(BASE + "/" + LIVESTOCK_ID))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"));
+
+            verify(livestockApplicationService).getLivestock(LIVESTOCK_ID);
+            verifyNoInteractions(livestockRepository);
+        }
+    }
+}
