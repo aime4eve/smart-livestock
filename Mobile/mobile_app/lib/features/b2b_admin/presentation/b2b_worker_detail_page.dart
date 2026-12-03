@@ -1039,6 +1039,24 @@ class _MapPreviewState extends State<_MapPreview> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
   }
 
+  @override
+  void didUpdateWidget(covariant _MapPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // GitLab #59: the parent page delivers fences / tile provider via async
+    // setState after this widget has already mounted, so the initState fit
+    // ran with nothing to aim at. Re-fit once per actual data change — the
+    // parent passes the same list/provider instances on unrelated rebuilds,
+    // so a user-dragged camera is never pulled back.
+    final dataChanged = !identical(widget.fences, oldWidget.fences) ||
+        !identical(widget.tileProvider, oldWidget.tileProvider);
+    if (dataChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _fitBounds();
+      });
+    }
+  }
+
   void _fitBounds() {
     final allPoints = fenceDisplayPoints(
       _collectAllPoints(),
