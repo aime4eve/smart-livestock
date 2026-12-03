@@ -88,12 +88,19 @@ public class LivestockPresenceService {
                                 String deviceCode, Double meters, Instant asOf) {
     }
 
+    /** Synthetic datagen gateway id: has no registry position and must never
+     *  anchor a real-gateway distance (F10 parity — see GatewayRegistryService). */
+    static final String DATAGEN_GATEWAY = "datagen-gw-01";
+
     /** Latest-fix distance to the nearest registered gateway, or null when unknown. */
     public Double nearestGatewayDistance(Long deviceId) {
         List<GatewayLatestFix> fixes =
                 deviceTelemetryLogRepository.findLatestFixesByGateway(deviceId, Instant.now().minus(FIX_WINDOW));
         GatewayLatestFix latest = fixes.stream()
                 .filter(f -> f.latitude() != null && f.longitude() != null)
+                // Synthetic gateway fixes have no registered position; measuring
+                // them against a real gateway invented 8.9 km "outlier" alerts.
+                .filter(f -> !DATAGEN_GATEWAY.equals(f.gatewayId()))
                 .max(Comparator.comparing(GatewayLatestFix::reportTime))
                 .orElse(null);
         if (latest == null || gatewayRegistryRepository.count() == 0) {
