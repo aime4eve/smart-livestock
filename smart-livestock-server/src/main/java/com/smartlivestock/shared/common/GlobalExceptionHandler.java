@@ -52,29 +52,28 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ApiException.class)
-    public ResponseEntity<ApiResponse<Void>> handleApiException(ApiException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleApiException(
+            ApiException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         HttpStatus status = mapToHttpStatus(ex.getCode());
         String resolvedMessage = resolveMessage(ex);
         log.warn("[{}] ApiException {}: {}", requestId, ex.getCode(), resolvedMessage);
-        return ResponseEntity
-                .status(status)
-                .body(ApiResponse.error(ex.getCode(), resolvedMessage, requestId));
+        return respond(status, ex.getCode(), resolvedMessage, requestId, request);
     }
 
     @ExceptionHandler(SignalCursorTooOldException.class)
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> handleSignalCursorTooOld(
-            SignalCursorTooOldException ex) {
+            SignalCursorTooOldException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         log.warn("[{}] Signal cursor too old: {}", requestId, ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.GONE)
-                .body(ApiResponse.errorWithData(
-                        ErrorCode.SIGNAL_CURSOR_TOO_OLD,
-                        ex.getMessage(),
-                        Map.of("resyncRequired", true),
-                        requestId
-                ));
+        return respondWithData(
+                HttpStatus.GONE,
+                ErrorCode.SIGNAL_CURSOR_TOO_OLD,
+                ex.getMessage(),
+                Map.of("resyncRequired", true),
+                requestId,
+                request
+        );
     }
 
     /**
@@ -90,12 +89,8 @@ public class GlobalExceptionHandler {
             SignalStreamLimitReachedException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         log.warn("[{}] Signal stream limit reached: {}", requestId, ex.getMessage());
-        if (!clientAcceptsJson(request)) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
-        }
-        return ResponseEntity
-                .status(HttpStatus.TOO_MANY_REQUESTS)
-                .body(ApiResponse.error(ErrorCode.RATE_LIMIT_EXCEEDED, ex.getMessage(), requestId));
+        return respond(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMIT_EXCEEDED,
+                ex.getMessage(), requestId, request);
     }
 
     /**
@@ -112,16 +107,13 @@ public class GlobalExceptionHandler {
             SignalCursorInvalidException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         log.warn("[{}] Signal cursor invalid: {}", requestId, ex.getMessage());
-        if (!clientAcceptsJson(request)) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(ErrorCode.SIGNAL_CURSOR_INVALID, ex.getMessage(), requestId));
+        return respond(HttpStatus.CONFLICT, ErrorCode.SIGNAL_CURSOR_INVALID,
+                ex.getMessage(), requestId, request);
     }
 
     @ExceptionHandler(DomainException.class)
-    public ResponseEntity<ApiResponse<Void>> handleDomainException(DomainException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleDomainException(
+            DomainException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         HttpStatus status = mapToHttpStatus(ex.getCode());
         // Domain messages are English developer text (e.g. "Cannot changeTier:
@@ -133,23 +125,20 @@ public class GlobalExceptionHandler {
         String resolved = messageResolver.resolve(key, null, LocaleContextHolder.getLocale());
         String userMessage = key.equals(resolved) ? ex.getMessage() : resolved;
         log.warn("[{}] DomainException {}: {}", requestId, ex.getCode(), ex.getMessage());
-        return ResponseEntity
-                .status(status)
-                .body(ApiResponse.error(ex.getCode(), userMessage, requestId));
+        return respond(status, ex.getCode(), userMessage, requestId, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationException(
-            MethodArgumentNotValidException ex) {
+            MethodArgumentNotValidException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .reduce((a, b) -> a + "; " + b)
                 .orElse("Validation failed");
         log.warn("[{}] Validation error: {}", requestId, message);
-        return ResponseEntity
-                .badRequest()
-                .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR, message, requestId));
+        return respond(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_ERROR,
+                message, requestId, request);
     }
 
     /**
@@ -174,12 +163,8 @@ public class GlobalExceptionHandler {
         String requestId = currentRequestId();
         String message = describeBindingProblem(ex);
         log.warn("[{}] Bad request binding: {}", requestId, message);
-        if (!clientAcceptsJson(request)) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        }
-        return ResponseEntity
-                .badRequest()
-                .body(ApiResponse.error(ErrorCode.VALIDATION_ERROR, message, requestId));
+        return respond(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_ERROR,
+                message, requestId, request);
     }
 
     /**
@@ -200,6 +185,35 @@ public class GlobalExceptionHandler {
             return "Malformed parameter '" + mismatch.getName() + "': expected " + expected;
         }
         return ex.getMessage();
+    }
+
+    /**
+     * The single decision point for every 4xx error body: when the client's
+     * Accept cannot receive the JSON error body (an SSE caller's
+     * {@code text/event-stream}), return the same status without a body —
+     * writing the JSON anyway would raise HttpMediaTypeNotAcceptableException
+     * and let the original exception escape to the container as an ERROR with
+     * a "Failure in {@code @ExceptionHandler}" WARN (issues #43 and #61).
+     */
+    private static ResponseEntity<ApiResponse<Void>> respond(
+            HttpStatus status, ErrorCode code, String message, String requestId,
+            HttpServletRequest request) {
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(status).build();
+        }
+        return ResponseEntity.status(status)
+                .body(ApiResponse.error(code, message, requestId));
+    }
+
+    /** Same negotiation as {@link #respond}, for bodies that carry data. */
+    private static <T> ResponseEntity<ApiResponse<T>> respondWithData(
+            HttpStatus status, ErrorCode code, String message, T data, String requestId,
+            HttpServletRequest request) {
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(status).build();
+        }
+        return ResponseEntity.status(status)
+                .body(ApiResponse.errorWithData(code, message, data, requestId));
     }
 
     /**
@@ -246,33 +260,30 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleNotFound(
+            NoResourceFoundException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error(ErrorCode.RESOURCE_NOT_FOUND,
-                        ex.getResourcePath() != null ? "Not found: " + ex.getResourcePath() : "Not found",
-                        requestId));
+        return respond(HttpStatus.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND,
+                ex.getResourcePath() != null ? "Not found: " + ex.getResourcePath() : "Not found",
+                requestId, request);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodNotAllowed(
-            HttpRequestMethodNotSupportedException ex) {
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         log.warn("[{}] Method not allowed: {} {}", ex.getMethod(), ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(ApiResponse.error(ErrorCode.BAD_REQUEST,
-                        "Method not allowed: " + ex.getMethod(), requestId));
+        return respond(HttpStatus.METHOD_NOT_ALLOWED, ErrorCode.BAD_REQUEST,
+                "Method not allowed: " + ex.getMethod(), requestId, request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         log.warn("[{}] Access denied: {}", requestId, ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error(ErrorCode.AUTH_FORBIDDEN, "权限不足", requestId));
+        return respond(HttpStatus.FORBIDDEN, ErrorCode.AUTH_FORBIDDEN,
+                "权限不足", requestId, request);
     }
 
     /**
@@ -282,16 +293,15 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(
-            DataIntegrityViolationException ex) {
+            DataIntegrityViolationException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         Throwable cause = ex.getMostSpecificCause();
         log.warn("[{}] Data integrity violation: {}",
                 requestId, cause != null ? cause.getMessage() : ex.getMessage());
         String message = messageResolver.resolve(
                 "error.dataIntegrityConflict", null, LocaleContextHolder.getLocale());
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(ErrorCode.STATE_CONFLICT, message, requestId));
+        return respond(HttpStatus.CONFLICT, ErrorCode.STATE_CONFLICT,
+                message, requestId, request);
     }
 
     /**

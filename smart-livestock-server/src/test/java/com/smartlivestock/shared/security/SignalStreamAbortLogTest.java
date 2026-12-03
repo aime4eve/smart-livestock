@@ -21,6 +21,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -322,7 +324,7 @@ class SignalStreamAbortLogTest {
             String limitStream = STREAM_PATH.replace("{farmId}", "1")
                     + "?ticket=" + UUID.randomUUID() + "&probe=limit";
             for (int slot = 0; slot < STREAM_LIMIT; slot++) {
-                openConnections.add(openStreamAndKeep(port(), limitStream));
+                openConnections.add(openStreamAndKeep(port(), limitStream, null));
             }
             String sseRejected = httpGet(port(), limitStream, "text/event-stream");
             assertTrue(firstLine(sseRejected).contains(" 429"),
@@ -412,6 +414,59 @@ class SignalStreamAbortLogTest {
             stopContext();
             assertServerErrorForMissingPathVariable();
         } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * The dev-investigated #61 family case: an SSE stream request whose
+     * ticket is forged, or whose ticket an earlier request already consumed,
+     * ends in ApiException(SIGNAL_STREAM_TICKET_INVALID). handleApiException
+     * must answer 401 without a body and without any ERROR on either channel
+     * (previously the JSON body write failed, the exception escaped to the
+     * container and the client got 401 plus a container error page while the
+     * server logged ERROR and a "Failure in {@code @ExceptionHandler}" WARN).
+     */
+    @Test
+    void forgedAndReusedTicketsWithSseAcceptReturnBodyless401WithoutErrorLog() throws Exception {
+        List<Socket> openConnections = new ArrayList<>();
+        try {
+            startApplication(300);
+            SignalStreamTicketService tickets = context.getBean(SignalStreamTicketService.class);
+            TicketGrant grant = tickets.issue(LIMIT_USER_ID, LIMIT_TENANT_ID, 1L);
+            String cookie = StubSignalStreamController.STREAM_TOKEN_COOKIE + "_" + grant.ticket()
+                    + "=" + grant.streamToken();
+            String path = STREAM_PATH.replace("{farmId}", "1");
+            String forged = httpGetWithCookie(port(),
+                    path + "?ticket=" + UUID.randomUUID() + "&probe=ticket",
+                    "text/event-stream", cookie);
+            assertTrue(firstLine(forged).contains(" 401"),
+                    "a forged ticket must yield 401, got: " + firstLine(forged)
+                            + describeOwnErrorEvents());
+            assertFalse(forged.contains("SIGNAL_STREAM_TICKET_INVALID"),
+                    "the SSE branch must not attempt a JSON body, got: " + forged);
+            assertFalse(forged.contains("\"timestamp\""),
+                    "no container error page may be rendered for a handled 401, got: " + forged);
+            Socket firstUse = openStreamAndKeep(port(),
+                    path + "?ticket=" + grant.ticket() + "&probe=ticket", cookie);
+            openConnections.add(firstUse);
+            String reused = httpGetWithCookie(port(),
+                    path + "?ticket=" + grant.ticket() + "&probe=ticket",
+                    "text/event-stream", cookie);
+            assertTrue(firstLine(reused).contains(" 401"),
+                    "a reused ticket must yield 401, got: " + firstLine(reused)
+                            + describeOwnErrorEvents());
+            assertFalse(reused.contains("SIGNAL_STREAM_TICKET_INVALID"),
+                    "the SSE branch must not attempt a JSON body, got: " + reused);
+            assertFalse(reused.contains("\"timestamp\""),
+                    "no container error page may be rendered for a handled 401, got: " + reused);
+            closeQuietly(openConnections);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            closeQuietly(openConnections);
             stopContext();
             detachCapture();
         }
@@ -702,12 +757,23 @@ class SignalStreamAbortLogTest {
 
     /** Same as {@link #httpGet(int, String)} with an explicit Accept header (null = none). */
     private static String httpGet(int port, String path, String acceptHeader) throws IOException {
+        return httpGetWithCookie(port, path, acceptHeader, null);
+    }
+
+    /**
+     * GET on a raw socket with an explicit Accept header and an optional
+     * cookie (e.g. the ticket-scoped stream token of the production
+     * controller shape); reads everything until the server closes.
+     */
+    private static String httpGetWithCookie(int port, String path, String acceptHeader,
+                                            String cookie) throws IOException {
         String acceptLine = acceptHeader == null ? "" : "Accept: " + acceptHeader + "\r\n";
+        String cookieLine = cookie == null ? "" : "Cookie: " + cookie + "\r\n";
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
             socket.setSoTimeout(8000);
             socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\n"
-                    + acceptLine + "Connection: close\r\n\r\n")
+                    + acceptLine + cookieLine + "Connection: close\r\n\r\n")
                     .getBytes(StandardCharsets.UTF_8));
             socket.getOutputStream().flush();
             StringBuilder received = new StringBuilder();
@@ -732,14 +798,17 @@ class SignalStreamAbortLogTest {
      * Opens one SSE request with a raw socket and returns the still-open
      * socket once the first {@code :connected} frame arrived; used to hold
      * stream connections open while a later request tests the connection
-     * limit (issue #61). Fails if the server closes before the first frame.
+     * limit or the ticket validation (issue #61). Fails if the server closes
+     * before the first frame.
      */
-    private static Socket openStreamAndKeep(int port, String pathWithQuery) throws IOException {
+    private static Socket openStreamAndKeep(int port, String pathWithQuery,
+                                            String cookie) throws IOException {
+        String cookieLine = cookie == null ? "" : "Cookie: " + cookie + "\r\n";
         Socket socket = new Socket();
         socket.connect(new InetSocketAddress("127.0.0.1", port), 5000);
         socket.setSoTimeout(8000);
-        socket.getOutputStream().write(("GET " + pathWithQuery
-                + " HTTP/1.1\r\nHost: localhost\r\nAccept: text/event-stream\r\n\r\n")
+        socket.getOutputStream().write(("GET " + pathWithQuery + " HTTP/1.1\r\nHost: localhost\r\n"
+                + "Accept: text/event-stream\r\n" + cookieLine + "\r\n")
                 .getBytes(StandardCharsets.UTF_8));
         socket.getOutputStream().flush();
         StringBuilder received = new StringBuilder();
@@ -939,6 +1008,8 @@ class SignalStreamAbortLogTest {
     @RestController
     static class StubSignalStreamController {
 
+        private static final String STREAM_TOKEN_COOKIE = "sl_signal_stream";
+
         private final ScheduledExecutorService heartbeatExecutor =
                 Executors.newSingleThreadScheduledExecutor(runnable -> {
                     Thread thread = new Thread(runnable, HEARTBEAT_THREAD_NAME);
@@ -990,6 +1061,19 @@ class SignalStreamAbortLogTest {
             heartbeatExecutor.shutdownNow();
         }
 
+        /** Mirrors the production controller: the stream token rides in a ticket-scoped cookie. */
+        private String streamCookie(HttpServletRequest request, String ticket) {
+            Cookie[] cookies = request.getCookies();
+            if (cookies == null) return null;
+            String expectedName = STREAM_TOKEN_COOKIE + "_" + ticket;
+            for (Cookie cookie : cookies) {
+                if (expectedName.equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+            return null;
+        }
+
         /**
          * A handler method that reads a path variable its mapping template
          * does not provide is a server-side routing bug; this stub has
@@ -1011,11 +1095,21 @@ class SignalStreamAbortLogTest {
                                  @RequestParam String ticket,
                                  @RequestParam(defaultValue = "0:0:0") String cursor,
                                  @RequestParam(required = false) String probe,
+                                 HttpServletRequest request,
                                  HttpServletResponse response) throws IOException {
             if ("sendError".equals(probe)) {
                 // Forces a real container error-page dispatch on an uncommitted response.
                 response.sendError(418);
                 return null;
+            }
+            if ("ticket".equals(probe)) {
+                // Exactly the production controller's ticket validation:
+                // consume the request ticket against the cookie-bound stream
+                // token without browser reconnect. A forged ticket (unknown
+                // to the service) and an already-used ticket both throw
+                // ApiException(SIGNAL_STREAM_TICKET_INVALID); a valid ticket
+                // falls through and opens a regular heartbeat stream.
+                ticketService.consume(ticket, farmId, streamCookie(request, ticket), false);
             }
             if ("limit".equals(probe)) {
                 // Route through the real SignalStreamHub (the test property
