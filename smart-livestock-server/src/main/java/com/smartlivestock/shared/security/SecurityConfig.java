@@ -16,6 +16,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.List;
@@ -42,6 +43,16 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // The container renders the error page for an already
+                        // committed response (SSE, downloads) via an INCLUDE
+                        // dispatch. Such a dispatch only ever happens on a
+                        // request that already passed authorization on its
+                        // REQUEST dispatch, so re-authorizing it adds nothing;
+                        // the signal stream is anonymous to Spring Security
+                        // (its ticket travels in a cookie), and blocking the
+                        // include turned every client disconnect into two
+                        // ERROR log lines (issue #43).
+                        .dispatcherTypeMatchers(DispatcherType.INCLUDE).permitAll()
                         .requestMatchers(
                                 HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"
                         ).permitAll()
