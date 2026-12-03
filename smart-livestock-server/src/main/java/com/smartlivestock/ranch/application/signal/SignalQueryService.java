@@ -173,6 +173,12 @@ public class SignalQueryService {
         } catch (IllegalArgumentException e) {
             throw new com.smartlivestock.shared.common.ApiException(
                     com.smartlivestock.shared.common.ErrorCode.VALIDATION_ERROR, e.getMessage());
+        } catch (SignalCursorInvalidException e) {
+            // Same conversion as the list endpoint above: a malformed map
+            // cursor is the caller's fault and must not fall through to the
+            // generic 500 (issue #61).
+            throw new com.smartlivestock.shared.common.ApiException(
+                    com.smartlivestock.shared.common.ErrorCode.SIGNAL_CURSOR_INVALID, e.getMessage());
         } catch (SignalMapTooLargeException e) {
             throw new com.smartlivestock.shared.common.ApiException(
                     com.smartlivestock.shared.common.ErrorCode.SIGNAL_MAP_TOO_LARGE, e.getMessage());

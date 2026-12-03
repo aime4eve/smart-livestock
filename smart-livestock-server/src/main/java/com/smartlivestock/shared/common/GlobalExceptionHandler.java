@@ -1,5 +1,6 @@
 package com.smartlivestock.shared.common;
 
+import com.smartlivestock.ranch.application.signal.SignalCursorInvalidException;
 import com.smartlivestock.ranch.application.signal.SignalCursorTooOldException;
 import com.smartlivestock.ranch.application.signal.SignalStreamLimitReachedException;
 import jakarta.servlet.DispatcherType;
@@ -93,6 +94,28 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.TOO_MANY_REQUESTS)
                 .body(ApiResponse.error(ErrorCode.RATE_LIMIT_EXCEEDED, ex.getMessage(), requestId));
+    }
+
+    /**
+     * A stream or map request whose cursor cannot be parsed against the
+     * current revision is the caller's fault: it gets a 409 with the
+     * dedicated {@code SIGNAL_CURSOR_INVALID} code instead of the generic
+     * 500 (issue #61), while a merely too-old cursor keeps its own 410
+     * handler above. SSE callers (Accept: text/event-stream) get the
+     * bodyless variant, for the same content-negotiation reason as the
+     * bad-request handler above.
+     */
+    @ExceptionHandler(SignalCursorInvalidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSignalCursorInvalid(
+            SignalCursorInvalidException ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        log.warn("[{}] Signal cursor invalid: {}", requestId, ex.getMessage());
+        if (!clientAcceptsJson(request)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ErrorCode.SIGNAL_CURSOR_INVALID, ex.getMessage(), requestId));
     }
 
     @ExceptionHandler(DomainException.class)

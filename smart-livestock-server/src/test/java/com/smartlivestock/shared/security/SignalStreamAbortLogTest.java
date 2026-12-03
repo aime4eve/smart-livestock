@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.smartlivestock.identity.application.TenantSubscriptionResolver;
+import com.smartlivestock.ranch.application.signal.SignalCursorInvalidException;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.MapCursor;
@@ -346,6 +347,51 @@ class SignalStreamAbortLogTest {
         }
     }
 
+    /**
+     * Issue #61: a stream request whose cursor cannot be parsed (the mock
+     * validator throws for the same shapes the real one rejects: "0" has no
+     * three components, "abc" has non-numeric components) must be answered
+     * 409 with the dedicated code instead of the generic 500, and must not
+     * log ERROR. The SSE-accept request gets the bodyless 409; a request
+     * without an Accept header gets the JSON body carrying
+     * SIGNAL_CURSOR_INVALID.
+     */
+    @Test
+    void invalidStreamCursorIsAnswered409WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            FarmSignalRevision revision = stubRevisionForLimit(1L);
+            when(signalRevisionService.validateMapCursor(revision, "0"))
+                    .thenThrow(new SignalCursorInvalidException(
+                            "cursor must be statusRevision:positionRevision:fenceGeometryRevision"));
+            when(signalRevisionService.validateMapCursor(revision, "abc"))
+                    .thenThrow(new SignalCursorInvalidException(
+                            "cursor components must be non-negative integers"));
+            String zeroCursor = STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID() + "&probe=limit&cursor=0";
+            String sseRejected = httpGet(port(), zeroCursor, "text/event-stream");
+            assertTrue(firstLine(sseRejected).contains(" 409"),
+                    "the zero-cursor SSE request must get 409, got: " + firstLine(sseRejected)
+                            + describeOwnErrorEvents());
+            assertFalse(sseRejected.contains("SIGNAL_CURSOR_INVALID"),
+                    "the SSE branch must not attempt a JSON body, got: " + sseRejected);
+            String nonNumericCursor = STREAM_PATH.replace("{farmId}", "1")
+                    + "?ticket=" + UUID.randomUUID() + "&probe=limit&cursor=abc";
+            String jsonRejected = httpGet(port(), nonNumericCursor);
+            assertTrue(firstLine(jsonRejected).contains(" 409"),
+                    "the non-numeric-cursor request without Accept must get 409, got: "
+                            + firstLine(jsonRejected) + describeOwnErrorEvents());
+            assertTrue(jsonRejected.contains("SIGNAL_CURSOR_INVALID"),
+                    "the JSON body must carry the cursor code, got: " + jsonRejected);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
+            stopContext();
+            detachCapture();
+        }
+    }
+
     // ----- application lifecycle -----
 
     /**
@@ -423,14 +469,16 @@ class SignalStreamAbortLogTest {
      * Stubs the mocked {@link SignalRevisionService} so the real hub's
      * connect reaches its first {@code :connected} frame for the limit
      * scenario: current revision equals the requested cursor, so no
-     * signal-changed event follows the comment.
+     * signal-changed event follows the comment. Returns the revision so
+     * other scenarios can stub further cursor validations against it.
      */
-    private void stubRevisionForLimit(Long farmId) {
+    private FarmSignalRevision stubRevisionForLimit(Long farmId) {
         FarmSignalRevision revision = new FarmSignalRevision(
                 farmId, 1L, 0L, 0L, Instant.parse("2026-09-28T00:00:00Z"));
         when(signalRevisionService.ensureFarm(farmId)).thenReturn(revision);
         when(signalRevisionService.validateMapCursor(revision, "0:0:0"))
                 .thenReturn(new MapCursor(1L, 0L, 0L));
+        return revision;
     }
 
     // ----- assertions -----
@@ -883,6 +931,7 @@ class SignalStreamAbortLogTest {
         @GetMapping(path = STREAM_PATH, produces = "text/event-stream")
         public SseEmitter stream(@PathVariable long farmId,
                                  @RequestParam String ticket,
+                                 @RequestParam(defaultValue = "0:0:0") String cursor,
                                  @RequestParam(required = false) String probe,
                                  HttpServletResponse response) throws IOException {
             if ("sendError".equals(probe)) {
@@ -894,15 +943,17 @@ class SignalStreamAbortLogTest {
                 // Route through the real SignalStreamHub (the test property
                 // source sets a small per-user-farm limit): every request
                 // issues a fresh grant, so the (N+1)th connect is rejected by
-                // the hub. Same shape as the production controller: pass the
-                // hub's live count for this user+farm pair (issue #61).
+                // the hub. The optional cursor parameter also drives the
+                // invalid-cursor scenario. Same shape as the production
+                // controller: pass the hub's live count for this user+farm
+                // pair (issue #61).
                 TicketGrant issued = ticketService.issue(LIMIT_USER_ID, LIMIT_TENANT_ID, farmId);
                 TicketGrant grant = ticketService.consume(
                         issued.ticket(), LIMIT_USER_ID, LIMIT_TENANT_ID, farmId,
                         issued.streamToken());
                 SseEmitter emitter = signalStreamHub.connect(
                         grant,
-                        "0:0:0",
+                        cursor,
                         null,
                         signalStreamHub.countUserFarmConnections(LIMIT_USER_ID, farmId));
                 // Track the hub emitter like the stub's own ones so teardown
