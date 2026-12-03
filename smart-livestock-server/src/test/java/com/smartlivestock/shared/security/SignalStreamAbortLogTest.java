@@ -8,6 +8,12 @@ import com.smartlivestock.identity.application.TenantSubscriptionResolver;
 import com.smartlivestock.shared.common.GlobalExceptionHandler;
 import com.smartlivestock.shared.common.MessageResolver;
 import jakarta.annotation.PreDestroy;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -20,10 +26,12 @@ import org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoC
 import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.error.ErrorMvcAutoConfiguration;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.web.servlet.context.AnnotationConfigServletWebServerApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.Ordered;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,6 +43,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,19 +53,24 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * Regression test for GitLab issue #43 (approved "plan J"): when a client
- * drops an SSE stream, Tomcat renders the error page for the already
- * committed response via an INCLUDE dispatch (Spring Security denied it,
- * producing two ERROR lines) and the plain IOException from the failed
- * heartbeat write fell into the generic 500 handler (ERROR + WARN). The fix
- * permits INCLUDE dispatches in {@link SecurityConfig} and keeps
- * non-REQUEST-dispatch IOExceptions quiet in {@link GlobalExceptionHandler}.
+ * Regression test for GitLab issue #43: when a client drops an SSE stream,
+ * Tomcat renders the error page for the already committed response via an
+ * INCLUDE dispatch. Left alone, the security chain denies that include for
+ * the anonymous stream endpoint (two ERROR lines) and the plain IOException
+ * from the failed heartbeat write falls into the generic 500 handler (ERROR +
+ * WARN). {@link CommittedResponseErrorPageFilter} now ends the include before
+ * the security chain and Spring MVC can see it, and
+ * {@link GlobalExceptionHandler} keeps non-REQUEST-dispatch IOExceptions
+ * quiet. Permitting the include instead (the first attempt) let Spring MVC
+ * consume the pending async result, so the queued ASYNC dispatch re-ran the
+ * stream handler; the exact closed-connection count guards against that.
  * <p>
  * The test runs a real embedded Tomcat with the project's real security
  * configuration and the real {@link GlobalExceptionHandler} (no copies, no
@@ -77,6 +91,8 @@ class SignalStreamAbortLogTest {
     private static final long SETTLE_MS = 3_000;
     private static final String STREAM_PATH = "/api/v1/farms/{farmId}/signals/stream";
     private static final String HEARTBEAT_THREAD_NAME = "signal-stream-test-heartbeat";
+    /** Thread-name prefix of this server's Tomcat endpoint, recorded by {@link RequestThreadRecorder}. */
+    private static final AtomicReference<String> REQUEST_THREAD_PREFIX = new AtomicReference<>();
 
     private AnnotationConfigServletWebServerApplicationContext context;
     private StubSignalStreamController stubController;
@@ -199,6 +215,7 @@ class SignalStreamAbortLogTest {
      */
     private void startApplication(long heartbeatMs) {
         attachCapture();
+        REQUEST_THREAD_PREFIX.set(null);
         context = new AnnotationConfigServletWebServerApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
                 "signal-stream-abort-test", Map.of("server.port", "0", "server.address", "127.0.0.1")));
@@ -286,15 +303,20 @@ class SignalStreamAbortLogTest {
      * acceptor threads share the endpoint name), and the endpoint name is
      * unique per embedded server inside a JVM. Everything else, such as the
      * scheduler of a Spring context some other test left running, is foreign
-     * and says nothing about this application.
+     * and says nothing about this application. The prefix is recorded by a
+     * filter that sees every dispatch, so scenarios that never reach the
+     * stream endpoint (anonymous access) count the server's logs as well.
      */
-    private boolean isOwnThread(String threadName) {
-        String prefix = stubController.requestThreadPrefix();
+    private static boolean isOwnThread(String threadName) {
+        String prefix = REQUEST_THREAD_PREFIX.get();
         return (prefix != null && threadName.startsWith(prefix))
                 || HEARTBEAT_THREAD_NAME.equals(threadName);
     }
 
     private void assertNoWarnOrAbove() {
+        if (REQUEST_THREAD_PREFIX.get() == null) {
+            fail("no request thread of this server was observed; the quiet assertion would be vacuous");
+        }
         List<ILoggingEvent> ownWarnPlus = logbackCapture.list.stream()
                 .filter(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
                 .filter(event -> isOwnThread(event.getThreadName()))
@@ -453,9 +475,21 @@ class SignalStreamAbortLogTest {
     static class WebLayer {
     }
 
-    /** The two security filters with mocked dependencies, and a mocked message resolver. */
+    /** The two security filters with mocked dependencies, a mocked message resolver, and the thread recorder. */
     @Configuration(proxyBeanMethods = false)
     static class TestBeans {
+
+        // Test-only: placed right behind the production include filter so it
+        // sees every dispatch the server processes, including those the
+        // security chain is about to reject.
+        @Bean
+        FilterRegistrationBean<Filter> requestThreadRecorder() {
+            FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>(new RequestThreadRecorder());
+            registration.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));
+            registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+            registration.addUrlPatterns("/*");
+            return registration;
+        }
 
         // The real filters: both pass anonymous requests through unchanged
         // (a mocked filter would swallow the chain).
@@ -477,6 +511,20 @@ class SignalStreamAbortLogTest {
         }
     }
 
+    /** Test-only filter that records the thread-name prefix of this server's Tomcat request threads. */
+    static class RequestThreadRecorder implements Filter {
+        @Override
+        public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+                throws IOException, ServletException {
+            String threadName = Thread.currentThread().getName();
+            int exec = threadName.lastIndexOf("-exec-");
+            if (exec > 0) {
+                REQUEST_THREAD_PREFIX.compareAndSet(null, threadName.substring(0, exec));
+            }
+            chain.doFilter(request, response);
+        }
+    }
+
     /**
      * Stub controller shaped like the production signal stream endpoint (first
      * frame immediately, then a comment heartbeat; on a failed send the hub
@@ -494,17 +542,11 @@ class SignalStreamAbortLogTest {
                 });
         private final List<SseEmitter> live = new CopyOnWriteArrayList<>();
         private final AtomicInteger closedConnections = new AtomicInteger();
-        private volatile String requestThreadPrefix;
 
         private volatile long heartbeatMs = 300;
 
         void configureHeartbeat(long heartbeatMs) {
             this.heartbeatMs = heartbeatMs;
-        }
-
-        /** Thread-name prefix of this server's Tomcat endpoint, learned from the first request thread. */
-        String requestThreadPrefix() {
-            return requestThreadPrefix;
         }
 
         int closedConnections() {
@@ -538,11 +580,6 @@ class SignalStreamAbortLogTest {
         public SseEmitter stream(@PathVariable long farmId,
                                  @RequestParam(required = false) String probe,
                                  HttpServletResponse response) throws IOException {
-            String threadName = Thread.currentThread().getName();
-            int exec = threadName.lastIndexOf("-exec-");
-            if (exec > 0) {
-                requestThreadPrefix = threadName.substring(0, exec);
-            }
             if ("sendError".equals(probe)) {
                 // Forces a real container error-page dispatch on an uncommitted response.
                 response.sendError(418);
