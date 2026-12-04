@@ -264,19 +264,25 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
             return ((Number) ((Map<String, Object>) resp.getBody().get("data")).get("id")).longValue();
         }, code);
         var act = putRaw(token, "/api/v1/farms/" + farmId + "/devices/" + id + "/activate", Map.of());
-        if (act.getStatusCode() != HttpStatus.OK) {
-            // Activation calls the external agentic-platform registration
-            // (needs a devEui-registered device), which is unreachable in the
-            // journey container (AGENTIC_PLATFORM_REGISTRATION_FAILED → 502).
-            // Activate the row directly so the ownership assertions under
-            // test can proceed; the activate endpoint's own 200 branch is
-            // still exercised separately on the already-ACTIVE one-shot
-            // device in the devices test.
-            jdbcTemplate.update(
-                    "UPDATE devices SET status = 'ACTIVE', platform_device_id = ?, "
-                            + "dev_eui = COALESCE(dev_eui, ?) WHERE id = ?",
-                    9_000_000_000L + id, "70B3D5" + String.format("%010d", id), id);
+        if (act.getStatusCode() == HttpStatus.OK) {
+            return id; // real endpoint worked (idempotent re-activate also 200)
         }
+        // Activation calls the external agentic-platform registration, which
+        // is unreachable in the journey container: HTTP 502 with code
+        // AGENTIC_PLATFORM_REGISTRATION_FAILED ("no devEui available"). Only
+        // THAT exact failure is tolerated (activate the row directly so the
+        // ownership assertions under test can proceed); every other non-200
+        // is a guard/validation regression and fails loudly here.
+        assertThat(act.getStatusCode())
+                .as("activate device " + code + " -> status=" + act.getStatusCode()
+                        + " body=" + act.getBody())
+                .isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(act.getBody().get("code"))
+                .as("activate device " + code + " error code").isEqualTo("AGENTIC_PLATFORM_REGISTRATION_FAILED");
+        jdbcTemplate.update(
+                "UPDATE devices SET status = 'ACTIVE', platform_device_id = ?, "
+                        + "dev_eui = COALESCE(dev_eui, ?) WHERE id = ?",
+                9_000_000_000L + id, "70B3D5" + String.format("%010d", id), id);
         return id;
     }
 
@@ -460,8 +466,13 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
                 .as("acknowledge cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1e + "/handle", Map.of()).getStatusCode())
                 .as("handle own alert").isEqualTo(HttpStatus.OK);
+        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2 + "/handle", Map.of()).getStatusCode())
+                .as("handle cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/acknowledge", Map.of()).getStatusCode())
+                .as("acknowledge cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/handle", Map.of()).getStatusCode())
                 .as("handle cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(alertStatus(a2)).isEqualTo("ACTIVE");
         assertThat(alertStatus(a3)).isEqualTo("ACTIVE");
     }
 
@@ -628,17 +639,26 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
         assertError(getRaw(ownerToken, "/api/v1/device-licenses/" + lic3),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
-        // KNOWN ISSUE (documented, not asserted): PUT /device-licenses/{id}/revoke
-        // on a freshly activated license answers 409 via the
-        // DataIntegrityViolationException safety net in the journey container
-        // (lic status is ACTIVE in the DB — the DIVE source is still
-        // unidentified; the endpoint's own 200 path is covered by the
-        // DeviceLicenseControllerTest mock). Record the response here without
-        // gating the journey on it; the ownership rejections below ARE the
-        // assertions of record.
+        // PINNED PRODUCT BUG (#60-batch1 follow-up, fix tracked separately):
+        // revoking a freshly activated license answers 409 STATE_CONFLICT
+        // (DataIntegrityViolationException safety net). Root cause:
+        // DeviceLicenseMapper.toJpaEntity does not copy createdAt, so
+        // save() merges and the UPDATE sets created_at = NULL, violating
+        // the NOT NULL constraint on device_licenses.created_at. The row is
+        // untouched (status stays ACTIVE, asserted below). When the mapper
+        // fix lands, FLIP both assertions to: revoke answers 200 and the
+        // license status becomes REVOKED.
         var revokeOwn = putRaw(ownerToken, "/api/v1/device-licenses/" + lic1 + "/revoke", Map.of());
-        System.out.println("[GATE60] revoke own license status=" + revokeOwn.getStatusCode()
-                + " body=" + revokeOwn.getBody());
+        assertThat(revokeOwn.getStatusCode())
+                .as("revoke own license (pinned mapper bug) -> status=" + revokeOwn.getStatusCode()
+                        + " body=" + revokeOwn.getBody())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(revokeOwn.getBody().get("code"))
+                .as("revoke own license error code").isEqualTo("STATE_CONFLICT");
+        String lic1StatusAfter = jdbcTemplate.queryForObject(
+                "SELECT status FROM device_licenses WHERE id = ?", String.class, lic1);
+        assertThat(lic1StatusAfter).as("lic1 row untouched (still ACTIVE until mapper fix)")
+                .isEqualTo("ACTIVE");
         assertThat(putRaw(ownerToken, "/api/v1/device-licenses/" + lic3 + "/revoke", Map.of()).getStatusCode())
                 .as("revoke cross-tenant license must 404").isEqualTo(HttpStatus.NOT_FOUND);
         var lic3After = getApi(platformAdminToken, "/api/v1/device-licenses/" + lic3);
