@@ -105,9 +105,11 @@
 
 ---
 
-## 5b. CI 守护协议（2026-10-28 起，双流水线必须常绿）
+## 5b. CI 守护协议（2026-10-28 起；GitHub 双流水线已于 2026-12-04 删除）
 
-> 背景：Backend CI 自 10-06、Flutter CI 自 09-28 连红近月无人感知。根因=CI 是事后验证不是门禁（直推 master，部署走本地 deploy.sh），且本地无 Docker 时 Testcontainers/schema-validate 类失败全被遮住。修复复盘见知识库 `10-Projects/02-smart-livestock/2026-10-28-GitHub-CI双流水线复绿.md`。
+> **2026-12-04 状态**：仓库主远端已切换为本地 GitLab（GitHub 降为镜像），GitHub Actions 双流水线已删除。push 前预检与远程集成测试（第 1、2 条）仍然强制执行；GitLab 侧现有 `.gitlab-ci.yml` 只是占位流水线（unit-test 仅 echo + MR 门禁脚本），真实服务端门禁等 GitLab 流水线建成后由它接管，在那之前本地预检是唯一关卡。第 3 条"push 后盯绿"随 GitHub CI 一并失效。
+>
+> 背景（历史）：Backend CI 自 10-06、Flutter CI 自 09-28 连红近月无人感知。根因=CI 是事后验证不是门禁（直推 master，部署走本地 deploy.sh），且本地无 Docker 时 Testcontainers/schema-validate 类失败全被遮住。修复复盘见知识库 `10-Projects/02-smart-livestock/2026-10-28-GitHub-CI双流水线复绿.md`。
 
 1. **push 前预检**：改动后端或前端代码后，跑 `./scripts/precheck-ci.sh`（≈6 分钟，本地逐字复刻两条流水线：后端全量单测 + flutter analyze + 全量测试，`CI=true` 使 golden/字体类测试与 CI 同步 skip）。纯 docs/marketing 改动可跳过。
 2. **后端改动涉实体/迁移/测试装配时加跑远程集成测试**：`./scripts/remote-integration-test.sh`（≈1 分钟增量，借 123 服务器 Docker 跑本机跑不了的 Testcontainers 用例——schema validate、@DataJpaTest 装配、fixture CHECK。testbed 位于 `/data/agentic/ci-testbed/`，独立于打包目录）。`--with-journey` 可跑 integration/** 包 Journey 测试，但该批从未被 CI 执行、长期未维护（2026-10-28 首跑大面积挂为已知历史债），修复另立工单。
