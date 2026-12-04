@@ -288,6 +288,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonLoadFailed => 'Loading Failed';
 
   @override
+  String get networkErrorTimeout =>
+      'Connection timed out. Check your network, or turn off any VPN or proxy and try again.';
+
+  @override
+  String get networkErrorOffline =>
+      'Network unavailable. Check your network settings.';
+
+  @override
+  String get networkErrorRefused =>
+      'Could not reach the server. Verify the server address and try again.';
+
+  @override
+  String get networkErrorTls =>
+      'Secure connection check failed. Check your network environment or contact the administrator.';
+
+  @override
+  String get networkErrorGeneric =>
+      'Could not connect to the server. Check your network and try again.';
+
+  @override
   String get resourceNotFoundTitle =>
       'This record is not in the current farm, or it has been deleted';
 

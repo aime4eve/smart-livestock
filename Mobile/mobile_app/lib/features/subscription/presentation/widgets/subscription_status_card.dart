@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/subscription_controller.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets/usage_progress_bar.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class SubscriptionStatusCard extends ConsumerWidget {
   const SubscriptionStatusCard({super.key});
@@ -63,7 +64,7 @@ class SubscriptionStatusCard extends ConsumerWidget {
         key: const Key('subscription-status-card'),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Text('${l10n.commonLoadFailed}: $e'),
+          child: Text(userFacingErrorMessage(e, l10n)),
         ),
       ),
     );

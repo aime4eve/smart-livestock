@@ -17,6 +17,7 @@ import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/alert
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/widgets/mark_diseased_alert_entry.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/trajectory_sheet.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class AlertsPage extends ConsumerStatefulWidget {
   const AlertsPage({
@@ -154,7 +155,7 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
-                    '${l10n.commonLoadFailed}: $error',
+                    userFacingErrorMessage(error, l10n),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 10,

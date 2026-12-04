@@ -135,7 +135,9 @@ void main() {
       ],
     );
     expect(find.byKey(const Key('resource-not-found-view')), findsNothing);
-    expect(find.textContaining('加载失败'), findsOneWidget);
+    // GitLab #63: the server-provided message now surfaces verbatim
+    // (REQ-LVS-001.2) instead of being prefixed with "加载失败: ".
+    expect(find.textContaining('boom'), findsOneWidget);
   });
 
   testWidgets('device detail shows the friendly view on 404', (tester) async {

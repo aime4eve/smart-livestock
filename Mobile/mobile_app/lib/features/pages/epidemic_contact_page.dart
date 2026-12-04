@@ -10,6 +10,7 @@ import 'package:hkt_livestock_agentic/features/epidemic/presentation/epidemic_co
 import 'package:hkt_livestock_agentic/features/subscription/presentation/subscription_controller.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class EpidemicContactPage extends ConsumerWidget {
   const EpidemicContactPage({super.key, required this.livestockId});
@@ -52,7 +53,7 @@ class EpidemicContactPage extends ConsumerWidget {
       appBar: AppBar(title: Text('🦠 ${l10n.epidemicContactTitle}'), backgroundColor: AppColors.primary, foregroundColor: Colors.white),
       body: asyncNetwork.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
+        error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
         data: (network) => RefreshIndicator(
           onRefresh: () => ref.read(epidemicContactControllerProvider(livestockId).notifier).refresh(),
           child: _buildBody(context, l10n, ref, network),

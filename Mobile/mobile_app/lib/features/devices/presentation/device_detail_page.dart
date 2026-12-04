@@ -10,6 +10,7 @@ import 'package:hkt_livestock_agentic/features/devices/data/devices_api_reposito
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class DeviceDetailPage extends ConsumerStatefulWidget {
   const DeviceDetailPage({
@@ -120,7 +121,7 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${l10n.commonLoadFailed}: ${snapshot.error}',
+                    userFacingErrorMessage(snapshot.error, l10n),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,
