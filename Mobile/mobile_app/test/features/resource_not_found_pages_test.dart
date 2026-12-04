@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:hkt_livestock_agentic/app/app_provider_retry.dart';
 import 'package:hkt_livestock_agentic/app/session/app_session.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
@@ -44,6 +45,7 @@ Future<void> pumpPage(
   WidgetTester tester,
   Widget page, {
   List<dynamic> extra = const [],
+  Duration? Function(int, Object)? retry,
 }) async {
   // Tall viewport so the whole error view is inside the test surface.
   tester.view.physicalSize = const Size(430, 1400);
@@ -53,9 +55,10 @@ Future<void> pumpPage(
     await http.runWithClient(() async {
     await tester.pumpWidget(
       ProviderScope(
-        // Riverpod 3 retries failed builds with backoff, flipping the state
-        // back to AsyncLoading — disable it so the injected 404 stays put.
-        retry: (_, __) => null,
+        // Default: keep the riverpod-3 build-retry disabled so an injected
+        // 404 stays put. Callers can pass the production [appProviderRetry]
+        // instead to pin the real policy.
+        retry: retry ?? (int _, Object __) => null,
         overrides: [
           initialSessionProvider.overrideWithValue(
             const AppSession.authenticated(
@@ -105,9 +108,12 @@ void main() {
 
   testWidgets('livestock detail shows the friendly view on 404',
       (tester) async {
+    // Production retry policy (no test-scope bypass): the 404 must surface
+    // immediately instead of riding riverpod's default ~38 s backoff.
     await pumpPage(
       tester,
       const LivestockDetailPage(livestockId: '42'),
+      retry: appProviderRetry,
       extra: [
         livestockDetailControllerProvider.overrideWithBuild(
           (ref, notifier) async => throw const NotFoundException(),
