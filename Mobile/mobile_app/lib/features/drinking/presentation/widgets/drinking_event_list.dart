@@ -8,6 +8,7 @@ import 'package:hkt_livestock_agentic/features/drinking/domain/drinking_models.d
 import 'package:hkt_livestock_agentic/features/drinking/presentation/drinking_controller.dart';
 import 'package:hkt_livestock_agentic/features/drinking/presentation/widgets/drinking_manual_sheet.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Whether the current role may write drinking labels / manual events
 /// (spec §15.2: OWNER / B2B_ADMIN / WORKER — same three-role convention as
@@ -175,7 +176,7 @@ class DrinkingEventList extends ConsumerWidget {
       // updated chip, no extra toast needed (lightweight 4b style).
     } on ApiException catch (e) {
       // Server-side i18n message (role check / validation / conflict).
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
     } catch (_) {
       // Never leak raw technical strings (lesson #25).
       messenger.showSnackBar(

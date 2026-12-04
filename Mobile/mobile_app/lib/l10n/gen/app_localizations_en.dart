@@ -140,6 +140,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAdmin => 'Admin';
 
   @override
+  String get navPlatformAdmin => 'Platform Console';
+
+  @override
+  String get navSubscriptionPlan => 'Subscription Plans';
+
+  @override
+  String get navSubscriptionHealth => 'Subscription Health';
+
+  @override
+  String get navFenceValidationGuide => 'Validation Guide';
+
+  @override
   String get navOverview => 'Overview';
 
   @override
@@ -306,6 +318,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get networkErrorGeneric =>
       'Could not connect to the server. Check your network and try again.';
+
+  @override
+  String get commonOperationFailed =>
+      'Operation failed, please try again later or contact the administrator.';
 
   @override
   String get resourceNotFoundTitle =>

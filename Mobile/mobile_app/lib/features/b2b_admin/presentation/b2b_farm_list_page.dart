@@ -9,6 +9,8 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/domain/b2b_repository.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class B2bFarmListPage extends ConsumerStatefulWidget {
   const B2bFarmListPage({super.key});
@@ -345,7 +347,7 @@ class _B2bFarmListPageState extends ConsumerState<B2bFarmListPage> {
                         if (!context.mounted) return;
                         navigatorPop(ctx);
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: $e'),
+                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }

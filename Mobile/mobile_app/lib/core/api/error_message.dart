@@ -30,7 +30,31 @@ String userFacingErrorMessage(Object? error, AppLocalizations l10n) {
     // "加载失败: " prefix did.
     final message = error.message;
     if (message.isNotEmpty) return message;
-    return l10n.networkErrorGeneric;
+    // An envelope without text is a business failure, not a transport one —
+    // "连接服务器失败" would mislead; use the generic operation copy (which
+    // matches the tbWizardErrorGeneric fallback the wizard UI already had).
+    return l10n.commonOperationFailed;
+  }
+  if (error is String) {
+    // Dart allows throwing any object; this project throws bare Strings for
+    // local validation copy (e.g. "至少填写一项" in tenant/worker forms).
+    logTransportFailure(error, null);
+    return error;
+  }
+  if (error is Exception && error is! FormatException) {
+    // Project convention: `throw Exception('可读业务文案')` carries local
+    // validation copy through catch blocks (e.g. "至少填写一项"). Keep it
+    // verbatim; programming errors use the Error family and still fall
+    // through to the generic copy below.
+    final text = error.toString();
+    const prefix = 'Exception: ';
+    final message =
+        text.startsWith(prefix) ? text.substring(prefix.length) : text;
+    if (message.isNotEmpty) {
+      logTransportFailure(error, null);
+      return message;
+    }
+    return l10n.commonOperationFailed;
   }
   logTransportFailure(error, null);
   return l10n.networkErrorGeneric;

@@ -11,6 +11,7 @@ import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_contr
 import 'package:hkt_livestock_agentic/features/alerts/presentation/alerts_controller.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_widget.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/l10n/app_route_l10n.dart';
 
 class MainShell extends ConsumerWidget {
   const MainShell({
@@ -222,14 +223,14 @@ class _PlatformAdminShell extends ConsumerWidget {
                     const SizedBox(height: 8),
                     _IconSidebarItem(
                       icon: Icons.domain_outlined,
-                      tooltip: AppRoute.platformAdmin.label,
+                      tooltip: AppRoute.platformAdmin.localizedLabel(l10n),
                       selected: location.startsWith(AppRoute.platformAdmin.path),
                       onTap: () => context.go(AppRoute.platformAdmin.path),
                     ),
                     const Divider(height: 1, indent: 8, endIndent: 8),
                     _IconSidebarItem(
                       icon: Icons.settings_input_antenna_outlined,
-                      tooltip: AppRoute.platformDeviceProfiles.label,
+                      tooltip: AppRoute.platformDeviceProfiles.localizedLabel(l10n),
                       selected: location
                           .startsWith(AppRoute.platformDeviceProfiles.path),
                       onTap: () =>
@@ -237,14 +238,14 @@ class _PlatformAdminShell extends ConsumerWidget {
                     ),
                     _IconSidebarItem(
                       icon: Icons.gps_fixed,
-                      tooltip: AppRoute.platformGpsQuality.label,
+                      tooltip: AppRoute.platformGpsQuality.localizedLabel(l10n),
                       selected:
                           location.startsWith(AppRoute.platformGpsQuality.path),
                       onTap: () => context.go(AppRoute.platformGpsQuality.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.upload_file_outlined,
-                      tooltip: AppRoute.platformTelemetryImport.label,
+                      tooltip: AppRoute.platformTelemetryImport.localizedLabel(l10n),
                       selected: location
                           .startsWith(AppRoute.platformTelemetryImport.path),
                       onTap: () =>
@@ -252,35 +253,35 @@ class _PlatformAdminShell extends ConsumerWidget {
                     ),
                     _IconSidebarItem(
                       icon: Icons.model_training_outlined,
-                      tooltip: AppRoute.platformDatagen.label,
+                      tooltip: AppRoute.platformDatagen.localizedLabel(l10n),
                       selected:
                           location.startsWith(AppRoute.platformDatagen.path),
                       onTap: () => context.go(AppRoute.platformDatagen.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.account_balance_wallet_outlined,
-                      tooltip: AppRoute.platformRevenue.label,
+                      tooltip: AppRoute.platformRevenue.localizedLabel(l10n),
                       selected: location.startsWith(AppRoute.platformRevenue.path),
                       onTap: () => context.go(AppRoute.platformRevenue.path),
                     ),
                     if (showContractsEntry)
                       _IconSidebarItem(
                         icon: Icons.description_outlined,
-                        tooltip: AppRoute.platformContracts.label,
+                        tooltip: AppRoute.platformContracts.localizedLabel(l10n),
                         selected:
                             location.startsWith(AppRoute.platformContracts.path),
                         onTap: () => context.go(AppRoute.platformContracts.path),
                       ),
                     _IconSidebarItem(
                       icon: Icons.workspace_premium_outlined,
-                      tooltip: AppRoute.platformSubscriptions.label,
+                      tooltip: AppRoute.platformSubscriptions.localizedLabel(l10n),
                       selected: location
                           .startsWith(AppRoute.platformSubscriptions.path),
                       onTap: () => context.go(AppRoute.platformSubscriptions.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.monitor_heart_outlined,
-                      tooltip: AppRoute.platformSubscriptionHealth.label,
+                      tooltip: AppRoute.platformSubscriptionHealth.localizedLabel(l10n),
                       selected: location
                           .startsWith(AppRoute.platformSubscriptionHealth.path),
                       onTap: () =>
@@ -288,7 +289,7 @@ class _PlatformAdminShell extends ConsumerWidget {
                     ),
                     _IconSidebarItem(
                       icon: Icons.key_outlined,
-                      tooltip: AppRoute.platformDeploymentLicense.label,
+                      tooltip: AppRoute.platformDeploymentLicense.localizedLabel(l10n),
                       selected: location
                           .startsWith(AppRoute.platformDeploymentLicense.path),
                       onTap: () => context.go(AppRoute.platformDeploymentLicense.path),
@@ -296,34 +297,34 @@ class _PlatformAdminShell extends ConsumerWidget {
                     const Divider(height: 1, indent: 8, endIndent: 8),
                     _IconSidebarItem(
                       icon: Icons.api_outlined,
-                      tooltip: AppRoute.platformApiAuth.label,
+                      tooltip: AppRoute.platformApiAuth.localizedLabel(l10n),
                       selected: location.startsWith(AppRoute.platformApiAuth.path),
                       onTap: () => context.go(AppRoute.platformApiAuth.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.analytics_outlined,
-                      tooltip: AppRoute.platformAnalytics.label,
+                      tooltip: AppRoute.platformAnalytics.localizedLabel(l10n),
                       selected:
                           location.startsWith(AppRoute.platformAnalytics.path),
                       onTap: () => context.go(AppRoute.platformAnalytics.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.history,
-                      tooltip: AppRoute.platformAuditLog.label,
+                      tooltip: AppRoute.platformAuditLog.localizedLabel(l10n),
                       selected:
                           location.startsWith(AppRoute.platformAuditLog.path),
                       onTap: () => context.go(AppRoute.platformAuditLog.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.tune,
-                      tooltip: AppRoute.platformFeatureGates.label,
+                      tooltip: AppRoute.platformFeatureGates.localizedLabel(l10n),
                       selected: location
                           .startsWith(AppRoute.platformFeatureGates.path),
                       onTap: () => context.go(AppRoute.platformFeatureGates.path),
                     ),
                     _IconSidebarItem(
                       icon: Icons.map_outlined,
-                      tooltip: AppRoute.platformTileAdmin.label,
+                      tooltip: AppRoute.platformTileAdmin.localizedLabel(l10n),
                       selected:
                           location.startsWith(AppRoute.platformTileAdmin.path),
                       onTap: () => context.go(AppRoute.platformTileAdmin.path),
@@ -362,6 +363,7 @@ class _B2bAdminShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       body: Row(
@@ -379,43 +381,43 @@ class _B2bAdminShell extends ConsumerWidget {
                 const SizedBox(height: 8),
                 _IconSidebarItem(
                   icon: Icons.dashboard_outlined,
-                  tooltip: '概览',
+                  tooltip: AppRoute.b2bAdmin.localizedLabel(l10n),
                   selected: _isSelected(context, 0),
                   onTap: () => context.go(AppRoute.b2bAdmin.path),
                 ),
                 _IconSidebarItem(
                   icon: Icons.agriculture_outlined,
-                  tooltip: '牧场管理',
+                  tooltip: AppRoute.b2bAdminFarms.localizedLabel(l10n),
                   selected: _isSelected(context, 1),
                   onTap: () => context.go(AppRoute.b2bAdminFarms.path),
                 ),
                 _IconSidebarItem(
                   icon: Icons.description_outlined,
-                  tooltip: '合同信息',
+                  tooltip: AppRoute.b2bAdminContract.localizedLabel(l10n),
                   selected: _isSelected(context, 2),
                   onTap: () => context.go(AppRoute.b2bAdminContract.path),
                 ),
                 _IconSidebarItem(
                   icon: Icons.account_balance_wallet_outlined,
-                  tooltip: '对账',
+                  tooltip: AppRoute.b2bAdminRevenue.localizedLabel(l10n),
                   selected: _isSelected(context, 3),
                 onTap: () => context.go(AppRoute.b2bAdminRevenue.path),
               ),
               _IconSidebarItem(
                 icon: Icons.model_training_outlined,
-                tooltip: AppRoute.platformDatagen.label,
+                tooltip: AppRoute.platformDatagen.localizedLabel(l10n),
                 selected: _isSelected(context, 5),
                 onTap: () => context.go(AppRoute.platformDatagen.path),
               ),
               _IconSidebarItem(
                 icon: Icons.map_outlined,
-                tooltip: '瓦片管理',
+                tooltip: AppRoute.platformTileAdmin.localizedLabel(l10n),
                 selected: _isSelected(context, 6),
                   onTap: () => context.go(AppRoute.platformTileAdmin.path),
                 ),
               _IconSidebarItem(
                 icon: Icons.settings_input_antenna_outlined,
-                tooltip: AppRoute.platformDeviceProfiles.label,
+                tooltip: AppRoute.platformDeviceProfiles.localizedLabel(l10n),
                 selected: GoRouterState.of(context).uri.toString()
                     .startsWith(AppRoute.platformDeviceProfiles.path),
                 onTap: () => context.go(AppRoute.platformDeviceProfiles.path),
@@ -426,7 +428,7 @@ class _B2bAdminShell extends ConsumerWidget {
                 const Divider(height: 1, indent: 8, endIndent: 8),
                 _IconSidebarItem(
                   icon: Icons.logout,
-                  tooltip: '退出登录',
+                  tooltip: l10n.commonLogout,
                   selected: false,
                   color: const Color(0xFFC2564B),
                   onTap: () =>

@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/data/gps_qualit
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/domain/gps_quality_models.dart';
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/presentation/standard_tracks_panel.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Tab 2: Truth reference management.
 /// Three category sub-tabs (NIX-68): RTK points / dynamic routes / standard
@@ -717,7 +718,7 @@ class _TruthReferenceTabState extends ConsumerState<TruthReferenceTab> {
                 if (mounted) {
                   ScaffoldMessenger.of(
                     context,
-                  ).showSnackBar(SnackBar(content: Text('$e')));
+                  ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
                 }
               }
             },
@@ -782,7 +783,7 @@ class _TruthReferenceTabState extends ConsumerState<TruthReferenceTab> {
                 if (mounted) {
                   ScaffoldMessenger.of(
                     context,
-                  ).showSnackBar(SnackBar(content: Text('$e')));
+                  ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
                 }
               }
             },
@@ -866,7 +867,7 @@ class _TruthReferenceTabState extends ConsumerState<TruthReferenceTab> {
                         if (mounted) {
                           ScaffoldMessenger.of(
                             context,
-                          ).showSnackBar(SnackBar(content: Text('$e')));
+                          ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
                         }
                       }
                     },
@@ -911,7 +912,7 @@ class _TruthReferenceTabState extends ConsumerState<TruthReferenceTab> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     }
   }
@@ -950,7 +951,7 @@ class _TruthReferenceTabState extends ConsumerState<TruthReferenceTab> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     }
   }

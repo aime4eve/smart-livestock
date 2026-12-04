@@ -356,6 +356,30 @@ abstract class AppLocalizations {
   /// **'后台'**
   String get navAdmin;
 
+  /// No description provided for @navPlatformAdmin.
+  ///
+  /// In zh, this message translates to:
+  /// **'平台后台'**
+  String get navPlatformAdmin;
+
+  /// No description provided for @navSubscriptionPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'套餐选择'**
+  String get navSubscriptionPlan;
+
+  /// No description provided for @navSubscriptionHealth.
+  ///
+  /// In zh, this message translates to:
+  /// **'订阅健康度'**
+  String get navSubscriptionHealth;
+
+  /// No description provided for @navFenceValidationGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证指南'**
+  String get navFenceValidationGuide;
+
   /// No description provided for @navOverview.
   ///
   /// In zh, this message translates to:
@@ -673,6 +697,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'连接服务器失败，请检查网络后重试'**
   String get networkErrorGeneric;
+
+  /// No description provided for @commonOperationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请稍后重试或联系管理员。'**
+  String get commonOperationFailed;
 
   /// No description provided for @resourceNotFoundTitle.
   ///

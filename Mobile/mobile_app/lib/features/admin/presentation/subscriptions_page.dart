@@ -13,6 +13,9 @@ import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
+import 'package:hkt_livestock_agentic/core/l10n/app_route_l10n.dart';
 
 /// UTC instant → tenant-local yyyy-MM-dd (offset from the tenant chain).
 String _fmtDate(String? isoUtc, int? offsetMinutes) {
@@ -43,7 +46,7 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
       if (!mounted) return;
       setState(() => _tenantSubs = list);
     } catch (e) {
-      if (mounted) setState(() => _tenantSubsError = e.toString());
+      if (mounted) setState(() => _tenantSubsError = userFacingErrorMessage(e, L10n.instance));
     }
   }
 
@@ -83,7 +86,7 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
           backgroundColor: Color(0xFF2E7D32)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-          content: Text('取消失败: $e'),
+          content: Text('取消失败: ${userFacingErrorMessage(e, L10n.instance)}'),
           backgroundColor: const Color(0xFFD32F2F)));
     }
   }
@@ -109,7 +112,7 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
         mode.pilotLicenseEnabled;
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppRoute.platformSubscriptions.label)),
+      appBar: AppBar(title: Text(AppRoute.platformSubscriptions.localizedLabel(l10n))),
       body: asyncData.when(
         data: (data) => SingleChildScrollView(
           key: const Key('page-subscriptions'),
@@ -168,7 +171,7 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
           ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => Center(child: Text(userFacingErrorMessage(e, L10n.instance))),
       ),
     );
   }
@@ -276,7 +279,7 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
           content: Text(
             conflict
                 ? l10n.pilotLicenseStateConflict
-                : '${l10n.pilotLicenseGrantFailed}: $e',
+                : '${l10n.pilotLicenseGrantFailed}: ${userFacingErrorMessage(e, L10n.instance)}',
           ),
         ),
       );

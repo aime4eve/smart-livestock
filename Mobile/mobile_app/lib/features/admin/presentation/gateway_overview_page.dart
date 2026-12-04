@@ -5,6 +5,8 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 import '../../gateways/presentation/gateway_controller.dart' show gatewayRepositoryProvider;
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// F10 admin gateway reconciliation (prototype screen 4): registered list,
 /// never-marked gateways seen in telemetry, and the overall mark rate.
@@ -30,7 +32,7 @@ class _GatewayOverviewPageState extends ConsumerState<GatewayOverviewPage> {
       final data = await ref.read(gatewayRepositoryProvider).adminOverview();
       if (mounted) setState(() => _overview = data);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = userFacingErrorMessage(e, L10n.instance));
     }
   }
 

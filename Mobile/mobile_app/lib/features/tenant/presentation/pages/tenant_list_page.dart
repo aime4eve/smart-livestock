@@ -7,6 +7,8 @@ import 'package:hkt_livestock_agentic/features/admin/domain/admin_repository.dar
 import 'package:hkt_livestock_agentic/features/admin/presentation/admin_controller.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class TenantListPage extends ConsumerWidget {
   const TenantListPage({super.key});
@@ -26,7 +28,7 @@ class TenantListPage extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('加载失败: $e'),
+            Text('加载失败: ${userFacingErrorMessage(e, L10n.instance)}'),
             const SizedBox(height: AppSpacing.md),
             ElevatedButton(
               onPressed: () =>
@@ -147,7 +149,7 @@ class _TenantCard extends ConsumerWidget {
       listNotifier.refresh();
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-          content: Text('操作失败: $e'),
+          content: Text('操作失败: ${userFacingErrorMessage(e, L10n.instance)}'),
           backgroundColor: const Color(0xFFD32F2F)));
     }
   }

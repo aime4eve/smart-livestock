@@ -308,7 +308,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(l10n.deviceActivateFailed(e.toString()))),
+            SnackBar(content: Text(l10n.deviceActivateFailed(userFacingErrorMessage(e, l10n)))),
           );
       }
     }
@@ -365,7 +365,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(l10n.deviceUnbindFailed(e.toString()))),
+            SnackBar(content: Text(l10n.deviceUnbindFailed(userFacingErrorMessage(e, l10n)))),
           );
       }
     }
@@ -413,7 +413,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(l10n.deviceDeleteFailed(e.toString()))),
+            SnackBar(content: Text(l10n.deviceDeleteFailed(userFacingErrorMessage(e, l10n)))),
           );
       }
     }
@@ -462,7 +462,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
                   SnackBar(
-                    content: Text(l10n.devicesInstallFailed(e.toString())),
+                    content: Text(l10n.devicesInstallFailed(userFacingErrorMessage(e, l10n))),
                   ),
                 );
             }

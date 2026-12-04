@@ -9,6 +9,8 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/data/web_file_u
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/presentation/edit_retry_dialog.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// 3-step batch GPS quality check import wizard.
 /// Step 1: Upload .xlsx file
@@ -172,7 +174,7 @@ class _BatchImportDialogState extends ConsumerState<BatchImportDialog> {
               try {
                 await ref.read(gpsQualityApiRepositoryProvider).downloadBatchTemplate();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
               }
             },
           ),
@@ -482,7 +484,7 @@ class _BatchImportDialogState extends ConsumerState<BatchImportDialog> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
     } finally {
       setState(() => _loading = false);
     }
@@ -505,7 +507,7 @@ class _BatchImportDialogState extends ConsumerState<BatchImportDialog> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
     } finally {
       setState(() => _loading = false);
     }
@@ -523,7 +525,7 @@ class _BatchImportDialogState extends ConsumerState<BatchImportDialog> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
     } finally {
       setState(() => _loading = false);
     }
@@ -545,7 +547,7 @@ class _BatchImportDialogState extends ConsumerState<BatchImportDialog> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
     } finally {
       setState(() => _loading = false);
     }
@@ -580,7 +582,7 @@ class _BatchImportDialogState extends ConsumerState<BatchImportDialog> {
       ref.invalidate(checksProvider);
       Navigator.pop(context);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
     }
   }
 }

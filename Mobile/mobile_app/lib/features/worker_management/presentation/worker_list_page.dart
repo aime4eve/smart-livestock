@@ -11,6 +11,8 @@ import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_empty_error
 import 'package:hkt_livestock_agentic/features/worker_management/domain/worker_repository.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/features/worker_management/presentation/worker_controller.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class WorkerListPage extends ConsumerStatefulWidget {
   const WorkerListPage({super.key});
@@ -94,7 +96,7 @@ class _WorkerListPageState extends ConsumerState<WorkerListPage> {
                 error: (e, _) => HighfiEmptyErrorState(
                   key: const Key('worker-error-state'),
                   title: l10n.workerLoadFailed,
-                  description: e.toString(),
+                  description: userFacingErrorMessage(e, L10n.instance),
                   icon: Icons.error_outline,
                 ),
               ),
@@ -197,7 +199,7 @@ class _WorkerListPageState extends ConsumerState<WorkerListPage> {
                 );
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.workerCreateSuccess)));
               } catch (e) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.workerCreateFailed(e.toString()))));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.workerCreateFailed(userFacingErrorMessage(e, L10n.instance)))));
               }
             },
             child: Text(l10n.adminApiAuthCreate),
@@ -293,7 +295,7 @@ class _WorkerCard extends ConsumerWidget {
                   );
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isActive ? '已停用' : '已启用')));
                 } catch (e) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('操作失败: $e')));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('操作失败: ${userFacingErrorMessage(e, L10n.instance)}')));
                 }
               },
             ),
@@ -327,7 +329,7 @@ class _WorkerCard extends ConsumerWidget {
                     await ref.read(workerControllerProvider.notifier).removeWorker(farmId, assignment.userId);
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已移除')));
                   } catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('移除失败: $e')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('移除失败: ${userFacingErrorMessage(e, L10n.instance)}')));
                   }
                 }
               },
@@ -380,7 +382,7 @@ class _WorkerCard extends ConsumerWidget {
                 );
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已更新')));
               } catch (e) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('更新失败: $e')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}')));
               }
             },
             child: const Text('保存'),
@@ -424,7 +426,7 @@ class _WorkerCard extends ConsumerWidget {
                 await ref.read(workerControllerProvider.notifier).resetPassword(farmId, assignment.userId, pwdCtrl.text);
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('密码已重置')));
               } catch (e) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('重置失败: $e')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('重置失败: ${userFacingErrorMessage(e, L10n.instance)}')));
               }
             },
             child: const Text('确认'),

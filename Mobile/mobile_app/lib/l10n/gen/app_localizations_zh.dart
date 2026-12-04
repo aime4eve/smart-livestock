@@ -138,6 +138,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navAdmin => '后台';
 
   @override
+  String get navPlatformAdmin => '平台后台';
+
+  @override
+  String get navSubscriptionPlan => '套餐选择';
+
+  @override
+  String get navSubscriptionHealth => '订阅健康度';
+
+  @override
+  String get navFenceValidationGuide => '验证指南';
+
+  @override
   String get navOverview => '概览';
 
   @override
@@ -297,6 +309,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get networkErrorGeneric => '连接服务器失败，请检查网络后重试';
+
+  @override
+  String get commonOperationFailed => '操作失败，请稍后重试或联系管理员。';
 
   @override
   String get resourceNotFoundTitle => '该记录不在当前牧场或已被删除';

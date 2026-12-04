@@ -10,6 +10,7 @@ import 'package:hkt_livestock_agentic/features/fence_validation/data/fence_valid
 import 'package:hkt_livestock_agentic/features/fence_validation/domain/fence_validation_models.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/domain/fence_validation_repository.dart';
 import 'package:hkt_livestock_agentic/features/livestock/data/map_api_repository.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 final fenceValidationRepositoryProvider = Provider<FenceValidationRepository>((
   ref,
@@ -329,7 +330,8 @@ class FenceValidationWizardController
       );
       return null;
     } catch (e) {
-      state = state.copyWith(busy: false, error: e.toString());
+      state = state.copyWith(
+          busy: false, error: userFacingErrorMessage(e, L10n.instance));
       return e.toString();
     }
   }
@@ -345,7 +347,8 @@ class FenceValidationWizardController
       state = state.copyWith(readiness: readiness, busy: false, error: null);
       return null;
     } catch (e) {
-      state = state.copyWith(busy: false, error: e.toString());
+      state = state.copyWith(
+          busy: false, error: userFacingErrorMessage(e, L10n.instance));
       return e.toString();
     }
   }
@@ -382,7 +385,8 @@ class FenceValidationWizardController
       state = state.copyWith(session: started, busy: false, error: null);
       return null;
     } catch (e) {
-      state = state.copyWith(busy: false, error: e.toString());
+      state = state.copyWith(
+          busy: false, error: userFacingErrorMessage(e, L10n.instance));
       return e.toString();
     }
   }
@@ -700,7 +704,7 @@ class FenceValidationDetailController
           .reportCsv(sessionId);
       return (path: path, error: null);
     } catch (error) {
-      return (path: null, error: error.toString());
+      return (path: null, error: userFacingErrorMessage(error, L10n.instance));
     }
   }
 }

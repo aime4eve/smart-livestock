@@ -39,11 +39,11 @@ Widget _wrap(Object error) {
         (ref) async => const DeploymentInfo(mode: 'HOSTED'),
       ),
     ],
-    child: MaterialApp(
-      locale: const Locale('zh'),
+    child: const MaterialApp(
+      locale: Locale('zh'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const LoginPage(),
+      home: LoginPage(),
     ),
   );
 }

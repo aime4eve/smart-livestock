@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/features/admin/feature_gate/presentation/f
 import 'package:hkt_livestock_agentic/features/admin/feature_gate/presentation/feature_gate_controller.dart';
 import 'package:hkt_livestock_agentic/features/admin/feature_gate/presentation/locked_tile_policy_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class FeatureGatePage extends ConsumerWidget {
   const FeatureGatePage({super.key});
@@ -34,7 +35,7 @@ class FeatureGatePage extends ConsumerWidget {
             children: [
               const Icon(Icons.cloud_off, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: 12),
-              Text('$e'),
+              Text(userFacingErrorMessage(e, l10n)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => ref.read(featureGateControllerProvider.notifier).refresh(),

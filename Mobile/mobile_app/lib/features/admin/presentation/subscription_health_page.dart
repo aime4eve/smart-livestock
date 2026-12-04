@@ -6,6 +6,8 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/admin/presentation/widgets/subscription_health_settings_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// NIX-324 admin — all-tenant subscription health overview. Urgency-sorted
 /// rows from GET /admin/subscription-overview (wall-clock verdicts, same-day
@@ -72,7 +74,7 @@ class _SubscriptionHealthPageState extends State<SubscriptionHealthPage> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = userFacingErrorMessage(e, L10n.instance));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
