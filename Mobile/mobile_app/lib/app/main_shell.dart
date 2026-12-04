@@ -199,8 +199,10 @@ class _PlatformAdminShell extends ConsumerWidget {
     final location = GoRouterState.of(context).uri.toString();
     // NIX-191: contracts live in the cloud (commercial system of record).
     // Hide the entry on ONPREM deployments, where the page would be a shell.
+    // REQ-LVS-001.4: an unknown mode (fetch failed / still loading) must also
+    // hide it — only a positively known cloud (HOSTED) deployment shows it.
     final deploymentInfo = ref.watch(deploymentInfoProvider);
-    final showContractsEntry = deploymentInfo.value?.isOnprem != true;
+    final showContractsEntry = deploymentInfo.value?.isOnprem == false;
 
     return Scaffold(
       body: Row(
