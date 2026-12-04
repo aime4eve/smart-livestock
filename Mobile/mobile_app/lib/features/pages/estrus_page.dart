@@ -5,6 +5,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/features/estrus/presentation/estrus_controller.dart';
 import 'package:hkt_livestock_agentic/core/models/health_models.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class EstrusPage extends ConsumerWidget {
   const EstrusPage({super.key});
@@ -17,7 +18,7 @@ class EstrusPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.estrusTitle), backgroundColor: AppColors.primary, foregroundColor: Colors.white),
       body: asyncList.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
+        error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
         data: (items) {
           if (items.isEmpty) {
             return Center(child: Text(l10n.estrusNoData, style: const TextStyle(fontSize: 16)));

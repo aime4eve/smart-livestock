@@ -13,6 +13,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/domain/b2b_repository.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class _TileRegion {
   final int id;
@@ -217,7 +218,7 @@ class _B2bFarmCreationPageState extends ConsumerState<B2bFarmCreationPage> {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Text('${l10n.commonLoadFailed}: $e',
+                  error: (e, _) => Text(userFacingErrorMessage(e, l10n),
                       style: TextStyle(color: theme.colorScheme.error)),
                 ),
                 const SizedBox(height: AppSpacing.xl),

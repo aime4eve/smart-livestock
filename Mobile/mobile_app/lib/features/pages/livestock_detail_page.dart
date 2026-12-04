@@ -39,6 +39,7 @@ import 'package:hkt_livestock_agentic/features/drinking/presentation/widgets/dri
 import 'package:hkt_livestock_agentic/features/drinking/presentation/widgets/drinking_detail_section.dart';
 import 'package:hkt_livestock_agentic/features/drinking/domain/drinking_models.dart';
 import 'package:hkt_livestock_agentic/features/drinking/presentation/drinking_controller.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class LivestockDetailPage extends ConsumerWidget {
   const LivestockDetailPage({super.key, required this.livestockId});
@@ -132,7 +133,7 @@ class LivestockDetailPage extends ConsumerWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('${l10n.commonLoadFailed}: $e'),
+                            Text(userFacingErrorMessage(e, l10n)),
                             const SizedBox(height: 16),
                             ElevatedButton(
                               onPressed: () => ref
@@ -505,7 +506,7 @@ Future<void> _unbindDevice(
     }
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text('${l10n.commonLoadFailed}: $e')),
+      SnackBar(content: Text(userFacingErrorMessage(e, l10n))),
     );
   }
 }
@@ -620,7 +621,7 @@ void _showDeleteConfirm(
             } catch (e) {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${l10n.commonLoadFailed}: $e')),
+                  SnackBar(content: Text(userFacingErrorMessage(e, l10n))),
                 );
               }
             }

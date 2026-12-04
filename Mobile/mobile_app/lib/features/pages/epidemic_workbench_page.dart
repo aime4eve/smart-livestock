@@ -14,6 +14,7 @@ import 'package:hkt_livestock_agentic/features/epidemic/presentation/epidemic_co
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/widgets/epidemic_upsell_sheet.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/subscription_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 enum EpidemicWorkbenchView { disposition, records, network }
 
@@ -197,7 +198,7 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
                   return const ResourceNotFoundView();
                 }
                 return _ErrorState(
-                  message: '${l10n.commonLoadFailed}: $error',
+                  message: userFacingErrorMessage(error, l10n),
                   onRetry: () => ref
                       .read(epidemicWorkbenchControllerProvider.notifier)
                       .refresh(),

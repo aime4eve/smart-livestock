@@ -5,6 +5,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/calving/presentation/calving_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Calving prediction list (NIX-389), cloned from the estrus page structure.
 /// The server gates the endpoint; a 403 surfaces as the load-failed state.
@@ -23,7 +24,7 @@ class CalvingPage extends ConsumerWidget {
       ),
       body: asyncList.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
+        error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
         data: (items) {
           if (items.isEmpty) {
             return Center(

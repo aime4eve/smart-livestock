@@ -644,6 +644,36 @@ abstract class AppLocalizations {
   /// **'加载失败'**
   String get commonLoadFailed;
 
+  /// No description provided for @networkErrorTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接服务器超时，请检查网络，或关闭 VPN、代理后重试'**
+  String get networkErrorTimeout;
+
+  /// No description provided for @networkErrorOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接不可用，请检查网络设置'**
+  String get networkErrorOffline;
+
+  /// No description provided for @networkErrorRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接到服务器，请确认服务地址后重试'**
+  String get networkErrorRefused;
+
+  /// No description provided for @networkErrorTls.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全连接校验失败，请检查网络环境或联系管理员'**
+  String get networkErrorTls;
+
+  /// No description provided for @networkErrorGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接服务器失败，请检查网络后重试'**
+  String get networkErrorGeneric;
+
   /// No description provided for @resourceNotFoundTitle.
   ///
   /// In zh, this message translates to:

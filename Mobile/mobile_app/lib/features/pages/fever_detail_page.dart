@@ -20,6 +20,7 @@ import 'package:hkt_livestock_agentic/features/ai_anomaly/presentation/widgets/a
 import 'package:hkt_livestock_agentic/core/widgets/auto_refresh_listener.dart';
 import 'package:hkt_livestock_agentic/core/widgets/data_freshness_indicator.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class FeverDetailPage extends ConsumerWidget {
   const FeverDetailPage({super.key, required this.livestockId});
@@ -57,7 +58,7 @@ class FeverDetailPage extends ConsumerWidget {
           // is gone) — friendly view instead of a raw error.
           error: (e, _) => e is NotFoundException
               ? const ResourceNotFoundView()
-              : Center(child: Text('${l10n.commonLoadFailed}: $e')),
+              : Center(child: Text(userFacingErrorMessage(e, l10n))),
           data: (detail) => RefreshIndicator(
             onRefresh: () => ref
                 .read(feverDetailControllerProvider(livestockId).notifier)

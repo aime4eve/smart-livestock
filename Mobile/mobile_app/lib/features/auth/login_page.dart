@@ -18,6 +18,7 @@ import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/widgets/phone_field.dart';
 import 'package:http/http.dart' as http;
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -146,7 +147,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${l10n.commonLoadFailed}: $e'),
+            content: Text(userFacingErrorMessage(e, l10n)),
             backgroundColor: AppColors.danger,
           ),
         );

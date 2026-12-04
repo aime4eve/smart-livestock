@@ -16,6 +16,7 @@ import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_
 import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/livestock_form_sheet.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/livestock_signal_summary.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class LivestockListPage extends ConsumerStatefulWidget {
   const LivestockListPage({super.key});
@@ -324,7 +325,7 @@ class _LivestockListPageState extends ConsumerState<LivestockListPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('${l10n.commonLoadFailed}: $e'),
+                      Text(userFacingErrorMessage(e, l10n)),
                       const SizedBox(height: 16),
                       ElevatedButton(
                         onPressed: () => controller.refresh(),
