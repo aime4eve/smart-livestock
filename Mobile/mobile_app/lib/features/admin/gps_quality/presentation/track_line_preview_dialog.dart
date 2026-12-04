@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/presentation/wi
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Standard track line map preview dialog (NIX-68, spec §8.1):
 /// left candidate list + right map overlay (selected = green solid,
@@ -311,7 +312,7 @@ class _TrackLinePreviewDialogState
             } catch (e) {
               if (mounted) {
                 ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text('$e')));
+                    .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
               }
             }
           },

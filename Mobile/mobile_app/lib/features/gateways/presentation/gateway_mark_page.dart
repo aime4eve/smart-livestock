@@ -17,6 +17,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'gateway_controller.dart' show gatewayRepositoryProvider;
 import '../domain/gateway_models.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Mark / re-mark a gateway position (NIX-219 F1, prototype screen 2).
 /// Current GPS fix first, drag-to-fine-tune on the map, and an overwrite
@@ -237,7 +238,7 @@ class _GatewayMarkPageState extends ConsumerState<GatewayMarkPage> {
       if (mounted) {
         setState(() => _submitting = false);
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
       return;
     }

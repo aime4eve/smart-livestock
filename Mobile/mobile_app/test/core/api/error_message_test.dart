@@ -15,9 +15,7 @@ import 'package:http/http.dart' show ClientException;
 /// 2026-12-05 — the shape http uses to wrap connection-phase socket
 /// errors on dart:io).
 class _WrappedSocketError extends ClientException implements SocketException {
-  _WrappedSocketError(SocketException cause, Uri uri)
-      : cause = cause,
-        super(cause.message, uri);
+  _WrappedSocketError(this.cause, Uri uri) : super(cause.message, uri);
 
   final SocketException cause;
 
@@ -228,7 +226,7 @@ void main() {
     });
 
     test('generic fallback', () {
-      final msg = userFacingErrorMessage(FormatException('bad'), en);
+      final msg = userFacingErrorMessage(const FormatException('bad'), en);
       expect(msg, en.networkErrorGeneric);
       expect(msg, contains('Could not connect to the server'));
       expect(msg.contains('FormatException'), isFalse);
@@ -261,12 +259,36 @@ void main() {
           'The field phone must be a valid phone number');
     });
 
+    test('a thrown bare String (validation copy) passes through', () {
+      // tenant_detail/worker_detail throw bare Strings for the
+      // "标识符至少一项" check.
+      expect(userFacingErrorMessage('用户账号/手机号/邮箱至少填写一项', zh),
+          '用户账号/手机号/邮箱至少填写一项');
+    });
+
+    test('a plain Exception carrying readable business copy passes through', () {
+      // Project convention: local validation throws Exception('文案').
+      final e = Exception('用户账号/手机号/邮箱至少填写一项');
+      expect(userFacingErrorMessage(e, zh), '用户账号/手机号/邮箱至少填写一项');
+    });
+
+    test('an empty plain Exception falls back to the operation copy', () {
+      expect(userFacingErrorMessage(Exception(''), zh),
+          zh.commonOperationFailed);
+    });
+
+    test('a FormatException still falls back to the generic copy', () {
+      // FormatException is a technical error, not business copy.
+      expect(userFacingErrorMessage(const FormatException('bad'), zh),
+          zh.networkErrorGeneric);
+    });
+
     test('an ApiException without a message body falls back to the generic copy',
         () {
       // Envelopes without text must not render as an empty snackbar —
       // the old "加载失败: " prefix at least showed something.
       const e = ServerException(message: '', statusCode: 500);
-      expect(userFacingErrorMessage(e, zh), zh.networkErrorGeneric);
+      expect(userFacingErrorMessage(e, zh), zh.commonOperationFailed);
     });
   });
 

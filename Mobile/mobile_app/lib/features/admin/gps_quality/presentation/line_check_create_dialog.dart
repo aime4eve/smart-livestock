@@ -6,6 +6,8 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/data/gps_qualit
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/domain/gps_quality_models.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// Create LINE checks dialog (NIX-68, spatial matching): devices with
 /// gps_logs data load on open (refresh button available), select devices +
@@ -289,7 +291,7 @@ class _LineCheckCreateDialogState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     } finally {
       if (mounted) setState(() => _querying = false);
@@ -319,7 +321,7 @@ class _LineCheckCreateDialogState
       if (!mounted) return;
       setState(() => _launching = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+          .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
     }
   }
 }

@@ -14,6 +14,7 @@ import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Tab 3: Quality comparison across devices.
 /// Static: grouped by RTK point. Dynamic: grouped by route.
@@ -49,7 +50,7 @@ class _ComparisonTabState extends ConsumerState<ComparisonTab> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     } finally {
       if (mounted) setState(() => _refreshing = false);

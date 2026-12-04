@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/admin/tile_admin/domain/tile_admin_models.dart';
 import 'package:hkt_livestock_agentic/features/admin/tile_admin/presentation/tile_admin_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class TileAdminPage extends ConsumerStatefulWidget {
   const TileAdminPage({super.key});
@@ -46,7 +47,7 @@ class _TileAdminPageState extends ConsumerState<TileAdminPage> {
             children: [
               const Icon(Icons.cloud_off, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: 12),
-              Text('$e'),
+              Text(userFacingErrorMessage(e, l10n)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => ref.read(tileAdminControllerProvider.notifier).refresh(),

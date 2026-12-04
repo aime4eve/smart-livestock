@@ -5,6 +5,8 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/features/physiology/domain/physiology_models.dart';
 import 'package:hkt_livestock_agentic/features/physiology/presentation/physiology_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// Opens the "new physiology record" bottom sheet with the dim overlay
 /// specified by the prototype (rgba(38,49,38,.35), C7). Passing [editing]
@@ -126,7 +128,7 @@ class _PhysiologyEntrySheetState extends ConsumerState<PhysiologyEntrySheet> {
         setState(() => _saving = false);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
+        ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     } catch (_) {
       // Network/timeout and other non-API failures must not leak raw

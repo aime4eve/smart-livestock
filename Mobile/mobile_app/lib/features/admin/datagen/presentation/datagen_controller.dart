@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/features/admin/datagen/data/datagen_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/admin/datagen/domain/datagen_models.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 final datagenApiRepositoryProvider = Provider<DatagenApiRepository>(
   (ref) => const DatagenApiRepository(),
@@ -104,7 +106,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
         await _loadConsole(nextFarm.farmId);
       }
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     } finally {
       state = state.copyWith(isLoading: false);
     }
@@ -175,7 +178,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
       );
       state = state.copyWith(console: next, discardClearResult: true);
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     } finally {
       state = state.copyWith(isSwitching: false);
     }
@@ -202,7 +206,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
       );
       state = state.copyWith(console: next, discardClearResult: true);
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     } finally {
       state = state.copyWith(isSavingDevices: false);
     }
@@ -224,7 +229,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
       );
       state = state.copyWith(previewResult: result, clearError: true);
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     }
   }
 
@@ -239,7 +245,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
       );
       state = state.copyWith(console: console);
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     } finally {
       state = state.copyWith(isSavingRules: false);
     }
@@ -265,7 +272,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
       final console = await _repository.loadConsole(farmId);
       state = state.copyWith(console: console, clearResult: result);
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     } finally {
       state = state.copyWith(isClearing: false);
     }
@@ -284,7 +292,8 @@ class DatagenController extends Notifier<DatagenConsoleState> {
         clearError: true,
       );
     } catch (error) {
-      state = state.copyWith(error: error.toString(), clearError: true);
+      state = state.copyWith(
+          error: userFacingErrorMessage(error, L10n.instance), clearError: true);
     } finally {
       state = state.copyWith(isLoading: false);
     }

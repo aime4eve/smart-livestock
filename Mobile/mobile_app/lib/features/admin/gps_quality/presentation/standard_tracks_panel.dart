@@ -8,6 +8,8 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/presentation/tr
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/presentation/track_line_preview_dialog.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// Truth-reference sub-tab 3 (NIX-68): standard track line candidates.
 /// Toolbar (import / merge-phase2) + candidate table + management rules.
@@ -276,7 +278,7 @@ class _StandardTracksPanelState extends ConsumerState<StandardTracksPanel> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     }
   }
@@ -310,7 +312,7 @@ class _StandardTracksPanelState extends ConsumerState<StandardTracksPanel> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     }
   }

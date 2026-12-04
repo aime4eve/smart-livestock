@@ -8,6 +8,8 @@ import 'package:hkt_livestock_agentic/features/admin/domain/admin_repository.dar
 import 'package:hkt_livestock_agentic/features/admin/presentation/admin_controller.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class TenantDetailPage extends ConsumerStatefulWidget {
   const TenantDetailPage({super.key, required this.id});
@@ -52,7 +54,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = userFacingErrorMessage(e, L10n.instance);
         _loading = false;
       });
     }
@@ -393,7 +395,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
                         if (!mounted) return;
                         setDialogState(() => transferring = false);
                         messenger.showSnackBar(SnackBar(
-                          content: Text('$e'),
+                          content: Text(userFacingErrorMessage(e, L10n.instance)),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -514,7 +516,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
                         if (!context.mounted) return;
                         navigator.pop();
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: $e'),
+                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -604,7 +606,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
                         if (!context.mounted) return;
                         navigator.pop();
                         messenger.showSnackBar(SnackBar(
-                          content: Text('切换失败: $e'),
+                          content: Text('切换失败: ${userFacingErrorMessage(e, L10n.instance)}'),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -737,7 +739,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
                         if (!context.mounted) return;
                         navigator.pop();
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: $e'),
+                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -868,7 +870,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
       navigator.pop();
       messenger.showSnackBar(SnackBar(
         key: const Key('grant-pilot-error'),
-        content: Text('${l10n.tenantPilotGrantFailedPrefix} $e'),
+        content: Text('${l10n.tenantPilotGrantFailedPrefix} ${userFacingErrorMessage(e, L10n.instance)}'),
         backgroundColor: const Color(0xFFD32F2F),
       ));
     } finally {
@@ -1107,7 +1109,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
       if (!mounted) return;
       // 失败留在对话框内：字段值都还在，改一处即可重试（旧实现 pop 掉全重填）
       clearCreating();
-      setSubmitError('创建失败: $e');
+      setSubmitError('创建失败: ${userFacingErrorMessage(e, L10n.instance)}');
     }
   }
 
@@ -1129,7 +1131,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('操作失败: $e'),
+          content: Text('操作失败: ${userFacingErrorMessage(e, L10n.instance)}'),
           backgroundColor: const Color(0xFFD32F2F),
         ),
       );

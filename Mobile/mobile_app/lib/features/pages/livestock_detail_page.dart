@@ -867,7 +867,7 @@ class _BindDeviceSheetState extends ConsumerState<_BindDeviceSheet> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     }
   }

@@ -308,6 +308,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not connect to the server. Check your network and try again.';
 
   @override
+  String get commonOperationFailed =>
+      'Operation failed, please try again later or contact the administrator.';
+
+  @override
   String get resourceNotFoundTitle =>
       'This record is not in the current farm, or it has been deleted';
 

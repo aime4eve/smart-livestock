@@ -7,6 +7,8 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/data/gps_qualit
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/data/web_file_utils.dart';
 import 'package:hkt_livestock_agentic/features/admin/gps_quality/domain/gps_quality_models.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// 3-step standard track line import wizard (NIX-68, spec §8.2).
 /// Step 1: Upload RTK handset XLSX (single sheet「线路追踪」, 8 columns)
@@ -606,7 +608,7 @@ class _TrackLineImportDialogState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -628,7 +630,7 @@ class _TrackLineImportDialogState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     } finally {
       if (mounted) setState(() => _loading = false);

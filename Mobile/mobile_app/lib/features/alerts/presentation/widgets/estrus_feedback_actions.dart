@@ -3,6 +3,7 @@ import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// NIX-286: confirm/reject estrus feedback actions for ESTRUS alerts.
 ///
@@ -89,7 +90,7 @@ class _EstrusFeedbackActionsState extends State<EstrusFeedbackActions> {
         setState(() => _submitting = false);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
+        ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     } catch (_) {
       // Network/timeout and other non-API failures must not leak raw

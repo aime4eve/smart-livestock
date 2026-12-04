@@ -32,6 +32,7 @@ import 'package:hkt_livestock_agentic/features/fence/presentation/track_draft_of
 import 'package:hkt_livestock_agentic/features/fence/presentation/widgets/fence_template_picker.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/widgets/fence_track_import_dialog.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class FenceFormPage extends ConsumerStatefulWidget {
   const FenceFormPage({super.key, this.fenceId});
@@ -955,7 +956,7 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
               if (mounted) {
                 setState(() => _saving = false);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.fenceFormForceUpdateFailed(e2.toString()))),
+                  SnackBar(content: Text(l10n.fenceFormForceUpdateFailed(userFacingErrorMessage(e2, l10n)))),
                 );
               }
               return;
@@ -978,7 +979,7 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
         if (mounted) {
           setState(() => _saving = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.fenceFormSaveFailed(e.toString()))),
+            SnackBar(content: Text(l10n.fenceFormSaveFailed(userFacingErrorMessage(e, l10n)))),
           );
         }
         return;

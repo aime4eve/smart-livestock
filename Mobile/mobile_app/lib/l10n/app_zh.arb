@@ -198,6 +198,8 @@
   "@networkErrorTls": {},
   "networkErrorGeneric": "连接服务器失败，请检查网络后重试",
   "@networkErrorGeneric": {},
+  "commonOperationFailed": "操作失败，请稍后重试或联系管理员。",
+  "@commonOperationFailed": {},
   "resourceNotFoundTitle": "该记录不在当前牧场或已被删除",
   "@resourceNotFoundTitle": {},
   "resourceNotFoundDescription": "可切换到该记录所在的牧场后再试",

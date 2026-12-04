@@ -299,6 +299,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get networkErrorGeneric => '连接服务器失败，请检查网络后重试';
 
   @override
+  String get commonOperationFailed => '操作失败，请稍后重试或联系管理员。';
+
+  @override
   String get resourceNotFoundTitle => '该记录不在当前牧场或已被删除';
 
   @override

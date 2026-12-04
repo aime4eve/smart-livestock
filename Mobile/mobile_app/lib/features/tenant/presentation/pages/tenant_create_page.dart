@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/core/utils/timezone_options.dart';
 import 'package:hkt_livestock_agentic/features/admin/presentation/admin_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Platform-admin tenant creation form (backend POST /admin/tenants).
 /// Ruling 2026-10-12: opening a tenant for a HOSTED customer starts here;
@@ -56,7 +57,7 @@ class _TenantCreatePageState extends ConsumerState<TenantCreatePage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         key: const Key('tenant-create-error'),
-        content: Text('${l10n.tenantCreateFailed} $e'),
+        content: Text('${l10n.tenantCreateFailed} ${userFacingErrorMessage(e, l10n)}'),
         backgroundColor: const Color(0xFFD32F2F),
       ));
     } finally {

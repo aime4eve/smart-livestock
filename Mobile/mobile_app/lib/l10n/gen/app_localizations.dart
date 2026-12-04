@@ -674,6 +674,12 @@ abstract class AppLocalizations {
   /// **'连接服务器失败，请检查网络后重试'**
   String get networkErrorGeneric;
 
+  /// No description provided for @commonOperationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请稍后重试或联系管理员。'**
+  String get commonOperationFailed;
+
   /// No description provided for @resourceNotFoundTitle.
   ///
   /// In zh, this message translates to:

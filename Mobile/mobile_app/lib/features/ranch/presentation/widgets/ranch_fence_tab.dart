@@ -19,6 +19,7 @@ import 'package:hkt_livestock_agentic/features/ranch/presentation/ranch_controll
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/fence_sandbox_painter.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/ranch_summary_tile.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Fence list tab content for the ranch bottom sheet.
 /// Shows fence items with edit/delete, and an expandable detail card.
@@ -376,7 +377,7 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.commonDeleteFailed(e.toString()))),
+          SnackBar(content: Text(l10n.commonDeleteFailed(userFacingErrorMessage(e, l10n)))),
         );
     }
   }

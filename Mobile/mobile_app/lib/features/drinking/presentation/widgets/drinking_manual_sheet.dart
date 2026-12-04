@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/features/drinking/presentation/drinking_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Opens the "back-fill missed drinking event" bottom sheet (spec §15.2:
 /// POST .../drinking-events/manual — source=MANUAL, label=CONFIRMED).
@@ -99,7 +100,7 @@ class _DrinkingManualSheetState extends ConsumerState<DrinkingManualSheet> {
         setState(() => _saving = false);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
+        ).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     } catch (_) {
       // Network/timeout and other non-API failures must not leak raw

@@ -9,6 +9,8 @@ import 'package:hkt_livestock_agentic/features/admin/telemetry_import/domain/tel
 import 'package:hkt_livestock_agentic/features/admin/telemetry_import/presentation/telemetry_import_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// Telemetry file import page (NIX-79, spec §5.3).
 /// Page-embedded 3-step flow: upload xlsx -> parse preview -> import result.
@@ -810,7 +812,7 @@ class _TelemetryImportPageState extends ConsumerState<TelemetryImportPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     }
   }
@@ -823,7 +825,7 @@ class _TelemetryImportPageState extends ConsumerState<TelemetryImportPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, L10n.instance))));
       }
     }
   }

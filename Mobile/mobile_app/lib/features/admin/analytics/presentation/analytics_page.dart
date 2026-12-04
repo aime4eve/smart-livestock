@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/features/admin/analytics/presentation/anal
 import 'package:hkt_livestock_agentic/features/stats/domain/stats_repository.dart';
 import 'package:hkt_livestock_agentic/features/stats/presentation/widgets/trend_chart.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class AnalyticsPage extends ConsumerStatefulWidget {
   const AnalyticsPage({super.key});
@@ -35,7 +36,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
             children: [
               const Icon(Icons.cloud_off, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: 12),
-              Text('$e'),
+              Text(userFacingErrorMessage(e, l10n)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => ref.read(analyticsControllerProvider.notifier).refresh(_from, _to),
