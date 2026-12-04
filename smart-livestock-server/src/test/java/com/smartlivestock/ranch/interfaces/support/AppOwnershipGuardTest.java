@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
@@ -63,6 +64,35 @@ class AppOwnershipGuardTest {
                         .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
+    /** Captures the ApiException thrown by the call (test helper). */
+    private static ApiException capture(Runnable call) {
+        try {
+            call.run();
+        } catch (ApiException e) {
+            return e;
+        }
+        throw new AssertionError("expected ApiException");
+    }
+
+    /**
+     * The unknown-id rejection and the cross-farm rejection must be byte-for-byte
+     * identical (code AND message) — differing messages would let a caller
+     * enumerate which ids exist in someone else's farm (existence leak).
+     */
+    private static void assertIndistinguishable(Runnable unknownCall, Runnable foreignCall) {
+        ApiException unknown = capture(unknownCall);
+        ApiException foreign = capture(foreignCall);
+        assertThat(foreign.getCode()).as("errorCode").isEqualTo(unknown.getCode());
+        // The echoed id naturally differs between the two calls; the MESSAGE
+        // TEMPLATE before it must not — a suffix like "不存在于该牧场" would
+        // let a caller enumerate which ids exist in someone else's scope.
+        String unknownTemplate = unknown.getMessage()
+                .substring(0, unknown.getMessage().lastIndexOf(": "));
+        String foreignTemplate = foreign.getMessage()
+                .substring(0, foreign.getMessage().lastIndexOf(": "));
+        assertThat(foreignTemplate).as("message template").isEqualTo(unknownTemplate);
+    }
+
     @Nested
     class LivestockInFarm {
         private Livestock inFarmA() {
@@ -82,6 +112,15 @@ class AppOwnershipGuardTest {
         void crossFarm_is404() {
             when(livestockRepository.findById(1L)).thenReturn(Optional.of(inFarmA()));
             assertNotFound(() -> guard.requireLivestockInFarm(1L, FARM_B));
+        }
+
+        @Test
+        void crossFarm_and_unknown_areIndistinguishable() {
+            when(livestockRepository.findById(1L)).thenReturn(Optional.of(inFarmA()));
+            when(livestockRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireLivestockInFarm(99L, FARM_A),
+                    () -> guard.requireLivestockInFarm(1L, FARM_B));
         }
 
         @Test
@@ -121,6 +160,15 @@ class AppOwnershipGuardTest {
         }
 
         @Test
+        void crossFarm_and_unknown_areIndistinguishable() {
+            when(fenceRepository.findById(2L)).thenReturn(Optional.of(inFarmA()));
+            when(fenceRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireFenceInFarm(99L, FARM_A),
+                    () -> guard.requireFenceInFarm(2L, FARM_B));
+        }
+
+        @Test
         void unknownId_is404() {
             when(fenceRepository.findById(99L)).thenReturn(Optional.empty());
             assertNotFound(() -> guard.requireFenceInFarm(99L, FARM_A));
@@ -154,6 +202,15 @@ class AppOwnershipGuardTest {
         void crossFarm_is404() {
             when(alertRepository.findById(3L)).thenReturn(Optional.of(inFarmA()));
             assertNotFound(() -> guard.requireAlertInFarm(3L, FARM_B));
+        }
+
+        @Test
+        void crossFarm_and_unknown_areIndistinguishable() {
+            when(alertRepository.findById(3L)).thenReturn(Optional.of(inFarmA()));
+            when(alertRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireAlertInFarm(99L, FARM_A),
+                    () -> guard.requireAlertInFarm(3L, FARM_B));
         }
 
         @Test

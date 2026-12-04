@@ -48,7 +48,7 @@ public class AppOwnershipGuard {
                         "牲畜不存在: " + livestockId));
         if (!farmId.equals(livestock.getFarmId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "牲畜不存在于该牧场: " + livestockId);
+                    "牲畜不存在: " + livestockId);
         }
     }
 
@@ -65,7 +65,7 @@ public class AppOwnershipGuard {
                         "围栏不存在: " + fenceId));
         if (!farmId.equals(fence.getFarmId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "围栏不存在于该牧场: " + fenceId);
+                    "围栏不存在: " + fenceId);
         }
     }
 
@@ -82,7 +82,7 @@ public class AppOwnershipGuard {
                         "告警不存在: " + alertId));
         if (!farmId.equals(alert.getFarmId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "告警不存在于该牧场: " + alertId);
+                    "告警不存在: " + alertId);
         }
     }
 }

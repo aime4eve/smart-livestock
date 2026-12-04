@@ -49,7 +49,7 @@ public class AppResourceOwnershipGuard {
                         "设备不存在: " + deviceId));
         if (device.getTenantId() == null || !tenantId.equals(device.getTenantId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "设备不存在于该租户: " + deviceId);
+                    "设备不存在: " + deviceId);
         }
     }
 
@@ -74,7 +74,7 @@ public class AppResourceOwnershipGuard {
                 .orElse(null);
         if (!farmId.equals(livestockFarmId)) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "安装绑定不存在于该牧场: " + installationId);
+                    "安装绑定不存在: " + installationId);
         }
     }
 
@@ -92,7 +92,7 @@ public class AppResourceOwnershipGuard {
                         "设备授权不存在: " + licenseId));
         if (license.getTenantId() == null || !tenantId.equals(license.getTenantId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "设备授权不存在于该租户: " + licenseId);
+                    "设备授权不存在: " + licenseId);
         }
     }
 }

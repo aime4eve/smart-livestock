@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
@@ -69,6 +70,35 @@ class AppResourceOwnershipGuardTest {
                         .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
+    /** Captures the ApiException thrown by the call (test helper). */
+    private static ApiException capture(Runnable call) {
+        try {
+            call.run();
+        } catch (ApiException e) {
+            return e;
+        }
+        throw new AssertionError("expected ApiException");
+    }
+
+    /**
+     * Unknown-id and cross-tenant/cross-farm rejections must be byte-for-byte
+     * identical (code AND message) — differing messages would let a caller
+     * enumerate which ids exist elsewhere (existence leak).
+     */
+    private static void assertIndistinguishable(Runnable unknownCall, Runnable foreignCall) {
+        ApiException unknown = capture(unknownCall);
+        ApiException foreign = capture(foreignCall);
+        assertThat(foreign.getCode()).as("errorCode").isEqualTo(unknown.getCode());
+        // The echoed id naturally differs between the two calls; the MESSAGE
+        // TEMPLATE before it must not — a suffix like "不存在于该牧场" would
+        // let a caller enumerate which ids exist in someone else's scope.
+        String unknownTemplate = unknown.getMessage()
+                .substring(0, unknown.getMessage().lastIndexOf(": "));
+        String foreignTemplate = foreign.getMessage()
+                .substring(0, foreign.getMessage().lastIndexOf(": "));
+        assertThat(foreignTemplate).as("message template").isEqualTo(unknownTemplate);
+    }
+
     private static Device deviceOfTenant(Long id, Long tenantId) {
         Device d = new Device();
         d.setId(id);
@@ -106,6 +136,15 @@ class AppResourceOwnershipGuardTest {
         void crossTenant_is404() {
             when(deviceRepository.findById(1L)).thenReturn(Optional.of(deviceOfTenant(1L, TENANT_B)));
             assertNotFound(() -> guard.requireDeviceInTenant(1L));
+        }
+
+        @Test
+        void crossTenant_and_unknown_areIndistinguishable() {
+            when(deviceRepository.findById(1L)).thenReturn(Optional.of(deviceOfTenant(1L, TENANT_B)));
+            when(deviceRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireDeviceInTenant(99L),
+                    () -> guard.requireDeviceInTenant(1L));
         }
 
         @Test
@@ -152,6 +191,27 @@ class AppResourceOwnershipGuardTest {
         }
 
         @Test
+        void foreignFarm_and_unknown_areIndistinguishable() {
+            when(installationRepository.findById(5L))
+                    .thenReturn(Optional.of(installationOf(5L, 1L, 7L)));
+            when(installationRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireInstallationInFarm(99L, FARM_A),
+                    () -> guard.requireInstallationInFarm(5L, FARM_A));
+        }
+
+        @Test
+        void danglingLivestock_and_unknown_areIndistinguishable() {
+            when(installationRepository.findById(5L))
+                    .thenReturn(Optional.of(installationOf(5L, 1L, 7L)));
+            when(ranchQueryPort.findLivestockById(7L)).thenReturn(Optional.empty());
+            when(installationRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireInstallationInFarm(99L, FARM_A),
+                    () -> guard.requireInstallationInFarm(5L, FARM_A));
+        }
+
+        @Test
         void danglingLivestockReference_is404() {
             when(installationRepository.findById(5L))
                     .thenReturn(Optional.of(installationOf(5L, 1L, 7L)));
@@ -192,6 +252,16 @@ class AppResourceOwnershipGuardTest {
             when(deviceLicenseRepository.findById(9L))
                     .thenReturn(Optional.of(licenseOfTenant(9L, TENANT_B)));
             assertNotFound(() -> guard.requireLicenseInTenant(9L));
+        }
+
+        @Test
+        void crossTenant_and_unknown_areIndistinguishable() {
+            when(deviceLicenseRepository.findById(9L))
+                    .thenReturn(Optional.of(licenseOfTenant(9L, TENANT_B)));
+            when(deviceLicenseRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireLicenseInTenant(99L),
+                    () -> guard.requireLicenseInTenant(9L));
         }
 
         @Test
