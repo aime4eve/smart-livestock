@@ -15,6 +15,8 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/widgets/auto_refresh_listener.dart';
 import 'package:hkt_livestock_agentic/core/widgets/data_freshness_indicator.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
+import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
 import 'package:hkt_livestock_agentic/features/estrus/presentation/estrus_controller.dart';
@@ -122,25 +124,29 @@ class LivestockDetailPage extends ConsumerWidget {
               asyncData.when(
                 data: (detail) => _LivestockDetailBody(detail: detail),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${l10n.commonLoadFailed}: $e'),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => ref
-                            .read(
-                              livestockDetailControllerProvider(
-                                livestockId,
-                              ).notifier,
-                            )
-                            .refresh(),
-                        child: Text(l10n.commonRetry),
+                // GitLab #60: a 404 means the record is not on this farm
+                // (or is gone) — friendly view instead of a raw error.
+                error: (e, _) => e is NotFoundException
+                    ? const ResourceNotFoundView()
+                    : Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('${l10n.commonLoadFailed}: $e'),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: () => ref
+                                  .read(
+                                    livestockDetailControllerProvider(
+                                      livestockId,
+                                    ).notifier,
+                                  )
+                                  .refresh(),
+                              child: Text(l10n.commonRetry),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
               ),
             ],
           ),

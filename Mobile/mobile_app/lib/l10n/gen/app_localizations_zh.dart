@@ -284,6 +284,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonLoadFailed => '加载失败';
 
   @override
+  String get resourceNotFoundTitle => '该记录不在当前牧场或已被删除';
+
+  @override
+  String get resourceNotFoundDescription => '可切换到该记录所在的牧场后再试';
+
+  @override
+  String get resourceNotFoundBack => '返回牧场';
+
+  @override
   String commonDeleteFailed(String error) {
     return '删除失败: $error';
   }

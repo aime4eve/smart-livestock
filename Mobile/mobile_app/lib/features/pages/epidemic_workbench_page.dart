@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/models/health_models.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
+import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/epidemic_controller.dart';
@@ -179,22 +180,29 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
           ? _LockedState(l10n: l10n)
           : async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) =>
-                  // No marked source yet is an expected state on ranches that
-                  // never marked a diseased animal, not a load failure — the
-                  // workbench API returns 404 until a source exists.
-                  error is NotFoundException && widget.sourceLivestockId == null
-                  ? _NoSourceState(
+              error: (error, _) {
+                // No marked source yet is an expected state on ranches that
+                // never marked a diseased animal, not a load failure — the
+                // workbench API returns 404 until a source exists.
+                if (error is NotFoundException) {
+                  if (widget.sourceLivestockId == null) {
+                    return _NoSourceState(
                       onRetry: () => ref
                           .read(epidemicWorkbenchControllerProvider.notifier)
                           .refresh(),
-                    )
-                  : _ErrorState(
-                      message: '${l10n.commonLoadFailed}: $error',
-                      onRetry: () => ref
-                          .read(epidemicWorkbenchControllerProvider.notifier)
-                          .refresh(),
-                    ),
+                    );
+                  }
+                  // GitLab #60: a traced animal that is not on this farm
+                  // 404s too — friendly view for the stale deep link.
+                  return const ResourceNotFoundView();
+                }
+                return _ErrorState(
+                  message: '${l10n.commonLoadFailed}: $error',
+                  onRetry: () => ref
+                      .read(epidemicWorkbenchControllerProvider.notifier)
+                      .refresh(),
+                );
+              },
               data: (data) => RefreshIndicator(
                 onRefresh: () => ref
                     .read(epidemicWorkbenchControllerProvider.notifier)

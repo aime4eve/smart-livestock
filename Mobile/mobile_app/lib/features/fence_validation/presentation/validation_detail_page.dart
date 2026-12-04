@@ -10,6 +10,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
+import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_shadows.dart';
@@ -119,13 +121,19 @@ class ValidationDetailPage extends ConsumerWidget {
           key: Key('fence-validation-detail-loading'),
           child: CircularProgressIndicator(),
         ),
-        error: (error, _) => _DetailError(
-          message: l10n.fenceValidationDetailLoadFailed,
-          retryLabel: l10n.fenceValidationRetry,
-          onRetry: () => ref
-              .read(fenceValidationDetailControllerProvider(sessionId).notifier)
-              .refresh(),
-        ),
+        error: (error, _) => error is NotFoundException
+            // GitLab #60: the session belongs to another farm (or is gone).
+            ? const ResourceNotFoundView()
+            : _DetailError(
+                message: l10n.fenceValidationDetailLoadFailed,
+                retryLabel: l10n.fenceValidationRetry,
+                onRetry: () => ref
+                    .read(
+                      fenceValidationDetailControllerProvider(sessionId)
+                          .notifier,
+                    )
+                    .refresh(),
+              ),
         data: (state) {
           if (state.currentSession == null) {
             return _DetailError(

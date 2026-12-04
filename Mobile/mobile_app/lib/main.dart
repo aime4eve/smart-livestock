@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/app/app_provider_retry.dart';
 import 'package:hkt_livestock_agentic/app/demo_app.dart';
 import 'package:hkt_livestock_agentic/app/session/app_session.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
@@ -58,6 +59,9 @@ void main() async {
   debugPrint('boot: runApp');
   runApp(
     ProviderScope(
+      // Stop retrying 404s immediately (permanent answers, GitLab #60);
+      // everything else keeps riverpod's default backoff.
+      retry: appProviderRetry,
       overrides: [
         initialSessionProvider.overrideWithValue(initialSession),
         initialLocaleProvider.overrideWithValue(initialLocale),

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hkt_livestock_agentic/app/app_route.dart';
+import 'package:hkt_livestock_agentic/app/resource_detail_route.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
@@ -16,6 +19,9 @@ class FarmSwitcher extends ConsumerWidget {
             .any((farm) => farm.id == farmState.activeFarmId)
         ? farmState.activeFarmId
         : farmState.farms.first.id;
+    // GitLab #60 companion: ids from the previous farm will 404 on the new
+    // one, so farm-scoped resource pages must be left behind on a switch.
+    final currentLocation = GoRouterState.of(context).uri.toString();
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
@@ -44,10 +50,17 @@ class FarmSwitcher extends ConsumerWidget {
                   ),
               ],
               onChanged: (farmId) {
-                if (farmId == null) return;
+                // Guard on the PERSISTED activeFarmId, not the display
+                // fallback: when the persisted farm is gone from the list,
+                // picking the shown (fallback) farm must still switch, or
+                // every request keeps hitting the stale farm (#60).
+                if (farmId == null || farmId == farmState.activeFarmId) return;
                 ref
                     .read(farmSwitcherControllerProvider.notifier)
                     .switchFarm(farmId);
+                if (isResourceDetailRoute(currentLocation)) {
+                  context.go(AppRoute.ranch.path);
+                }
               },
             ),
           ),

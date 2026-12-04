@@ -188,6 +188,12 @@
   "@subscriptionTierEnterprise": {},
   "commonLoadFailed": "Loading Failed",
   "@commonLoadFailed": {},
+  "resourceNotFoundTitle": "This record is not in the current farm, or it has been deleted",
+  "@resourceNotFoundTitle": {},
+  "resourceNotFoundDescription": "Switch to the farm that owns this record and try again",
+  "@resourceNotFoundDescription": {},
+  "resourceNotFoundBack": "Back to ranch",
+  "@resourceNotFoundBack": {},
   "commonDeleteFailed": "Delete failed: {error}",
   "@commonDeleteFailed": {
     "placeholders": {

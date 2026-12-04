@@ -188,6 +188,12 @@
   "@subscriptionTierEnterprise": {},
   "commonLoadFailed": "加载失败",
   "@commonLoadFailed": {},
+  "resourceNotFoundTitle": "该记录不在当前牧场或已被删除",
+  "@resourceNotFoundTitle": {},
+  "resourceNotFoundDescription": "可切换到该记录所在的牧场后再试",
+  "@resourceNotFoundDescription": {},
+  "resourceNotFoundBack": "返回牧场",
+  "@resourceNotFoundBack": {},
   "commonDeleteFailed": "删除失败: {error}",
   "@commonDeleteFailed": {
     "placeholders": {

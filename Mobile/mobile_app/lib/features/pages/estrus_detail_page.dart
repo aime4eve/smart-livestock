@@ -6,7 +6,9 @@ import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/charts/chart_readout_layer.dart';
 import 'package:hkt_livestock_agentic/core/models/health_models.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/core/widgets/auto_refresh_listener.dart';
 import 'package:hkt_livestock_agentic/core/widgets/data_freshness_indicator.dart';
@@ -54,7 +56,11 @@ class EstrusDetailPage extends ConsumerWidget {
         ),
         body: asyncDetail.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
+          // GitLab #60: a 404 means the record is not on this farm (or
+          // is gone) — friendly view instead of a raw error.
+          error: (e, _) => e is NotFoundException
+              ? const ResourceNotFoundView()
+              : Center(child: Text('${l10n.commonLoadFailed}: $e')),
           data: (detail) => RefreshIndicator(
             onRefresh: () => ref
                 .read(estrusDetailControllerProvider(livestockId).notifier)
