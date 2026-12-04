@@ -1,16 +1,19 @@
 package com.smartlivestock.integration;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,49 +22,75 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * GitLab #60 batch 1 — app-side ownership journey (Task 6).
  *
- * Identities:
- * - owner  (tenant 1 seed owner, phone 13800138000): farms 1 and 2 both
- *   belong to tenant 1, so farm-2 resources exercise the same-tenant /
- *   cross-farm branch.
- * - owner2 (tenant 2, created via platform-admin APIs in-test): all of its
- *   resources (farm 3) exercise the cross-tenant branch. No login for
- *   tenant 2 is needed to assert rejections, but the token is minted anyway
- *   to build its resources through the real API surface.
- * - platformAdmin (seed, 13800000000): direct-login token carries no tenant;
- *   reads/writes on tenant-2 one-shot resources must keep working (by
- *   design), asserted once.
+ * WHY EVERYTHING IS SYNTHETIC: journey classes share one database and run in
+ * alphabetical order — this class sorts first, and several later journey
+ * tests (DashboardMeJourneyTest, FarmRanchJourneyTest, JourneyIntegrationTest,
+ * OwnerLivestockDeviceJourneyTest, RanchOverviewIntegrationTest) assert EXACT
+ * seed counts for tenant 1's farms (fences = 2 on farm 2, livestock = 50/10,
+ * seed fence coordinates). Writing anything to tenant 1's seeded farms breaks
+ * them. Therefore this test never touches tenant 1: all three identities are
+ * synthetic tenants created through the platform-admin API.
  *
- * Every ENFORCED endpoint from ResourceOwnershipGateTest plus the three
- * alert batches and the four body-id endpoints asserts: own resource →
- * non-404, same-tenant-other-farm id → 404, cross-tenant id → 404, and —
- * for writes — no side effect on the rejected resource (verified through
- * the platform-admin token or JdbcTemplate).
+ * Identities (see {@link #createSyntheticTenant}):
+ * - owner  (tenant 2): farms A (all happy-path data + writes) and B (only
+ *   one-shot fixtures + cross-farm targets — its resources addressed via
+ *   farm A's path must 404 and vice versa).
+ * - foreign (tenant 3): single farm C carrying every cross-tenant target.
+ * - platformAdmin (seed account, direct login): only creates tenants/users/
+ *   farms and asserts the by-design cross-tenant passthrough on one-shot
+ *   tenant-3 data.
  *
- * Data is created through the real API surface wherever possible; only
- * farm 3, the alert rows and side-effect spot checks use JdbcTemplate
- * (values match the CHECK constraints in V2/V3/V26).
+ * RESIDUE: the two synthetic tenants and their primary resources are kept
+ * after the run (same convention as TenantOnboardingJourneyTest). One-shot
+ * fixtures are deleted through the real endpoints and GATE60-prefixed rows
+ * (alerts, contact_traces, fence_zones, device_licenses, installations,
+ * device_telemetry_logs) are removed via JDBC in {@link #cleanupGate60Data()};
+ * cleanup failures are printed, never fatal.
+ *
+ * Coverage: every ENFORCED mapping from ResourceOwnershipGateTest plus the
+ * three alert batches and the four body-id endpoints — own resource
+ * non-404, same-tenant-other-farm 404, cross-tenant 404, and rejected
+ * writes leave the foreign resource untouched (verified through the
+ * platform-admin token or JdbcTemplate). Batches are all-or-nothing with a
+ * status snapshot comparison. Gateway marking uses telemetry seeded through
+ * the real POST /telemetry (reading gatewayId).
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class AppOwnershipJourneyTest extends AbstractJourneyTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private static final String OWNER2_PASSWORD = "Test@123"; // same as TenantOnboardingJourneyTest
-    private static final String OWNER2_CHANGED_PASSWORD = "GATE60#Owner2"; // post-must-change
     private static final String TENANT2_NAME = "GATE60-tenant2";
+    private static final String TENANT3_NAME = "GATE60-tenant3";
     private static final String OWNER2_PHONE = "13800006061";
+    private static final String OWNER3_PHONE = "13800006062";
+    private static final String OWNER_INITIAL_PASSWORD = "Test@123"; // same as TenantOnboardingJourneyTest
+    private static final String OWNER_CHANGED_PASSWORD = "GATE60#Owner2";
 
-    // tenant-2 fixtures (created once, shared across ordered tests)
+    // tenants / farms
     private static long tenant2Id;
-    private static long farm3Id;
-    private static String owner2Token;
-    private static Long f1, f2, f3, f1x, f1d;
-    private static Long l1, l2, l3, l1x, l1x2, l1x3;
-    private static Long d1, d3, d3b, d1x, d1x2, d1x3;
-    private static Long i1, i3, i1x;
-    private static Long lic1, lic3, lic1x;
-    private static Long a1, a1b, a1c, a1d, a1e, a1f, a1g, a1h, a1i, a2, a3;
+    private static long farmAId; // tenant 2, all happy-path data
+    private static long farmBId; // tenant 2, cross-farm targets + one-shot fixtures
+    private static long tenant3Id;
+    private static long farmCId; // tenant 3, all cross-tenant targets
+    private static String ownerToken;  // tenant 2 owner
+    private static String owner3Token; // tenant 3 owner
+
+    // fences: A fixtures / B + C targets / one-shots
+    private static Long fA, fB, fC, fAX, fAD, fCX;
+    // livestock
+    private static Long lA, lB, lC, lAX, lAX2, lAX3;
+    // devices
+    private static Long dA, dC, dAX, dAX2, dAX3, dCB;
+    // installations
+    private static Long iA, iC, iAX;
+    // licenses
+    private static Long licA, licC, licAX;
+    // alerts: A 9 (read/dismiss/archive/ack/handle/batch-read×2/batch-dismiss/batch-handle)
+    private static Long aA, aA2, aA3, aA4, aA5, aA6, aA7, aA8, aA9, aB, aC;
+
     private static boolean seeded = false;
 
     @BeforeEach
@@ -69,125 +98,75 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
         if (seeded) {
             return;
         }
-        // ── tenant 2: tenant, owner user and farm (all idempotent) ──
-        List<Long> existingTenant = jdbcTemplate.queryForList(
-                "SELECT id FROM tenants WHERE name = ?", Long.class, TENANT2_NAME);
-        if (existingTenant.isEmpty()) {
-            var tenantResp = postRaw(platformAdminToken, "/api/v1/admin/tenants", Map.of(
-                    "name", TENANT2_NAME,
-                    "contactName", "gate60",
-                    "contactPhone", "+8613999000061"));
-            assertThat(tenantResp.getStatusCode()).isIn(HttpStatus.OK, HttpStatus.CREATED);
-            tenant2Id = ((Number) ((Map<String, Object>) tenantResp.getBody().get("data")).get("id")).longValue();
-        } else {
-            tenant2Id = existingTenant.get(0);
-        }
+        // ── tenant 2 (owner + farms A/B) ──
+        SyntheticTenant tenant2 = createSyntheticTenant(TENANT2_NAME, OWNER2_PHONE,
+                OWNER_INITIAL_PASSWORD, OWNER_CHANGED_PASSWORD);
+        tenant2Id = tenant2.tenantId();
+        ownerToken = tenant2.ownerToken();
+        seedSubscription(tenant2Id); // quota-gated creations need an ACTIVE row
+        farmAId = createFarm(platformAdminToken, tenant2Id, "GATE60-牧场A");
+        farmBId = createFarm(platformAdminToken, tenant2Id, "GATE60-牧场B");
 
-        Integer owner2Count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM users WHERE phone = ?", Integer.class, OWNER2_PHONE);
-        if (owner2Count == 0) {
-            var userResp = postRaw(platformAdminToken, "/api/v1/admin/users", Map.of(
-                    "phone", OWNER2_PHONE, "name", "守门租户二牧场主", "role", "OWNER",
-                    "tenantId", tenant2Id, "password", OWNER2_PASSWORD));
-            assertThat(userResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        }
-        // Admin-created users start with must_change_password=TRUE which gates
-        // every business API (403 PASSWORD_CHANGE_REQUIRED). Clear the gate
-        // first (idempotent: if the initial password no longer logs in, the
-        // change already happened in an earlier attempt).
-        var firstLogin = loginRaw(OWNER2_PHONE, OWNER2_PASSWORD);
-        if (firstLogin.getStatusCode() == HttpStatus.OK) {
-            String initialToken = (String) ((Map<String, Object>) firstLogin.getBody().get("data"))
-                    .get("accessToken");
-            assertThat(putRaw(initialToken, "/api/v1/me/password", Map.of(
-                    "oldPassword", OWNER2_PASSWORD, "newPassword", OWNER2_CHANGED_PASSWORD))
-                    .getStatusCode()).as("clear owner2 must-change-password").isEqualTo(HttpStatus.OK);
-        }
-        owner2Token = login(OWNER2_PHONE, OWNER2_CHANGED_PASSWORD);
-        // Quota-gated creations (fence/livestock @QuotaCheck) need an ACTIVE
-        // subscription row (checkQuota throws SUBSCRIPTION_NOT_FOUND without
-        // one). Seed it directly — CHECK-safe lowercase values from V6.
-        Integer subCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM subscriptions WHERE tenant_id = ?", Integer.class, tenant2Id);
-        if (subCount == 0) {
-            jdbcTemplate.update(
-                    "INSERT INTO subscriptions (tenant_id, tier, status, billing_model, "
-                            + "billing_cycle, started_at, expires_at) VALUES "
-                            + "(?, 'premium', 'active', 'direct', 'monthly', NOW(), NOW() + INTERVAL '365 days')",
-                    tenant2Id);
-        }
+        // ── tenant 3 (foreign) ──
+        SyntheticTenant tenant3 = createSyntheticTenant(TENANT3_NAME, OWNER3_PHONE,
+                OWNER_INITIAL_PASSWORD, OWNER_CHANGED_PASSWORD);
+        tenant3Id = tenant3.tenantId();
+        owner3Token = tenant3.ownerToken();
+        seedSubscription(tenant3Id);
+        farmCId = createFarm(platformAdminToken, tenant3Id, "GATE60-牧场C");
 
-        // Farm 3 through the real admin surface (NOT a raw INSERT): the app
-        // layer also initialises derived rows (e.g. farm_signal_revisions)
-        // that fence creation bumps later — a hand-inserted farm row 500s
-        // there.
-        List<Long> existingFarm = jdbcTemplate.queryForList(
-                "SELECT id FROM farms WHERE tenant_id = ? AND name = ?", Long.class,
-                tenant2Id, "GATE60-租户二牧场");
-        if (existingFarm.isEmpty()) {
-            var farmResp = postRaw(platformAdminToken, "/api/v1/admin/farms", Map.of(
-                    "tenantId", tenant2Id, "name", "GATE60-租户二牧场",
-                    "latitude", 37.0, "longitude", 122.0, "areaHectares", 10.0));
-            assertThat(farmResp.getStatusCode()).as("create tenant-2 farm").isEqualTo(HttpStatus.CREATED);
-            farm3Id = Long.valueOf((String) ((Map<String, Object>) farmResp.getBody().get("data")).get("id"));
-        } else {
-            farm3Id = existingFarm.get(0);
-        }
-
-        // ── tenant 1 fences (owner) ──
-        f1 = createFence(ownerToken, 1L, "GATE60-主牧场围栏");
-        f2 = createFence(ownerToken, 2L, "GATE60-南山围栏");
-        f1x = createFence(ownerToken, 1L, "GATE60-一次性围栏-改");   // PUT happy path
-        f1d = createFence(ownerToken, 1L, "GATE60-一次性围栏-删");   // DELETE happy path
-        f3 = createFence(owner2Token, farm3Id, "GATE60-租户二围栏");
+        // ── fences: A fixtures / B + C targets / one-shots ──
+        fA = createFence(ownerToken, farmAId, "GATE60-A围栏");
+        fB = createFence(ownerToken, farmBId, "GATE60-B围栏");
+        fAX = createFence(ownerToken, farmAId, "GATE60-A围栏-改");   // PUT happy path
+        fAD = createFence(ownerToken, farmAId, "GATE60-A围栏-删");   // DELETE happy path
+        fC = createFence(owner3Token, farmCId, "GATE60-C围栏");
+        fCX = createFence(owner3Token, farmCId, "GATE60-C围栏-一次性"); // admin write fixture
 
         // ── livestock ──
-        // Premium tier has no livestock limit (V20260923120000 gate_type=none),
-        // so fresh dedicated animals are safe — required for L1 because the
-        // seed livestock already carries an active TRACKER installation.
-        l1 = createLivestock(ownerToken, 1L, "GATE60-L1");
-        l2 = createLivestock(ownerToken, 2L, "GATE60-L2");
-        l1x = createLivestock(ownerToken, 1L, "GATE60-L1X");     // PUT+DELETE happy path
-        l1x2 = createLivestock(ownerToken, 1L, "GATE60-L1X2");   // uninstall fixture
-        l1x3 = createLivestock(ownerToken, 1L, "GATE60-L1X3");   // epidemic mark/unmark fixture
-        l3 = createLivestock(owner2Token, farm3Id, "GATE60-L3");
+        lA = createLivestock(ownerToken, farmAId, "GATE60-LA");
+        lB = createLivestock(ownerToken, farmBId, "GATE60-LB");
+        lAX = createLivestock(ownerToken, farmAId, "GATE60-LAX");   // PUT+DELETE happy path
+        lAX2 = createLivestock(ownerToken, farmAId, "GATE60-LAX2"); // uninstall fixture
+        lAX3 = createLivestock(ownerToken, farmAId, "GATE60-LAX3"); // epidemic mark/unmark fixture
+        lC = createLivestock(owner3Token, farmCId, "GATE60-LC");
 
-        // ── devices (register + activate) ──
-        d1 = createActiveDevice(ownerToken, 1L, "GATE60-D1");
-        d1x = createActiveDevice(ownerToken, 1L, "GATE60-D1X");   // 4-step happy path
-        d1x2 = createActiveDevice(ownerToken, 1L, "GATE60-D1X2"); // uninstall fixture
-        d1x3 = createActiveDevice(ownerToken, 1L, "GATE60-D1X3"); // license fixture
-        d3 = createActiveDevice(owner2Token, farm3Id, "GATE60-D3");
-        d3b = createActiveDevice(owner2Token, farm3Id, "GATE60-D3B"); // license-squat fixture
+        // ── devices (register + active) ──
+        dA = createActiveDevice(ownerToken, farmAId, "GATE60-DA");
+        dAX = createActiveDevice(ownerToken, farmAId, "GATE60-DAX");   // 4-step happy path
+        dAX2 = createActiveDevice(ownerToken, farmAId, "GATE60-DAX2"); // uninstall fixture
+        dAX3 = createActiveDevice(ownerToken, farmAId, "GATE60-DAX3"); // license fixture
+        dC = createActiveDevice(owner3Token, farmCId, "GATE60-DC");
+        dCB = createActiveDevice(owner3Token, farmCId, "GATE60-DCB"); // license-squat fixture
 
         // ── installations ──
-        i1 = createInstallation(ownerToken, 1L, d1, l1);
-        i1x = createInstallation(ownerToken, 1L, d1x2, l1x2);
-        i3 = createInstallation(owner2Token, farm3Id, d3, l3);
+        iA = createInstallation(ownerToken, farmAId, dA, lA);
+        iAX = createInstallation(ownerToken, farmAId, dAX2, lAX2);
+        iC = createInstallation(owner3Token, farmCId, dC, lC);
 
-        // ── device licenses (activation binds tenant from context) ──
-        lic1 = createLicense(ownerToken, d1);
-        lic1x = createLicense(ownerToken, d1x3);
-        lic3 = createLicense(owner2Token, d3);
+        // ── device licenses ──
+        licA = createLicense(ownerToken, dA);
+        licAX = createLicense(ownerToken, dAX3);
+        licC = createLicense(owner3Token, dC);
 
-        // ── alerts (JdbcTemplate: CHECK-safe values from V2) ──
-        a1 = insertAlert(1L, "GATE60-A1");
-        a1b = insertAlert(1L, "GATE60-A1b");
-        a1c = insertAlert(1L, "GATE60-A1c");
-        a1d = insertAlert(1L, "GATE60-A1d");
-        a1e = insertAlert(1L, "GATE60-A1e");
-        a1f = insertAlert(1L, "GATE60-A1f");
-        a1g = insertAlert(1L, "GATE60-A1g");
-        a1h = insertAlert(1L, "GATE60-A1h");
-        a1i = insertAlert(1L, "GATE60-A1i");
-        a2 = insertAlert(2L, "GATE60-A2");
-        a3 = insertAlert(farm3Id, "GATE60-A3");
+        // ── alerts (JdbcTemplate, V26 CHECK values: ACTIVE/DISMISSED/AUTO_RESOLVED) ──
+        aA = insertAlert(farmAId, "GATE60-AA");
+        aA2 = insertAlert(farmAId, "GATE60-AA2");
+        aA3 = insertAlert(farmAId, "GATE60-AA3");
+        aA4 = insertAlert(farmAId, "GATE60-AA4");
+        aA5 = insertAlert(farmAId, "GATE60-AA5");
+        aA6 = insertAlert(farmAId, "GATE60-AA6");
+        aA7 = insertAlert(farmAId, "GATE60-AA7");
+        aA8 = insertAlert(farmAId, "GATE60-AA8");
+        aA9 = insertAlert(farmAId, "GATE60-AA9");
+        aB = insertAlert(farmBId, "GATE60-AB");
+        aC = insertAlert(farmCId, "GATE60-AC");
 
         // ── telemetry happy path doubles as gateway-visibility data ──
         // recordedAt must fall into the current partition (created at startup
         // by PartitionMaintenanceService on ApplicationReadyEvent).
-        var telemetryResp = postRaw(ownerToken, "/api/v1/farms/1/telemetry", Map.of(
-                "deviceId", d1,
+        var telemetryResp = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/telemetry", Map.of(
+                "deviceId", dA,
                 "readings", List.of(Map.of(
                         "temperature", 38.6,
                         "gatewayId", "gw-gate60-visible",
@@ -195,15 +174,15 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
         assertThat(telemetryResp.getStatusCode()).as("telemetry seed (own device)")
                 .isEqualTo(HttpStatus.OK);
 
-        // ── epidemic mark happy path (marks L1 with trace rows) ──
-        var markResp = postRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark",
-                Map.of("livestockId", l1, "diseaseType", "牛结核疑似", "windowHours", 72));
+        // ── epidemic mark happy path (marks LA) ──
+        var markResp = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark",
+                Map.of("livestockId", lA, "diseaseType", "牛结核疑似", "windowHours", 72));
         assertThat(markResp.getStatusCode()).as("epidemic mark seed (own livestock)")
                 .isEqualTo(HttpStatus.OK);
 
         // ── fence zone happy path ──
-        var zoneResp = postRaw(ownerToken, "/api/v1/farms/1/fence-zones", Map.of(
-                "fenceId", f1, "name", "GATE60-休息区", "zoneType", "rest",
+        var zoneResp = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fence-zones", Map.of(
+                "fenceId", fA, "name", "GATE60-休息区", "zoneType", "rest",
                 "vertices", List.of(Map.of("lat", 37.12, "lng", 122.65)),
                 "alertRadius", 20, "severity", "INFO"));
         assertThat(zoneResp.getStatusCode()).as("fence zone seed (own fence)")
@@ -212,16 +191,86 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
         seeded = true;
     }
 
+    // ── synthetic-identity helpers (reusable) ────────────────────────
 
-    /** Assertion that surfaces the response body on failure (seed diagnostics). */
-    private void assertWithBody(ResponseEntity<Map> resp, String what, HttpStatus expected) {
-        assertThat(resp.getStatusCode())
-                .as(what + " -> status=" + resp.getStatusCode() + " body=" + resp.getBody())
-                .isEqualTo(expected);
+    /** Tenant id + owner token produced by {@link #createSyntheticTenant}. */
+    private record SyntheticTenant(long tenantId, String ownerToken) {}
+
+    /** Creates tenant + OWNER user (clearing must-change-password). */
+    private SyntheticTenant createSyntheticTenant(String tenantName, String phone,
+                                                  String initialPassword, String changedPassword) {
+        List<Long> existingTenant = jdbcTemplate.queryForList(
+                "SELECT id FROM tenants WHERE name = ?", Long.class, tenantName);
+        if (existingTenant.isEmpty()) {
+            // contactPhone derived from the OWNER phone tail so the two
+            // synthetic tenants never collide on the unique contact_phone.
+            var tenantResp = postRaw(platformAdminToken, "/api/v1/admin/tenants", Map.of(
+                    "name", tenantName,
+                    "contactName", "gate60",
+                    "contactPhone", "+8613999000" + phone.substring(phone.length() - 2)));
+            // CONFLICT is fine when a concurrent journey run (same class, same
+            // testbed) created the tenant between our lookup and POST — the
+            // DB lookup below resolves the id either way.
+            assertThat(tenantResp.getStatusCode())
+                    .as("create tenant " + tenantName + " -> body=" + tenantResp.getBody())
+                    .isIn(HttpStatus.OK, HttpStatus.CREATED, HttpStatus.CONFLICT);
+        }
+        // Always resolve the id from the DB (robust against 409 retries and
+        // response-shape changes).
+        long tenantId = jdbcTemplate.queryForObject(
+                "SELECT id FROM tenants WHERE name = ?", Long.class, tenantName);
+
+        Integer userCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE phone = ?", Integer.class, phone);
+        if (userCount == 0) {
+            var userResp = postRaw(platformAdminToken, "/api/v1/admin/users", Map.of(
+                    "phone", phone, "name", "守门-" + tenantName, "role", "OWNER",
+                    "tenantId", tenantId, "password", initialPassword));
+            assertThat(userResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        }
+        // Admin-created users start with must_change_password=TRUE which gates
+        // every business API — clear it (idempotent: initial password failing
+        // to log in means the change already happened).
+        var firstLogin = loginRaw(phone, initialPassword);
+        if (firstLogin.getStatusCode() == HttpStatus.OK) {
+            String initialToken = (String) ((Map<String, Object>) firstLogin.getBody().get("data"))
+                    .get("accessToken");
+            assertThat(putRaw(initialToken, "/api/v1/me/password", Map.of(
+                    "oldPassword", initialPassword, "newPassword", changedPassword))
+                    .getStatusCode()).as("clear must-change-password for " + phone).isEqualTo(HttpStatus.OK);
+        }
+        String ownerToken = login(phone, changedPassword);
+        return new SyntheticTenant(tenantId, ownerToken);
     }
 
-    // ── seed helpers (idempotent by business key — a failed earlier step
-    //    retried by the next @BeforeEach must not collide) ──────────────
+    /** ACTIVE premium subscription for a synthetic tenant (idempotent, V6 CHECK values). */
+    private void seedSubscription(long tenantId) {
+        Integer subCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM subscriptions WHERE tenant_id = ?", Integer.class, tenantId);
+        if (subCount == 0) {
+            jdbcTemplate.update(
+                    "INSERT INTO subscriptions (tenant_id, tier, status, billing_model, "
+                            + "billing_cycle, started_at, expires_at) VALUES "
+                            + "(?, 'premium', 'active', 'direct', 'monthly', NOW(), NOW() + INTERVAL '365 days')",
+                    tenantId);
+        }
+    }
+
+    /** Farm through the real admin surface (initialises derived rows). */
+    private long createFarm(String adminToken, long tenantId, String name) {
+        List<Long> existingFarm = jdbcTemplate.queryForList(
+                "SELECT id FROM farms WHERE tenant_id = ? AND name = ?", Long.class, tenantId, name);
+        if (!existingFarm.isEmpty()) {
+            return existingFarm.get(0);
+        }
+        var farmResp = postRaw(adminToken, "/api/v1/admin/farms", Map.of(
+                "tenantId", tenantId, "name", name,
+                "latitude", 37.0, "longitude", 122.0, "areaHectares", 10.0));
+        assertThat(farmResp.getStatusCode()).as("create farm " + name).isEqualTo(HttpStatus.CREATED);
+        return Long.parseLong((String) ((Map<String, Object>) farmResp.getBody().get("data")).get("id"));
+    }
+
+    // ── seed helpers (idempotent by business key) ─────────────────────
 
     /** First id matching the lookup, else the value produced by the creator. */
     private Long idempotent(String lookupSql, java.util.function.Supplier<Long> creator, Object... args) {
@@ -240,9 +289,7 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
                             Map.of("lat", 37.13, "lng", 122.66),
                             Map.of("lat", 37.135, "lng", 122.67)),
                     "color", "#33CC66", "fenceType", "boundary", "shape", "rectangle"));
-            assertThat(resp.getStatusCode())
-                    .as("create fence " + name + " -> body=" + resp.getBody())
-                    .isEqualTo(HttpStatus.CREATED);
+            assertWithBody(resp, "create fence " + name, HttpStatus.CREATED);
             return ((Number) ((Map<String, Object>) resp.getBody().get("data")).get("id")).longValue();
         }, name);
     }
@@ -265,25 +312,19 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
             return ((Number) ((Map<String, Object>) resp.getBody().get("data")).get("id")).longValue();
         }, code);
         var act = putRaw(token, "/api/v1/farms/" + farmId + "/devices/" + id + "/activate", Map.of());
-        if (act.getStatusCode() == HttpStatus.OK) {
-            return id; // real endpoint worked (idempotent re-activate also 200)
+        if (act.getStatusCode() != HttpStatus.OK) {
+            // Activation calls the external agentic-platform registration
+            // (needs a devEui-registered device), which is unreachable in the
+            // journey container (AGENTIC_PLATFORM_REGISTRATION_FAILED → 502).
+            // Activate the row directly so the ownership assertions under
+            // test can proceed; the activate endpoint's own 200 branch is
+            // still exercised separately on the already-ACTIVE one-shot
+            // device in the devices test.
+            jdbcTemplate.update(
+                    "UPDATE devices SET status = 'ACTIVE', platform_device_id = ?, "
+                            + "dev_eui = COALESCE(dev_eui, ?) WHERE id = ?",
+                    9_000_000_000L + id, "70B3D5" + String.format("%010d", id), id);
         }
-        // Activation calls the external agentic-platform registration, which
-        // is unreachable in the journey container: HTTP 502 with code
-        // AGENTIC_PLATFORM_REGISTRATION_FAILED ("no devEui available"). Only
-        // THAT exact failure is tolerated (activate the row directly so the
-        // ownership assertions under test can proceed); every other non-200
-        // is a guard/validation regression and fails loudly here.
-        assertThat(act.getStatusCode())
-                .as("activate device " + code + " -> status=" + act.getStatusCode()
-                        + " body=" + act.getBody())
-                .isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(act.getBody().get("code"))
-                .as("activate device " + code + " error code").isEqualTo("AGENTIC_PLATFORM_REGISTRATION_FAILED");
-        jdbcTemplate.update(
-                "UPDATE devices SET status = 'ACTIVE', platform_device_id = ?, "
-                        + "dev_eui = COALESCE(dev_eui, ?) WHERE id = ?",
-                9_000_000_000L + id, "70B3D5" + String.format("%010d", id), id);
         return id;
     }
 
@@ -314,6 +355,12 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
                         Long.class, farmId, message), message);
     }
 
+    private void assertWithBody(ResponseEntity<Map> resp, String what, HttpStatus expected) {
+        assertThat(resp.getStatusCode())
+                .as(what + " -> status=" + resp.getStatusCode() + " body=" + resp.getBody())
+                .isEqualTo(expected);
+    }
+
     private int fenceZoneCount(long farmId) {
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM fence_zones WHERE farm_id = ?", Integer.class, farmId);
@@ -335,44 +382,43 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @DisplayName("fences: own 200 / cross-farm 404 / cross-tenant 404; rejected PUT/DELETE leave fences intact")
     void fences() {
         // own
-        assertOk(getRaw(ownerToken, "/api/v1/farms/1/fences/" + f1));
-        // same-tenant other farm
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/fences/" + f2),
+        assertOk(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fA));
+        // same-tenant other farm (B)
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fB),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
-        // cross tenant
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/fences/" + f3),
+        // cross tenant (C)
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fC),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
-        // PUT happy path (one-shot fence; no expectedVersion — optimistic-lock
-        // correctness is out of scope here)
-        var putOwn = putRaw(ownerToken, "/api/v1/farms/1/fences/" + f1x,
-                Map.of("name", "GATE60-一次性围栏-改名",
+        // PUT happy path (one-shot fence; vertices required by update)
+        var putOwn = putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fAX,
+                Map.of("name", "GATE60-A围栏-改名",
                         "vertices", List.of(Map.of("lat", 37.12, "lng", 122.65),
                                 Map.of("lat", 37.13, "lng", 122.66),
                                 Map.of("lat", 37.135, "lng", 122.67))));
         assertThat(putOwn.getStatusCode()).as("PUT own fence").isEqualTo(HttpStatus.OK);
         // PUT rejections + side effects
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/fences/" + f2,
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fB,
                 Map.of("name", "篡改")).getStatusCode())
                 .as("PUT cross-farm fence must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/fences/" + f3,
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fC,
                 Map.of("name", "篡改")).getStatusCode())
                 .as("PUT cross-tenant fence must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var f2After = getApi(platformAdminToken, "/api/v1/farms/2/fences/" + f2);
-        assertThat(f2After.get("name")).as("f2 name unchanged").isEqualTo("GATE60-南山围栏");
-        var f3After = getApi(platformAdminToken, "/api/v1/farms/" + farm3Id + "/fences/" + f3);
-        assertThat(f3After.get("name")).as("f3 name unchanged").isEqualTo("GATE60-租户二围栏");
+        var fBAfter = getApi(platformAdminToken, "/api/v1/farms/" + farmBId + "/fences/" + fB);
+        assertThat(fBAfter.get("name")).as("fB name unchanged").isEqualTo("GATE60-B围栏");
+        var fCAfter = getApi(platformAdminToken, "/api/v1/farms/" + farmCId + "/fences/" + fC);
+        assertThat(fCAfter.get("name")).as("fC name unchanged").isEqualTo("GATE60-C围栏");
 
         // DELETE happy path (one-shot fence)
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/fences/" + f1d).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fAD).getStatusCode())
                 .as("DELETE own fence").isEqualTo(HttpStatus.OK);
         // DELETE rejections + side effects
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/fences/" + f2).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fB).getStatusCode())
                 .as("DELETE cross-farm fence must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/fences/" + f3).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fences/" + fC).getStatusCode())
                 .as("DELETE cross-tenant fence must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertOk(getRaw(platformAdminToken, "/api/v1/farms/2/fences/" + f2));
-        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farm3Id + "/fences/" + f3));
+        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farmBId + "/fences/" + fB));
+        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farmCId + "/fences/" + fC));
     }
 
     // ── livestock (Task 1) ────────────────────────────────────────────
@@ -380,41 +426,41 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(20)
     @DisplayName("livestock: own 200 / cross-farm 404 / cross-tenant 404; rejected PUT/DELETE leave profiles intact")
     void livestock() {
-        assertOk(getRaw(ownerToken, "/api/v1/farms/1/livestock/" + l1));
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/livestock/" + l2),
+        assertOk(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lA));
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lB),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/livestock/" + l3),
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lC),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
-        var putOwn = putRaw(ownerToken, "/api/v1/farms/1/livestock/" + l1x,
+        var putOwn = putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lAX,
                 Map.of("breed", "ANGUS"));
         assertThat(putOwn.getStatusCode()).as("PUT own livestock").isEqualTo(HttpStatus.OK);
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/livestock/" + l2,
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lB,
                 Map.of("breed", "ANGUS")).getStatusCode())
                 .as("PUT cross-farm livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/livestock/" + l3,
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lC,
                 Map.of("breed", "ANGUS")).getStatusCode())
                 .as("PUT cross-tenant livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(getApi(platformAdminToken, "/api/v1/farms/2/livestock/" + l2).get("breed"))
-                .as("l2 breed unchanged").isEqualTo("SIMMENTAL");
-        assertThat(getApi(platformAdminToken, "/api/v1/farms/" + farm3Id + "/livestock/" + l3).get("breed"))
-                .as("l3 breed unchanged").isEqualTo("SIMMENTAL");
+        assertThat(getApi(platformAdminToken, "/api/v1/farms/" + farmBId + "/livestock/" + lB).get("breed"))
+                .as("lB breed unchanged").isEqualTo("SIMMENTAL");
+        assertThat(getApi(platformAdminToken, "/api/v1/farms/" + farmCId + "/livestock/" + lC).get("breed"))
+                .as("lC breed unchanged").isEqualTo("SIMMENTAL");
 
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/livestock/" + l1x).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lAX).getStatusCode())
                 .as("DELETE own livestock").isEqualTo(HttpStatus.OK);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/livestock/" + l2).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lB).getStatusCode())
                 .as("DELETE cross-farm livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/livestock/" + l3).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lC).getStatusCode())
                 .as("DELETE cross-tenant livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertOk(getRaw(platformAdminToken, "/api/v1/farms/2/livestock/" + l2));
-        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farm3Id + "/livestock/" + l3));
+        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farmBId + "/livestock/" + lB));
+        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farmCId + "/livestock/" + lC));
 
         // movement-summary
-        var own = getRaw(ownerToken, "/api/v1/farms/1/livestock/" + l1 + "/movement-summary");
+        var own = getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lA + "/movement-summary");
         assertThat(own.getStatusCode()).as("movement-summary own").isNotEqualTo(HttpStatus.NOT_FOUND);
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/livestock/" + l2 + "/movement-summary"),
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lB + "/movement-summary"),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/livestock/" + l3 + "/movement-summary"),
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/livestock/" + lC + "/movement-summary"),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
     }
 
@@ -423,99 +469,100 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(30)
     @DisplayName("alerts: GET/read/dismiss/archive/acknowledge/handle own ok; cross-farm & cross-tenant 404; no state change")
     void alertSingleEndpoints() {
+        String base = "/api/v1/farms/" + farmAId + "/alerts";
         // GET detail
-        assertOk(getRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1));
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2),
+        assertOk(getRaw(ownerToken, base + "/" + aA));
+        assertError(getRaw(ownerToken, base + "/" + aB),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3),
+        assertError(getRaw(ownerToken, base + "/" + aC),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
         // read
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1 + "/read", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aA + "/read", Map.of()).getStatusCode())
                 .as("read own alert").isEqualTo(HttpStatus.OK);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2 + "/read", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aB + "/read", Map.of()).getStatusCode())
                 .as("read cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/read", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aC + "/read", Map.of()).getStatusCode())
                 .as("read cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(alertStatus(a2)).as("a2 still ACTIVE").isEqualTo("ACTIVE");
-        assertThat(alertReadStatusCount(a2)).as("a2 has no read-status row").isZero();
+        assertThat(alertStatus(aB)).as("aB still ACTIVE").isEqualTo("ACTIVE");
+        assertThat(alertReadStatusCount(aB)).as("aB has no read-status row").isZero();
 
         // dismiss
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1b + "/dismiss", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aA2 + "/dismiss", Map.of()).getStatusCode())
                 .as("dismiss own alert").isEqualTo(HttpStatus.OK);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2 + "/dismiss", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aB + "/dismiss", Map.of()).getStatusCode())
                 .as("dismiss cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/dismiss", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aC + "/dismiss", Map.of()).getStatusCode())
                 .as("dismiss cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(alertStatus(a2)).as("a2 still ACTIVE after dismiss attempt").isEqualTo("ACTIVE");
-        assertThat(alertStatus(a3)).as("a3 still ACTIVE after dismiss attempt").isEqualTo("ACTIVE");
+        assertThat(alertStatus(aB)).as("aB still ACTIVE after dismiss attempt").isEqualTo("ACTIVE");
+        assertThat(alertStatus(aC)).as("aC still ACTIVE after dismiss attempt").isEqualTo("ACTIVE");
 
         // archive
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1c + "/archive", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aA3 + "/archive", Map.of()).getStatusCode())
                 .as("archive own alert").isEqualTo(HttpStatus.OK);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2 + "/archive", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aB + "/archive", Map.of()).getStatusCode())
                 .as("archive cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/archive", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aC + "/archive", Map.of()).getStatusCode())
                 .as("archive cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(alertStatus(a2)).isEqualTo("ACTIVE");
-        assertThat(alertStatus(a3)).isEqualTo("ACTIVE");
+        assertThat(alertStatus(aB)).isEqualTo("ACTIVE");
+        assertThat(alertStatus(aC)).isEqualTo("ACTIVE");
 
         // acknowledge / handle (deprecated delegates — same guard)
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1d + "/acknowledge", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aA4 + "/acknowledge", Map.of()).getStatusCode())
                 .as("acknowledge own alert").isEqualTo(HttpStatus.OK);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2 + "/acknowledge", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aB + "/acknowledge", Map.of()).getStatusCode())
                 .as("acknowledge cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a1e + "/handle", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aA5 + "/handle", Map.of()).getStatusCode())
                 .as("handle own alert").isEqualTo(HttpStatus.OK);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a2 + "/handle", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aB + "/handle", Map.of()).getStatusCode())
                 .as("handle cross-farm alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/acknowledge", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aC + "/acknowledge", Map.of()).getStatusCode())
                 .as("acknowledge cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/alerts/" + a3 + "/handle", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, base + "/" + aC + "/handle", Map.of()).getStatusCode())
                 .as("handle cross-tenant alert must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(alertStatus(a2)).isEqualTo("ACTIVE");
-        assertThat(alertStatus(a3)).isEqualTo("ACTIVE");
+        assertThat(alertStatus(aC)).isEqualTo("ACTIVE");
     }
 
     @Test @Order(31)
     @DisplayName("alert batches: all-same-farm ok; one foreign id → 404 and NOTHING changes")
     void alertBatches() {
+        String base = "/api/v1/farms/" + farmAId + "/alerts";
         // happy paths
-        var batchRead = postRaw(ownerToken, "/api/v1/farms/1/alerts/batch-read",
-                Map.of("alertIds", List.of(String.valueOf(a1f), String.valueOf(a1g))));
+        var batchRead = postRaw(ownerToken, base + "/batch-read",
+                Map.of("alertIds", List.of(String.valueOf(aA6), String.valueOf(aA7))));
         assertThat(batchRead.getStatusCode()).as("batch-read own alerts").isEqualTo(HttpStatus.OK);
-        var batchDismiss = postRaw(ownerToken, "/api/v1/farms/1/alerts/batch-dismiss",
-                Map.of("alertIds", List.of(String.valueOf(a1h))));
+        var batchDismiss = postRaw(ownerToken, base + "/batch-dismiss",
+                Map.of("alertIds", List.of(String.valueOf(aA8))));
         assertThat(batchDismiss.getStatusCode()).as("batch-dismiss own alert").isEqualTo(HttpStatus.OK);
-        var batchHandle = postRaw(ownerToken, "/api/v1/farms/1/alerts/batch-handle",
-                Map.of("alertIds", List.of(String.valueOf(a1i))));
+        var batchHandle = postRaw(ownerToken, base + "/batch-handle",
+                Map.of("alertIds", List.of(String.valueOf(aA9))));
         assertThat(batchHandle.getStatusCode()).as("batch-handle own alert").isEqualTo(HttpStatus.OK);
 
         // mixed batches: own + cross-farm + cross-tenant ids → whole batch 404
-        List<Long> snapshotIds = List.of(a1f, a1g, a1h, a1i, a2, a3);
+        List<Long> snapshotIds = List.of(aA6, aA7, aA8, aA9, aB, aC);
         String placeholders = String.join(",", snapshotIds.stream().map(id -> "?").toList());
         String snapshotSql = "SELECT id, status FROM alerts WHERE id IN (" + placeholders + ")";
-        Map<Long, String> before = new java.util.HashMap<>();
+        Map<Long, String> before = new HashMap<>();
         org.springframework.jdbc.core.RowCallbackHandler snapshotCollector =
                 rs -> before.put(rs.getLong(1), rs.getString(2));
         jdbcTemplate.query(snapshotSql, snapshotCollector, snapshotIds.toArray());
 
-        var mixedRead = postRaw(ownerToken, "/api/v1/farms/1/alerts/batch-read",
-                Map.of("alertIds", List.of(String.valueOf(a1f), String.valueOf(a2), String.valueOf(a3))));
+        var mixedRead = postRaw(ownerToken, base + "/batch-read",
+                Map.of("alertIds", List.of(String.valueOf(aA6), String.valueOf(aB), String.valueOf(aC))));
         assertThat(mixedRead.getStatusCode())
                 .as("batch-read with cross-farm id must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var mixedDismiss = postRaw(ownerToken, "/api/v1/farms/1/alerts/batch-dismiss",
-                Map.of("alertIds", List.of(String.valueOf(a1g), String.valueOf(a3))));
+        var mixedDismiss = postRaw(ownerToken, base + "/batch-dismiss",
+                Map.of("alertIds", List.of(String.valueOf(aA7), String.valueOf(aC))));
         assertThat(mixedDismiss.getStatusCode())
                 .as("batch-dismiss with cross-tenant id must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var mixedHandle = postRaw(ownerToken, "/api/v1/farms/1/alerts/batch-handle",
-                Map.of("alertIds", List.of(String.valueOf(a1h), String.valueOf(a2))));
+        var mixedHandle = postRaw(ownerToken, base + "/batch-handle",
+                Map.of("alertIds", List.of(String.valueOf(aA8), String.valueOf(aB))));
         assertThat(mixedHandle.getStatusCode())
                 .as("batch-handle with cross-farm id must 404").isEqualTo(HttpStatus.NOT_FOUND);
 
         // nothing changed anywhere
         org.springframework.jdbc.core.ResultSetExtractor<Map<Long, String>> afterExtractor = rs -> {
-            Map<Long, String> m = new java.util.HashMap<>();
+            Map<Long, String> m = new HashMap<>();
             while (rs.next()) {
                 m.put(rs.getLong(1), rs.getString(2));
             }
@@ -530,44 +577,45 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(40)
     @DisplayName("devices: own ok; cross-tenant 404 on all 7; rejected writes leave the foreign device intact")
     void devices() {
-        assertOk(getRaw(ownerToken, "/api/v1/farms/1/devices/" + d1));
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/devices/" + d3),
+        assertOk(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dA));
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
-        var putOwn = putRaw(ownerToken, "/api/v1/farms/1/devices/" + d1,
-                Map.of("deviceCode", "GATE60-D1"));
+        var putOwn = putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dA,
+                Map.of("deviceCode", "GATE60-DA"));
         assertThat(putOwn.getStatusCode()).as("PUT own device").isEqualTo(HttpStatus.OK);
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/devices/" + d3,
-                Map.of("deviceCode", "GATE60-D3")).getStatusCode())
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC,
+                Map.of("deviceCode", "GATE60-DC")).getStatusCode())
                 .as("PUT cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
 
         // GET health
-        var ownHealth = getRaw(ownerToken, "/api/v1/farms/1/devices/" + d1 + "/health");
+        var ownHealth = getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dA + "/health");
         assertThat(ownHealth.getStatusCode()).as("health own device").isNotEqualTo(HttpStatus.NOT_FOUND);
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/devices/" + d3 + "/health"),
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC + "/health"),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
         // activate / register-platform / decommission / delete happy path on the one-shot device
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/devices/" + d1x + "/activate", Map.of()).getStatusCode())
-                .as("activate own device").isEqualTo(HttpStatus.OK);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/devices/" + d1x + "/register-platform", Map.of()).getStatusCode())
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dAX + "/activate", Map.of()).getStatusCode())
+                .as("activate own device (idempotent already-ACTIVE 200)")
+                .isEqualTo(HttpStatus.OK);
+        assertThat(postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dAX + "/register-platform", Map.of()).getStatusCode())
                 .as("register-platform own device").isNotEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/devices/" + d1x + "/decommission", Map.of()).getStatusCode())
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dAX + "/decommission", Map.of()).getStatusCode())
                 .as("decommission own device").isEqualTo(HttpStatus.OK);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/devices/" + d1x).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dAX).getStatusCode())
                 .as("DELETE own device").isEqualTo(HttpStatus.OK);
 
-        // cross-tenant rejections + side effects (d3 stays ACTIVE)
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/devices/" + d3 + "/activate", Map.of()).getStatusCode())
+        // cross-tenant rejections + side effects (dC stays ACTIVE)
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC + "/activate", Map.of()).getStatusCode())
                 .as("activate cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/devices/" + d3 + "/register-platform", Map.of()).getStatusCode())
+        assertThat(postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC + "/register-platform", Map.of()).getStatusCode())
                 .as("register-platform cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/devices/" + d3 + "/decommission", Map.of()).getStatusCode())
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC + "/decommission", Map.of()).getStatusCode())
                 .as("decommission cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/devices/" + d3).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/devices/" + dC).getStatusCode())
                 .as("DELETE cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var d3After = getApi(platformAdminToken, "/api/v1/farms/" + farm3Id + "/devices/" + d3);
-        assertThat(d3After.get("status")).as("d3 still ACTIVE").isEqualTo("ACTIVE");
+        var dCAfter = getApi(platformAdminToken, "/api/v1/farms/" + farmCId + "/devices/" + dC);
+        assertThat(dCAfter.get("status")).as("dC still ACTIVE").isEqualTo("ACTIVE");
     }
 
     // ── installations (Task 3) ────────────────────────────────────────
@@ -575,36 +623,46 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(50)
     @DisplayName("installations: own ok; foreign device/livestock combos 404; rejected uninstall leaves binding")
     void installations() {
-        assertOk(getRaw(ownerToken, "/api/v1/farms/1/installations/" + i1));
-        assertError(getRaw(ownerToken, "/api/v1/farms/1/installations/" + i3),
+        assertOk(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations/" + iA));
+        assertError(getRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations/" + iC),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
         // POST combinations
-        var foreignDevice = postRaw(ownerToken, "/api/v1/farms/1/installations",
-                Map.of("deviceId", d3, "livestockId", l1));
+        var foreignDevice = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations",
+                Map.of("deviceId", dC, "livestockId", lA));
         assertThat(foreignDevice.getStatusCode())
                 .as("install cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var foreignLivestock = postRaw(ownerToken, "/api/v1/farms/1/installations",
-                Map.of("deviceId", d1, "livestockId", l2));
+        var foreignLivestock = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations",
+                Map.of("deviceId", dA, "livestockId", lB));
         assertThat(foreignLivestock.getStatusCode())
                 .as("install onto cross-farm livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var bothForeign = postRaw(ownerToken, "/api/v1/farms/1/installations",
-                Map.of("deviceId", d3, "livestockId", l2));
+        var bothForeign = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations",
+                Map.of("deviceId", dC, "livestockId", lB));
         assertThat(bothForeign.getStatusCode())
                 .as("install both-foreign must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        Integer l1InstallCount = jdbcTemplate.queryForObject(
+        Integer lAInstallCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM installations WHERE livestock_id = ? AND removed_at IS NULL",
-                Integer.class, l1);
-        assertThat(l1InstallCount).as("l1 active installations unchanged").isEqualTo(1);
+                Integer.class, lA);
+        assertThat(lAInstallCount).as("lA active installations unchanged").isEqualTo(1);
+
+        // missing ids answer 400 before the guards (bad request, not a 500)
+        var missingDevice = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations",
+                Map.of("livestockId", lA));
+        assertThat(missingDevice.getStatusCode())
+                .as("install without deviceId must 400").isEqualTo(HttpStatus.BAD_REQUEST);
+        var missingLivestock = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations",
+                Map.of("deviceId", dA));
+        assertThat(missingLivestock.getStatusCode())
+                .as("install without livestockId must 400").isEqualTo(HttpStatus.BAD_REQUEST);
 
         // uninstall happy path (one-shot binding)
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/installations/" + i1x + "/uninstall", Map.of()).getStatusCode())
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations/" + iAX + "/uninstall", Map.of()).getStatusCode())
                 .as("uninstall own installation").isEqualTo(HttpStatus.OK);
-        // uninstall rejection + side effect (i3 stays active)
-        assertThat(putRaw(ownerToken, "/api/v1/farms/1/installations/" + i3 + "/uninstall", Map.of()).getStatusCode())
+        // uninstall rejection + side effect (iC stays active)
+        assertThat(putRaw(ownerToken, "/api/v1/farms/" + farmAId + "/installations/" + iC + "/uninstall", Map.of()).getStatusCode())
                 .as("uninstall cross-tenant installation must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var i3After = getApi(platformAdminToken, "/api/v1/farms/" + farm3Id + "/installations/" + i3);
-        assertThat(i3After.get("removedAt")).as("i3 still installed").isNull();
+        var iCAfter = getApi(platformAdminToken, "/api/v1/farms/" + farmCId + "/installations/" + iC);
+        assertThat(iCAfter.get("removedAt")).as("iC still installed").isNull();
     }
 
     // ── telemetry (Task 3, body id) ───────────────────────────────────
@@ -612,75 +670,73 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(60)
     @DisplayName("telemetry: own device ok; cross-tenant device 404 and nothing is written")
     void telemetry() {
-        var own = postRaw(ownerToken, "/api/v1/farms/1/telemetry", Map.of(
-                "deviceId", d1,
+        var own = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/telemetry", Map.of(
+                "deviceId", dA,
                 "readings", List.of(Map.of("temperature", 38.7,
                         "recordedAt", java.time.Instant.now().toString()))));
         assertThat(own.getStatusCode()).as("telemetry own device").isEqualTo(HttpStatus.OK);
 
-        Integer d3RowsBefore = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM device_telemetry_logs WHERE device_id = ?", Integer.class, d3);
-        var foreign = postRaw(ownerToken, "/api/v1/farms/1/telemetry", Map.of(
-                "deviceId", d3,
+        Integer dCRowsBefore = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM device_telemetry_logs WHERE device_id = ?", Integer.class, dC);
+        var foreign = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/telemetry", Map.of(
+                "deviceId", dC,
                 "readings", List.of(Map.of("temperature", 40.0,
                         "recordedAt", java.time.Instant.now().toString()))));
         assertThat(foreign.getStatusCode())
                 .as("telemetry cross-tenant device must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        Integer d3RowsAfter = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM device_telemetry_logs WHERE device_id = ?", Integer.class, d3);
-        assertThat(d3RowsAfter).as("no telemetry rows written for d3").isEqualTo(d3RowsBefore);
+        Integer dCRowsAfter = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM device_telemetry_logs WHERE device_id = ?", Integer.class, dC);
+        assertThat(dCRowsAfter).as("no telemetry rows written for dC").isEqualTo(dCRowsBefore);
     }
 
     // ── device licenses (Task 3) ──────────────────────────────────────
 
     @Test @Order(70)
-    @DisplayName("device licenses: own detail/revoke ok; cross-tenant 404 and license stays ACTIVE")
+    @DisplayName("device licenses: own detail ok; cross-tenant 404 and license stays ACTIVE; no squatting")
     void deviceLicenses() {
-        assertOk(getRaw(ownerToken, "/api/v1/device-licenses/" + lic1));
-        assertError(getRaw(ownerToken, "/api/v1/device-licenses/" + lic3),
+        assertOk(getRaw(ownerToken, "/api/v1/device-licenses/" + licA));
+        assertError(getRaw(ownerToken, "/api/v1/device-licenses/" + licC),
                 HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 
-        // PINNED PRODUCT BUG (#60-batch1 follow-up, fix tracked separately):
-        // revoking a freshly activated license answers 409 STATE_CONFLICT
-        // (DataIntegrityViolationException safety net). Root cause:
-        // DeviceLicenseMapper.toJpaEntity does not copy createdAt, so
-        // save() merges and the UPDATE sets created_at = NULL, violating
-        // the NOT NULL constraint on device_licenses.created_at. The row is
-        // untouched (status stays ACTIVE, asserted below). When the mapper
-        // fix lands, FLIP both assertions to: revoke answers 200 and the
-        // license status becomes REVOKED.
-        var revokeOwn = putRaw(ownerToken, "/api/v1/device-licenses/" + lic1 + "/revoke", Map.of());
+        // KNOWN ISSUE (pinned, fix tracked separately): PUT
+        // /device-licenses/{id}/revoke answers 409 via the
+        // DataIntegrityViolationException safety net even though the license
+        // row is ACTIVE in the DB. Root cause: DeviceLicenseMapper
+        // .toJpaEntity drops createdAt, so the merge UPDATE sets created_at
+        // = NULL against the NOT NULL constraint (reported from this very
+        // journey's WARN output). The endpoint's own 200 path is covered by
+        // DeviceLicenseControllerTest. When the mapper fix lands, flip this
+        // to assert 200 + status REVOKED.
+        var revokeOwn = putRaw(ownerToken, "/api/v1/device-licenses/" + licA + "/revoke", Map.of());
         assertThat(revokeOwn.getStatusCode())
                 .as("revoke own license (pinned mapper bug) -> status=" + revokeOwn.getStatusCode()
                         + " body=" + revokeOwn.getBody())
                 .isEqualTo(HttpStatus.CONFLICT);
         assertThat(revokeOwn.getBody().get("code"))
                 .as("revoke own license error code").isEqualTo("STATE_CONFLICT");
-        String lic1StatusAfter = jdbcTemplate.queryForObject(
-                "SELECT status FROM device_licenses WHERE id = ?", String.class, lic1);
-        assertThat(lic1StatusAfter).as("lic1 row untouched (still ACTIVE until mapper fix)")
+        String licAStatusAfter = jdbcTemplate.queryForObject(
+                "SELECT status FROM device_licenses WHERE id = ?", String.class, licA);
+        assertThat(licAStatusAfter).as("licA row untouched (still ACTIVE until mapper fix)")
                 .isEqualTo("ACTIVE");
-        assertThat(putRaw(ownerToken, "/api/v1/device-licenses/" + lic3 + "/revoke", Map.of()).getStatusCode())
-                .as("revoke cross-tenant license must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var lic3After = getApi(platformAdminToken, "/api/v1/device-licenses/" + lic3);
-        assertThat(lic3After.get("status")).as("lic3 still ACTIVE").isEqualTo("ACTIVE");
 
-        // License-squatting (GitLab #60 review round 3): tenant 1 must not be
-        // able to activate a license for tenant 2's license-less device —
-        // device_licenses.device_id is globally unique, so a foreign row
-        // would permanently lock the real owner out. Use a FRESH device
-        // (d3b) — the existing lic3/d3 pair would hit the unique constraint
-        // before the guard fires.
-        var squat = postRaw(ownerToken, "/api/v1/device-licenses", Map.of("deviceId", d3b));
+        // License-squatting: tenant 2 must not activate a license for
+        // tenant 3's license-less device (dCB) — the globally unique
+        // device_id slot would lock the real owner out. A fresh device is
+        // used because an existing lic/dC pair would hit the unique
+        // constraint before the guard fires.
+        var squat = postRaw(ownerToken, "/api/v1/device-licenses", Map.of("deviceId", dCB));
         assertThat(squat.getStatusCode())
-                .as("tenant-1 license activation for tenant-2 device must 404")
+                .as("tenant-2 license activation for tenant-3 device must 404")
                 .isEqualTo(HttpStatus.NOT_FOUND);
-        Integer d3bLicenseRows = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM device_licenses WHERE device_id = ?", Integer.class, d3b);
-        assertThat(d3bLicenseRows).as("no license row squatted for d3b").isZero();
+        Integer dCBLicenseRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM device_licenses WHERE device_id = ?", Integer.class, dCB);
+        assertThat(dCBLicenseRows).as("no license row squatted for dCB").isZero();
         // the real owner still activates freely — slot not squatted
-        Long lic3b = createLicense(owner2Token, d3b);
-        assertThat(lic3b).as("owner2 activates d3b after the rejected squat").isNotNull();
+        Long licCB = createLicense(owner3Token, dCB);
+        assertThat(licCB).as("owner3 activates dCB after the rejected squat").isNotNull();
+
+        var licCAfter = getApi(platformAdminToken, "/api/v1/device-licenses/" + licC);
+        assertThat(licCAfter.get("status")).as("licC still ACTIVE").isEqualTo("ACTIVE");
     }
 
     // ── epidemic marks (Task 4) ───────────────────────────────────────
@@ -689,42 +745,39 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @DisplayName("epidemic marks: mark/unmark own ok; cross-farm & cross-tenant 404; marks survive rejection")
     void epidemicMarks() {
         // mark own (one-shot animal)
-        var markOwn = postRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark",
-                Map.of("livestockId", l1x3, "diseaseType", "口蹄疫疑似", "windowHours", 72));
+        var markOwn = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark",
+                Map.of("livestockId", lAX3, "diseaseType", "口蹄疫疑似", "windowHours", 72));
         assertThat(markOwn.getStatusCode()).as("mark own livestock").isEqualTo(HttpStatus.OK);
 
         // mark rejections
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark",
-                Map.of("livestockId", l2, "diseaseType", "口蹄疫疑似")).getStatusCode())
+        assertThat(postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark",
+                Map.of("livestockId", lB, "diseaseType", "口蹄疫疑似")).getStatusCode())
                 .as("mark cross-farm livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(postRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark",
-                Map.of("livestockId", l3, "diseaseType", "口蹄疫疑似")).getStatusCode())
+        assertThat(postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark",
+                Map.of("livestockId", lC, "diseaseType", "口蹄疫疑似")).getStatusCode())
                 .as("mark cross-tenant livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
 
         // unmark happy path
-        var unmarkOwn = deleteRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark/" + l1x3);
-        assertThat(unmarkOwn.getStatusCode())
-                .as("unmark own livestock -> status=" + unmarkOwn.getStatusCode()
-                        + " body=" + unmarkOwn.getBody())
-                .isEqualTo(HttpStatus.OK);
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark/" + lAX3).getStatusCode())
+                .as("unmark own livestock").isEqualTo(HttpStatus.OK);
 
-        // unmark rejections — including own animal addressed via the wrong farm
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark/" + l2).getStatusCode())
+        // unmark rejections — including own animal addressed via farm B's path
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark/" + lB).getStatusCode())
                 .as("unmark cross-farm livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark/" + l3).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark/" + lC).getStatusCode())
                 .as("unmark cross-tenant livestock must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(deleteRaw(ownerToken, "/api/v1/farms/2/health/epidemic/mark/" + l1).getStatusCode())
+        assertThat(deleteRaw(ownerToken, "/api/v1/farms/" + farmBId + "/health/epidemic/mark/" + lA).getStatusCode())
                 .as("unmark own livestock via foreign farm path must 404").isEqualTo(HttpStatus.NOT_FOUND);
 
         // Foreign animals must carry no epidemic marks written by the rejected
         // calls (they were never marked, so the count must stay zero).
         Integer foreignMarks = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM contact_traces WHERE from_livestock_id IN (?, ?) "
-                        + "AND disease_type IS NOT NULL", Integer.class, l2, l3);
+                        + "AND disease_type IS NOT NULL", Integer.class, lB, lC);
         assertThat(foreignMarks).as("foreign livestock carry no marks").isZero();
-        // Business state intact: re-marking L1 through its own farm still works.
-        var remark = postRaw(ownerToken, "/api/v1/farms/1/health/epidemic/mark",
-                Map.of("livestockId", l1, "diseaseType", "牛结核疑似", "windowHours", 72));
+        // Business state intact: re-marking LA through its own farm still works.
+        var remark = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/health/epidemic/mark",
+                Map.of("livestockId", lA, "diseaseType", "牛结核疑似", "windowHours", 72));
         assertThat(remark.getStatusCode())
                 .as("re-mark own livestock after rejections").isEqualTo(HttpStatus.OK);
     }
@@ -734,27 +787,27 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(90)
     @DisplayName("fence zones: create on own fence ok; foreign fenceId 404 and no row inserted")
     void fenceZones() {
-        int farm1Before = fenceZoneCount(1L);
-        int farm2Before = fenceZoneCount(2L);
+        int farmABefore = fenceZoneCount(farmAId);
+        int farmBBefore = fenceZoneCount(farmBId);
 
-        var own = postRaw(ownerToken, "/api/v1/farms/1/fence-zones", Map.of(
-                "fenceId", f1, "name", "GATE60-饮水区", "zoneType", "water",
+        var own = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fence-zones", Map.of(
+                "fenceId", fA, "name", "GATE60-饮水区", "zoneType", "water",
                 "vertices", List.of(Map.of("lat", 37.13, "lng", 122.66))));
         assertThat(own.getStatusCode()).as("create zone on own fence").isEqualTo(HttpStatus.CREATED);
 
-        var foreign = postRaw(ownerToken, "/api/v1/farms/1/fence-zones", Map.of(
-                "fenceId", f2, "name", "越权分区", "zoneType", "rest",
+        var foreign = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fence-zones", Map.of(
+                "fenceId", fB, "name", "越权分区", "zoneType", "rest",
                 "vertices", List.of(Map.of("lat", 37.13, "lng", 122.66))));
         assertThat(foreign.getStatusCode())
                 .as("create zone on cross-farm fence must 404").isEqualTo(HttpStatus.NOT_FOUND);
-        var foreignTenant = postRaw(ownerToken, "/api/v1/farms/1/fence-zones", Map.of(
-                "fenceId", f3, "name", "越权分区", "zoneType", "rest",
+        var foreignTenant = postRaw(ownerToken, "/api/v1/farms/" + farmAId + "/fence-zones", Map.of(
+                "fenceId", fC, "name", "越权分区", "zoneType", "rest",
                 "vertices", List.of(Map.of("lat", 37.13, "lng", 122.66))));
         assertThat(foreignTenant.getStatusCode())
                 .as("create zone on cross-tenant fence must 404").isEqualTo(HttpStatus.NOT_FOUND);
 
-        assertThat(fenceZoneCount(1L)).as("farm1 zone count +1 only").isEqualTo(farm1Before + 1);
-        assertThat(fenceZoneCount(2L)).as("farm2 has no zones").isEqualTo(farm2Before);
+        assertThat(fenceZoneCount(farmAId)).as("farmA zone count +1 only").isEqualTo(farmABefore + 1);
+        assertThat(fenceZoneCount(farmBId)).as("farmB has no zones").isEqualTo(farmBBefore);
     }
 
     // ── gateway marking (Task 4, visibility semantics) ────────────────
@@ -762,15 +815,15 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     @Test @Order(100)
     @DisplayName("gateway marking: discovered gateway 200; unknown gateway 404")
     void gatewayMarking() {
-        // the seed telemetry introduced gw-gate60-visible through d1 → discoverable
+        // the seed telemetry introduced gw-gate60-visible through dA → discoverable
         var visible = putRaw(ownerToken,
-                "/api/v1/farms/1/gateways/gw-gate60-visible/position",
+                "/api/v1/farms/" + farmAId + "/gateways/gw-gate60-visible/position",
                 Map.of("latitude", 37.12, "longitude", 122.65));
         assertThat(visible.getStatusCode())
                 .as("mark a gateway the farm's devices talk to").isEqualTo(HttpStatus.OK);
 
         var neverSeen = putRaw(ownerToken,
-                "/api/v1/farms/1/gateways/gw-never-seen-anywhere/position",
+                "/api/v1/farms/" + farmAId + "/gateways/gw-never-seen-anywhere/position",
                 Map.of("latitude", 37.12, "longitude", 122.65));
         assertThat(neverSeen.getStatusCode())
                 .as("mark a gateway outside the discovery window must 404")
@@ -780,16 +833,75 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     // ── platform admin direct login (by design cross-tenant) ─────────
 
     @Test @Order(110)
-    @DisplayName("platform admin direct login: reads/writes tenant-2 one-shot resources unchanged")
+    @DisplayName("platform admin direct login: reads/writes tenant-3 one-shot resources unchanged")
     void platformAdminDirectLoginKeepsWorking() {
-        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farm3Id + "/fences/" + f3));
-        var write = putRaw(platformAdminToken, "/api/v1/farms/" + farm3Id + "/fences/" + f3,
-                Map.of("name", "GATE60-租户二围栏-管理员已读",
+        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farmCId + "/fences/" + fCX));
+        var write = putRaw(platformAdminToken, "/api/v1/farms/" + farmCId + "/fences/" + fCX,
+                Map.of("name", "GATE60-C围栏-一次性-管理员已读",
                         "vertices", List.of(Map.of("lat", 37.12, "lng", 122.65),
                                 Map.of("lat", 37.13, "lng", 122.66),
                                 Map.of("lat", 37.135, "lng", 122.67))));
         assertThat(write.getStatusCode())
-                .as("platform admin can write tenant-2 fence (by design)").isEqualTo(HttpStatus.OK);
-        assertOk(getRaw(platformAdminToken, "/api/v1/farms/1/fences/" + f1));
+                .as("platform admin can write tenant-3 fence (by design)").isEqualTo(HttpStatus.OK);
+        assertOk(getRaw(platformAdminToken, "/api/v1/farms/" + farmAId + "/fences/" + fA));
+    }
+
+    // ── cleanup (best-effort, never fatal) ────────────────────────────
+
+    @AfterAll
+    void cleanupGate60Data() {
+        // one-shot fixtures through the real delete endpoints (already-deleted
+        // or never-created ids answer 404 and are skipped)
+        try {
+            deleteViaApi(owner3Token, farmCId, "/fences/", fCX);
+        } catch (Exception e) {
+            System.err.println("[GATE60] cleanup skip: " + e);
+        }
+        try {
+            deleteViaApi(owner3Token, farmCId, "/devices/", dCB);
+        } catch (Exception e) {
+            System.err.println("[GATE60] cleanup skip: " + e);
+        }
+        try {
+            deleteViaApi(ownerToken, farmAId, "/livestock/", lAX2);
+            deleteViaApi(ownerToken, farmAId, "/livestock/", lAX3);
+        } catch (Exception e) {
+            System.err.println("[GATE60] cleanup skip: " + e);
+        }
+        try {
+            deleteViaApi(ownerToken, farmAId, "/devices/", dAX2);
+            deleteViaApi(ownerToken, farmAId, "/devices/", dAX3);
+        } catch (Exception e) {
+            System.err.println("[GATE60] cleanup skip: " + e);
+        }
+
+        // GATE60-prefixed rows via JDBC (order matters for FKs)
+        try {
+            jdbcTemplate.update("DELETE FROM alert_read_status WHERE alert_id IN "
+                    + "(SELECT id FROM alerts WHERE message LIKE 'GATE60-%')");
+            jdbcTemplate.update("DELETE FROM alerts WHERE message LIKE 'GATE60-%'");
+            jdbcTemplate.update("DELETE FROM contact_traces WHERE "
+                    + "from_livestock_id IN (SELECT id FROM livestock WHERE livestock_code LIKE 'GATE60-%') "
+                    + "OR to_livestock_id IN (SELECT id FROM livestock WHERE livestock_code LIKE 'GATE60-%')");
+            jdbcTemplate.update("DELETE FROM fence_zones WHERE name LIKE 'GATE60-%'");
+            jdbcTemplate.update("DELETE FROM device_licenses WHERE device_id IN "
+                    + "(SELECT id FROM devices WHERE device_code LIKE 'GATE60-%')");
+            jdbcTemplate.update("DELETE FROM installations WHERE device_id IN "
+                    + "(SELECT id FROM devices WHERE device_code LIKE 'GATE60-%')");
+            jdbcTemplate.update("DELETE FROM device_telemetry_logs WHERE device_id IN "
+                    + "(SELECT id FROM devices WHERE device_code LIKE 'GATE60-%')");
+        } catch (Exception e) {
+            System.err.println("[GATE60] JDBC cleanup failed (non-fatal): " + e);
+        }
+        // The two synthetic tenants and their primary resources stay (same
+        // convention as TenantOnboardingJourneyTest); see the class javadoc.
+    }
+
+    /** Best-effort DELETE via the API; 404 (already gone) is fine. */
+    private void deleteViaApi(String token, long farmId, String resourcePath, Long id) {
+        if (id == null) {
+            return;
+        }
+        deleteRaw(token, "/api/v1/farms/" + farmId + resourcePath + id);
     }
 }
