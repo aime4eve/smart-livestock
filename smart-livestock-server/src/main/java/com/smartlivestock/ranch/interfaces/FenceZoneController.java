@@ -4,6 +4,7 @@ import com.smartlivestock.ranch.application.FenceZoneApplicationService;
 import com.smartlivestock.ranch.application.dto.FenceZoneDto;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -25,6 +26,7 @@ public class FenceZoneController {
 
     private final FenceZoneApplicationService fenceZoneService;
     private final IdentityQueryPort identityQueryPort;
+    private final AppOwnershipGuard appOwnershipGuard;
 
     private void verifyFarmOwnership(Long farmId) {
         var farm = identityQueryPort.findFarmById(farmId)
@@ -50,6 +52,10 @@ public class FenceZoneController {
             @RequestBody Map<String, Object> body) {
         verifyFarmOwnership(farmId);
         Long fenceId = ((Number) body.get("fenceId")).longValue();
+        // GitLab #60: the zone must hang on a fence of the path farm — a
+        // foreign fenceId would mount this farm's zone onto another
+        // tenant's fence.
+        appOwnershipGuard.requireFenceInFarm(fenceId, farmId);
         String name = (String) body.get("name");
         String zoneType = (String) body.get("zoneType");
         List<GpsCoordinate> vertices = parseVertices(body.get("vertices"));

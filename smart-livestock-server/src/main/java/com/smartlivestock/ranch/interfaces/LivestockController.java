@@ -6,6 +6,7 @@ import com.smartlivestock.ranch.application.command.UpdateLivestockCommand;
 import com.smartlivestock.ranch.application.dto.LivestockDto;
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService;
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService.MovementSummary;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.platform.web.QuotaCheck;
 import com.smartlivestock.shared.common.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class LivestockController {
 
     private final LivestockApplicationService livestockApplicationService;
     private final LivestockMovementSummaryService movementSummaryService;
+    private final AppOwnershipGuard appOwnershipGuard;
 
     /**
      * GET /api/v1/farms/{farmId}/livestock/{livestockId}/movement-summary
@@ -36,6 +38,7 @@ public class LivestockController {
     public ResponseEntity<ApiResponse<MovementSummary>> getMovementSummary(
             @PathVariable Long farmId,
             @PathVariable Long livestockId) {
+        appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         return ResponseEntity.ok(ApiResponse.ok(movementSummaryService.summarize(livestockId)));
     }
 
@@ -93,6 +96,7 @@ public class LivestockController {
     public ResponseEntity<ApiResponse<LivestockDto>> getLivestock(
             @PathVariable Long farmId,
             @PathVariable Long livestockId) {
+        appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         LivestockDto livestock = livestockApplicationService.getLivestock(livestockId);
         return ResponseEntity.ok(ApiResponse.ok(livestock));
     }
@@ -107,6 +111,7 @@ public class LivestockController {
             @PathVariable Long farmId,
             @PathVariable Long livestockId,
             @RequestBody Map<String, Object> body) {
+        appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
        // Current service only supports create/get/list/delete/updatePosition.
        // Return current livestock for now. Full update will be added when needed.
         UpdateLivestockCommand command = new UpdateLivestockCommand(
@@ -129,6 +134,7 @@ public class LivestockController {
     public ResponseEntity<ApiResponse<Void>> deleteLivestock(
             @PathVariable Long farmId,
             @PathVariable Long livestockId) {
+        appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         livestockApplicationService.deleteLivestock(livestockId);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }

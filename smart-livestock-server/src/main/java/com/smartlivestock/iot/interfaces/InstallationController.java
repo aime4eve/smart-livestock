@@ -5,6 +5,8 @@ import com.smartlivestock.iot.application.command.InstallDeviceCommand;
 import com.smartlivestock.iot.application.dto.InstallationDto;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
 import com.smartlivestock.iot.domain.port.dto.LivestockInfo;
+import com.smartlivestock.iot.interfaces.support.AppResourceOwnershipGuard;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -26,6 +28,8 @@ public class InstallationController {
 
     private final InstallationApplicationService installationApplicationService;
     private final RanchQueryPort ranchQueryPort;
+    private final AppResourceOwnershipGuard appResourceOwnershipGuard;
+    private final AppOwnershipGuard appOwnershipGuard;
 
     /**
      * GET /api/v1/farms/{farmId}/installations
@@ -70,6 +74,22 @@ public class InstallationController {
         Long operatorId = getCurrentUserId();
         Long deviceId = toLong(body.get("deviceId"));
         Long livestockId = toLong(body.get("livestockId"));
+        // Missing ids answer 400 BEFORE the ownership guards — otherwise a
+        // null id would surface as a 500 from Spring Data findById(null)
+        // (a behaviour change introduced when the guards landed; #61 family:
+        // bad requests must not 500).
+        if (deviceId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "deviceId 不能为空");
+        }
+        if (livestockId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "livestockId 不能为空");
+        }
+        // GitLab #60: the device must belong to the current tenant AND the
+        // livestock to the path farm — both checked before the service runs,
+        // so a foreign device can never be bound to own livestock (or vice
+        // versa). 404 semantics, existence not revealed.
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
+        appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         InstallDeviceCommand command = new InstallDeviceCommand(deviceId, livestockId, operatorId);
         InstallationDto installation = installationApplicationService.install(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(installation));
@@ -83,6 +103,7 @@ public class InstallationController {
     public ResponseEntity<ApiResponse<InstallationDto>> getInstallation(
             @PathVariable Long farmId,
             @PathVariable Long installationId) {
+        appResourceOwnershipGuard.requireInstallationInFarm(installationId, farmId);
         InstallationDto installation = installationApplicationService.findById(installationId)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "安装记录不存在: " + installationId));
         return ResponseEntity.ok(ApiResponse.ok(installation));
@@ -97,6 +118,7 @@ public class InstallationController {
     public ResponseEntity<ApiResponse<InstallationDto>> uninstallDevice(
             @PathVariable Long farmId,
             @PathVariable Long installationId) {
+        appResourceOwnershipGuard.requireInstallationInFarm(installationId, farmId);
         InstallationDto result = installationApplicationService.removeById(installationId);
         return ResponseEntity.ok(ApiResponse.ok(result));
     }

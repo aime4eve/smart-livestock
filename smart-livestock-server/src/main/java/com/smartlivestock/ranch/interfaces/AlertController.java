@@ -7,6 +7,7 @@ import com.smartlivestock.ranch.application.command.HandleAlertCommand;
 import com.smartlivestock.ranch.application.dto.AlertDto;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.AlertSummaryResponse;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
@@ -25,6 +26,7 @@ import java.util.Map;
 public class AlertController {
 
     private final AlertApplicationService alertApplicationService;
+    private final AppOwnershipGuard appOwnershipGuard;
 
     @GetMapping("/alerts")
     public ResponseEntity<ApiResponse<Map<String, Object>>> listAlerts(
@@ -75,6 +77,7 @@ public class AlertController {
     public ResponseEntity<ApiResponse<AlertDto>> getAlert(
             @PathVariable Long farmId,
             @PathVariable Long alertId) {
+        appOwnershipGuard.requireAlertInFarm(alertId, farmId);
         Long userId = getCurrentUserId();
         AlertDto alert = alertApplicationService.getAlertWithReadStatus(alertId, userId);
         return ResponseEntity.ok(ApiResponse.ok(alert));
@@ -86,6 +89,7 @@ public class AlertController {
     public ResponseEntity<ApiResponse<AlertDto>> markRead(
             @PathVariable Long farmId,
             @PathVariable Long alertId) {
+        appOwnershipGuard.requireAlertInFarm(alertId, farmId);
         Long userId = getCurrentUserId();
         AlertDto alert = alertApplicationService.markRead(alertId, userId);
         return ResponseEntity.ok(ApiResponse.ok(alert));
@@ -96,6 +100,7 @@ public class AlertController {
     public ResponseEntity<ApiResponse<AlertDto>> dismissAlert(
             @PathVariable Long farmId,
             @PathVariable Long alertId) {
+        appOwnershipGuard.requireAlertInFarm(alertId, farmId);
         Long userId = getCurrentUserId();
         AlertDto alert = alertApplicationService.dismiss(alertId, userId);
         return ResponseEntity.ok(ApiResponse.ok(alert));
@@ -111,6 +116,9 @@ public class AlertController {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "alertIds 不能为空");
         }
         List<Long> alertIds = alertIdStrs.stream().map(Long::valueOf).toList();
+        // GitLab #60: all-or-nothing ownership — validate every id before the
+        // service call so one foreign id can never partially mutate the batch.
+        alertIds.forEach(id -> appOwnershipGuard.requireAlertInFarm(id, farmId));
         int count = alertApplicationService.batchRead(alertIds, userId);
         return ResponseEntity.ok(ApiResponse.ok(Map.of("count", count)));
     }
@@ -130,6 +138,10 @@ public class AlertController {
         if (alertIdStrs == null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "alertIds 不能为空");
         }
+        // GitLab #60: all-or-nothing ownership — validate every id before any
+        // dismiss runs so one foreign id fails the whole batch with 404.
+        alertIdStrs.stream().map(Long::valueOf).toList()
+                .forEach(id -> appOwnershipGuard.requireAlertInFarm(id, farmId));
         int dismissedCount = 0;
         int skippedCount = 0;
         for (String alertIdStr : alertIdStrs) {
@@ -170,6 +182,7 @@ public class AlertController {
     public ResponseEntity<ApiResponse<AlertDto>> archiveAlert(
             @PathVariable Long farmId,
             @PathVariable Long alertId) {
+        appOwnershipGuard.requireAlertInFarm(alertId, farmId);
         Long userId = getCurrentUserId();
         ArchiveAlertCommand command = new ArchiveAlertCommand(alertId, userId);
         AlertDto alert = alertApplicationService.archive(command);
@@ -187,6 +200,10 @@ public class AlertController {
         if (alertIds == null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "alertIds 不能为空");
         }
+        // GitLab #60: all-or-nothing ownership — validate every id before any
+        // handle runs so one foreign id fails the whole batch with 404.
+        alertIds.stream().map(Long::valueOf).toList()
+                .forEach(id -> appOwnershipGuard.requireAlertInFarm(id, farmId));
         int handledCount = 0;
         for (String alertIdStr : alertIds) {
             try {

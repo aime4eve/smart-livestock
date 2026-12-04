@@ -7,10 +7,15 @@ import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftCandidatesDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftSourceDto;
+import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
+import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackerCandidate;
+import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.common.GlobalExceptionHandler;
 import com.smartlivestock.shared.common.MessageResolver;
 import com.smartlivestock.shared.tenant.TenantContext;
@@ -43,11 +48,14 @@ import java.util.Locale;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -93,6 +101,15 @@ class FenceControllerTest {
     @Mock
     private IdentityQueryPort identityQueryPort;
 
+    @Mock
+    private FenceRepository fenceRepository;
+
+    @Mock
+    private LivestockRepository livestockRepository;
+
+    @Mock
+    private AlertRepository alertRepository;
+
     private AnnotationConfigApplicationContext context;
     private MockMvc mvc;
 
@@ -102,13 +119,18 @@ class FenceControllerTest {
 
         context = new AnnotationConfigApplicationContext();
         context.register(MethodSecurityConfiguration.class);
+        // Real guard wired to mocked repositories so fence-level ownership
+        // assertions below exercise the production check, not a stub.
+        AppOwnershipGuard ownershipGuard =
+                new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository);
         context.registerBean(FenceApplicationService.class, () -> fenceApplicationService);
         context.registerBean(FenceTrackParseService.class, () -> fenceTrackParseService);
         context.registerBean(FenceTrackDraftService.class, () -> fenceTrackDraftService);
         context.registerBean(IdentityQueryPort.class, () -> identityQueryPort);
+        context.registerBean(AppOwnershipGuard.class, () -> ownershipGuard);
         context.registerBean(FenceController.class, () -> new FenceController(
                 fenceApplicationService, fenceTrackParseService,
-                fenceTrackDraftService, identityQueryPort));
+                fenceTrackDraftService, identityQueryPort, ownershipGuard));
         context.refresh();
 
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
@@ -339,6 +361,106 @@ class FenceControllerTest {
                     .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
 
             verifyNoInteractions(fenceTrackDraftService);
+        }
+    }
+
+    // ── Fence-level ownership guard (GitLab #60): fenceId must belong ──
+    // ── to the path farm, cross-farm ids answer 404 (existence not    ──
+    // ── revealed) and the service is never invoked.                   ──
+
+    @Nested
+    class FenceResourceOwnershipGuard {
+
+        private static final long OTHER_FARM_ID = FARM_ID + 1;
+        private static final long FENCE_ID = 101L;
+
+        /** A fence that lives on another farm of the same tenant. */
+        private void givenFenceOnOtherFarm() {
+            Fence fence = new Fence();
+            fence.setId(FENCE_ID);
+            fence.setFarmId(OTHER_FARM_ID);
+            when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(fence));
+        }
+
+        @Test
+        void crossFarmFenceDetailYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenFarmOwned();
+            TenantContext.setCurrentTenant(TENANT_ID);
+            givenFenceOnOtherFarm();
+
+            mvc.perform(get(BASE + "/" + FENCE_ID))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(fenceApplicationService);
+        }
+
+        @Test
+        void crossFarmFenceUpdateYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenFarmOwned();
+            TenantContext.setCurrentTenant(TENANT_ID);
+            givenFenceOnOtherFarm();
+
+            mvc.perform(put(BASE + "/" + FENCE_ID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name":"北围栏",
+                                     "vertices":[{"lat":37.123,"lng":122.654}],
+                                     "expectedVersion":1}"""))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(fenceApplicationService);
+        }
+
+        @Test
+        void crossFarmFenceDeleteYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenFarmOwned();
+            TenantContext.setCurrentTenant(TENANT_ID);
+            givenFenceOnOtherFarm();
+
+            mvc.perform(delete(BASE + "/" + FENCE_ID))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(fenceApplicationService);
+        }
+
+        @Test
+        void unknownFenceDetailYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenFarmOwned();
+            TenantContext.setCurrentTenant(TENANT_ID);
+            when(fenceRepository.findById(999L)).thenReturn(Optional.empty());
+
+            mvc.perform(get(BASE + "/999"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(fenceApplicationService);
+        }
+
+        /** Empty tenant context (platform admin direct login) skips the guard. */
+        @Test
+        void emptyTenantContextSkipsFenceGuard() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenFarmOwned();
+            // no TenantContext — platform admin direct login
+            Fence fence = new Fence();
+            fence.setId(FENCE_ID);
+            fence.setFarmId(OTHER_FARM_ID);
+            lenient().when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(fence));
+            when(fenceApplicationService.getFence(FENCE_ID))
+                    .thenReturn(new FenceDto(FENCE_ID, OTHER_FARM_ID, "他牧场围栏",
+                            List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
+                            "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, null));
+
+            mvc.perform(get(BASE + "/" + FENCE_ID))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"));
         }
     }
 
