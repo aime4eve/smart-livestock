@@ -12,9 +12,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -31,8 +33,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * text/event-stream), every handler returns the same status without a body —
  * writing the JSON anyway would raise HttpMediaTypeNotAcceptableException
  * and let the original exception escape to the container as an ERROR with a
- * "Failure in {@code @ExceptionHandler}" WARN. {@code handleNotFound} has
- * never logged and stays quiet.
+ * "Failure in {@code @ExceptionHandler}" WARN. The json-only-Accept on the
+ * SSE stream endpoint never reaches these handlers at all (handler-mapping
+ * rejects it with HttpMediaTypeNotAcceptableException) — that family is
+ * answered by {@code handleMediaNotAcceptable} with a 406. {@code
+ * handleNotFound} has never logged and stays quiet.
  */
 class GlobalExceptionHandlerBodyNegotiationTest {
 
@@ -144,6 +149,46 @@ class GlobalExceptionHandlerBodyNegotiationTest {
                 () -> "handleNotFound must stay quiet, got: " + describe(eventsAt(Level.DEBUG)));
         assertEquals(0, eventsAt(Level.ERROR).size(),
                 () -> "a 404 must not log ERROR, got: " + describe(eventsAt(Level.DEBUG)));
+    }
+
+    // ----- json-only Accept on the SSE stream endpoint (dev report on #61) -----
+
+    /**
+     * Handler-mapping rejects a JSON-only Accept against the stream endpoint
+     * (it only produces text/event-stream) with
+     * {@link HttpMediaTypeNotAcceptableException}; previously that fell into
+     * the generic 500 + ERROR. The dedicated handler answers 406, and a
+     * JSON-accepting client can still read the body because the advice
+     * method itself carries no produces restriction.
+     */
+    @Test
+    void mediaNotAcceptableWithJsonClientGets406AndBody() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleMediaNotAcceptable(
+                new HttpMediaTypeNotAcceptableException(List.of(MediaType.TEXT_EVENT_STREAM)),
+                new MockHttpServletRequest());
+
+        assertEquals(HttpStatus.NOT_ACCEPTABLE, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(ErrorCode.VALIDATION_ERROR.name(), response.getBody().getCode());
+        assertEquals("Cannot produce a response matching the accepted media types",
+                response.getBody().getMessage());
+        assertExactlyOneWarnLine();
+    }
+
+    /** An SSE caller that somehow triggers the exception gets the bodyless variant. */
+    @Test
+    void mediaNotAcceptableWithSseAcceptGetsBodyless406() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Accept", "text/event-stream");
+
+        ResponseEntity<ApiResponse<Void>> response = handler.handleMediaNotAcceptable(
+                new HttpMediaTypeNotAcceptableException(List.of(MediaType.TEXT_EVENT_STREAM)),
+                request);
+
+        assertEquals(HttpStatus.NOT_ACCEPTABLE, response.getStatusCode());
+        assertNull(response.getBody(),
+                "an Accept that excludes JSON must not attempt the JSON body");
+        assertExactlyOneWarnLine();
     }
 
     private void assertExactlyOneWarnLine() {

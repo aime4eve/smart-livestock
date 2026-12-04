@@ -8,14 +8,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -191,9 +192,10 @@ public class GlobalExceptionHandler {
      * The single decision point for every 4xx error body: when the client's
      * Accept cannot receive the JSON error body (an SSE caller's
      * {@code text/event-stream}), return the same status without a body —
-     * writing the JSON anyway would raise HttpMediaTypeNotAcceptableException
-     * and let the original exception escape to the container as an ERROR with
-     * a "Failure in {@code @ExceptionHandler}" WARN (issues #43 and #61).
+     * writing the JSON anyway fails with HttpMessageNotWritableException or
+     * HttpMediaTypeNotAcceptableException and lets the original exception
+     * escape to the container as an ERROR with a "Failure in
+     * {@code @ExceptionHandler}" WARN (issues #43 and #61).
      */
     private static ResponseEntity<ApiResponse<Void>> respond(
             HttpStatus status, ErrorCode code, String message, String requestId,
@@ -217,11 +219,36 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * The stream endpoint declares {@code produces = text/event-stream}, so a
+     * request whose Accept is JSON-only is rejected during handler-mapping
+     * (before any controller code runs) with
+     * {@link HttpMediaTypeNotAcceptableException}, which used to fall into
+     * the generic 500 + ERROR (dev report on #61). 406 Not Acceptable is the
+     * honest answer — the request never reached the controller, so the
+     * business status of the would-be error is unknown — and the error body
+     * itself can still be written in JSON because the advice method carries
+     * no produces restriction.
+     */
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMediaNotAcceptable(
+            HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {
+        String requestId = currentRequestId();
+        log.warn("[{}] Accept not satisfiable: {}", requestId, ex.getMessage());
+        return respond(HttpStatus.NOT_ACCEPTABLE, ErrorCode.VALIDATION_ERROR,
+                "Cannot produce a response matching the accepted media types",
+                requestId, request);
+    }
+
+    /**
      * Whether content negotiation allows writing a JSON error body into this
-     * request. An absent or fully unparsable Accept header yields no
-     * acceptable type and behaves like a wildcard in Spring's content
-     * negotiation, so the body is safe; a concrete incompatible type such as
-     * {@code text/event-stream} is not.
+     * request. An absent Accept header behaves like a wildcard, so the body
+     * is safe; a concrete incompatible type such as
+     * {@code text/event-stream} is not. For a fully unparsable Accept the
+     * lenient parse below also says "safe": Spring's
+     * HeaderContentNegotiationStrategy raises
+     * HttpMediaTypeNotAcceptableException for such a header and the render
+     * layer silently drops the body of the already-committed error status, so
+     * the net effect on the wire is the same bodyless answer.
      */
     private static boolean clientAcceptsJson(HttpServletRequest request) {
         List<MediaType> acceptable = new ArrayList<>();
@@ -231,8 +258,8 @@ public class GlobalExceptionHandler {
                 acceptable.addAll(MediaType.parseMediaTypes(acceptHeaders.nextElement()));
             }
             catch (InvalidMediaTypeException ignored) {
-                // Spring's negotiation also treats an unparsable Accept as a
-                // wildcard, so the JSON body stays safe.
+                // Net effect on the wire is a dropped body either way (see
+                // the javadoc above).
             }
         }
         if (acceptable.isEmpty()) {

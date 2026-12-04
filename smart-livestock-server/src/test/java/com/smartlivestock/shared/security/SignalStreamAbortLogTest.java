@@ -405,8 +405,7 @@ class SignalStreamAbortLogTest {
     void missingPathVariableStaysServerErrorWith500() throws Exception {
         try {
             startApplication(300);
-            String response = httpGet(port(), STREAM_PATH.replace("{farmId}", "1")
-                    + "?ticket=x&ghost=1");
+            String response = httpGet(port(), "/health");
             assertTrue(firstLine(response).contains(" 500"),
                     "a missing path variable is a server-side routing bug and must stay 500, got: "
                             + firstLine(response) + describeOwnErrorEvents());
@@ -467,6 +466,51 @@ class SignalStreamAbortLogTest {
             assertNoError();
         } finally {
             closeQuietly(openConnections);
+            stopContext();
+            detachCapture();
+        }
+    }
+
+    /**
+     * The stream stub only produces text/event-stream, so a JSON-only Accept
+     * is rejected during handler-mapping with
+     * {@code HttpMediaTypeNotAcceptableException} — the request never reaches
+     * the controller, so missing ticket / forged ticket / invalid cursor all
+     * surface as the same 406 (previously: generic 500 + ERROR, the dev
+     * report on #61). A JSON client can still read the error body because
+     * the advice method itself carries no produces restriction.
+     */
+    @Test
+    void jsonOnlyAcceptOnStreamEndpointGets406WithoutErrorLog() throws Exception {
+        try {
+            startApplication(300);
+            String path = STREAM_PATH.replace("{farmId}", "1");
+            String missingTicket = httpGetWithCookie(port(), path, "application/json", null);
+            assertTrue(firstLine(missingTicket).contains(" 406"),
+                    "missing ticket with JSON-only accept must yield 406, got: "
+                            + firstLine(missingTicket) + describeOwnErrorEvents());
+            assertTrue(missingTicket.contains("VALIDATION_ERROR"),
+                    "a JSON client must be able to read the 406 body, got: " + missingTicket);
+            String forged = httpGetWithCookie(port(),
+                    path + "?ticket=" + UUID.randomUUID() + "&probe=ticket",
+                    "application/json", null);
+            assertTrue(firstLine(forged).contains(" 406"),
+                    "forged ticket with JSON-only accept must yield 406, got: "
+                            + firstLine(forged) + describeOwnErrorEvents());
+            assertTrue(forged.contains("VALIDATION_ERROR"),
+                    "a JSON client must be able to read the 406 body, got: " + forged);
+            String badCursor = httpGetWithCookie(port(),
+                    path + "?ticket=x&probe=limit&cursor=abc",
+                    "application/json", null);
+            assertTrue(firstLine(badCursor).contains(" 406"),
+                    "invalid cursor with JSON-only accept must yield 406, got: "
+                            + firstLine(badCursor) + describeOwnErrorEvents());
+            assertTrue(badCursor.contains("VALIDATION_ERROR"),
+                    "a JSON client must be able to read the 406 body, got: " + badCursor);
+            settle();
+            stopContext();
+            assertNoError();
+        } finally {
             stopContext();
             detachCapture();
         }
@@ -1077,14 +1121,16 @@ class SignalStreamAbortLogTest {
         /**
          * A handler method that reads a path variable its mapping template
          * does not provide is a server-side routing bug; this stub has
-         * exactly that shape on the same stream path, gated to
-         * {@code ghost=1} requests so it never interferes with the regular
-         * scenarios. Argument resolution fails with
+         * exactly that shape on {@code /health} (permit-all and otherwise
+         * unmapped in this slice). Argument resolution fails with
          * MissingPathVariableException before the method runs, which is the
          * production failure the review of issue #61 asked to keep a server
-         * error.
+         * error. Kept OFF the stream path: an extra mapping there would turn
+         * the json-only-Accept matrix of issue #61 into
+         * UnsatisfiedServletRequestParameterException and hide the real
+         * production behaviour.
          */
-        @GetMapping(path = STREAM_PATH, params = "ghost=1")
+        @GetMapping("/health")
         public SseEmitter misroutedTemplateVariable(@PathVariable("ghost") long ghost) {
             // Never runs: argument resolution fails first.
             return null;
