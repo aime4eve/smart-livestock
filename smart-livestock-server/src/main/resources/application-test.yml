@@ -23,3 +23,11 @@ spring:
   autoconfigure:
     exclude:
       - org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration
+datagen:
+  # Seed rows are dated 2026-04-08 (livestock.last_position_at, GPS logs
+  # derived from it), i.e. outside the retention window. On its daily 03:00 UTC
+  # cron the purge deleted them mid-suite, and every test reading seeded GPS
+  # rows failed whenever a run crossed that moment (master 44987c9f, 2026-12-04:
+  # "farm 1 has seeded installations" was empty at 03:00:18). "-" keeps the
+  # purge off the scheduler; DataRetentionServiceTest calls it directly.
+  retention-cron: "-"

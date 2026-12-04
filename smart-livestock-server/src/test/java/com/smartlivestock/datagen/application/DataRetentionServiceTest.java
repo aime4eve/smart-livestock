@@ -2,6 +2,8 @@ package com.smartlivestock.datagen.application;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import java.lang.reflect.Method;
+import java.util.Properties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -9,7 +11,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.util.PropertyPlaceholderHelper;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -53,5 +59,26 @@ class DataRetentionServiceTest {
         verify(entityManager).createNativeQuery(contains("DELETE FROM gps_logs"));
         verify(entityManager).createNativeQuery(contains("DELETE FROM alert_read_status"));
         verify(entityManager).createNativeQuery(contains("DELETE FROM alerts"));
+    }
+
+    /**
+     * Under the test profile the purge must stay off the scheduler: seed rows
+     * are dated 2026-04-08, outside the retention window, so a scheduler-driven
+     * purge deletes them mid-suite (master 44987c9f went red at 03:00:18 UTC on
+     * 2026-12-04 with "farm 1 has seeded installations" empty).
+     */
+    @Test
+    void purgeOldData_cronIsDisabledUnderTheTestProfile() throws NoSuchMethodException {
+        YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+        yaml.setResources(new ClassPathResource("application-test.yml"));
+        Properties testProfile = yaml.getObject();
+
+        Method purge = DataRetentionService.class.getMethod("purgeOldData");
+        String template = purge.getAnnotation(Scheduled.class).cron();
+
+        String resolved = new PropertyPlaceholderHelper("${", "}", ":", true)
+                .replacePlaceholders(template, testProfile::getProperty);
+
+        assertThat(resolved).isEqualTo(Scheduled.CRON_DISABLED);
     }
 }
