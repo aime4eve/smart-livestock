@@ -140,6 +140,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAdmin => 'Admin';
 
   @override
+  String get navPlatformAdmin => 'Platform Console';
+
+  @override
+  String get navSubscriptionPlan => 'Subscription Plans';
+
+  @override
+  String get navSubscriptionHealth => 'Subscription Health';
+
+  @override
+  String get navFenceValidationGuide => 'Validation Guide';
+
+  @override
   String get navOverview => 'Overview';
 
   @override

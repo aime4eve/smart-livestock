@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip
 import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/app_route_l10n.dart';
 
 class ContractsPage extends ConsumerStatefulWidget {
   const ContractsPage({super.key});
@@ -28,7 +29,7 @@ class _ContractsPageState extends ConsumerState<ContractsPage> {
         ref.read(contractManagementControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppRoute.platformContracts.label)),
+      appBar: AppBar(title: Text(AppRoute.platformContracts.localizedLabel(l10n))),
       body: asyncData.when(
       data: (data) {
         final filtered = _statusFilter.isEmpty

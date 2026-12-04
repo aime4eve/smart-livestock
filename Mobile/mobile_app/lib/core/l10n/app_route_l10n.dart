@@ -3,17 +3,15 @@ import '../../l10n/gen/app_localizations.dart';
 
 /// Localized display labels for [AppRoute] values.
 ///
-/// Keeps `AppRoute.label` (Chinese) as a test/fallback string while
-/// production UI reads the translated label via this extension.
+/// Localized labels for every [AppRoute]; `AppRoute.label` (Chinese) stays
+/// only as enum metadata / test fallback — production UI never reads it.
 extension AppRouteL10n on AppRoute {
   String localizedLabel(AppLocalizations l10n) {
     switch (this) {
       case AppRoute.login:
         return l10n.navLogin;
       case AppRoute.selectContext:
-        // Super-admin picker title key lands with the picker UI task;
-        // the Chinese fallback label is used until then.
-        return label;
+        return l10n.superPickerTitle;
       case AppRoute.ranch:
         return l10n.navRanch;
       case AppRoute.twin:
@@ -43,13 +41,15 @@ extension AppRouteL10n on AppRoute {
       case AppRoute.fenceConflict:
         return l10n.navFence;
       case AppRoute.fenceValidation:
+        return l10n.fenceValidationTitle;
       case AppRoute.fenceValidationNew:
+        return l10n.fenceValidationNew;
       case AppRoute.fenceValidationDetail:
+        return l10n.fenceValidationDetailTitle;
       case AppRoute.fenceValidationCompare:
+        return l10n.fenceValidationCompareTitle;
       case AppRoute.fenceValidationGuide:
-        // Not a bottom-nav destination; the page AppBar carries the localized
-        // title. Keep the stable Chinese fallback for route metadata.
-        return label;
+        return l10n.navFenceValidationGuide;
       case AppRoute.b2bAdmin:
         return l10n.navOverview;
       case AppRoute.b2bAdminFarms:
@@ -65,30 +65,53 @@ extension AppRouteL10n on AppRoute {
       case AppRoute.platformRevenue:
         return l10n.navRevenue;
       case AppRoute.devices:
+        return l10n.devicesManagement;
       case AppRoute.deviceDetail:
-     case AppRoute.livestockList:
-     case AppRoute.livestockDetail:
+        return l10n.deviceDetailTitle;
+      case AppRoute.livestockList:
+        return l10n.livestockListTitle;
+      case AppRoute.livestockDetail:
+        return l10n.livestockDetailTitle;
       case AppRoute.stats:
+        return l10n.cmpFeatureStats;
       case AppRoute.subscription:
+        return l10n.mineSubscriptionTitle;
       case AppRoute.checkout:
+        return l10n.checkoutTitle;
       case AppRoute.subscriptionPlan:
+        return l10n.navSubscriptionPlan;
       case AppRoute.admin:
+        return l10n.navAdmin;
       case AppRoute.platformAdmin:
+        return l10n.navPlatformAdmin;
       case AppRoute.platformSubscriptions:
+        return l10n.subServiceManagement;
       case AppRoute.platformSubscriptionHealth:
+        return l10n.navSubscriptionHealth;
       case AppRoute.platformDeploymentLicense:
+        return l10n.deploymentLicenseTitle;
       case AppRoute.platformApiAuth:
+        return l10n.mineApiAuthTitle;
       case AppRoute.platformAuditLog:
+        return l10n.adminAuditLog;
       case AppRoute.platformFeatureGates:
+        return l10n.adminFeatureGates;
       case AppRoute.platformAnalytics:
+        return l10n.adminAnalytics;
       case AppRoute.platformTileAdmin:
+        return l10n.adminTileManagement;
       case AppRoute.platformDeviceProfiles:
+        return l10n.deviceProfileRuleTitle;
       case AppRoute.platformGpsQuality:
+        return l10n.gpsQualityTitle;
       case AppRoute.platformTelemetryImport:
+        return l10n.telemetryImportTitle;
       case AppRoute.platformDatagen:
+        return l10n.datagenConsoleTitle;
       case AppRoute.platformGatewayOverview:
+        return l10n.gatewayAdminTitle;
       case AppRoute.offlineTileManagement:
-        return label;
+        return l10n.offlineTileTitle;
     }
   }
 }

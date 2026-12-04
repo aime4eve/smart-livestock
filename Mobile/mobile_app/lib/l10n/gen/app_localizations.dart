@@ -356,6 +356,30 @@ abstract class AppLocalizations {
   /// **'后台'**
   String get navAdmin;
 
+  /// No description provided for @navPlatformAdmin.
+  ///
+  /// In zh, this message translates to:
+  /// **'平台后台'**
+  String get navPlatformAdmin;
+
+  /// No description provided for @navSubscriptionPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'套餐选择'**
+  String get navSubscriptionPlan;
+
+  /// No description provided for @navSubscriptionHealth.
+  ///
+  /// In zh, this message translates to:
+  /// **'订阅健康度'**
+  String get navSubscriptionHealth;
+
+  /// No description provided for @navFenceValidationGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证指南'**
+  String get navFenceValidationGuide;
+
   /// No description provided for @navOverview.
   ///
   /// In zh, this message translates to:

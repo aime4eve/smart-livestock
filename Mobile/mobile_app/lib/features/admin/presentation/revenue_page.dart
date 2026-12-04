@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/app_route_l10n.dart';
 
 class RevenuePage extends ConsumerWidget {
   const RevenuePage({super.key});
@@ -17,7 +18,7 @@ class RevenuePage extends ConsumerWidget {
     final controller = ref.read(revenueControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppRoute.platformRevenue.label)),
+      appBar: AppBar(title: Text(AppRoute.platformRevenue.localizedLabel(l10n))),
       body: asyncData.when(
       data: (data) => SingleChildScrollView(
         key: const Key('page-revenue'),

@@ -138,6 +138,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navAdmin => '后台';
 
   @override
+  String get navPlatformAdmin => '平台后台';
+
+  @override
+  String get navSubscriptionPlan => '套餐选择';
+
+  @override
+  String get navSubscriptionHealth => '订阅健康度';
+
+  @override
+  String get navFenceValidationGuide => '验证指南';
+
+  @override
   String get navOverview => '概览';
 
   @override
