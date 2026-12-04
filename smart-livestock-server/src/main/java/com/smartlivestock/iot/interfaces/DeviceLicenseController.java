@@ -67,6 +67,14 @@ public class DeviceLicenseController {
             @RequestBody Map<String, Object> body) {
         Long tenantId = TenantContext.getCurrentTenant();
         Long deviceId = toLong(body.get("deviceId"));
+        if (deviceId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "deviceId 不能为空");
+        }
+        // GitLab #60: device_licenses.device_id is globally unique (V3) — a
+        // foreign-tenant activation would squat that slot and lock the real
+        // owner out of activating their own device. The device must belong
+        // to the current tenant before anything is written.
+        appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
         ActivateLicenseCommand command = new ActivateLicenseCommand(deviceId, tenantId);
         DeviceLicenseDto license = deviceLicenseApplicationService.activateLicense(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(license));

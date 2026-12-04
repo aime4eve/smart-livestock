@@ -58,7 +58,7 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
     private static String owner2Token;
     private static Long f1, f2, f3, f1x, f1d;
     private static Long l1, l2, l3, l1x, l1x2, l1x3;
-    private static Long d1, d3, d1x, d1x2, d1x3;
+    private static Long d1, d3, d3b, d1x, d1x2, d1x3;
     private static Long i1, i3, i1x;
     private static Long lic1, lic3, lic1x;
     private static Long a1, a1b, a1c, a1d, a1e, a1f, a1g, a1h, a1i, a2, a3;
@@ -158,6 +158,7 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
         d1x2 = createActiveDevice(ownerToken, 1L, "GATE60-D1X2"); // uninstall fixture
         d1x3 = createActiveDevice(ownerToken, 1L, "GATE60-D1X3"); // license fixture
         d3 = createActiveDevice(owner2Token, farm3Id, "GATE60-D3");
+        d3b = createActiveDevice(owner2Token, farm3Id, "GATE60-D3B"); // license-squat fixture
 
         // ── installations ──
         i1 = createInstallation(ownerToken, 1L, d1, l1);
@@ -663,6 +664,23 @@ class AppOwnershipJourneyTest extends AbstractJourneyTest {
                 .as("revoke cross-tenant license must 404").isEqualTo(HttpStatus.NOT_FOUND);
         var lic3After = getApi(platformAdminToken, "/api/v1/device-licenses/" + lic3);
         assertThat(lic3After.get("status")).as("lic3 still ACTIVE").isEqualTo("ACTIVE");
+
+        // License-squatting (GitLab #60 review round 3): tenant 1 must not be
+        // able to activate a license for tenant 2's license-less device —
+        // device_licenses.device_id is globally unique, so a foreign row
+        // would permanently lock the real owner out. Use a FRESH device
+        // (d3b) — the existing lic3/d3 pair would hit the unique constraint
+        // before the guard fires.
+        var squat = postRaw(ownerToken, "/api/v1/device-licenses", Map.of("deviceId", d3b));
+        assertThat(squat.getStatusCode())
+                .as("tenant-1 license activation for tenant-2 device must 404")
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        Integer d3bLicenseRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM device_licenses WHERE device_id = ?", Integer.class, d3b);
+        assertThat(d3bLicenseRows).as("no license row squatted for d3b").isZero();
+        // the real owner still activates freely — slot not squatted
+        Long lic3b = createLicense(owner2Token, d3b);
+        assertThat(lic3b).as("owner2 activates d3b after the rejected squat").isNotNull();
     }
 
     // ── epidemic marks (Task 4) ───────────────────────────────────────

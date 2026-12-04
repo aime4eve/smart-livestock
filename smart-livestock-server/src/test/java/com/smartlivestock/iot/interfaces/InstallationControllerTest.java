@@ -210,6 +210,33 @@ class InstallationControllerTest {
             verifyNoInteractions(installationApplicationService);
         }
 
+        /** Missing ids answer 400 before the guards (bad request, not a 500). */
+        @Test
+        void missingDeviceIdIsRejectedAs400() throws Exception {
+            loginAs();
+
+            mvc.perform(post(BASE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"livestockId\":" + LIVESTOCK_ID + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+            verifyNoInteractions(installationApplicationService, deviceRepository, ranchQueryPort);
+        }
+
+        @Test
+        void missingLivestockIdIsRejectedAs400() throws Exception {
+            loginAs();
+
+            mvc.perform(post(BASE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"deviceId\":" + DEVICE_ID + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+            verifyNoInteractions(installationApplicationService, deviceRepository, ranchQueryPort);
+        }
+
         /** Own-tenant device + same-farm livestock reaches the service. */
         @Test
         void ownTenantDeviceWithSameFarmLivestockPasses() throws Exception {

@@ -295,6 +295,10 @@ class ResourceOwnershipGateTest {
             "POST /api/v1/farms/{farmId}/alerts/batch-read — body alertIds; WIRED: all-or-nothing requireAlertInFarm, whole batch 404 (Task 2)",
             "POST /api/v1/farms/{farmId}/alerts/batch-dismiss — body alertIds; WIRED: all-or-nothing requireAlertInFarm, whole batch 404 (Task 2)",
             "POST /api/v1/farms/{farmId}/alerts/batch-handle — body alertIds; WIRED: all-or-nothing requireAlertInFarm, whole batch 404 (Task 2)",
+            "POST /api/v1/device-licenses — body deviceId; WIRED: requireDeviceInTenant before activation ( guards the globally-unique device_id slot, #60 review round 3)",
+            "POST /api/v1/farms/{farmId}/health/epidemic/dispositions — body livestockId/sourceLivestockId; EXEMPT: EpidemicWorkbenchService resolves the animal through the farm-scoped workbench (request.livestockId must exist in workbench(farmId, …) entries, else 404 'error.epidemicLivestockNotFound')",
+            "POST /api/v1/farms/{farmId}/tile-download-log — body farmTileTaskId/userId; UNWIRED: ids are not validated, only one download-log row is written (log pollution) — batch 2 evaluation",
+            "POST /api/v1/farms/{farmId}/members — body userId; UNWIRED: userId is not tenant-checked — #62 role-gate scope",
             "GET /api/v1/farms/{farmId}/installations?livestockId= — query livestockId; DEFERRED batch 2 (unvalidated foreign id lists foreign bindings)",
             "GET /api/v1/farms/{farmId}/signals/livestock?livestockIds= — query livestockIds; SAFE: SignalQueryService intersects with the farm's full livestock set"
     );
@@ -458,6 +462,7 @@ class ResourceOwnershipGateTest {
                 "POST /api/v1/farms/{farmId}/alerts/batch-read",
                 "POST /api/v1/farms/{farmId}/alerts/batch-dismiss",
                 "POST /api/v1/farms/{farmId}/alerts/batch-handle",
+                "POST /api/v1/device-licenses",
                 "GET /api/v1/farms/{farmId}/installations?livestockId=")) {
             assertThat(BODY_RESOURCE_LEDGER.stream().anyMatch(e -> e.startsWith(required)))
                     .as("ledger entry missing: %s", required)
