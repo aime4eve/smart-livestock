@@ -36,7 +36,9 @@ public class AlertController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String severity,
             @RequestParam(required = false) String types,
+            @RequestParam(required = false) Long livestockId,
             @RequestParam(required = false) Long fenceId,
+            @RequestParam(required = false) Long deviceId,
             @RequestParam(defaultValue = "false") boolean unreadOnly) {
         Long userId = getCurrentUserId();
         int safePage = Math.max(page, 1);
@@ -45,7 +47,8 @@ public class AlertController {
                 ? List.of()
                 : List.of(types.split(","));
         AlertRepository.AlertPage<AlertDto> result = alertApplicationService.listByFarmPaged(
-                farmId, userId, status, severity, typeList, fenceId, unreadOnly, safePage, safePageSize);
+                farmId, userId, status, severity, typeList, livestockId, fenceId, deviceId,
+                unreadOnly, safePage, safePageSize);
         Map<String, Object> data = Map.of(
                 "items", result.items(),
                 "page", safePage,

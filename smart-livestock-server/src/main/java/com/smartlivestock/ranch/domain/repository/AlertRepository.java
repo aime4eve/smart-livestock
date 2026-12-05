@@ -42,7 +42,8 @@ public interface AlertRepository {
      */
     AlertPage<Alert> findPageByFilters(Long farmId, Collection<AlertStatus> statuses,
                                        Severity severity, Collection<String> types,
-                                       Long fenceId, boolean unreadOnly, Long readerId,
+                                       Long livestockId, Long fenceId, Long deviceId,
+                                       boolean unreadOnly, Long readerId,
                                        int page, int size);
 
     /** Platform-wide alert count with the given status (admin dashboard, NIX-202). */

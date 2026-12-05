@@ -49,7 +49,8 @@ public class OpenAlertController {
 
         // userId null: open API has no per-user read concept
         AlertRepository.AlertPage<AlertDto> result = alertApplicationService.listByFarmPaged(
-                farmId, null, status, severity, List.of(), null, false, effectivePage, effectivePageSize);
+                farmId, null, status, severity, List.of(), null, null, null, false,
+                effectivePage, effectivePageSize);
 
         Map<String, Object> data = Map.of(
                 "items", result.items(),
