@@ -84,7 +84,9 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
 
     @Query("SELECT a FROM AlertJpaEntity a WHERE a.farmId = :farmId "
             + "AND a.status IN :statuses AND a.severity IN :severities AND a.type IN :types "
+            + "AND (:livestockId IS NULL OR a.livestockId = :livestockId) "
             + "AND (:fenceId IS NULL OR a.fenceId = :fenceId) "
+            + "AND (:deviceId IS NULL OR a.deviceId = :deviceId) "
             + "AND (:unreadOnly = false OR a.id NOT IN "
             + "(SELECT ars.alertId FROM AlertReadStatusJpaEntity ars WHERE ars.userId = :readerId)) "
             + "ORDER BY a.id DESC")
@@ -92,21 +94,27 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
                                        @Param("statuses") Collection<String> statuses,
                                        @Param("severities") Collection<String> severities,
                                        @Param("types") Collection<String> types,
+                                       @Param("livestockId") Long livestockId,
                                        @Param("fenceId") Long fenceId,
+                                       @Param("deviceId") Long deviceId,
                                        @Param("unreadOnly") boolean unreadOnly,
                                        @Param("readerId") Long readerId,
                                        Pageable pageable);
 
     @Query("SELECT COUNT(a) FROM AlertJpaEntity a WHERE a.farmId = :farmId "
             + "AND a.status IN :statuses AND a.severity IN :severities AND a.type IN :types "
+            + "AND (:livestockId IS NULL OR a.livestockId = :livestockId) "
             + "AND (:fenceId IS NULL OR a.fenceId = :fenceId) "
+            + "AND (:deviceId IS NULL OR a.deviceId = :deviceId) "
             + "AND (:unreadOnly = false OR a.id NOT IN "
             + "(SELECT ars.alertId FROM AlertReadStatusJpaEntity ars WHERE ars.userId = :readerId))")
     long countByFilters(@Param("farmId") Long farmId,
                         @Param("statuses") Collection<String> statuses,
                         @Param("severities") Collection<String> severities,
                         @Param("types") Collection<String> types,
+                        @Param("livestockId") Long livestockId,
                         @Param("fenceId") Long fenceId,
+                        @Param("deviceId") Long deviceId,
                         @Param("unreadOnly") boolean unreadOnly,
                         @Param("readerId") Long readerId);
 

@@ -128,13 +128,13 @@ class AlertReadStatusTest {
     void listWithReadStatus_multiUserIsolation() {
         Alert alert1 = createActiveAlert(1L);
         Alert alert2 = createActiveAlert(2L);
-        when(alertRepository.findPageByFilters(eq(1L), anyCollection(), isNull(), anyCollection(), isNull(), eq(false), eq(200L), eq(1), eq(20)))
+        when(alertRepository.findPageByFilters(eq(1L), anyCollection(), isNull(), anyCollection(), isNull(), isNull(), isNull(), eq(false), eq(200L), eq(1), eq(20)))
                 .thenReturn(new AlertRepository.AlertPage<>(List.of(alert1, alert2), 2));
         // User 200 has read alert 1 but not alert 2
         when(readStatusRepository.findReadAlertIdsByUserId(eq(200L), anyCollection()))
                 .thenReturn(Set.of(1L));
 
-        AlertRepository.AlertPage<AlertDto> result = service.listByFarmPaged(1L, 200L, null, null, List.of(), null, false, 1, 20);
+        AlertRepository.AlertPage<AlertDto> result = service.listByFarmPaged(1L, 200L, null, null, List.of(), null, null, null, false, 1, 20);
 
         assertThat(result.items()).hasSize(2);
         assertThat(result.total()).isEqualTo(2);
@@ -169,10 +169,10 @@ class AlertReadStatusTest {
     @Test
     @DisplayName("listByFarmPaged — 空列表直接返回空")
     void listWithReadStatus_emptyFarm() {
-        when(alertRepository.findPageByFilters(eq(99L), anyCollection(), isNull(), anyCollection(), isNull(), eq(false), eq(200L), eq(1), eq(20)))
+        when(alertRepository.findPageByFilters(eq(99L), anyCollection(), isNull(), anyCollection(), isNull(), isNull(), isNull(), eq(false), eq(200L), eq(1), eq(20)))
                 .thenReturn(new AlertRepository.AlertPage<>(List.of(), 0));
 
-        AlertRepository.AlertPage<AlertDto> result = service.listByFarmPaged(99L, 200L, null, null, List.of(), null, false, 1, 20);
+        AlertRepository.AlertPage<AlertDto> result = service.listByFarmPaged(99L, 200L, null, null, List.of(), null, null, null, false, 1, 20);
 
         assertThat(result.items()).isEmpty();
         verify(readStatusRepository, never()).findReadAlertIdsByUserId(any(), any());
