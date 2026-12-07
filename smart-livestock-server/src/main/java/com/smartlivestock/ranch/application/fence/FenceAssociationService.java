@@ -1,0 +1,52 @@
+package com.smartlivestock.ranch.application.fence;
+
+import com.smartlivestock.ranch.domain.model.Fence;
+import com.smartlivestock.ranch.domain.model.FenceState;
+import com.smartlivestock.ranch.domain.model.GpsCoordinate;
+import com.smartlivestock.ranch.domain.service.FenceStateClassifier;
+import com.smartlivestock.ranch.domain.service.SignedDistanceService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Issue #78 §4.8: a fence is associated with an animal when the previous or
+ * current credible fix is inside / APPROACHING it, or when the animal already
+ * has a recent FENCE_* alert for it (including DISMISSED / AUTO_RESOLVED, R2).
+ * Unassociated fences never raise an exit alert, which prevents farm-wide fan-out.
+ */
+@Component
+@RequiredArgsConstructor
+public class FenceAssociationService {
+
+    private final SignedDistanceService signedDistanceService;
+    private final FenceStateClassifier classifier;
+
+    public Set<Long> associate(GpsCoordinate previous, GpsCoordinate current,
+                               List<Fence> fences, Set<Long> alertedFenceIds) {
+        Set<Long> associated = new HashSet<>(alertedFenceIds);
+        for (Fence fence : fences) {
+            // Associate when the animal is (or was) inside/APPROACHING this
+            // fence. A fix that is merely outside does not associate a fence:
+            // that is what prevents farm-wide fan-out (issue #78 §4.8).
+            if (inside(fence, previous) || inside(fence, current)) {
+                associated.add(fence.getId());
+            }
+        }
+        return associated;
+    }
+
+    private boolean inside(Fence fence, GpsCoordinate point) {
+        if (point == null) {
+            return false;
+        }
+        SignedDistanceService.FenceDistance distance =
+                signedDistanceService.evaluate(fence, point);
+        FenceState state = classifier.classify(
+                distance.signedDistance(), fence.getBufferDistance());
+        return state == FenceState.SAFE || state == FenceState.APPROACHING;
+    }
+}
