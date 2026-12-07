@@ -93,6 +93,13 @@ public class SignalRevisionService {
     }
 
     public void validateListCursor(FarmSignalRevision revision, long cursor) {
+        // Zero is always an initial full sync, even when the revision row is
+        // stale or the replay window has overflowed: there is no delta to
+        // replay, the endpoint returns the full status projection. Same rule
+        // as the map cursor's 0:0:0 (see validateMapCursor).
+        if (cursor == 0) {
+            return;
+        }
         validateRevision("status", cursor, revision.statusRevision(), revision.updatedAt());
     }
 

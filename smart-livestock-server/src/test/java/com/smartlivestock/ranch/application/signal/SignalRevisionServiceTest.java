@@ -125,6 +125,20 @@ class SignalRevisionServiceTest {
     }
 
     @Test
+    void listCursorZeroIsAlwaysInitialFullSync() {
+        // Zero means "send the full status projection" (see getLivestockSignals'
+        // initialSync branch); it has no delta to replay, so neither the replay
+        // window nor the freshness guard may reject it.
+        Instant old = Instant.now().minusSeconds(25 * 3600);
+        SignalRevisionService.FarmSignalRevision revision = new SignalRevisionService.FarmSignalRevision(
+                1L, 5_000L, 5_000L, 5_000L, old
+        );
+
+        assertThatCode(() -> service.validateListCursor(revision, 0L))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void allZeroMapCursorIsAlwaysInitialFullSync() {
         SignalRevisionService.FarmSignalRevision revision = new SignalRevisionService.FarmSignalRevision(
                 1L, 5_000L, 6_000L, 7_000L, Instant.now()
