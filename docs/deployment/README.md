@@ -30,6 +30,7 @@
 | **交付工程师**，去客户现场装机 | [release-install-guide.md](release-install-guide.md) | 主文档：从发布包到系统可用每一步怎么做 |
 | **交付工程师**，出发前/遇到坑 | [release-deployment-playbook.md](release-deployment-playbook.md) | 86/223 双机实战复盘：顺序、真实耗时、必须先知道的坑 |
 | **运维/售后**，交付之后长期维护 | [release-operations-guide.md](release-operations-guide.md) | 巡检、日志、备份恢复、续期、升级、证书更换 |
+| **交付工程师**，配置/信任 HTTPS 证书 | [tls-certificate-deployment.md](tls-certificate-deployment.md) | 证书继承与签发、浏览器安装根 CA、轮换与排障 |
 | **发布负责人**，放行前把关 | [release-checklist.md](release-checklist.md) | 逐项勾选清单，操作指向安装/运维指南 |
 
 ## 本目录文档清单
@@ -40,6 +41,7 @@
 | [release-install-guide.md](release-install-guide.md) | ③ 客户交付 | 交付工程师 |
 | [release-deployment-playbook.md](release-deployment-playbook.md) | ③ 客户交付（实战参考） | 交付工程师 |
 | [release-operations-guide.md](release-operations-guide.md) | ④ 长期运维 | 运维/售后 |
+| [tls-certificate-deployment.md](tls-certificate-deployment.md) | ③ 客户交付 / 证书与信任 | 交付工程师 |
 | [release-checklist.md](release-checklist.md) | ⑤ 发布把关 | 发布负责人 |
 
 ## 关联文档（不在本目录，但属于闭环）
@@ -51,6 +53,18 @@
 | [`docs/superpowers/specs/2026-09-05-admin-bootstrap-design.md`](../superpowers/specs/2026-09-05-admin-bootstrap-design.md) | 设计历史归档（spec 惯例位置） | 账号随证书诞生的设计依据 |
 | [`docs/superpowers/specs/2026-09-07-deploy-tls-ca-design.md`](../superpowers/specs/2026-09-07-deploy-tls-ca-design.md) | 设计历史归档 | 部署 TLS 证书统一签发的设计依据 |
 | [`docs/reference/deployment.md`](../reference/deployment.md) | 内部 dev/test 环境，与上市交付无关 | 只在内部开发环境时看 |
+
+## certs/ 目录：客户端信任用的公开根证书
+
+| 文件 | 用途 |
+|---|---|
+| `livestock-internal-root-ca.crt` | 内网根 CA（PEM），macOS / Linux 导入 |
+| `livestock-internal-root-ca.cer` | 同证书 DER，Windows 双击导入 |
+
+- 根证书公开、可入库；**服务器私钥 `privkey.pem` 与 CA 私钥只在目标机，权限 600，禁止入库**。
+- 用于让浏览器信任 86 / 223 的自签 HTTPS（根 CA `CN=NIX184 Local Dev CA`）；安装、验证与排障见
+  [tls-certificate-deployment.md](tls-certificate-deployment.md)。
+- 仅限内部 beta；客户环境交付用公信 CA。
 
 ## 维护约定
 
