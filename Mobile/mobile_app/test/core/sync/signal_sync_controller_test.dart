@@ -63,6 +63,20 @@ class _FakeSessionController extends SessionController {
   );
 }
 
+/// Session controller whose active farm can be changed between rebuilds.
+String _mutableFarmId = '1';
+
+class _MutableSessionController extends SessionController {
+  @override
+  AppSession build() => AppSession.authenticated(
+    role: UserRole.owner,
+    accessToken: 'test-token',
+    userId: 9,
+    tenantId: 1,
+    activeFarmId: _mutableFarmId,
+  );
+}
+
 class _FakeSignalRepository implements SignalRepository {
   _FakeSignalRepository({
     this.forbidMap = false,
@@ -152,7 +166,7 @@ class _FakeSignalRepository implements SignalRepository {
       );
     }
     return MapSignalResponse(
-      farmId: '1',
+      farmId: farmId,
       statusRevision: statusRevision,
       positionRevision: 1,
       fenceGeometryRevision: 1,
@@ -514,6 +528,98 @@ void main() {
     expect(repository.mapCalls, greaterThan(callsAfterResync));
     await tester.pump(const Duration(seconds: 3));
     expect(repository.mapCalls, greaterThan(callsAfterResync + 1));
+  });
+
+  testWidgets('cursor-too-old resync does not flash the outage banner', (
+    tester,
+  ) async {
+    // A SIGNAL_CURSOR_TOO_OLD answer is a normal protocol step: the client
+    // resets to cursor zero and refetches. It must not raise `stale`, or the
+    // ranch-page outage banner flashes on every poll of a quiet farm.
+    final repository = _FakeSignalRepository();
+    await _pumpController(tester, repository: repository);
+
+    await tester.pump(const Duration(milliseconds: 150)); // initial fetch
+    expect(repository.mapCalls, 1);
+    expect(
+      containerOf(tester).read(signalSyncControllerProvider).stale,
+      isFalse,
+    );
+
+    // Advance to the second poll (three seconds after subscribing) while
+    // stopping short of the 100ms resync debounce, so the state raised by
+    // the cursor-too-old branch is observable before the resync lands.
+    await tester.pump(const Duration(milliseconds: 2850));
+    await tester.pump();
+    expect(repository.mapCalls, 2);
+    final reset = containerOf(tester).read(signalSyncControllerProvider);
+    expect(reset.cursor, '0:0:0');
+    expect(
+      reset.stale,
+      isFalse,
+      reason: 'a protocol resync is not an outage',
+    );
+    expect(
+      reset.error,
+      isA<ConflictException>(),
+      reason: 'the error is still recorded for diagnostics',
+    );
+
+    await tester.pump(const Duration(milliseconds: 150)); // resync completes
+    final resynced = containerOf(tester).read(signalSyncControllerProvider);
+    expect(resynced.stale, isFalse);
+    expect(resynced.error, isNull);
+  });
+
+  testWidgets('a session/farm rebuild keeps the live-signal loop running', (
+    tester,
+  ) async {
+    // ref.onDispose fires on every dependency rebuild, not only on real
+    // disposal. A farm switch used to mark the controller disposed for good,
+    // leaving the ranch page on the "connecting" banner with no requests.
+    _mutableFarmId = '1';
+    final repository = _FakeSignalRepository(cursorTooOldOnCall: 0);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionControllerProvider.overrideWith(
+            _MutableSessionController.new,
+          ),
+          signalRepositoryProvider.overrideWithValue(repository),
+          signalTransportProvider.overrideWithValue(_FakeTransport()),
+        ],
+        child: _SubscriptionProbe(onSubscribed: (_) {}),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    final callsBefore = repository.mapCalls;
+    expect(callsBefore, greaterThanOrEqualTo(1));
+
+    // Mirror the ranch page: something must listen to the sync provider for
+    // a dependency invalidation to rebuild it promptly.
+    final container = containerOf(tester);
+    final listener = container.listen(
+      signalSyncControllerProvider,
+      (_, _) {},
+      fireImmediately: true,
+    );
+    addTearDown(listener.close);
+
+    // Simulate the farm switch: the session provider rebuilds, which rebuilds
+    // the signal controller through its watched dependency.
+    _mutableFarmId = '2';
+    container.invalidate(sessionControllerProvider);
+    await tester.pump();
+
+    await tester.pump(const Duration(seconds: 4));
+    expect(
+      repository.mapCalls,
+      greaterThan(callsBefore),
+      reason: 'the poll loop must survive the rebuild',
+    );
+    final state = containerOf(tester).read(signalSyncControllerProvider);
+    expect(state.farmId, '2');
+    expect(state.mapLoaded, isTrue);
   });
 
   testWidgets('failed polls back off and the delay caps at sixty seconds', (
