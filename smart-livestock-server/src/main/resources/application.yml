@@ -148,6 +148,10 @@ agentic-platform:
 
 # ThingsBoard direct telemetry channel (NIX-179, disabled by default)
 smartlivestock:
+  # Per-device GPS quality provider (issue #78): AUTO -> REPORTED_ACCURACY
+  # -> HISTORICAL_REST -> DEFAULT. P6 not delivered is normal.
+  gps-quality:
+    source: ${GPS_QUALITY_SOURCE:AUTO}
   ns:
     enabled: ${SMARTLIVESTOCK_NS_ENABLED:false}
     base-url: ${SMARTLIVESTOCK_NS_BASE_URL:http://172.17.201.15}
