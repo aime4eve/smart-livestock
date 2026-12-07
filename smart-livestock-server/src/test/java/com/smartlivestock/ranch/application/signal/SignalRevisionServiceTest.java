@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.any;
@@ -97,8 +98,30 @@ class SignalRevisionServiceTest {
                 1L, 8L, 8L, 8L, old
         );
 
-        assertThatThrownBy(() -> service.validateListCursor(revision, 8L))
+        assertThatThrownBy(() -> service.validateListCursor(revision, 7L))
                 .isInstanceOf(SignalCursorTooOldException.class);
+    }
+
+    @Test
+    void mapCursorAtCurrentRevisionIsAcceptedEvenWhenRevisionRowIsOld() {
+        Instant old = Instant.now().minusSeconds(25 * 3600);
+        SignalRevisionService.FarmSignalRevision revision = new SignalRevisionService.FarmSignalRevision(
+                1L, 17L, 1L, 1L, old
+        );
+
+        assertThat(service.validateMapCursor(revision, "17:1:1"))
+                .isEqualTo(new SignalRevisionService.MapCursor(17L, 1L, 1L));
+    }
+
+    @Test
+    void listCursorAtCurrentRevisionIsAcceptedEvenWhenRevisionRowIsOld() {
+        Instant old = Instant.now().minusSeconds(25 * 3600);
+        SignalRevisionService.FarmSignalRevision revision = new SignalRevisionService.FarmSignalRevision(
+                1L, 8L, 8L, 8L, old
+        );
+
+        assertThatCode(() -> service.validateListCursor(revision, 8L))
+                .doesNotThrowAnyException();
     }
 
     @Test

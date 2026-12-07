@@ -124,6 +124,14 @@ public class SignalRevisionService {
             throw new SignalCursorInvalidException(
                     name + " cursor is invalid or ahead of the current signal state");
         }
+        // A cursor already at the current revision has no delta to replay: the
+        // response is empty, so neither the replay window nor the freshness
+        // guard applies. Rejecting it made every poll on a quiet farm (no
+        // revision bump for more than MAX_CURSOR_AGE_HOURS) return 410 and
+        // loop the client through a full resync forever.
+        if (cursor == current) {
+            return;
+        }
         if (current - cursor > REPLAY_LIMIT
                 || updatedAt.isBefore(Instant.now().minus(MAX_CURSOR_AGE_HOURS, ChronoUnit.HOURS))) {
             throw new SignalCursorTooOldException(name + " cursor is too old and requires a full resync");

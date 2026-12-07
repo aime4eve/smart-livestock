@@ -59,6 +59,10 @@ class SignalSyncController extends FarmScopedNotifier<SignalSyncState> {
 
   @override
   SignalSyncState build() {
+    // ref.onDispose also fires when a watched dependency rebuilds (farm or
+    // session change), not only on real disposal. Clear the flag so the poll
+    // loop and transport come back instead of staying dead after a rebuild.
+    _disposed = false;
     final session = ref.watch(sessionControllerProvider);
     final farmId = session.activeFarmId;
     final farmChanged = _farmId != farmId;
@@ -384,10 +388,13 @@ class SignalSyncController extends FarmScopedNotifier<SignalSyncState> {
         _cursorResyncPending = true;
         _failureStreak = 0;
         _cursor = '0:0:0';
+        // A cursor reset is normal protocol flow, not an outage: `stale`
+        // stays false so the outage banner does not flash on every resync.
+        // The error is still recorded for diagnostics.
         state = SignalSyncState(
           farmId: farmId,
           cursor: _cursor,
-          stale: true,
+          stale: false,
           error: e,
         );
         _scheduleRefresh();
