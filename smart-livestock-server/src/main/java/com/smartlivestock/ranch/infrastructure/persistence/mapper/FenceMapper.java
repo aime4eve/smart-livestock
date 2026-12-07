@@ -22,6 +22,8 @@ public final class FenceMapper {
         FenceJpaEntity jpa = new FenceJpaEntity();
         jpa.setId(fence.getId());
         jpa.setFarmId(fence.getFarmId());
+        jpa.setSiteId(fence.getSiteId());
+        jpa.setAlertOnExit(fence.isAlertOnExit());
         jpa.setName(fence.getName());
         jpa.setVertices(toVerticesJson(fence.getVertices()));
         jpa.setColor(fence.getColor());
@@ -36,6 +38,8 @@ public final class FenceMapper {
     }
 
     public static void updateEntity(FenceJpaEntity existing, Fence fence) {
+        existing.setSiteId(fence.getSiteId());
+        existing.setAlertOnExit(fence.isAlertOnExit());
         existing.setName(fence.getName());
         existing.setVertices(toVerticesJson(fence.getVertices()));
         existing.setColor(fence.getColor());
@@ -53,6 +57,8 @@ public final class FenceMapper {
         Fence fence = new Fence();
         fence.setId(jpa.getId());
         fence.setFarmId(jpa.getFarmId());
+        fence.setSiteId(jpa.getSiteId());
+        fence.setAlertOnExit(jpa.isAlertOnExit());
         fence.setName(jpa.getName());
         fence.setVertices(fromVerticesJson(jpa.getVertices()));
         fence.setColor(jpa.getColor());

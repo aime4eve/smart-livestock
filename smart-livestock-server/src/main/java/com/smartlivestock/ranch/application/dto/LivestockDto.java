@@ -30,7 +30,9 @@ public record LivestockDto(
         String activityLevel,
         String ruminationFreq,
         List<DeviceBrief> devices,
-        MarkedSource markedSource
+        MarkedSource markedSource,
+        Long siteId,
+        String siteName
 ) {
     public LivestockDto {
         if (devices == null) {
@@ -77,7 +79,8 @@ public record LivestockDto(
                 livestock.getLastPositionAt(),
                 null, null, null,
                 List.of(),
-                null
+                null,
+                livestock.getSiteId(), null
         );
     }
 
@@ -116,7 +119,8 @@ public record LivestockDto(
                 livestock.getLastPositionAt(),
                 bodyTemp, activityLevel, ruminationFreq,
                 List.of(),
-                null
+                null,
+                livestock.getSiteId(), null
         );
     }
 
@@ -129,7 +133,8 @@ public record LivestockDto(
                 healthStatus, lastLatitude, lastLongitude, lastPositionAt,
                 bodyTemp, activityLevel, ruminationFreq,
                 devices != null ? devices : List.of(),
-                markedSource
+                markedSource,
+                siteId, siteName
         );
     }
 
@@ -144,7 +149,8 @@ public record LivestockDto(
                 devices,
                 state != null
                         ? new MarkedSource(state.diseaseType(), state.markedAt(), state.contactCount())
-                        : null
+                        : null,
+                siteId, siteName
         );
     }
 }

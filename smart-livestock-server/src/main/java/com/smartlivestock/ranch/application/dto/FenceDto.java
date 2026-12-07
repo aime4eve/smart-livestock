@@ -24,7 +24,12 @@ public record FenceDto(
         String shape,
         double areaHectares,
         int livestockCount,
-        Map<String, Object> generationMetadata
+        Map<String, Object> generationMetadata,
+        Long siteId,
+        String siteName,
+        boolean alertOnExit,
+        boolean smallFence,
+        boolean approachUsable
 ) {
     private static final Logger log = LoggerFactory.getLogger(FenceDto.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -39,6 +44,7 @@ public record FenceDto(
      *                       single-fence mutations)
      */
     public static FenceDto from(Fence fence, int livestockCount) {
+        boolean small = isSmallFence(fence);
         return new FenceDto(
                 fence.getId(),
                 fence.getFarmId(),
@@ -53,8 +59,38 @@ public record FenceDto(
                 // the only real computation lived client-side in the editor.
                 FenceAreaCalculator.areaHectares(fence.getVertices()),
                 livestockCount,
-                parseGenerationMetadata(fence.getId(), fence.getGenerationMetadata())
+                parseGenerationMetadata(fence.getId(), fence.getGenerationMetadata()),
+                fence.getSiteId(),
+                null,
+                fence.isAlertOnExit(),
+                small,
+                !small
         );
+    }
+
+    /**
+     * {@code D >= R} with {@code R = 2A/P}: the whole fence sits inside the
+     * approach band, so APPROACHING cannot be computed (issue #78 D2).
+     */
+    private static boolean isSmallFence(Fence fence) {
+        List<GpsCoordinate> vertices = fence.getVertices();
+        if (vertices == null || vertices.size() < 3) {
+            return true;
+        }
+        double areaM2 = FenceAreaCalculator.areaM2(vertices);
+        double perimeter = 0;
+        for (int i = 0; i < vertices.size(); i++) {
+            GpsCoordinate a = vertices.get(i);
+            GpsCoordinate b = vertices.get((i + 1) % vertices.size());
+            perimeter += com.smartlivestock.shared.domain.MovementPhysics.haversineMeters(
+                    a.latitude().doubleValue(), a.longitude().doubleValue(),
+                    b.latitude().doubleValue(), b.longitude().doubleValue());
+        }
+        if (perimeter <= 0) {
+            return true;
+        }
+        double r = 2 * areaM2 / perimeter;
+        return fence.getBufferDistance() >= r;
     }
 
     /**
