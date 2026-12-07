@@ -105,6 +105,7 @@ sed -i "s/^RELEASE_VERSION=<旧>/<新>/" ~/smart-livestock-market-beta-<新版�
 mkdir -p ~/smart-livestock-market-beta-<新版本>/release/secrets/certs
 cp ~/smart-livestock-market-beta-<旧版本>/release/secrets/certs/* \
    ~/smart-livestock-market-beta-<新版本>/release/secrets/certs/
+#    证书部署细节（校验 11/13、生效与验证）见 tls-certificate-deployment.md §2
 
 # 3) 包校验（13/13，注意 §1 的 mawk 教训——旧包在 Ubuntu 上会假 FAIL）
 cd ~/smart-livestock-market-beta-<新版本> && bash release/scripts/verify-release-bundle.sh .
@@ -161,6 +162,7 @@ bash scripts/gen-tls-cert.sh --out secrets/certs \
 - 不带 `--san` 时自动探测本机 IP；`--force` 覆盖已存在的证书。
 - 签完 `docker compose restart nginx` 生效。
 - 一次性手敲等价操作（脚本内部做的事）见下；装 CA 进浏览器信任链后提示即消失。
+- **证书部署与信任**（服务器端继承/签发、客户端导入、轮换与排障）见 `docs/deployment/tls-certificate-deployment.md`；仓库已收录根证书 `docs/deployment/certs/livestock-internal-root-ca.{crt,cer}`。
 
 安装器自签证书一年且不进任何信任链——Chromium 内核浏览器（含 ZCode 内建浏览器、Chrome）直接 `ERR_CERT_AUTHORITY_INVALID` 且无跳过入口。**不要用"忽略证书校验"**（全局降级）。我方演示环境的做法：
 
