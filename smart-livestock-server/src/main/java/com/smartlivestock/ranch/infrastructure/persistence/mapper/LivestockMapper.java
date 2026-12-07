@@ -14,6 +14,7 @@ public final class LivestockMapper {
         LivestockJpaEntity jpa = new LivestockJpaEntity();
         jpa.setId(livestock.getId());
         jpa.setFarmId(livestock.getFarmId());
+        jpa.setSiteId(livestock.getSiteId());
         jpa.setLivestockCode(livestock.getLivestockCode());
         jpa.setBreed(livestock.getBreed());
         jpa.setGender(livestock.getGender());
@@ -37,6 +38,7 @@ public final class LivestockMapper {
         Livestock livestock = new Livestock();
         livestock.setId(jpa.getId());
         livestock.setFarmId(jpa.getFarmId());
+        livestock.setSiteId(jpa.getSiteId());
         livestock.setLivestockCode(jpa.getLivestockCode());
         livestock.setBreed(jpa.getBreed());
         livestock.setGender(jpa.getGender());
@@ -57,6 +59,7 @@ public final class LivestockMapper {
      */
     public static void copyToJpaEntity(Livestock livestock, LivestockJpaEntity jpa) {
         jpa.setFarmId(livestock.getFarmId());
+        jpa.setSiteId(livestock.getSiteId());
         jpa.setLivestockCode(livestock.getLivestockCode());
         jpa.setBreed(livestock.getBreed());
         jpa.setGender(livestock.getGender());

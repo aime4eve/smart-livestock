@@ -32,6 +32,10 @@ public final class AlertMapper {
         jpa.setHandledBy(alert.getHandledBy());
         jpa.setHandledAt(alert.getHandledAt());
         jpa.setSource(alert.getSource());
+        jpa.setPhase(alert.getPhase());
+        jpa.setConfidence(alert.getConfidence());
+        jpa.setQualitySource(alert.getQualitySource());
+        jpa.setLastPushedAt(alert.getLastPushedAt());
         return jpa;
     }
 
@@ -55,6 +59,10 @@ public final class AlertMapper {
         jpa.setHandledBy(alert.getHandledBy());
         jpa.setHandledAt(alert.getHandledAt());
         jpa.setSource(alert.getSource());
+        jpa.setPhase(alert.getPhase());
+        jpa.setConfidence(alert.getConfidence());
+        jpa.setQualitySource(alert.getQualitySource());
+        jpa.setLastPushedAt(alert.getLastPushedAt());
     }
 
     public static Alert toDomain(AlertJpaEntity jpa) {
@@ -75,6 +83,10 @@ public final class AlertMapper {
         alert.reconstituteAcknowledgement(jpa.getAcknowledgedBy(), jpa.getAcknowledgedAt());
         alert.reconstituteHandled(jpa.getHandledBy(), jpa.getHandledAt());
         alert.setSource(jpa.getSource());
+        alert.setPhase(jpa.getPhase());
+        alert.setConfidence(jpa.getConfidence());
+        alert.setQualitySource(jpa.getQualitySource());
+        alert.setLastPushedAt(jpa.getLastPushedAt());
         alert.setCreatedAt(jpa.getCreatedAt());
         return alert;
     }

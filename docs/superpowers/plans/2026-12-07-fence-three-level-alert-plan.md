@@ -1,0 +1,435 @@
+# 三级围栏预警与围栏空间层次 · 实施计划
+
+| 项 | 值 |
+| --- | --- |
+| 文档 | `docs/superpowers/plans/2026-12-07-fence-three-level-alert-plan.md` |
+| 版本 | v1.3（2026-12-07，第二轮复核：P-R1 + L1–L5） |
+| 上游 | `docs/superpowers/specs/2026-12-07-fence-three-level-alert-design.md` v1.3 |
+| 评审 | `docs/superpowers/plans/2026-12-07-fence-three-level-alert-plan-review.md`；spec 评审第三轮 R1–R12 |
+| 决策 | GitLab #78 note 3308 / note 3323 |
+| 执行顺序 | **P1 数据 → P2 告警引擎 → P3 设备质量 → P4 层次管理 → P5 反馈 → P6 固件** |
+| PR 策略 | 每阶段一个 PR；P1 先合并（`application.yml` 已 `out-of-order: true`） |
+| 分支 | `feat/fence-three-level-alert`（master 禁直推） |
+| 状态 | 计划稿，**待用户批准 + 逐项确认 §0.1 后编码** |
+| 基线 | 19 个既有失败（14 Testcontainers + 5 AlertReadStatus mock）；回归对比失败集合 |
+
+---
+
+## 0. 前置与门禁
+
+### 0.1 编码批准时需逐项书面确认（P-L4）
+
+用户 2026-12-07 **批准本计划**（含以下四项口径）；编码自 2026-12-07 起：
+
+1. **Flyway**：`sites` / `site_id` / 复合外键 / `farms.alert_mode` / 数据回填。
+2. **鉴权**：新增端点的角色矩阵与归属校验（spec §8.2）。
+3. **默认阈值**：过渡期 `rest_max_motion=0.15g`、默认 E=30m。
+4. **vendoring**：`calibrate-device.py`/`calibrations.json` 的处理方式（复制进本仓或只用默认值）。
+
+### 0.2 编码门禁
+
+- 本计划经用户批准后才开始编码。
+- 每个 Task：编译 → 目标测试 → 记录输出；不通过不进下一个 Task。
+- 每个 Phase 结束：`./scripts/precheck-ci.sh` + 显式目标的 `remote-integration-test.sh`（见 0.4）。
+- 部署只到 dev：`cd smart-livestock-server && ./scripts/deploy.sh dev`；test/86/223 等用户通知。
+- 不在部署前跑集成测试（AGENTS §1）。
+- **串行执行**：子智能体逐 Task 串行，不并发（AGENTS §3 执行准则 1）。
+
+### 0.3 基线命令
+
+```bash
+cd smart-livestock-server && ./gradlew compileJava
+./gradlew test --tests "*.ranch.domain.service.*"
+./scripts/precheck-ci.sh
+cd smart-livestock-server && ./scripts/deploy.sh dev
+```
+
+### 0.4 集成测试门禁（P-H2）
+
+`build.gradle:124-126` 在 `excludeIntegrationTests` 下排除 `com/smartlivestock/integration/**`；`precheck-ci.sh:40` 与 `remote-integration-test.sh:18-21` 默认 `-PexcludeIntegrationTests=true`。因此：
+
+- 新增/更新的 IT 保留在 `integration/**`；
+- 阶段出口**显式**指定目标：
+  ```bash
+  ./scripts/remote-integration-test.sh --target FenceSiteMigrationIT
+  ./scripts/remote-integration-test.sh --target GpsAlertFlowTest
+  ```
+- **P-R1（必须先修）**：`remote-integration-test.sh:47` 设置 `GRADLE_PROPS="-PexcludeIntegrationTests=true"`，`:50` 的 `--target` 分支不清空它 → 目标类在 `integration/**` 会被排除。P1-T10 先改为 `TARGET="$2"; GRADLE_PROPS=""; shift 2`，再跑 `--target`；验证 `test-results` XML 出现目标类。
+- P1-T10 修正 `remote-integration-test.sh` 里“与 backend-ci.yml 逐字一致”的过时注释。
+
+### 0.5 每阶段 PR
+
+- P1 合并后再开 P2 分支；P2 合并后再 P3，依此类推。
+- 每阶段 PR 描述附：本阶段 Task 验证输出、`precheck-ci` 结果、远程集成结果。
+- P1 的 Flyway 版本号先占位，后续阶段晚到版本不冲突（`application.yml:28` `out-of-order: true`）。
+
+---
+
+## 1. 阶段总览
+
+| 阶段 | 目标 | 主要产物 | 出口条件 |
+| --- | --- | --- | --- |
+| **P1** | 数据模型 + 迁移 | Flyway、实体、DTO、回填 | 全新库/存量库迁移通过；约束生效；site_id 全非空 |
+| **P2** | 三级告警引擎 | 有符号距离、状态机、聚合、flag、失效事件 | 单测/集成通过；灰度可切 |
+| **P3** | 设备质量 E | Provider、置信、质量页 | E/置信可见；不阻塞告警 |
+| **P4** | 层次管理 | site/adjacency/归属 API + UI + 鉴权 | 页面可达；角色校验通过 |
+| **P5** | 客户反馈 | 告警复核 + 静止确认 | 反馈写库并影响 E |
+| **P6** | 新固件字段 | accuracy/HDOP/卫星数接入 | 研发确认后启动 |
+
+---
+
+## 2. 任务清单（按 ≤30 分钟估算；验收以每个 Task 的验证步骤为准）
+
+### P1 · 数据模型与迁移
+
+#### P1-T0 基线记录（≤15min）
+- 建分支 `feat/fence-three-level-alert`；`./gradlew test` 保存失败清单到 `.local/baseline-tests.txt`；记录 19 个既有失败。
+- **验证**：基线清单可对比。
+
+#### P1-T1 `sites` + `farms.alert_mode`（≤30min）
+- 文件：`V20261207100000__fence_sites_hierarchy.sql`
+- 内容：`sites` + `uq_sites_farm_name` + `uq_sites_id_farm`；`farms.alert_mode` + CHECK。
+- **验证**：全新库 Flyway；`\d sites`、`\d farms`。
+
+#### P1-T2 `site_id` / `alert_on_exit` 加列（≤20min）
+- 文件：`V20261207100100__fence_site_columns.sql`
+- 内容：`fences.site_id`、`fences.alert_on_exit`、`livestock.site_id`；索引；先允许 NULL。
+- **验证**：Flyway；列存在。
+
+#### P1-T3a SQL 回填（≤20min）
+- 文件：`V20261207100200__fence_site_backfill.sql`
+- 规则（P-H1/R1/R7）：
+  1. 每个 farm 先建**兜底 site**（`name=farm.name`；重名加 `#2`）。
+  2. 每个 active boundary → 一个 site（`name=boundary.name`；重名加 `#2`）。
+  3. active boundary → 自身 site；DISABLED boundary 及其他 fences → 兜底 site（占位）。
+  4. 无 boundary farm：所有 fences 挂兜底 site。
+  5. 幂等。
+- **验证**：`site_id` 无 NULL。
+
+#### P1-T3b Java 回填（≤30min）
+- 文件：`V20261207100201__FenceSiteBackfill.java`（JTS）
+- 规则：
+  1. sub 围栏按 JTS 包含关系挂到最小 boundary site；无包含 → 兜底 site。
+  2. 有 boundary farm 的 `livestock.site_id` 按 §6.2；无法判定 → 兜底 site。
+  3. 无 boundary farm 的牲畜 → 兜底 site。
+  4. 幂等：不覆盖已填值。
+- **验证**：`site_id IS NULL` = 0；`livestock.site_id IS NULL` = 0。
+
+#### P1-T3c 存量数据迁移验证（≤30min，P-M7）
+- 步骤：`pg_dump` dev → 在 123 Testcontainers 库恢复 → 跑 Flyway → 断言 sites/fences/livestock 计数与 `site_id` 非空。
+- **验证**：恢复库迁移成功；断言输出留档。
+
+#### P1-T4 约束 + `alerts` 新列（≤30min）
+- 文件：`V20261207100300__fence_site_constraints.sql`
+- 内容：`fences` 复合外键 + `CHECK site_id IS NOT NULL`；`livestock` 复合外键；`site_adjacency`；`alerts.phase/confidence/quality_source` + CHECK；`alerts.last_pushed_at`（P2-T8b）；`uq_alerts_active_episode`；boundary partial unique。
+- **验证**：非法插入/重复 ACTIVE 失败。
+
+#### P1-T5 质量/反馈表（≤20min）
+- 文件：`V20261207100400__fence_quality_feedback.sql`
+- 内容：`device_gps_quality`、`alert_feedback`、`stationary_feedback` + CHECK。
+- **验证**：Flyway；约束测试。
+
+#### P1-T6a `Site` 实体（≤30min）
+- `Site` domain / JPA entity / mapper / repository。
+- **验证**：compile + `@DataJpaTest` 装配。
+
+#### P1-T6b `Fence`/`Livestock` site 字段（≤30min）
+- 实体/映射增加 `siteId`、`alertOnExit`；DTO 字段后续 P1-T7。
+- **验证**：compile + 装配。
+
+#### P1-T6c `Farm.alertMode` + `Alert` 新字段（≤30min，P-M1）
+- `Farm.alertMode`；`Alert.phase/confidence/qualitySource`。
+- **验证**：compile + 装配。
+
+#### P1-T6d 质量/反馈实体（≤30min，P-M1）
+- `DeviceGpsQuality` / `AlertFeedback` / `StationaryFeedback` 实体与仓库。
+- **验证**：compile + 装配。
+
+#### P1-T7 DTO 映射（≤30min，P-M1）
+- `AlertDto{phase, alertConfidence, qualitySource}`、`FenceDto{siteId, siteName, alertOnExit, smallFence, approachUsable}`、`LivestockDto{siteId, siteName}`、`DeviceQualityDto`。
+- **验证**：单测序列化。
+
+#### P1-T8 迁移 IT + fixture（≤30min，P-H1/P-H2）
+- `integration/FenceSiteMigrationIT`；fixture：DISABLED 围栏、sub 在所有 boundary 外、同名 boundary、无 boundary farm 的牲畜。
+- **验证**：`./scripts/remote-integration-test.sh --target FenceSiteMigrationIT`；`test-results` XML 实际出现该类（P-R1）。
+
+#### P1-T9 Java 迁移验证（≤30min，P-M7）
+- 验证 `V...__FenceSiteBackfill.java` 被 `classpath:db/migration` 扫到、发布镜像内生效；测 JTS 投影在 Flyway 事务内的启动耗时（86/223 `gps_logs` 体量）。
+- **验证**：打包镜像跑一次；耗时记录。
+
+#### P1-T10 修正脚本 `--target` 与注释（≤20min，P-H2/P-R1）
+- `:50` 的 `--target` 分支改为 `TARGET="$2"; GRADLE_PROPS=""; shift 2`（`--target` 已用 `--tests` 精确限定，无需再排除）。
+- 改 `remote-integration-test.sh:18-21` 的“与 backend-ci.yml 逐字一致”过时注释。
+- **验证**：`--target FenceSiteMigrationIT` 的 `test-results` XML 实际出现该类；脚本可运行。
+
+---
+
+### P2 · 三级告警引擎
+
+#### P2-T0 `DeviceQualityProvider` + Default + Auto（≤30min，P-M4）
+- 接口 `{eMeters, confidence, source, sampleCount, updatedAt}`。
+- `DefaultQualityProvider`（E=30m，UNCALIBRATED，DEFAULT）。
+- `AutoDeviceQualityProvider`：按 `smartlivestock.gps-quality.source` 选择 REPORTED → HISTORICAL → DEFAULT；P6 未交付时自动落历史/默认。
+- 在 P2-T9 之前注入引擎；P3-T1 只新增 Historical 实现，P6-T3 只新增 Reported 实现，引擎不改。
+- **验证**：接口契约单测；accuracy 全 NULL 时回退到 Default。
+
+#### P2-T1 共享投影 + 有符号距离（≤30min，P-L2）
+- 抽取 `FenceValidationReadinessChecker.java:320` 的私有 `Projection` 为 `LocalMetricProjection`；`SignedDistanceService` 用同一投影计算 inside/dist（N15）。
+- 加 NIX-412 回归：`buffer_polygon` 渲染带 vs 有符号距离判定带宽一致。
+- **验证**：栏内/外/边界/凹多边形；回归测试。
+
+#### P2-T2 三级分类器（≤20min）
+- `s` → SAFE/APPROACHING/JUST_LEFT/FAR；D 来自 `buffer_distance`。
+- **验证**：边界值 -D/0/D 单测。
+
+#### P2-T3 小围栏（≤30min，N14）
+- `R=2A/P`；`D≥R` 栏内一律 SAFE；负 buffer 面积=0 次级判据。
+- **验证**：43×37m、171×230m、20×200m。
+
+#### P2-T4 状态机全矩阵（≤30min，B1）
+- 4×4 转换；boundary 例外；zone `alert_on_exit` 门控。
+- **验证**：全矩阵单测。
+
+#### P2-T5 关联/首帧/重基线/恢复帧（≤30min，N1/R2/R3）
+- 首帧只建关联；长间隔重基线；恢复帧 `RECOVERY`；DISMISS 不永久静默；7 天历史告警算关联；不可信 fix 不推进。
+- **验证**：DRIFT/TRANSPORT/长间隔/首帧/DISMISS 五类单测。
+
+#### P2-T6 聚合/覆盖/转移（≤30min，N2/N3/N17）
+- home/相邻/非相邻/无 boundary/未分配；phase 取自 boundary 状态；type 由 phase 推导；重叠裁决；UNASSIGNED_SITE 为状态、UNASSIGNED_OUTSIDE 仅 farm 有 boundary。
+- **验证**：spec §10.1 聚合用例。
+
+#### P2-T7 告警生命周期（≤30min，M2/N16/N13）
+- episode 键 `(livestock, fence, phase, message_key)`；旧行 resolved + 新行新建；唯一索引冲突处理。
+- **验证**：生命周期单测 + 并发唯一键。
+
+#### P2-T8a 后端 i18n（≤20min，P-M3）
+- `messages_zh/en.properties` 补 `alert.fence.*`、`fence.phase.*`、`.rebased`。
+- **验证**：后端本地化单测。
+
+#### P2-T8b 推送策略 + 合并机制（≤30min，P-M3/R5/L2）
+- `alerts.last_pushed_at`（P1-T4）落库；`PushDispatchService:72-87` 只推 JUST_LEFT/FAR；同牲畜 5 分钟内已有推送则合并（跳过）；payload 带 phase/messageKey。
+- 合并持久化：`last_pushed_at` 落库，重启/MQ 重投安全；不用纯内存缓存。
+- **验证**：推送去重单测；重启后仍不重复；payload 断言。
+
+#### P2-T9 引擎接口 + flag + consumer 集成（≤30min，H2/N8/P-M2）
+- `FenceAlertEngine` / `LegacyFenceAlertEngine` / `ThreeLevelFenceAlertEngine`；`farms.alert_mode` 选择。
+- `GpsLogEventConsumer` 集成：`:213-225`（`:222`）、`:246-251` 在 THREE_LEVEL 下由 `onRebaseline` 替代；`:265-267` 取消短路；LEGACY 路径零改动。
+- **验证**：flag 切换；LEGACY 现有测试全部通过。
+
+#### P2-T10 旧消费方 + 前端 type 渲染（≤30min，N4/N12/P-M2）
+- `SignalQueryService:315-321`、#28 sweeper、`L3Verdict`/Metrics、Pairing。
+- 前端 `alert_card.dart:257,276`、`alert_detail_sheet.dart:578,654`、`fence_status_card.dart:43-53`、`livestock_map_marker.dart:62,95,224` 改读 phase+severity+messageKey。
+- **验证**：相关单测/前端测试；截图；完成后跑 `python3 -I tools/verify_claims.py` 复核前端行号（L5）。
+
+#### P2-T11 失效事件（≤30min，P-H3）
+- 在 `FenceApplicationService:92/:125/:162` 接线；livestock site 变更的执行点在 P4-T6 联调接线（P2 阶段只预留接口）；`resolved_type` = GEOMETRY_CHANGED / SITE_CHANGED / FENCE_DISABLED / SITE_DISABLED。
+- **验证**：几何变更后 ACTIVE 告警 AUTO_RESOLVED 且 resolved_type 正确。
+
+#### P2-T12 引擎测试（≤30min）
+- `GpsAlertFlowTest` 更新/新增；多 site/无 boundary/相邻/未分配；flag 切换；告警量对比。
+- **P6 未交付降级**：所有 accuracy/hdop/satellites 为 NULL，Auto 返回 HISTORICAL/DEFAULT，告警照常生成。
+- **验证**：`./scripts/remote-integration-test.sh --target GpsAlertFlowTest`；`test-results` XML 实际出现该类；`precheck-ci.sh`。
+
+---
+
+### P3 · 设备质量 E
+
+#### P3-T1 历史静止 Provider（≤30min，D5-1）
+- 窗口级静止：rest + motion（默认 0.15g）+ step 不变 + GPS 散布；稳健分位；数据不足 UNCALIBRATED。
+- 注册为 `HISTORICAL_REST`，Auto 自动选中；**不依赖 P6 字段**。
+- **验证**：构造窗口单测；dev 离线核对。
+
+#### P3-T1b 校准脚本 vendoring（≤30min，N19；串行）
+- 复制 `calibrate-device.py`/必要参数到 `smart-livestock-server/scripts/gps-quality/`，或明确只用默认 0.15g 并在文档注明。
+- **验证**：脚本可运行/默认值测试。
+
+#### P3-T2 定时重算 + 持久化（≤30min）
+- `@Scheduled`；写 `device_gps_quality`；滚动 30 天；幂等。
+- **验证**：测试环境跑一次；表数据正确。
+
+#### P3-T3 置信分级/上限/映射（≤30min，N11/R6）
+- HIGH/MEDIUM/LOW/UNCALIBRATED 阈值；告警置信上限；source 映射；E 取 p95；无估计时 alert=LOW。
+- **验证**：分档单测；边界用例。
+
+#### P3-T4 质量 API（≤30min）
+- `GET /devices/{id}/gps-quality`、`GET /farms/{farmId}/gps-quality`。
+- **验证**：curl；鉴权。
+
+#### P3-T5 前端质量页 + 围栏提示（≤30min）
+- 设备质量卡；围栏页按设备显示 E/置信/低置信；小围栏文案；i18n 同 Task。
+- **验证**：`flutter analyze`；截图；i18n 无缺失。
+
+#### P3-T6 质量测试（≤20min）
+- Provider/置信/API 单测；边界用例。
+- **accuracy 全 NULL**：Historical 无样本 → Default；Auto 不抛错。
+- **验证**：目标测试通过。
+
+---
+
+### P4 · 围栏空间层次管理
+
+#### P4-T0 HTML 高保真原型（≤30min 初稿，P-L3；新增页面必做）
+- `docs/prototypes/fence-site-hierarchy-prototype.html`：site 列表/详情、围栏编辑、相邻关系、地图分层。
+- **验证**：用户确认原型。
+
+#### P4-T1 共享归属校验（≤30min，P-M5）
+- `FarmResourceAccessGuard`：加载资源 → farm → 权限；后续端点统一使用。
+- **验证**：单测；未授权 403。
+
+#### P4-T2 Site CRUD（≤30min）
+- `SiteApplicationService` / `SiteController`；名称唯一；farm 归属。
+- **验证**：curl；单测。
+
+#### P4-T3 Site 状态 + 级联（≤30min，N9）
+- `PUT /sites/{id}/status`；停用 AUTO_RESOLVED（SITE_DISABLED）、牲畜置空、adjacency 忽略。
+- **验证**：断言告警/归属/相邻判定。
+
+#### P4-T4 Adjacency API（≤30min，H4）
+- GET/POST/DELETE；复合外键 + 同 farm 校验。
+- **验证**：跨 farm 400；相邻/非相邻单测。
+
+#### P4-T5 Fence site / alert_on_exit API（≤30min）
+- `PUT /fences/{id}/site`、`/alert-on-exit`；校验同 farm、类型合法。
+- **验证**：curl；单测；P2-T11 完成后回填联调。
+
+#### P4-T6 Livestock site 归属（≤30min，P-M5）
+- `PUT /livestock/{id}/site`；**批量分配必做**；归属变更触发 P2-T11 重基线。
+- **验证**：curl；批量；联调。
+
+#### P4-T7 审计（≤20min，P-M5）
+- 仓库无通用审计设施；采用结构化应用日志（`audit.site.disable` 等）；如要独立 `audit_log` 表需用户确认。
+- **验证**：日志字段可检索。
+
+#### P4-T8 前端 Site 列表/详情（≤30min）
+- 场区卡片、详情、boundary/zone 列表、牲畜归属入口；i18n 同 Task。
+- **验证**：`flutter analyze`；可达性；截图。
+
+#### P4-T9 前端围栏创建/编辑（≤30min）
+- site 选择、boundary/zone、`alert_on_exit`、小围栏/重叠/无 boundary 提示；i18n 同 Task。
+- **验证**：表单校验；截图。
+
+#### P4-T10 地图分层（≤30min）
+- site boundary、zone 分层；颜色/线型；与 `fence_buffer_layer` 协调。
+- **验证**：地图走查截图。
+
+#### P4-T11 鉴权/角色测试（≤30min，N10）
+- 每个端点正反用例；角色矩阵；高风险操作审计/二次确认。
+- **验证**：403/200 用例。
+
+#### P4-T12 层次测试（≤20min）
+- CRUD/级联/相邻/归属单测与集成。
+- **验证**：目标测试通过。
+
+---
+
+### P5 · 客户反馈
+
+#### P5-T1 告警反馈 API（≤30min）
+- `POST /alerts/{id}/feedback`；`(alert,user)` 幂等；归属校验。
+- **验证**：curl；重复提交；单测。
+
+#### P5-T2 静止候选 API（≤30min，R10）
+- `GET /farms/{farmId}/quality/stationary-candidates`；后端生成候选；限定 farm。
+- **验证**：curl；候选与 P3 窗口一致。
+
+#### P5-T3 静止反馈 API（≤30min，M6）
+- `POST /quality/stationary-feedback`；`(device,window,user)` 幂等。
+- **验证**：curl；重复提交；单测。
+
+#### P5-T4 前端告警反馈（≤30min）
+- 告警卡三按钮；i18n 同 Task。
+- **验证**：交互测试；截图。
+
+#### P5-T5 前端静止确认（≤30min）
+- 候选窗口卡（是/否/不确定）；i18n 同 Task。
+- **验证**：交互测试；截图。
+
+#### P5-T6 反馈→E 规则（≤30min，P-L3）
+- **明确规则**：某设备近 30 天告警复核 FALSE 率 >30% → E × 1.2（上限 2×）或 device confidence 降一档；YES 率高 → 允许置信回升。规则写入配置，可解释。
+- **验收**：构造反馈样例，E/置信变化符合规则；单测。
+- **依赖**：P5-T1/T3。
+
+---
+
+### P6 · 新固件字段（可选增强；研发确认后启动，不阻塞 P1–P5）
+
+> P6 不交付时，Auto Provider 保持 HISTORICAL/DEFAULT；P1–P5 的验收与上线不依赖本阶段。
+
+#### P6-T0 研发确认（D5-4）
+- 9 项书面答案；否则 P6 不启动。
+- **兼容前提**：所有 P6 字段 nullable；P1–P5 不读取；Auto 缺失时回退。
+
+#### P6-T1 DDL（≤30min）
+- `gps_logs`、`gps_ingestion_tasks`、`device_telemetry_logs` 加 HDOP/卫星数（accuracy 已有）。
+- **验证**：Flyway。
+
+#### P6-T2 解析/事件/透传（≤30min）
+- 解码器、`TelemetryIngestionService`、`GpsIngestionTask`、`GpsLogUpdatedEvent`、consumer。
+- **验证**：单测/集成。
+
+#### P6-T3 自报 accuracy Provider（≤30min）
+- `ReportedAccuracyQualityProvider`；逐 fix 优先；HDOP/卫星数兜底。
+- **验证**：单测；灰度。
+
+#### P6-T4 固件联调（≤30min）
+- 新固件设备端到端；更新 D5-4 文档。
+- **验证**：真实数据；报告。
+
+---
+
+## 3. 阶段出口与验证矩阵
+
+| Phase | 编译 | 单元 | 集成（显式 target） | 前端 | 部署 | 用户验收 |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1 | ✅ | ✅ | `FenceSiteMigrationIT` | — | dev | 表/约束核对 |
+| P2 | ✅ | ✅ | `GpsAlertFlowTest` | ✅ | dev | 告警走查 |
+| P3 | ✅ | ✅ | Provider/质量 | ✅ | dev | 质量页 |
+| P4 | ✅ | ✅ | site/adjacency/归属 | ✅ | dev | 页面走查 |
+| P5 | ✅ | ✅ | 反馈 | ✅ | dev | 反馈 |
+| P6 | ✅ | ✅ | 固件 | — | dev | 固件联调 |
+
+---
+
+## 4. 灰度与回滚
+
+- `farms.alert_mode` 默认 `LEGACY`；按 farm 切换。
+- 切换前执行 spec §9.3 幂等 phase 映射；观察 24h。
+- 回滚：`UPDATE farms SET alert_mode='LEGACY'`；不删列、不删数据。
+- 监控：围栏告警量、误报复核率、consumer 延迟、迁移耗时。
+
+---
+
+## 5. 完成定义（DoD）
+
+- 所有 Task 验证通过；失败集合未超出基线。
+- `precheck-ci.sh` + 显式 target 的 `remote-integration-test.sh` 绿。
+- dev 部署完成，用户集成测试通过。
+- 每阶段 PR 合并到 master（不直推）。
+- #78 更新实施记录；spec/plan 归档。
+- 已知限制写入 spec §12。
+- P6 未交付时 P1–P5 仍通过验收（accuracy 全 NULL 的降级用例）。
+
+---
+
+## 6. 开放项
+
+1. **P4-T0 HTML 原型**：新增页面必做；需用户确认原型。
+2. **P6 研发确认**：D5-4 的 9 项。
+3. **P3-T1b vendoring**：复制脚本还是只用默认 0.15g。
+4. **P4-T7 审计**：结构化日志还是新建 `audit_log` 表（后者需用户确认）。
+5. **P5-T6 反馈规则**：30% 阈值与 1.2 系数需用户确认。
+6. **`fence_zones`/`ZONE_APPROACH`**：本议题不动，另立工单。
+7. **P6 未交付兼容**：由 Auto Provider 保证；P1–P5 验收不依赖 P6。
+
+---
+
+## 7. 第二轮复核修订记录（P-R1 / L1–L5）
+
+| 编号 | 修订 |
+| --- | --- |
+| P-R1 | §0.4 + P1-T10：`--target` 分支清空 `GRADLE_PROPS`；P1-T8/P2-T12 验证 test-results XML |
+| L1 | P1-T3a：active boundary → 自身 site；DISABLED boundary → 兜底 site |
+| L2 | P2-T8 拆为 T8a i18n / T8b 推送；合并用 `alerts.last_pushed_at` 落库，不用内存缓存 |
+| L3 | §2 标题改为“按 ≤30 分钟估算；验收以验证步骤为准” |
+| L4 | P2-T11 措辞改为“P4-T6 联调接线，P2 阶段只预留接口” |
+| L5 | P2-T10 完成后跑 `verify_claims.py` 复核前端行号 |

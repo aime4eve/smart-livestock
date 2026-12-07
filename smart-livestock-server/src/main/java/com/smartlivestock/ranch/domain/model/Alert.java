@@ -34,6 +34,10 @@ public class Alert extends AggregateRoot {
     private Instant resolvedAt;
     private Instant createdAt;     // when the alert was raised (DB default now())
     private String source = "RULE"; // RULE / AI
+    private String phase;           // APPROACHING / JUST_LEFT / FAR (issue #78)
+    private String confidence;      // OK / MARGINAL / LOW
+    private String qualitySource;   // REPORTED / HISTORICAL / DEFAULT
+    private Instant lastPushedAt;
 
     // Legacy fields retained for backward compatibility during migration window
     private Long acknowledgedBy;
@@ -198,6 +202,18 @@ public class Alert extends AggregateRoot {
 
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
+
+    public String getPhase() { return phase; }
+    public void setPhase(String phase) { this.phase = phase; }
+
+    public String getConfidence() { return confidence; }
+    public void setConfidence(String confidence) { this.confidence = confidence; }
+
+    public String getQualitySource() { return qualitySource; }
+    public void setQualitySource(String qualitySource) { this.qualitySource = qualitySource; }
+
+    public Instant getLastPushedAt() { return lastPushedAt; }
+    public void setLastPushedAt(Instant lastPushedAt) { this.lastPushedAt = lastPushedAt; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

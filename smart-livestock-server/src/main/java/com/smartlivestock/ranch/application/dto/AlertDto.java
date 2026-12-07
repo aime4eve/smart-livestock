@@ -24,7 +24,10 @@ public record AlertDto(
         Instant acknowledgedAt,
         Long handledBy,
         Instant handledAt,
-        String source
+        String source,
+        String phase,
+        String alertConfidence,
+        String qualitySource
 ) {
     public static AlertDto from(Alert alert) {
         return from(alert, alert.getMessage());
@@ -61,7 +64,10 @@ public record AlertDto(
                 alert.getAcknowledgedAt(),
                 alert.getHandledBy(),
                 alert.getHandledAt(),
-                alert.getSource()
+                alert.getSource(),
+                alert.getPhase(),
+                alert.getConfidence(),
+                alert.getQualitySource()
         );
     }
 
@@ -70,7 +76,8 @@ public record AlertDto(
                 id, farmId, livestockId, fenceId, deviceId, deviceCode,
                 type, status, severity, message, occurredAt,
                 read, resolvedType, resolvedAt,
-                acknowledgedBy, acknowledgedAt, handledBy, handledAt, source
+                acknowledgedBy, acknowledgedAt, handledBy, handledAt, source,
+                phase, alertConfidence, qualitySource
         );
     }
 }

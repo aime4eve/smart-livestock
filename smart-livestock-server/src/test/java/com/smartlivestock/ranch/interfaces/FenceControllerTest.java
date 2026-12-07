@@ -243,7 +243,8 @@ class FenceControllerTest {
             when(fenceApplicationService.createFence(org.mockito.ArgumentMatchers.any()))
                     .thenReturn(new FenceDto(101L, FARM_ID, "北围栏",
                             List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
-                            "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, metadata));
+                            "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, metadata,
+                            null, null, false, false, true));
 
             mvc.perform(post(BASE)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -456,7 +457,8 @@ class FenceControllerTest {
             when(fenceApplicationService.getFence(FENCE_ID))
                     .thenReturn(new FenceDto(FENCE_ID, OTHER_FARM_ID, "他牧场围栏",
                             List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
-                            "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, null));
+                            "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, null,
+                            null, null, false, false, true));
 
             mvc.perform(get(BASE + "/" + FENCE_ID))
                     .andExpect(status().isOk())

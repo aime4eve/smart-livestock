@@ -1,0 +1,60 @@
+package com.smartlivestock.ranch.domain.model;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/**
+ * Current per-device GPS quality estimate (issue #78). {@code eP95M} is the
+ * value the alert engine uses; {@code eP50M} is display-only.
+ */
+public class DeviceGpsQuality {
+
+    private Long deviceId;
+    private BigDecimal eP50M;
+    private BigDecimal eP95M;
+    private String confidence;
+    private String source;
+    private Integer sampleCount;
+    private Integer restSampleCount;
+    private BigDecimal snrMedian;
+    private Instant windowStart;
+    private Instant windowEnd;
+    private String details;
+    private Instant updatedAt;
+
+    public Long getDeviceId() { return deviceId; }
+    public void setDeviceId(Long deviceId) { this.deviceId = deviceId; }
+
+    public BigDecimal getEP50M() { return eP50M; }
+    public void setEP50M(BigDecimal eP50M) { this.eP50M = eP50M; }
+
+    public BigDecimal getEP95M() { return eP95M; }
+    public void setEP95M(BigDecimal eP95M) { this.eP95M = eP95M; }
+
+    public String getConfidence() { return confidence; }
+    public void setConfidence(String confidence) { this.confidence = confidence; }
+
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+
+    public Integer getSampleCount() { return sampleCount; }
+    public void setSampleCount(Integer sampleCount) { this.sampleCount = sampleCount; }
+
+    public Integer getRestSampleCount() { return restSampleCount; }
+    public void setRestSampleCount(Integer restSampleCount) { this.restSampleCount = restSampleCount; }
+
+    public BigDecimal getSnrMedian() { return snrMedian; }
+    public void setSnrMedian(BigDecimal snrMedian) { this.snrMedian = snrMedian; }
+
+    public Instant getWindowStart() { return windowStart; }
+    public void setWindowStart(Instant windowStart) { this.windowStart = windowStart; }
+
+    public Instant getWindowEnd() { return windowEnd; }
+    public void setWindowEnd(Instant windowEnd) { this.windowEnd = windowEnd; }
+
+    public String getDetails() { return details; }
+    public void setDetails(String details) { this.details = details; }
+
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+}
