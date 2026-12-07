@@ -14,8 +14,8 @@ public class DeviceGpsQuality {
     private BigDecimal eP95M;
     private String confidence;
     private String source;
-    private Integer sampleCount;
-    private Integer restSampleCount;
+    private Integer sampleCount = 0;
+    private Integer restSampleCount = 0;
     private BigDecimal snrMedian;
     private Instant windowStart;
     private Instant windowEnd;

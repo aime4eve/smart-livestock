@@ -12,9 +12,11 @@ HOST="172.22.1.123"
 BASE="/data/agentic/ci-testbed"
 LOCAL_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DUMP="$BASE/fence-site-snapshot.sql"
+DB_CONTAINER="${DB_CONTAINER:-sl-dev-postgres-1}"
+DB_NAME="${DB_NAME:-smart_livestock}"
 
-echo "━━━ dump test DB → $HOST:$DUMP ━━━"
-ssh "$HOST" "docker exec sl-dev-postgres-1 pg_dump -U postgres -d smart_livestock \
+echo "━━━ dump $DB_CONTAINER/$DB_NAME → $HOST:$DUMP ━━━"
+ssh "$HOST" "docker exec $DB_CONTAINER pg_dump -U postgres -d $DB_NAME \
   --data-only --inserts --disable-triggers \
   --table=tenants --table=farms --table=fences --table=livestock \
   --table=devices --table=installations > $DUMP"

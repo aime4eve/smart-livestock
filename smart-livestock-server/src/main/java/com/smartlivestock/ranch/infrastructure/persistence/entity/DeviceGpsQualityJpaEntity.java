@@ -32,10 +32,10 @@ public class DeviceGpsQualityJpaEntity {
     private String source;
 
     @Column(name = "sample_count", nullable = false)
-    private Integer sampleCount;
+    private Integer sampleCount = 0;
 
     @Column(name = "rest_sample_count", nullable = false)
-    private Integer restSampleCount;
+    private Integer restSampleCount = 0;
 
     @Column(name = "snr_median", precision = 4, scale = 1)
     private BigDecimal snrMedian;

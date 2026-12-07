@@ -54,6 +54,7 @@ class FenceSiteMigrationIT {
         long insideAnimal;
         long outsideAnimal;
         long farmBAnimal;
+        long fallbackAnimal;
 
         try (Connection c = connect()) {
             long tenant = insertTenant(c, "T-" + suffix);
@@ -78,6 +79,13 @@ class FenceSiteMigrationIT {
             insideAnimal = insertLivestock(c, farmA, "A-INSIDE-" + suffix, 28.242, 112.842);
             outsideAnimal = insertLivestock(c, farmA, "A-OUTSIDE-" + suffix, 28.400, 112.980);
             farmBAnimal = insertLivestock(c, farmB, "B-ANIMAL-" + suffix, 28.100, 112.700);
+
+            // M1: no fresh livestock position -> the Java backfill must use the
+            // latest non-MANUAL_IMPORT gps_log through the active installation.
+            fallbackAnimal = insertLivestockWithoutPosition(c, farmA, "A-FALLBACK-" + suffix);
+            long device = insertDevice(c, tenant, "DEV-" + suffix);
+            insertInstallation(c, device, fallbackAnimal);
+            insertGpsLog(c, device, 28.242, 112.842);
         }
 
         migrate("latest");
@@ -99,6 +107,7 @@ class FenceSiteMigrationIT {
             assertThat(siteOfFence(c, farmBSub)).isNotNull();
 
             assertThat(siteOfLivestock(c, insideAnimal)).isEqualTo(boundaryASite);
+            assertThat(siteOfLivestock(c, fallbackAnimal)).isEqualTo(boundaryASite);
             assertThat(siteOfLivestock(c, outsideAnimal)).isNotNull();
             assertThat(siteOfLivestock(c, farmBAnimal)).isNotNull();
 
@@ -179,6 +188,57 @@ class FenceSiteMigrationIT {
                 rs.next();
                 return rs.getLong(1);
             }
+        }
+    }
+
+    private static long insertLivestockWithoutPosition(Connection c, long farmId, String code)
+            throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO livestock(farm_id, livestock_code, health_status) "
+                        + "VALUES (?, ?, 'HEALTHY') RETURNING id")) {
+            ps.setLong(1, farmId);
+            ps.setString(2, code);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    private static long insertDevice(Connection c, long tenantId, String code) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO devices(tenant_id, device_code, device_type) "
+                        + "VALUES (?, ?, 'TRACKER') RETURNING id")) {
+            ps.setLong(1, tenantId);
+            ps.setString(2, code);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    private static void insertInstallation(Connection c, long deviceId, long livestockId)
+            throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO installations(device_id, livestock_id, installed_at) VALUES (?, ?, ?)")) {
+            ps.setLong(1, deviceId);
+            ps.setLong(2, livestockId);
+            ps.setTimestamp(3, Timestamp.from(Instant.now()));
+            ps.executeUpdate();
+        }
+    }
+
+    private static void insertGpsLog(Connection c, long deviceId, double lat, double lng)
+            throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO gps_logs(device_id, latitude, longitude, recorded_at, source) "
+                        + "VALUES (?, ?, ?, ?, 'THINGSBOARD')")) {
+            ps.setLong(1, deviceId);
+            ps.setDouble(2, lat);
+            ps.setDouble(3, lng);
+            ps.setTimestamp(4, Timestamp.from(Instant.now()));
+            ps.executeUpdate();
         }
     }
 

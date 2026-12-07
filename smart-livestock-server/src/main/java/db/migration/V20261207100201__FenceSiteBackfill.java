@@ -135,6 +135,9 @@ public class V20261207100201__FenceSiteBackfill extends BaseJavaMigration {
 
     // ── livestock ────────────────────────────────────────────────────────
 
+    // One latestFix query per animal without a fresh position (N+1). The
+    // migration runs once; dev/test volumes are small. On 86/223, measure the
+    // upgrade time during the release (P1-T9).
     private void assignLivestock(Connection conn,
                                  Map<Long, Long> fallbackSiteByFarm,
                                  Map<Long, List<Boundary>> boundariesByFarm) throws Exception {

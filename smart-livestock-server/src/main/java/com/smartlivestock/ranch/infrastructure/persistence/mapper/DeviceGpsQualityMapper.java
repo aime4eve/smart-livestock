@@ -15,8 +15,8 @@ public final class DeviceGpsQualityMapper {
         jpa.setEP95M(quality.getEP95M());
         jpa.setConfidence(quality.getConfidence());
         jpa.setSource(quality.getSource());
-        jpa.setSampleCount(quality.getSampleCount());
-        jpa.setRestSampleCount(quality.getRestSampleCount());
+        jpa.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
+        jpa.setRestSampleCount(quality.getRestSampleCount() == null ? 0 : quality.getRestSampleCount());
         jpa.setSnrMedian(quality.getSnrMedian());
         jpa.setWindowStart(quality.getWindowStart());
         jpa.setWindowEnd(quality.getWindowEnd());
@@ -30,8 +30,8 @@ public final class DeviceGpsQualityMapper {
         existing.setEP95M(quality.getEP95M());
         existing.setConfidence(quality.getConfidence());
         existing.setSource(quality.getSource());
-        existing.setSampleCount(quality.getSampleCount());
-        existing.setRestSampleCount(quality.getRestSampleCount());
+        existing.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
+        existing.setRestSampleCount(quality.getRestSampleCount() == null ? 0 : quality.getRestSampleCount());
         existing.setSnrMedian(quality.getSnrMedian());
         existing.setWindowStart(quality.getWindowStart());
         existing.setWindowEnd(quality.getWindowEnd());
