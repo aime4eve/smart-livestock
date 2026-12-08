@@ -174,6 +174,29 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
     }
 
     @Test
+    void dismissedBoundaryJustLeftAggregateIsRebuiltWithoutAGhostRow() {
+        Fence boundary = boundary(100L, 400);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(boundary));
+
+        engine.onFix(normal(at(0, 0), at(0, 220)));
+        Alert justLeft = store.stream()
+                .filter(a -> a.getStatus() == AlertStatus.ACTIVE)
+                .findFirst()
+                .orElseThrow();
+        assertThat(justLeft.getPhase()).isEqualTo(FenceState.JUST_LEFT.name());
+        assertThat(justLeft.getMessageKey()).isEqualTo("alert.fence.escape");
+        justLeft.setStatus(AlertStatus.DISMISSED);
+
+        engine.onFix(normal(at(0, 220), at(0, 230)));
+
+        List<Alert> active = store.stream()
+                .filter(a -> a.getStatus() == AlertStatus.ACTIVE)
+                .toList();
+        assertThat(active).hasSize(1);
+        assertThat(active.get(0).getMessageKey()).isEqualTo("alert.fence.escape");
+    }
+
+    @Test
     void dismissedZoneEpisodeIsRecreated() {
         Fence boundary = boundary(100L, 400);
         Fence zone = zone(200L, 100);

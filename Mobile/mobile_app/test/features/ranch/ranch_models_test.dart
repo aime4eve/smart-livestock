@@ -68,6 +68,7 @@ void main() {
         'qualitySource': 'DEFAULT',
         'signedDistanceM': 120.0,
         'messageKey': 'alert.fence.escape.rebased',
+        'deviceCode': 'C001',
       });
 
       final marked = alert.copyWith(read: true);
@@ -77,6 +78,8 @@ void main() {
       expect(marked.alertConfidence, 'LOW');
       expect(marked.qualitySource, 'DEFAULT');
       expect(marked.signedDistanceM, 120.0);
+      expect(marked.messageKey, 'alert.fence.escape.rebased');
+      expect(marked.deviceCode, 'C001');
       expect(marked.isRebased, isTrue);
     });
 

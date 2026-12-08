@@ -141,6 +141,8 @@ class FenceApplicationServiceTest {
         verify(fenceZoneRepository).deleteByFenceId(FENCE_ID);
         verify(fenceRepository).deleteById(FENCE_ID);
         verify(fenceRepository).flush();
+        // No farm row in the identity mock → LEGACY → invalidation must not run.
+        verifyNoInteractions(fenceAlertInvalidationService);
     }
 
     @Test
