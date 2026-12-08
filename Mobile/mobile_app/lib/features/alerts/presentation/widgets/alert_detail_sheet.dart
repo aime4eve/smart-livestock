@@ -12,6 +12,8 @@ import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.d
 import 'package:hkt_livestock_agentic/features/alerts/presentation/alerts_controller.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/estrus_feedback_actions.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
+import 'package:hkt_livestock_agentic/features/devices/data/devices_api_repository.dart';
+import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/widgets/mark_diseased_alert_entry.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/trajectory_sheet.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -49,6 +51,7 @@ class AlertDetailSheet extends ConsumerStatefulWidget {
 
 class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
   late AlertItem _alert;
+  DeviceGpsQuality? _deviceQuality;
 
 
   @override
@@ -84,6 +87,7 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
             fenceId: detail.fenceId,
             resolvedType: detail.resolvedType,
             deviceCode: detail.deviceCode,
+            deviceId: detail.deviceId,
             phase: detail.phase,
             alertConfidence: detail.alertConfidence,
             qualitySource: detail.qualitySource,
@@ -93,6 +97,18 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
         });
       }
     } catch (_) {
+    }
+    final deviceId = _alert.deviceId;
+    if (deviceId != null) {
+      try {
+        final quality =
+            await const DevicesApiRepository().loadGpsQuality(deviceId);
+        if (quality != null && mounted) {
+          setState(() => _deviceQuality = quality);
+        }
+      } catch (_) {
+        // Quality is supplementary; the detail stays usable.
+      }
     }
   }
 
@@ -337,6 +353,15 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
               if (distance != null)
                 Text(
                   distance,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              if (_deviceQuality?.eP95M != null)
+                Text(
+                  '${l10n.deviceQualityE}: '
+                  '${l10n.deviceQualityMeters(_deviceQuality!.eP95M!.toStringAsFixed(0))}',
                   style: const TextStyle(
                     fontSize: 10,
                     color: AppColors.textSecondary,

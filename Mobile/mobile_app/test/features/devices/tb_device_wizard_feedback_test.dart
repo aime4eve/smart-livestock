@@ -177,6 +177,9 @@ class _FakeLivestockRepository implements LivestockRepository {
 }
 
 class _FakeDevicesRepository implements DevicesRepository {
+  @override
+  Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
+
   _FakeDevicesRepository({
     this.localDeviceId,
     this.provisionException,

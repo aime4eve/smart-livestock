@@ -59,4 +59,49 @@ void main() {
     // No raw ISO timestamps anywhere on the page.
     expect(find.textContaining(RegExp(r'\d{4}-\d{2}-\d{2}T')), findsNothing);
   });
+
+  testWidgets('device detail renders the persisted GPS quality (P3-T5)',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DeviceDetailPage(
+            deviceId: '153',
+            loadDetailOverride: (id) async => DeviceItem(
+              id: id,
+              name: 'TB-89',
+              type: DeviceType.gps,
+              status: DeviceStatus.online,
+              boundLivestockCode: '',
+              runtimeStatus: 'ONLINE',
+            ),
+            loadInstallationsOverride: ({pageSize}) async =>
+                const <Installation>[],
+            loadQualityOverride: (id) async => const DeviceGpsQuality(
+              deviceId: '153',
+              eP95M: 12.5,
+              eP50M: 8.0,
+              deviceQualityConfidence: 'MEDIUM',
+              source: 'HISTORICAL_REST',
+              sampleCount: 80,
+              restSampleCount: 40,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const Key('device-quality-card')), findsOneWidget);
+    expect(find.text('定位质量'), findsOneWidget);
+    expect(find.textContaining('米'), findsWidgets);
+    expect(find.text('历史估计'), findsOneWidget);
+    expect(find.text('中'), findsOneWidget);
+    expect(find.text('40 / 80'), findsOneWidget);
+  });
 }

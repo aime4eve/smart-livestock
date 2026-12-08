@@ -315,6 +315,7 @@ class AlertItem {
     this.resolvedType,
     this.fenceId,
     this.deviceCode,
+    this.deviceId,
     this.phase,
     this.alertConfidence,
     this.qualitySource,
@@ -341,6 +342,9 @@ class AlertItem {
 
   /// Device serial for device-originated alerts (DEVICE_LOW_BATTERY etc.).
   final String? deviceCode;
+
+  /// Device row id, used to load the persisted GPS quality (P3-T5).
+  final String? deviceId;
 
   /// Issue #78: APPROACHING / JUST_LEFT / FAR for three-level fence alerts;
   /// null for legacy rows (render by [type]).

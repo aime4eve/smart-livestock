@@ -1,4 +1,5 @@
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 
@@ -40,6 +41,17 @@ class DevicesApiRepository implements DevicesRepository {
   Future<DeviceItem> loadDetail(String id) async {
     final data = await ApiClient.instance.farmGet('/devices/$id');
     return _parseDeviceItemRequired(data);
+  }
+
+  @override
+  Future<DeviceGpsQuality?> loadGpsQuality(String id) async {
+    try {
+      final data =
+          await ApiClient.instance.farmGet('/devices/$id/gps-quality');
+      return DeviceGpsQuality.fromJson(data);
+    } on NotFoundException {
+      return null;
+    }
   }
 
   @override

@@ -18,6 +18,7 @@ class DeviceDetailPage extends ConsumerStatefulWidget {
     required this.deviceId,
     this.loadDetailOverride,
     this.loadInstallationsOverride,
+    this.loadQualityOverride,
   });
 
   final String deviceId;
@@ -31,6 +32,8 @@ class DeviceDetailPage extends ConsumerStatefulWidget {
   @visibleForTesting
   final Future<List<Installation>> Function({int? pageSize})?
       loadInstallationsOverride;
+  @visibleForTesting
+  final Future<DeviceGpsQuality?> Function(String id)? loadQualityOverride;
 
   @override
   ConsumerState<DeviceDetailPage> createState() => _DeviceDetailPageState();
@@ -41,11 +44,13 @@ class _DeviceDetailData {
     required this.device,
     this.livestockId,
     this.livestockCode,
+    this.quality,
   });
 
   final DeviceItem device;
   final String? livestockId;
   final String? livestockCode;
+  final DeviceGpsQuality? quality;
 }
 
 class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
@@ -92,10 +97,20 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
       // Binding info is supplementary; the device detail remains usable.
     }
 
+    DeviceGpsQuality? quality;
+    try {
+      quality = widget.loadQualityOverride != null
+          ? await widget.loadQualityOverride!(widget.deviceId)
+          : await repository.loadGpsQuality(widget.deviceId);
+    } catch (_) {
+      // Quality is supplementary; the device detail remains usable.
+    }
+
     return _DeviceDetailData(
       device: device,
       livestockId: livestockId,
       livestockCode: livestockCode,
+      quality: quality,
     );
   }
 
@@ -203,11 +218,77 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                     _Row(label: 'ID', value: data.livestockId),
                 ],
               ),
+              const SizedBox(height: AppSpacing.md),
+              _Card(
+                key: const Key('device-quality-card'),
+                title: l10n.deviceQualityTitle,
+                children: data.quality == null
+                    ? [
+                        Text(
+                          l10n.deviceQualityMissing,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ]
+                    : [
+                        _Row(
+                          label: l10n.deviceQualityE,
+                          value: data.quality!.eP95M == null
+                              ? '--'
+                              : l10n.deviceQualityMeters(
+                                  data.quality!.eP95M!.toStringAsFixed(0)),
+                        ),
+                        if (data.quality!.eP50M != null)
+                          _Row(
+                            label: l10n.deviceQualityEP50,
+                            value: l10n.deviceQualityMeters(
+                                data.quality!.eP50M!.toStringAsFixed(0)),
+                          ),
+                        _Row(
+                          label: l10n.deviceQualityConfidence,
+                          value: _qualityConfidence(
+                              l10n, data.quality!.deviceQualityConfidence),
+                        ),
+                        _Row(
+                          label: l10n.deviceQualitySource,
+                          value: _qualitySource(l10n, data.quality!.source),
+                        ),
+                        _Row(
+                          label: l10n.deviceQualitySamples,
+                          value:
+                              '${data.quality!.restSampleCount} / ${data.quality!.sampleCount}',
+                        ),
+                        if (data.quality!.updatedAt != null)
+                          _Row(
+                            label: l10n.deviceQualityUpdated,
+                            value: _fmtReportTime(data.quality!.updatedAt),
+                          ),
+                      ],
+              ),
             ],
           );
         },
       ),
     );
+  }
+
+  String _qualityConfidence(AppLocalizations l10n, String? confidence) {
+    return switch (confidence) {
+      'HIGH' => l10n.deviceQualityHigh,
+      'MEDIUM' => l10n.deviceQualityMedium,
+      'LOW' => l10n.deviceQualityLow,
+      _ => l10n.deviceQualityUncalibrated,
+    };
+  }
+
+  String _qualitySource(AppLocalizations l10n, String? source) {
+    return switch (source) {
+      'REPORTED' || 'REPORTED_ACCURACY' => l10n.fenceQualityReported,
+      'HISTORICAL' || 'HISTORICAL_REST' => l10n.fenceQualityHistorical,
+      _ => l10n.fenceQualityDefault,
+    };
   }
 
   String _deviceType(AppLocalizations l10n, DeviceType type) {
@@ -284,7 +365,7 @@ class _Header extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.children});
+  const _Card({super.key, required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
