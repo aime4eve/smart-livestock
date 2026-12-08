@@ -3,6 +3,8 @@ package com.smartlivestock.ranch.application;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -57,6 +59,27 @@ final class LivestockAttributes {
                     new Object[]{raw, BREED_ALLOWED});
         }
         return canonical;
+    }
+
+    /**
+     * Canonical breed codes whose accepted aliases contain the keyword
+     * (case-insensitive, so a partial Chinese name such as 安格 also matches).
+     * Empty means the keyword names no breed; callers keep the plain LIKE
+     * search on livestockCode and breed in that case.
+     */
+    static List<String> resolveBreedCodes(String keyword) {
+        if (keyword == null) {
+            return List.of();
+        }
+        String needle = keyword.trim().toUpperCase(Locale.ROOT);
+        if (needle.isEmpty()) {
+            return List.of();
+        }
+        return BREED_ALIASES.entrySet().stream()
+                .filter(e -> e.getKey().toUpperCase(Locale.ROOT).contains(needle))
+                .map(Map.Entry::getValue)
+                .distinct()
+                .toList();
     }
 
     /** Canonical gender code; null stays null (the column is nullable). */

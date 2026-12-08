@@ -41,4 +41,27 @@ class LivestockAttributesTest {
         assertThatThrownBy(() -> LivestockAttributes.normalizeBreed("HOLSTEIN"))
                 .isInstanceOf(ApiException.class);
     }
+
+    @Test
+    void localizedBreedNamesResolveToCanonicalCodes() {
+        assertThat(LivestockAttributes.resolveBreedCodes("安格斯")).containsExactly("ANGUS");
+        assertThat(LivestockAttributes.resolveBreedCodes("安格斯牛")).containsExactly("ANGUS");
+        assertThat(LivestockAttributes.resolveBreedCodes("安格")).containsExactly("ANGUS");
+        assertThat(LivestockAttributes.resolveBreedCodes("angus")).containsExactly("ANGUS");
+        assertThat(LivestockAttributes.resolveBreedCodes(" 和牛 ")).containsExactly("WAGYU");
+        assertThat(LivestockAttributes.resolveBreedCodes("其他")).containsExactly("OTHER");
+    }
+
+    @Test
+    void partialBreedNameMatchesEveryAliasItCovers() {
+        assertThat(LivestockAttributes.resolveBreedCodes("牛"))
+                .containsExactlyInAnyOrder("ANGUS", "WAGYU", "SIMMENTAL", "LIMOUSIN");
+    }
+
+    @Test
+    void keywordWithoutBreedAliasResolvesToNothing() {
+        assertThat(LivestockAttributes.resolveBreedCodes("COW-001")).isEmpty();
+        assertThat(LivestockAttributes.resolveBreedCodes("  ")).isEmpty();
+        assertThat(LivestockAttributes.resolveBreedCodes(null)).isEmpty();
+    }
 }
