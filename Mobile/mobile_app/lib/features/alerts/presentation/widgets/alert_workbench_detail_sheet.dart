@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/estrus_feedback_actions.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 Future<void> showAlertWorkbenchDetailSheet(
@@ -269,6 +270,43 @@ class _Hero extends StatelessWidget {
                         color: AppColors.textSecondary,
                       ),
                     ),
+                    if (item.phase != null) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 3,
+                        children: [
+                          _phaseTag(
+                            FencePhaseStyle.label(l10n, item.phase),
+                            FencePhaseStyle.color(item.phase, item.severity),
+                          ),
+                          if (item.phaseConfidence != null)
+                            _phaseTag(
+                              FencePhaseStyle.confidenceLabel(
+                                  l10n, item.phaseConfidence),
+                              FencePhaseStyle.confidenceColors(
+                                      item.phaseConfidence)
+                                  .$2,
+                            ),
+                          if (item.isRebased)
+                            _phaseTag(
+                              l10n.alertFenceRebasedTag,
+                              AppColors.textSecondary,
+                            ),
+                          if (FencePhaseStyle.distanceLabel(
+                                  l10n, item.signedDistanceM) !=
+                              null)
+                            Text(
+                              FencePhaseStyle.distanceLabel(
+                                  l10n, item.signedDistanceM)!,
+                              style: const TextStyle(
+                                fontSize: 8,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -343,6 +381,24 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _phaseTag(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 7.5,
+          fontWeight: FontWeight.w900,
+          color: color,
+        ),
       ),
     );
   }

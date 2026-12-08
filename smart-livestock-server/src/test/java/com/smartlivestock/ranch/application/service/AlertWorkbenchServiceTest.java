@@ -93,6 +93,11 @@ class AlertWorkbenchServiceTest {
     void criticalFenceBreachIsImmediateAndFenceAnchored() {
         Alert alert = alert(10L, AlertType.FENCE_BREACH, Severity.CRITICAL,
                 "ACTIVE", 7L, 3L, null);
+        alert.setPhase("FAR");
+        alert.setConfidence("LOW");
+        alert.setQualitySource("DEFAULT");
+        alert.setMessageKey("alert.fence.escape");
+        alert.setMessageArgs("[\"SL-7\",\"North\",\"28.1\",\"112.1\",120.0]");
         when(alertRepository.findByFarmId(1L)).thenReturn(List.of(alert));
         when(livestockRepository.findByFarmId(1L)).thenReturn(List.of(livestock(7L)));
         when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(fence(3L)));
@@ -106,6 +111,12 @@ class AlertWorkbenchServiceTest {
         assertThat(response.items().get(0).bucket()).isEqualTo("immediate");
         assertThat(response.items().get(0).asset().kind()).isEqualTo("fence");
         assertThat(response.items().get(0).asset().name()).isEqualTo("North");
+        var reason = response.items().get(0).reasons().get(0);
+        assertThat(reason.phase()).isEqualTo("FAR");
+        assertThat(reason.confidence()).isEqualTo("LOW");
+        assertThat(reason.qualitySource()).isEqualTo("DEFAULT");
+        assertThat(reason.signedDistanceM()).isEqualTo(120.0);
+        assertThat(reason.messageKey()).isEqualTo("alert.fence.escape");
         assertThat(response.summary().buckets().stream()
                 .filter(bucket -> bucket.key().equals("immediate"))
                 .findFirst().orElseThrow().total()).isEqualTo(1);

@@ -3,6 +3,7 @@ import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 class AlertWorkbenchView extends StatelessWidget {
@@ -399,7 +400,12 @@ class AlertWorkbenchView extends StatelessWidget {
   }
 
   Widget _card(WorkbenchItem item, AppLocalizations l10n) {
-    final (spine, iconBg, iconFg) = _colors(item);
+    final (severitySpine, iconBg, iconFg) = _colors(item);
+    final phase = item.phase;
+    final spine = phase == null
+        ? severitySpine
+        : FencePhaseStyle.color(phase, item.severity);
+    final distance = FencePhaseStyle.distanceLabel(l10n, item.signedDistanceM);
     final selected = selectedAlertIds.contains(item.id);
     return Material(
       color: AppColors.surfaceAlt,
@@ -491,6 +497,7 @@ class AlertWorkbenchView extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           '${item.asset.name} · ${_time(item.occurredAt)}'
+                          '${distance == null ? '' : ' · $distance'}'
                           '${item.unread ? ' · ${l10n.workbenchUnread}' : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -508,6 +515,24 @@ class AlertWorkbenchView extends StatelessWidget {
                               _bucketLabel(l10n, item.bucket),
                               _bucketColor(item.bucket),
                             ),
+                            if (phase != null)
+                              _tag(
+                                FencePhaseStyle.label(l10n, phase),
+                                AppColors.infoStrong,
+                              ),
+                            if (item.phaseConfidence != null)
+                              _tag(
+                                FencePhaseStyle.confidenceLabel(
+                                    l10n, item.phaseConfidence),
+                                FencePhaseStyle.confidenceColors(
+                                        item.phaseConfidence)
+                                    .$2,
+                              ),
+                            if (item.isRebased)
+                              _tag(
+                                l10n.alertFenceRebasedTag,
+                                AppColors.textSecondary,
+                              ),
                             _tag(
                               _assetLabel(l10n, item.asset.kind),
                               AppColors.primary,

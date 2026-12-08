@@ -85,6 +85,11 @@ class WorkbenchReason {
     required this.message,
     required this.occurredAt,
     required this.read,
+    this.phase,
+    this.confidence,
+    this.qualitySource,
+    this.signedDistanceM,
+    this.messageKey,
   });
 
   final String alertId;
@@ -93,6 +98,15 @@ class WorkbenchReason {
   final String message;
   final DateTime? occurredAt;
   final bool read;
+
+  /// Issue #78: phase / confidence / quality snapshot, null on legacy rows.
+  final String? phase;
+  final String? confidence;
+  final String? qualitySource;
+  final double? signedDistanceM;
+  final String? messageKey;
+
+  bool get isRebased => messageKey?.endsWith('.rebased') ?? false;
 }
 
 class WorkbenchAi {
@@ -143,6 +157,26 @@ class WorkbenchItem {
   final String targetRoute;
 
   bool get isResolved => bucket == 'resolved';
+
+  /// The most severe phase among the underlying fence reasons (issue #78).
+  WorkbenchReason? get fenceReason {
+    const rank = {'FAR': 0, 'JUST_LEFT': 1, 'APPROACHING': 2};
+    WorkbenchReason? best;
+    for (final reason in reasons) {
+      if (reason.phase == null) continue;
+      if (best == null ||
+          (rank[reason.phase] ?? 9) < (rank[best.phase] ?? 9)) {
+        best = reason;
+      }
+    }
+    return best;
+  }
+
+  String? get phase => fenceReason?.phase;
+  String? get phaseConfidence => fenceReason?.confidence;
+  String? get phaseQualitySource => fenceReason?.qualitySource;
+  double? get signedDistanceM => fenceReason?.signedDistanceM;
+  bool get isRebased => fenceReason?.isRebased ?? false;
 
   /// True when any underlying alert is EPIDEMIC-typed. Workbench items group
   /// alerts per asset, and [WorkbenchReason.type] carries the raw backend
@@ -269,6 +303,12 @@ extension AlertWorkbenchJson on AlertWorkbenchData {
                 message: reason['message'] as String? ?? '',
                 occurredAt: _date(reason['occurredAt']),
                 read: reason['read'] as bool? ?? false,
+                phase: reason['phase'] as String?,
+                confidence: reason['confidence'] as String?,
+                qualitySource: reason['qualitySource'] as String?,
+                signedDistanceM:
+                    (reason['signedDistanceM'] as num?)?.toDouble(),
+                messageKey: reason['messageKey'] as String?,
               ))
           .toList(),
       ai: ai == null

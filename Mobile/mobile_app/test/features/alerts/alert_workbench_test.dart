@@ -134,6 +134,11 @@ void main() {
               'severity': 'CRITICAL',
               'message': 'SL-07 breached',
               'read': false,
+              'phase': 'FAR',
+              'confidence': 'LOW',
+              'qualitySource': 'DEFAULT',
+              'signedDistanceM': 120.0,
+              'messageKey': 'alert.fence.escape.rebased',
             },
           ],
           'ai': {'band': 'alarm', 'findingCode': 'temp_spike', 'score': 0.86},
@@ -149,6 +154,10 @@ void main() {
     expect(data.summary.immediate, 5);
     expect(data.summary.unreadTotal, 5);
     expect(data.items.single.reasons.single.alertId, '101');
+    expect(data.items.single.phase, 'FAR');
+    expect(data.items.single.phaseConfidence, 'LOW');
+    expect(data.items.single.signedDistanceM, 120.0);
+    expect(data.items.single.isRebased, isTrue);
     expect(data.items.single.ai?.band, 'alarm');
   });
 
