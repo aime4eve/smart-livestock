@@ -95,11 +95,19 @@ public class Alert extends AggregateRoot {
      * Auto-resolve this alert. Idempotent — no-op if already resolved.
      */
     public void autoResolve() {
+        autoResolve("AUTO");
+    }
+
+    /**
+     * Auto-resolve with an explicit reason (issue #78 §4.9): GEOMETRY_CHANGED
+     * / SITE_CHANGED / FENCE_DISABLED / SITE_DISABLED. Idempotent.
+     */
+    public void autoResolve(String resolvedType) {
         if (status != AlertStatus.ACTIVE) {
             return; // idempotent
         }
         this.status = AlertStatus.AUTO_RESOLVED;
-        this.resolvedType = "AUTO";
+        this.resolvedType = resolvedType;
         this.resolvedAt = Instant.now();
     }
 

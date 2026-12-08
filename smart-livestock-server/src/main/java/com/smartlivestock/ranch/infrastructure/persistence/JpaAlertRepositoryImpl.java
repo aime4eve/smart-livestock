@@ -107,6 +107,13 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public List<Alert> findByFenceIdAndStatus(Long fenceId, AlertStatus status) {
+        return springDataRepo.findByFenceIdAndStatus(fenceId, status.name()).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<Alert> findFenceAlertsCreatedSince(Long livestockId, Instant since) {
         return springDataRepo.findFenceAlertsCreatedSince(livestockId, since).stream()
                 .map(AlertMapper::toDomain)

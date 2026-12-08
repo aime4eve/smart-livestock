@@ -224,6 +224,33 @@ public class FenceAlertLifecycleService {
                 saved.getId(), saved.getLivestockId(), saved.getFenceId(), saved.getPhase());
     }
 
+    /**
+     * Invalidation sweep (issue #78 §4.9): a geometry / ownership / status
+     * change resolves every ACTIVE alert of the fence with the matching
+     * {@code resolved_type}. No new rows are created here — the next credible
+     * fix re-establishes what still holds.
+     */
+    @Transactional
+    public int autoResolveForFence(Long fenceId, String resolvedType) {
+        if (fenceId == null) {
+            return 0;
+        }
+        int resolved = 0;
+        for (Alert alert : alertRepository.findByFenceIdAndStatus(
+                fenceId, AlertStatus.ACTIVE)) {
+            alert.autoResolve(resolvedType);
+            Alert saved = alertRepository.save(alert);
+            signalRevisionService.bumpStatus(
+                    saved.getFarmId(), SignalEventType.ALERT_CHANGED, "ALERT", saved.getId());
+            resolved++;
+        }
+        if (resolved > 0) {
+            log.info("Auto-resolved {} alert(s) of fence [{}] as {}",
+                    resolved, fenceId, resolvedType);
+        }
+        return resolved;
+    }
+
     /** Strips the rebaseline suffix so aggregate keys compare by scenario. */
     static String baseKey(String messageKey) {
         String suffix = ".rebased";

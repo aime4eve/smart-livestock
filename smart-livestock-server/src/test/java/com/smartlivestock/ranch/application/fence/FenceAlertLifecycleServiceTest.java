@@ -26,6 +26,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FenceAlertLifecycleServiceTest {
@@ -162,6 +163,21 @@ class FenceAlertLifecycleServiceTest {
         service.resolvePhases(10L, 20L, List.of(FenceState.JUST_LEFT));
 
         assertThat(unknown.getStatus()).isEqualTo(AlertStatus.ACTIVE);
+    }
+
+    @Test
+    void autoResolveForFenceStampsTheInvalidationReason() {
+        Alert alert = alert(7L, FenceState.JUST_LEFT, "alert.fence.zoneExit");
+        when(alertRepository.findByFenceIdAndStatus(20L, AlertStatus.ACTIVE))
+                .thenReturn(List.of(alert));
+
+        int resolved = service.autoResolveForFence(20L, "GEOMETRY_CHANGED");
+
+        assertThat(resolved).isEqualTo(1);
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(alert.getResolvedType()).isEqualTo("GEOMETRY_CHANGED");
+        verify(signalRevisionService).bumpStatus(
+                eq(1L), any(), eq("ALERT"), eq(7L));
     }
 
     private void givenActive(List<Alert> approach, List<Alert> breach) {

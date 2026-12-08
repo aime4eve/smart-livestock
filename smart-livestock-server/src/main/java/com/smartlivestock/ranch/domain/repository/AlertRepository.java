@@ -14,6 +14,9 @@ public interface AlertRepository {
     Alert save(Alert alert);
     Optional<Alert> findById(Long id);
     List<Alert> findByFarmId(Long farmId);
+
+    /** Alerts of one fence in the given status (invalidation sweeps, §4.9). */
+    List<Alert> findByFenceIdAndStatus(Long fenceId, AlertStatus status);
     List<Alert> findByLivestockIdAndTypeAndStatus(Long livestockId, AlertType type, AlertStatus status);
     List<Alert> findByDeviceIdAndTypeAndStatus(Long deviceId, AlertType type, AlertStatus status);
     List<Alert> findByLivestockIdAndStatusAndSource(Long livestockId, AlertStatus status, String source);

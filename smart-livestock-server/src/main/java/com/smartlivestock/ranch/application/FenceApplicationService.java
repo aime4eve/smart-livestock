@@ -8,6 +8,7 @@ import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
+import com.smartlivestock.ranch.application.fence.FenceAlertLifecycleService;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -49,6 +50,7 @@ public class FenceApplicationService {
     private final SignalRevisionService signalRevisionService;
     private final FenceValidationApplicationService fenceValidationApplicationService;
     private final SignedDistanceService signedDistanceService;
+    private final FenceAlertLifecycleService fenceAlertLifecycleService;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
     private static final List<String> VALID_SHAPES = List.of("polygon", "circle", "rectangle");
@@ -168,6 +170,10 @@ public class FenceApplicationService {
             signalRevisionService.bumpFenceGeometry(
                     fence.getFarmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                     "FENCE", saved.getId());
+            // §4.9: the new geometry may invalidate open states; the next
+            // credible fix re-establishes what still holds.
+            fenceAlertLifecycleService.autoResolveForFence(
+                    saved.getId(), "GEOMETRY_CHANGED");
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
@@ -196,6 +202,10 @@ public class FenceApplicationService {
             signalRevisionService.bumpFenceGeometry(
                     fence.getFarmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                     "FENCE", saved.getId());
+            // §4.9: the new geometry may invalidate open states; the next
+            // credible fix re-establishes what still holds.
+            fenceAlertLifecycleService.autoResolveForFence(
+                    saved.getId(), "GEOMETRY_CHANGED");
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,

@@ -49,6 +49,8 @@ class FenceApplicationServiceTest {
     @Mock private LivestockRepository livestockRepository;
     @Mock private BufferPolygonCalculator bufferPolygonCalculator;
     @Mock private SignalRevisionService signalRevisionService;
+    @Mock private com.smartlivestock.ranch.application.fence.FenceAlertLifecycleService
+            fenceAlertLifecycleService;
     @Mock private com.smartlivestock.ranch.application.service.FenceValidationApplicationService
             fenceValidationApplicationService;
 
@@ -60,7 +62,8 @@ class FenceApplicationServiceTest {
                 fenceRepository, alertRepository, fenceZoneRepository, livestockRepository,
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService, fenceValidationApplicationService,
-                new com.smartlivestock.ranch.domain.service.SignedDistanceService());
+                new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
+                fenceAlertLifecycleService);
     }
 
     @Test
@@ -267,6 +270,8 @@ class FenceApplicationServiceTest {
         ArgumentCaptor<Fence> captor = ArgumentCaptor.forClass(Fence.class);
         verify(fenceRepository).save(captor.capture());
         assertEquals("circle", captor.getValue().getShape());
+        verify(fenceAlertLifecycleService)
+                .autoResolveForFence(FENCE_ID, "GEOMETRY_CHANGED");
     }
 
     @Test
