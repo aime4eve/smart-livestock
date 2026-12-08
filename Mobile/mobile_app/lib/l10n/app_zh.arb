@@ -2609,6 +2609,10 @@
   "@livestockShowAll": {},
   "livestockSearchHint": "搜索编号或品种",
   "@livestockSearchHint": {},
+  "livestockEmpty": "暂无牲畜",
+  "@livestockEmpty": {},
+  "livestockSearchEmpty": "未找到匹配的牲畜",
+  "@livestockSearchEmpty": {},
   "livestockPaginationInfo": "第 {currentPage} / {totalPages} 页，共 {total} 条",
   "@livestockPaginationInfo": {
     "placeholders": {

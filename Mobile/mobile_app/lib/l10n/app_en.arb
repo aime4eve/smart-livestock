@@ -2612,6 +2612,10 @@
   "@livestockShowAll": {},
   "livestockSearchHint": "Search by code or breed",
   "@livestockSearchHint": {},
+  "livestockEmpty": "No livestock yet",
+  "@livestockEmpty": {},
+  "livestockSearchEmpty": "No matching livestock",
+  "@livestockSearchEmpty": {},
   "livestockPaginationInfo": "Page {currentPage} / {totalPages}, {total} items",
   "@livestockPaginationInfo": {
     "placeholders": {

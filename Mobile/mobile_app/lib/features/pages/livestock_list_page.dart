@@ -157,7 +157,15 @@ class _LivestockListPageState extends ConsumerState<LivestockListPage> {
               child: asyncData.when(
                 data: (data) {
                   if (data.items.isEmpty) {
-                    return Center(child: Text(l10n.devicesNoDevices));
+                    return Center(
+                      child: Text(
+                        _hasSearch
+                            ? l10n.livestockSearchEmpty
+                            : l10n.livestockEmpty,
+                        key: const Key('livestock-empty-state'),
+                        textAlign: TextAlign.center,
+                      ),
+                    );
                   }
                   return Column(
                     children: [
