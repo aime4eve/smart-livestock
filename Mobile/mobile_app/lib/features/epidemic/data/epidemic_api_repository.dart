@@ -38,6 +38,8 @@ class EpidemicApiRepository implements EpidemicRepository {
     required String sourceLivestockId,
     required String actionCode,
     int? eventId,
+    int? windowHours,
+    int? maxDepth,
   }) async {
     final data = await ApiClient.instance.farmPost(
       '/health/epidemic/dispositions',
@@ -46,6 +48,10 @@ class EpidemicApiRepository implements EpidemicRepository {
         'sourceLivestockId': int.tryParse(sourceLivestockId),
         'actionCode': actionCode,
         if (eventId != null) 'eventId': eventId,
+        // Send the displayed view so the server classifies the same item the
+        // user tapped (GitLab #94).
+        if (windowHours != null) 'windowHours': windowHours,
+        if (maxDepth != null) 'maxDepth': maxDepth,
       },
     );
     return DispositionRegistration(

@@ -76,10 +76,14 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      // GitLab #94: the generic "register failed" toast hid the reason the
+      // server returned (e.g. the item fell outside the classification
+      // window), leaving the tester with no way forward. Surface the
+      // localized reason instead; the raw text never reaches the UI.
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.epidemicDispositionRegisterFailed)),
+        SnackBar(content: Text(userFacingErrorMessage(error, l10n))),
       );
     }
   }
@@ -141,10 +145,10 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.epidemicDispositionRegisterFailed)),
+        SnackBar(content: Text(userFacingErrorMessage(error, l10n))),
       );
     }
   }

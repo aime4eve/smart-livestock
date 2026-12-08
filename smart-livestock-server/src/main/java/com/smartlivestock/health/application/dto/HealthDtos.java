@@ -465,7 +465,14 @@ public final class HealthDtos {
             Long livestockId,
             Long sourceLivestockId,
             String actionCode,
-            Long eventId
+            Long eventId,
+            // The window/depth the client is currently displaying. The create
+            // path recomputes the workbench to classify the item, so it must
+            // use the same view — otherwise an item only visible under a wider
+            // window can never be registered (GitLab #94). Omitted by older
+            // clients, which keeps the previous 72h/2 defaults.
+            Integer windowHours,
+            Integer maxDepth
     ) {}
 
     public record EpidemicDispositionResponse(

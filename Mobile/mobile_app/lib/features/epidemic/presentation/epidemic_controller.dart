@@ -69,6 +69,7 @@ class EpidemicWorkbenchController extends FarmScopedAsyncNotifier<EpidemicWorkbe
           livestockId: item.livestockId,
           sourceLivestockId: state.value!.context.source.livestockId,
           actionCode: item.recommendedAction,
+          windowHours: windowHours,
         );
     await refresh();
     return registration;
