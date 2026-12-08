@@ -59,7 +59,39 @@ class FenceApplicationServiceTest {
         service = new FenceApplicationService(
                 fenceRepository, alertRepository, fenceZoneRepository, livestockRepository,
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
-                signalRevisionService, fenceValidationApplicationService);
+                signalRevisionService, fenceValidationApplicationService,
+                new com.smartlivestock.ranch.domain.service.SignedDistanceService());
+    }
+
+    @Test
+    void listByFarm_withLivestockExposesLiveSignedDistance() {
+        double lat = 28.24;
+        double lng = 112.84;
+        double half = 50.0 / com.smartlivestock.ranch.domain.service.LocalMetricProjection.METERS_PER_DEGREE_LAT;
+        double halfLng = 50.0 / (com.smartlivestock.ranch.domain.service.LocalMetricProjection.METERS_PER_DEGREE_LAT
+                * Math.cos(Math.toRadians(lat)));
+        Fence fence = new Fence(1L, "north", List.of(
+                new GpsCoordinate(BigDecimal.valueOf(lat - half), BigDecimal.valueOf(lng - halfLng)),
+                new GpsCoordinate(BigDecimal.valueOf(lat - half), BigDecimal.valueOf(lng + halfLng)),
+                new GpsCoordinate(BigDecimal.valueOf(lat + half), BigDecimal.valueOf(lng + halfLng)),
+                new GpsCoordinate(BigDecimal.valueOf(lat + half), BigDecimal.valueOf(lng - halfLng))), "#000");
+        fence.setId(FENCE_ID);
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(fence));
+
+        com.smartlivestock.ranch.domain.model.Livestock cow =
+                new com.smartlivestock.ranch.domain.model.Livestock(
+                        1L, "C001", "ANGUS", "FEMALE", null, null);
+        cow.setId(10L);
+        // 10 m east of the fence's east edge.
+        double east = lng + (60.0 / (com.smartlivestock.ranch.domain.service.LocalMetricProjection.METERS_PER_DEGREE_LAT
+                * Math.cos(Math.toRadians(lat))));
+        cow.reconstitutePosition(BigDecimal.valueOf(lat), BigDecimal.valueOf(east), java.time.Instant.now());
+        when(livestockRepository.findByFarmId(1L)).thenReturn(List.of(cow));
+        when(livestockRepository.findById(10L)).thenReturn(Optional.of(cow));
+
+        FenceDto dto = service.listByFarm(1L, 10L).get(0);
+
+        assertEquals(10.0, dto.realtimeSignedDistanceM(), 0.5);
     }
 
     @Test

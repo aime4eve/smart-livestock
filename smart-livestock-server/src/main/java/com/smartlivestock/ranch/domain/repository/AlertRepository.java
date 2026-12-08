@@ -19,6 +19,13 @@ public interface AlertRepository {
     List<Alert> findByLivestockIdAndStatusAndSource(Long livestockId, AlertStatus status, String source);
 
     /**
+     * FENCE_APPROACH / FENCE_BREACH alerts of one animal created since the
+     * instant, any status — the 7-day association window of the three-level
+     * engine (issue #78 §4.8 / R2).
+     */
+    List<Alert> findFenceAlertsCreatedSince(Long livestockId, Instant since);
+
+    /**
      * Alerts of one animal pushed since {@code since} — the push merge window
      * (P2-T8b) uses the persisted {@code last_pushed_at}, so it survives a
      * restart and a RocketMQ redelivery.

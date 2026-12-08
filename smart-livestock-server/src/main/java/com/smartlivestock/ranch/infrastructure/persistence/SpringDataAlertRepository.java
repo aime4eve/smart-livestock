@@ -30,6 +30,13 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
     /** Alerts created since the instant — /health/stats daily trend input (NIX-323). */
     List<AlertJpaEntity> findByFarmIdAndCreatedAtGreaterThanEqual(Long farmId, java.time.Instant since);
 
+    /** 7-day association window of the three-level engine (issue #78 R2). */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') "
+            + "AND a.createdAt >= :since")
+    List<AlertJpaEntity> findFenceAlertsCreatedSince(
+            @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
+
     /** Push merge window (P2-T8b): rows of one animal already pushed since the instant. */
     @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
             + "AND a.lastPushedAt IS NOT NULL AND a.lastPushedAt >= :since "

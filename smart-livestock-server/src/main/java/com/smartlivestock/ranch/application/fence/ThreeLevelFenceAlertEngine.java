@@ -1,0 +1,410 @@
+package com.smartlivestock.ranch.application.fence;
+
+import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
+import com.smartlivestock.ranch.application.quality.QualityEstimate;
+import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.AlertType;
+import com.smartlivestock.ranch.domain.model.Fence;
+import com.smartlivestock.ranch.domain.model.FenceState;
+import com.smartlivestock.ranch.domain.model.GpsCoordinate;
+import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.Severity;
+import com.smartlivestock.ranch.domain.model.Site;
+import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
+import com.smartlivestock.ranch.domain.service.FenceStateClassifier;
+import com.smartlivestock.ranch.domain.service.FenceStateMachine;
+import com.smartlivestock.ranch.domain.service.SignedDistanceService;
+import com.smartlivestock.ranch.domain.service.SmallFenceEvaluator;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Issue #78 three-level fence engine (P2-T9). Per fix it evaluates
+ * {@code §4.5.5}'s fence set: the home site boundary, the home site zones and
+ * the other sites' boundaries (cross-site attribution). State is stateless —
+ * the previous state is derived from the previous credible position (§4.9) —
+ * so consumer restart and MQ redelivery are safe.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
+
+    static final Duration ASSOCIATION_WINDOW = Duration.ofDays(7);
+
+    static final List<String> AGGREGATE_KEYS = List.of(
+            "alert.fence.siteTransfer",
+            "alert.fence.crossSite",
+            "alert.fence.escape",
+            "alert.fence.unassignedOutside");
+
+    private static final String KEY_BOUNDARY_APPROACH = "alert.fence.boundaryApproach";
+    private static final String KEY_ZONE_EXIT = "alert.fence.zoneExit";
+    private static final String KEY_ESCAPE = "alert.fence.escape";
+    private static final String REBASED_SUFFIX = ".rebased";
+
+    private final FenceRepository fenceRepository;
+    private final SiteRepository siteRepository;
+    private final SiteAdjacencyRepository siteAdjacencyRepository;
+    private final AlertRepository alertRepository;
+    private final SignedDistanceService signedDistanceService;
+    private final FenceStateClassifier classifier;
+    private final FenceStateMachine stateMachine;
+    private final FenceEvaluationGate gate;
+    private final FenceAssociationService associationService;
+    private final FenceAggregationService aggregationService;
+    private final FenceAlertLifecycleService lifecycleService;
+    private final DeviceQualityProvider qualityProvider;
+
+    @Override
+    public String mode() {
+        return "THREE_LEVEL";
+    }
+
+    @Override
+    public void onFix(FenceAlertContext context) {
+        FenceEvaluationMode mode = gate.decide(context.from(), context.to(),
+                context.trusted(), context.continuous(), context.hasPrevious(), context.elapsed());
+        switch (mode) {
+            case NORMAL -> applyFix(context);
+            case LONG_GAP -> rebaseline(context, true);
+            case RECOVERY -> rebaseline(context, false);
+            case FIRST_FIX, SKIP -> {
+                // First fix only establishes association (stateless: nothing to write).
+            }
+        }
+    }
+
+    @Override
+    public void onRebaseline(FenceAlertContext context) {
+        FenceEvaluationMode mode = gate.decide(context.from(), context.to(),
+                context.trusted(), context.continuous(), context.hasPrevious(), context.elapsed());
+        switch (mode) {
+            case LONG_GAP -> rebaseline(context, true);
+            case RECOVERY -> rebaseline(context, false);
+            case NORMAL -> applyFix(context);
+            case FIRST_FIX, SKIP -> {
+                // Nothing to re-establish.
+            }
+        }
+    }
+
+    // ── normal fix ───────────────────────────────────────────────────────
+
+    private void applyFix(FenceAlertContext context) {
+        Fences fences = loadFences(context);
+        Set<Long> associated = associate(context, fences);
+        for (Fence fence : fences.evaluable()) {
+            if (associated.contains(fence.getId())) {
+                advanceFence(context, fence);
+            }
+        }
+        applyAggregate(context, fences.boundaries(), false);
+    }
+
+    private void advanceFence(FenceAlertContext context, Fence fence) {
+        boolean boundary = isBoundary(fence);
+        FenceState from = stateAt(fence, context.previous());
+        FenceState to = stateAt(fence, context.position());
+        if (from == null || to == null) {
+            return;
+        }
+        FenceStateMachine.Decision decision = stateMachine.decide(
+                from, to, boundary, fence.isAlertOnExit());
+        if (!decision.toResolve().isEmpty()) {
+            lifecycleService.resolvePhases(
+                    context.livestock().getId(), fence.getId(), decision.toResolve());
+        }
+        for (FenceState phase : decision.toCreate()) {
+            createEpisode(context, fence, phase, messageKey(fence, phase),
+                    zoneType(), Severity.WARNING);
+        }
+    }
+
+    // ── rebaseline ───────────────────────────────────────────────────────
+
+    /**
+     * Long gap ({@code rebased=true}) or a drift/transport recovery frame
+     * ({@code rebased=false}). Outside, the current phase is persisted; a long
+     * gap labels it {@code .rebased}, a recovery frame keeps the normal key
+     * (spec §4.8 R3/R9). Inside, no-longer-valid exits are resolved.
+     */
+    private void rebaseline(FenceAlertContext context, boolean rebased) {
+        Fences fences = loadFences(context);
+        Set<Long> associated = associate(context, fences);
+        for (Fence fence : fences.evaluable()) {
+            if (!associated.contains(fence.getId())) {
+                continue;
+            }
+            FenceState to = stateAt(fence, context.position());
+            if (to == null) {
+                continue;
+            }
+            if (isBoundary(fence)) {
+                // Boundary exits surface through the aggregate decision; a
+                // stale boundary APPROACHING is no longer valid on rebaseline.
+                if (to != FenceState.APPROACHING) {
+                    lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
+                            List.of(FenceState.APPROACHING));
+                }
+                continue;
+            }
+            if (to == FenceState.JUST_LEFT || to == FenceState.FAR) {
+                if (fence.isAlertOnExit()) {
+                    String key = messageKey(fence, to) + (rebased ? REBASED_SUFFIX : "");
+                    lifecycleService.resolveEpisode(context.livestock().getId(), fence.getId(),
+                            to, messageKey(fence, to) + (rebased ? "" : REBASED_SUFFIX));
+                    lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
+                            List.of(opposite(to)));
+                    createEpisode(context, fence, to, key,
+                            zoneType(), Severity.WARNING);
+                }
+            } else {
+                lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
+                        List.of(FenceState.JUST_LEFT, FenceState.FAR));
+            }
+        }
+        applyAggregate(context, fences.boundaries(), rebased);
+    }
+
+    // ── aggregation ──────────────────────────────────────────────────────
+
+    private void applyAggregate(FenceAlertContext context, List<Fence> boundaries, boolean rebased) {
+        Long livestockId = context.livestock().getId();
+        if (boundaries.isEmpty()) {
+            // No safety boundary on the farm: the §4.5.2 table does not apply (N2/R1).
+            lifecycleService.resolveAggregates(livestockId, AGGREGATE_KEYS, null, null, null);
+            return;
+        }
+        Map<Long, Fence> bySite = boundaries.stream()
+                .filter(fence -> fence.getSiteId() != null)
+                .collect(Collectors.toMap(Fence::getSiteId, fence -> fence,
+                        (first, second) -> first));
+        Long homeSiteId = context.livestock().getSiteId();
+        Set<Long> adjacent = homeSiteId == null
+                ? Set.of()
+                : siteAdjacencyRepository.findAdjacentSiteIds(context.farmId(), homeSiteId);
+
+        FenceAggregationService.AggregateDecision decision = aggregationService.evaluate(
+                homeSiteId, bySite, adjacent, context.position());
+        switch (decision.scenario()) {
+            case SAFE, NONE, UNASSIGNED_SITE -> lifecycleService.resolveAggregates(
+                    livestockId, AGGREGATE_KEYS, null, null, null);
+            case SITE_TRANSFER, CROSS_SITE_ANOMALY, ESCAPE, UNASSIGNED_OUTSIDE ->
+                    createAggregate(context, boundaries, decision, rebased);
+        }
+    }
+
+    private void createAggregate(FenceAlertContext context, List<Fence> boundaries,
+                                 FenceAggregationService.AggregateDecision decision,
+                                 boolean rebased) {
+        Fence fence = boundaries.stream()
+                .filter(candidate -> Objects.equals(candidate.getId(), decision.fenceId()))
+                .findFirst()
+                .orElse(null);
+        if (fence == null || decision.phase() == null) {
+            lifecycleService.resolveAggregates(
+                    context.livestock().getId(), AGGREGATE_KEYS, null, null, null);
+            return;
+        }
+        String key = decision.messageKey() + (rebased ? REBASED_SUFFIX : "");
+        // Keep the current episode only; everything else (other scenario, phase,
+        // fence or rebased variant) is auto-resolved — the timeline is append-only.
+        lifecycleService.resolveAggregates(context.livestock().getId(), AGGREGATE_KEYS,
+                fence.getId(), decision.phase(), key);
+        AlertType type = typeForPhase(decision.phase());
+        createEpisode(context, fence, decision.phase(), key, type, decision.severity());
+    }
+
+    // ── episode creation ─────────────────────────────────────────────────
+
+    private void createEpisode(FenceAlertContext context, Fence fence, FenceState phase,
+                               String messageKey, AlertType type, Severity severity) {
+        Long livestockId = context.livestock().getId();
+        if (phase == null || phase == FenceState.SAFE) {
+            return;
+        }
+        Confidence confidence = confidence(fence, context.deviceId());
+        lifecycleService.createIfAbsent(new FenceAlertLifecycleService.AlertSpec(
+                context.farmId(), livestockId, fence.getId(), context.deviceId(),
+                phase, messageKey, messageArgs(context, fence),
+                messageKey, confidence.value(), confidence.source(),
+                alertSource(context), type, severity));
+    }
+
+    // ── fence set / association ──────────────────────────────────────────
+
+    private Fences loadFences(FenceAlertContext context) {
+        Set<Long> activeSiteIds = siteRepository
+                .findByFarmIdAndStatus(context.farmId(), "ACTIVE").stream()
+                .map(Site::getId)
+                .collect(Collectors.toSet());
+        List<Fence> scoped = fenceRepository.findByFarmId(context.farmId()).stream()
+                .filter(Fence::isActive)
+                .filter(fence -> fence.getSiteId() != null)
+                .filter(fence -> activeSiteIds.contains(fence.getSiteId()))
+                .toList();
+        Long homeSiteId = context.livestock().getSiteId();
+        List<Fence> boundaries = scoped.stream().filter(this::isBoundary).toList();
+        List<Fence> zones = scoped.stream()
+                .filter(fence -> !isBoundary(fence))
+                .filter(fence -> Objects.equals(homeSiteId, fence.getSiteId()))
+                .toList();
+        List<Fence> evaluable = new ArrayList<>(zones);
+        evaluable.addAll(boundaries);
+        return new Fences(boundaries, zones, evaluable);
+    }
+
+    private Set<Long> associate(FenceAlertContext context, Fences fences) {
+        Instant since = Instant.now().minus(ASSOCIATION_WINDOW);
+        Set<Long> alertedFenceIds = alertRepository
+                .findFenceAlertsCreatedSince(context.livestock().getId(), since).stream()
+                .map(Alert::getFenceId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(HashSet::new));
+        return associationService.associate(context.previous(), context.position(),
+                fences.evaluable(), alertedFenceIds);
+    }
+
+    // ── geometry / classification ────────────────────────────────────────
+
+    /** Null when the fence is malformed or has no positive buffer band. */
+    private FenceState stateAt(Fence fence, GpsCoordinate point) {
+        if (point == null || fence.getBufferDistance() <= 0) {
+            return FenceState.SAFE;
+        }
+        SignedDistanceService.FenceDistance distance = signedDistanceService.evaluate(fence, point);
+        if (!distance.valid()) {
+            log.warn("Skipping malformed fence {} during three-level evaluation", fence.getId());
+            return null;
+        }
+        if (distance.inside() && SmallFenceEvaluator.evaluateStatic(fence).small()) {
+            // §4.3: a small fence has no usable approach band; inside is SAFE.
+            return FenceState.SAFE;
+        }
+        return classifier.classify(distance.signedDistance(), fence.getBufferDistance());
+    }
+
+    private String messageKey(Fence fence, FenceState phase) {
+        if (isBoundary(fence)) {
+            return KEY_BOUNDARY_APPROACH;
+        }
+        return switch (phase) {
+            case APPROACHING -> KEY_BOUNDARY_APPROACH;
+            case JUST_LEFT -> KEY_ZONE_EXIT;
+            case FAR -> KEY_ESCAPE;
+            case SAFE -> KEY_ZONE_EXIT;
+        };
+    }
+
+    private static FenceState opposite(FenceState phase) {
+        return phase == FenceState.JUST_LEFT ? FenceState.FAR : FenceState.JUST_LEFT;
+    }
+
+    private boolean isBoundary(Fence fence) {
+        return "boundary".equals(fence.getFenceType());
+    }
+
+    private static AlertType zoneType() {
+        return AlertType.FENCE_APPROACH;
+    }
+
+    private static AlertType typeForPhase(FenceState phase) {
+        return phase == FenceState.FAR ? AlertType.FENCE_BREACH : AlertType.FENCE_APPROACH;
+    }
+
+    private static String alertSource(FenceAlertContext context) {
+        return "DATAGEN".equals(context.source()) ? "DATAGEN" : "RULE";
+    }
+
+    /** First four args stay backward compatible; the fifth is the s snapshot. */
+    private String messageArgs(FenceAlertContext context, Fence fence) {
+        String signed = signedDistance(fence, context.position());
+        return "[\"" + escape(context.livestock().getLivestockCode())
+                + "\",\"" + escape(fence.getName())
+                + "\",\"" + context.position().latitude().toPlainString()
+                + "\",\"" + context.position().longitude().toPlainString()
+                + "\"," + signed + "]";
+    }
+
+    private String signedDistance(Fence fence, GpsCoordinate point) {
+        SignedDistanceService.FenceDistance distance = signedDistanceService.evaluate(fence, point);
+        if (!distance.valid()) {
+            return "null";
+        }
+        return BigDecimal.valueOf(distance.signedDistance())
+                .setScale(1, RoundingMode.HALF_UP)
+                .toPlainString();
+    }
+
+    private static String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    // ── confidence ───────────────────────────────────────────────────────
+
+    private record Confidence(String value, String source) {
+    }
+
+    /**
+     * Spec §4.6: E is device-level. UNCALIBRATED → LOW (the 30 m default never
+     * upgrades it); E ≥ D → LOW; E ≥ 0.5D → MARGINAL; else OK. A device LOW
+     * caps the alert at MARGINAL.
+     */
+    private Confidence confidence(Fence fence, Long deviceId) {
+        QualityEstimate estimate = qualityProvider.estimate(deviceId);
+        String deviceConfidence = estimate == null || estimate.confidence() == null
+                ? "UNCALIBRATED" : estimate.confidence();
+        String value;
+        if ("UNCALIBRATED".equals(deviceConfidence)) {
+            value = "LOW";
+        } else {
+            double e = estimate.eMeters() == null ? 0 : estimate.eMeters().doubleValue();
+            int d = Math.max(fence.getBufferDistance(), 1);
+            if (e >= d) {
+                value = "LOW";
+            } else if (e >= 0.5 * d) {
+                value = "MARGINAL";
+            } else {
+                value = "OK";
+            }
+            if ("LOW".equals(deviceConfidence) && "OK".equals(value)) {
+                value = "MARGINAL";
+            }
+        }
+        return new Confidence(value, qualitySource(estimate == null ? null : estimate.source()));
+    }
+
+    private static String qualitySource(String source) {
+        if (source == null) {
+            return "DEFAULT";
+        }
+        return switch (source) {
+            case "REPORTED_ACCURACY" -> "REPORTED";
+            case "HISTORICAL_REST" -> "HISTORICAL";
+            default -> "DEFAULT";
+        };
+    }
+
+    private record Fences(List<Fence> boundaries, List<Fence> zones, List<Fence> evaluable) {
+    }
+}

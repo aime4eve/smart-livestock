@@ -30,7 +30,13 @@ public record FenceDto(
         String siteName,
         boolean alertOnExit,
         boolean smallFence,
-        boolean approachUsable
+        boolean approachUsable,
+        /**
+         * Live signed distance of the caller-supplied livestock position to
+         * this fence (negative inside); null when no position was supplied
+         * (issue #78 §10.2). Never persisted.
+         */
+        Double realtimeSignedDistanceM
 ) {
     private static final Logger log = LoggerFactory.getLogger(FenceDto.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -45,6 +51,15 @@ public record FenceDto(
      *                       single-fence mutations)
      */
     public static FenceDto from(Fence fence, int livestockCount) {
+        return from(fence, livestockCount, null);
+    }
+
+    /**
+     * @param realtimeSignedDistanceM live signed distance of a caller-supplied
+     *                                livestock position (negative inside); null
+     *                                when the endpoint has no animal context
+     */
+    public static FenceDto from(Fence fence, int livestockCount, Double realtimeSignedDistanceM) {
         boolean small = SmallFenceEvaluator.evaluateStatic(fence).small();
         return new FenceDto(
                 fence.getId(),
@@ -65,7 +80,8 @@ public record FenceDto(
                 null,
                 fence.isAlertOnExit(),
                 small,
-                !small
+                !small,
+                realtimeSignedDistanceM
         );
     }
 

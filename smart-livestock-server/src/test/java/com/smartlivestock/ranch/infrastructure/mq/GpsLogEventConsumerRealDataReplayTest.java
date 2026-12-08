@@ -65,6 +65,7 @@ class GpsLogEventConsumerRealDataReplayTest {
     @Mock private LivestockRepository livestockRepository;
     @Mock private FenceRepository fenceRepository;
     @Mock private AlertRepository alertRepository;
+    @Mock private com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
     @Mock private SignalLocationProjectionService locationProjectionService;
     @Mock private SignalRevisionService signalRevisionService;
     @Mock private LivestockMovementLogRepository movementLogRepository;
@@ -77,11 +78,14 @@ class GpsLogEventConsumerRealDataReplayTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine legacyEngine =
+                new com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine(
+                        fenceRepository, alertRepository, event -> { }, signalRevisionService,
+                        new FenceBreachDetector(), JSON);
         consumer = new GpsLogEventConsumer(
-                JSON, ioTQueryPort, livestockRepository, fenceRepository, alertRepository,
-                event -> { }, new FenceBreachDetector(),
-                locationProjectionService, signalRevisionService, movementLogRepository,
-                movementProfileService);
+                JSON, ioTQueryPort, livestockRepository, identityQueryPort,
+                List.of(legacyEngine),
+                locationProjectionService, movementLogRepository, movementProfileService);
         // No learned profile for this animal: its ruler is the species ceiling.
         lenient().when(movementProfileService.thresholdFor(any(Livestock.class)))
                 .thenAnswer(inv -> ((Livestock) inv.getArgument(0)).getSpecies().normalMaxSpeedMps());

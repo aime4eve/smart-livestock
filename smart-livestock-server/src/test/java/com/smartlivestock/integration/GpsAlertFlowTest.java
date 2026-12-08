@@ -56,11 +56,16 @@ class GpsAlertFlowTest {
         var profiles = org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.MovementProfileService.class);
         org.mockito.Mockito.lenient().when(profiles.thresholdFor(any(Livestock.class)))
                 .thenAnswer(inv -> ((Livestock) inv.getArgument(0)).getSpecies().normalMaxSpeedMps());
+        var signalRevisionService = org.mockito.Mockito.mock(
+                com.smartlivestock.ranch.application.signal.SignalRevisionService.class);
+        var legacyEngine = new com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine(
+                fenceRepository, alertRepository, event -> { }, signalRevisionService,
+                fenceBreachDetector, objectMapper);
         consumer = new GpsLogEventConsumer(objectMapper, ioTQueryPort,
-                livestockRepository, fenceRepository, alertRepository, event -> { },
-                fenceBreachDetector,
+                livestockRepository,
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.port.IdentityQueryPort.class),
+                List.of(legacyEngine),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalLocationProjectionService.class),
-                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository.class),
                 profiles);
     }

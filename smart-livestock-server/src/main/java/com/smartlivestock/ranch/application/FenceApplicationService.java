@@ -18,6 +18,7 @@ import com.smartlivestock.ranch.domain.repository.FenceZoneRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.BufferPolygonCalculator;
 import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
+import com.smartlivestock.ranch.domain.service.SignedDistanceService;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class FenceApplicationService {
     private final FenceLivestockCounter fenceLivestockCounter;
     private final SignalRevisionService signalRevisionService;
     private final FenceValidationApplicationService fenceValidationApplicationService;
+    private final SignedDistanceService signedDistanceService;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
     private static final List<String> VALID_SHAPES = List.of("polygon", "circle", "rectangle");
@@ -76,20 +78,68 @@ public class FenceApplicationService {
 
     @Transactional(readOnly = true)
     public FenceDto getFence(Long id) {
+        return getFence(id, null);
+    }
+
+    /**
+     * @param livestockId optional animal whose live position feeds
+     *                    {@code realtimeSignedDistanceM}; null keeps it null
+     */
+    @Transactional(readOnly = true)
+    public FenceDto getFence(Long id, Long livestockId) {
         Fence fence = fenceRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
-        return FenceDto.from(fence);
+        Livestock livestock = loadLivestock(fence.getFarmId(), livestockId);
+        return FenceDto.from(fence, 0, realtimeDistance(fence, livestock));
     }
 
     @Transactional(readOnly = true)
     public List<FenceDto> listByFarm(Long farmId) {
+        return listByFarm(farmId, null);
+    }
+
+    /**
+     * @param livestockId optional animal whose live position feeds every
+     *                    row's {@code realtimeSignedDistanceM}
+     */
+    @Transactional(readOnly = true)
+    public List<FenceDto> listByFarm(Long farmId, Long livestockId) {
         List<Fence> fences = fenceRepository.findByFarmId(farmId);
         // One livestock load for all fences: count = GPS fix inside the active
         // polygon, same semantics as ranch-overview (FenceLivestockCounter).
         List<Livestock> livestockList = livestockRepository.findByFarmId(farmId);
+        Livestock tracked = loadLivestock(farmId, livestockId);
         return fences.stream()
-                .map(f -> FenceDto.from(f, fenceLivestockCounter.countInFence(livestockList, f)))
+                .map(f -> FenceDto.from(f,
+                        fenceLivestockCounter.countInFence(livestockList, f),
+                        realtimeDistance(f, tracked)))
                 .toList();
+    }
+
+    private Livestock loadLivestock(Long farmId, Long livestockId) {
+        if (livestockId == null) {
+            return null;
+        }
+        return livestockRepository.findById(livestockId)
+                .filter(l -> farmId == null || farmId.equals(l.getFarmId()))
+                .orElse(null);
+    }
+
+    /** §10.2: live s of the animal's last credible fix; never persisted. */
+    private Double realtimeDistance(Fence fence, Livestock livestock) {
+        if (livestock == null
+                || livestock.getLastLatitude() == null
+                || livestock.getLastLongitude() == null) {
+            return null;
+        }
+        SignedDistanceService.FenceDistance distance = signedDistanceService.evaluate(
+                fence, new GpsCoordinate(livestock.getLastLatitude(), livestock.getLastLongitude()));
+        if (!distance.valid()) {
+            return null;
+        }
+        return BigDecimal.valueOf(distance.signedDistance())
+                .setScale(1, java.math.RoundingMode.HALF_UP)
+                .doubleValue();
     }
 
     @Transactional

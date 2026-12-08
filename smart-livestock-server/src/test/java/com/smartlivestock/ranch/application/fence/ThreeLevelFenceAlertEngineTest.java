@@ -1,0 +1,331 @@
+package com.smartlivestock.ranch.application.fence;
+
+import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
+import com.smartlivestock.ranch.application.quality.QualityEstimate;
+import com.smartlivestock.ranch.domain.model.AlertType;
+import com.smartlivestock.ranch.domain.model.Fence;
+import com.smartlivestock.ranch.domain.model.FenceState;
+import com.smartlivestock.ranch.domain.model.GpsCoordinate;
+import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.MovementState;
+import com.smartlivestock.ranch.domain.model.Severity;
+import com.smartlivestock.ranch.domain.model.Site;
+import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
+import com.smartlivestock.ranch.domain.service.FenceStateClassifier;
+import com.smartlivestock.ranch.domain.service.FenceStateMachine;
+import com.smartlivestock.ranch.domain.service.LocalMetricProjection;
+import com.smartlivestock.ranch.domain.service.SignedDistanceService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
+
+/**
+ * Issue #78 §4.5/§4.7/§4.8: the three-level engine's observable decisions.
+ * Geometry is real (JTS projection); only the repositories and the alert
+ * lifecycle are mocked, and every created {@code AlertSpec} is captured.
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class ThreeLevelFenceAlertEngineTest {
+
+    private static final double LAT = 28.240;
+    private static final double LNG = 112.840;
+    private static final long FARM = 1L;
+    private static final long HOME_SITE = 1L;
+    private static final long OTHER_SITE = 2L;
+
+    @Mock private FenceRepository fenceRepository;
+    @Mock private SiteRepository siteRepository;
+    @Mock private SiteAdjacencyRepository adjacencyRepository;
+    @Mock private AlertRepository alertRepository;
+    @Mock private FenceAlertLifecycleService lifecycleService;
+    @Mock private DeviceQualityProvider qualityProvider;
+
+    private ThreeLevelFenceAlertEngine engine;
+    private Livestock livestock;
+    private final java.util.List<FenceAlertLifecycleService.AlertSpec> specs =
+            new java.util.ArrayList<>();
+
+    private Fence homeBoundary;
+
+    @BeforeEach
+    void setUp() {
+        engine = new ThreeLevelFenceAlertEngine(
+                fenceRepository, siteRepository, adjacencyRepository, alertRepository,
+                new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
+                new FenceEvaluationGate(),
+                new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
+                new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
+                lifecycleService, qualityProvider);
+
+        livestock = new Livestock(FARM, "C001", "ANGUS", "FEMALE", null, null);
+        livestock.setId(10L);
+        livestock.setSiteId(HOME_SITE);
+
+        homeBoundary = boundary(100L, HOME_SITE, LAT, LNG, 200);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary));
+        when(siteRepository.findByFarmIdAndStatus(FARM, "ACTIVE"))
+                .thenReturn(List.of(site(HOME_SITE), site(OTHER_SITE)));
+        when(alertRepository.findFenceAlertsCreatedSince(eq(10L), any())).thenReturn(List.of());
+        when(adjacencyRepository.findAdjacentSiteIds(eq(FARM), eq(HOME_SITE)))
+                .thenReturn(Set.of(OTHER_SITE));
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(10), "HIGH", "HISTORICAL_REST", 100, Instant.now()));
+        lenient().when(lifecycleService.createIfAbsent(any())).thenAnswer(invocation -> {
+            specs.add(invocation.getArgument(0));
+            return null;
+        });
+    }
+
+    @Test
+    void leavingAZoneCreatesJustLeftButNotAggregateInsideHome() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 30), Duration.ofMinutes(30)));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).fenceId()).isEqualTo(200L);
+        assertThat(specs.get(0).phase()).isEqualTo(FenceState.JUST_LEFT);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.zoneExit");
+        assertThat(specs.get(0).type()).isEqualTo(AlertType.FENCE_APPROACH);
+        assertThat(specs.get(0).severity()).isEqualTo(Severity.WARNING);
+        assertThat(specs.get(0).confidence()).isEqualTo("OK");
+        assertThat(specs.get(0).qualitySource()).isEqualTo("HISTORICAL");
+        assertThat(specs.get(0).messageArgs()).contains(",10.0]")
+                .contains("\"C001\"");
+    }
+
+    @Test
+    void approachingTheZoneCreatesApproach() {
+        // 120 m square: R = 60 m > D = 50 m, so the approach band is usable.
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 18), Duration.ofMinutes(30)));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).phase()).isEqualTo(FenceState.APPROACHING);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.boundaryApproach");
+        assertThat(specs.get(0).severity()).isEqualTo(Severity.WARNING);
+    }
+
+    @Test
+    void smallZoneNeverRaisesApproaching() {
+        Fence small = zone(200L, 43, 37, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, small));
+
+        engine.onFix(normal(at(0, 0), at(0, 19), Duration.ofMinutes(30)));
+
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
+    void alertOnExitFalseAdvancesStateWithoutAnAlert() {
+        Fence silent = zone(200L, 40, 40, false);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, silent));
+
+        engine.onFix(normal(at(0, 0), at(0, 30), Duration.ofMinutes(30)));
+
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
+    void leavingHomeBoundaryCreatesEscapeOnTheHomeBoundary() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 120), Duration.ofMinutes(30)));
+
+        FenceAlertLifecycleService.AlertSpec aggregate = specOnFence(100L);
+        assertThat(aggregate.messageKey()).isEqualTo("alert.fence.escape");
+        assertThat(aggregate.phase()).isEqualTo(FenceState.JUST_LEFT);
+        assertThat(aggregate.type()).isEqualTo(AlertType.FENCE_APPROACH);
+        assertThat(aggregate.severity()).isEqualTo(Severity.CRITICAL);
+
+        FenceAlertLifecycleService.AlertSpec zoneSpec = specOnFence(200L);
+        assertThat(zoneSpec.phase()).isEqualTo(FenceState.FAR);
+        // Zone FAR is not rendered as a breach (R11).
+        assertThat(zoneSpec.type()).isEqualTo(AlertType.FENCE_APPROACH);
+        assertThat(zoneSpec.severity()).isEqualTo(Severity.WARNING);
+    }
+
+    @Test
+    void enteringAnAdjacentSiteIsTransfer() {
+        Fence otherBoundary = boundary(300L, OTHER_SITE, LAT, offsetLng(150), 100);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, otherBoundary));
+
+        engine.onFix(normal(at(0, 0), at(0, 110), Duration.ofMinutes(30)));
+
+        // The entered boundary also raises its own APPROACHING; the aggregate
+        // rides on the home boundary.
+        FenceAlertLifecycleService.AlertSpec aggregate = specOnFence(100L);
+        assertThat(aggregate.messageKey()).isEqualTo("alert.fence.siteTransfer");
+        assertThat(aggregate.severity()).isEqualTo(Severity.WARNING);
+        assertThat(aggregate.phase()).isEqualTo(FenceState.JUST_LEFT);
+    }
+
+    @Test
+    void enteringANonAdjacentSiteIsCritical() {
+        Fence otherBoundary = boundary(300L, OTHER_SITE, LAT, offsetLng(150), 100);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, otherBoundary));
+        when(adjacencyRepository.findAdjacentSiteIds(FARM, HOME_SITE)).thenReturn(Set.of());
+
+        engine.onFix(normal(at(0, 0), at(0, 110), Duration.ofMinutes(30)));
+
+        FenceAlertLifecycleService.AlertSpec aggregate = specOnFence(100L);
+        assertThat(aggregate.messageKey()).isEqualTo("alert.fence.crossSite");
+        assertThat(aggregate.severity()).isEqualTo(Severity.CRITICAL);
+    }
+
+    @Test
+    void unassignedAnimalOutsideWarnsOnTheNearestBoundary() {
+        livestock.setSiteId(null);
+        Fence otherBoundary = boundary(300L, OTHER_SITE, LAT, offsetLng(150), 100);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, otherBoundary));
+
+        engine.onFix(normal(at(0, 0), at(0, 300), Duration.ofMinutes(30)));
+
+        FenceAlertLifecycleService.AlertSpec spec = specOnFence(300L);
+        assertThat(spec.messageKey()).isEqualTo("alert.fence.unassignedOutside");
+        assertThat(spec.phase()).isEqualTo(FenceState.FAR);
+        assertThat(spec.type()).isEqualTo(AlertType.FENCE_BREACH);
+        assertThat(spec.severity()).isEqualTo(Severity.WARNING);
+    }
+
+    @Test
+    void longGapOutsideEmitsARebasedAggregateOnly() {
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 200), at(0, 0),
+                MovementState.NORMAL, MovementState.NORMAL, true, false,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T13:00:00Z"), "AGENTIC_PLATFORM"));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.escape.rebased");
+        assertThat(specs.get(0).phase()).isEqualTo(FenceState.FAR);
+        assertThat(specs.get(0).type()).isEqualTo(AlertType.FENCE_BREACH);
+        assertThat(specs.get(0).severity()).isEqualTo(Severity.CRITICAL);
+    }
+
+    @Test
+    void boundaryApproachUsesTheBoundaryKey() {
+        engine.onFix(normal(at(0, 0), at(0, 90), Duration.ofMinutes(30)));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).fenceId()).isEqualTo(100L);
+        assertThat(specs.get(0).phase()).isEqualTo(FenceState.APPROACHING);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.boundaryApproach");
+    }
+
+    @Test
+    void firstFixNeverAlerts() {
+        engine.onFix(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 120), null,
+                MovementState.NORMAL, MovementState.NORMAL, true, true,
+                null, Instant.parse("2026-12-08T00:00:00Z"), "AGENTIC_PLATFORM"));
+
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
+    void untrustedFixNeverAlerts() {
+        engine.onFix(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 120), at(0, 0),
+                MovementState.NORMAL, MovementState.DRIFT, false, true,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T00:01:00Z"), "AGENTIC_PLATFORM"));
+
+        assertThat(specs).isEmpty();
+    }
+
+    // ── fixtures ────────────────────────────────────────────────────────
+
+    private FenceAlertContext normal(GpsCoordinate previous, GpsCoordinate current, Duration elapsed) {
+        Instant previousAt = Instant.parse("2026-12-08T00:00:00Z");
+        return new FenceAlertContext(livestock, FARM, 30L, current, previous,
+                MovementState.NORMAL, MovementState.NORMAL, true, true,
+                previousAt, previousAt.plus(elapsed), "AGENTIC_PLATFORM");
+    }
+
+    private FenceAlertLifecycleService.AlertSpec specOnFence(long fenceId) {
+        return specs.stream()
+                .filter(spec -> spec.fenceId() != null && spec.fenceId() == fenceId)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No alert spec for fence " + fenceId));
+    }
+
+    private Fence boundary(long id, long siteId, double lat, double lng, double size) {
+        Fence fence = square(id, siteId, lat, lng, size, size, "boundary");
+        fence.setAlertOnExit(true);
+        return fence;
+    }
+
+    private Fence zone(long id, double width, double height, boolean alertOnExit) {
+        Fence fence = square(id, HOME_SITE, LAT, LNG, width, height, "sub");
+        fence.setAlertOnExit(alertOnExit);
+        return fence;
+    }
+
+    private Fence square(long id, long siteId, double lat, double lng,
+                         double widthM, double heightM, String type) {
+        double dLat = heightM / LocalMetricProjection.METERS_PER_DEGREE_LAT;
+        double dLng = widthM / (LocalMetricProjection.METERS_PER_DEGREE_LAT
+                * Math.cos(Math.toRadians(lat)));
+        Fence fence = new Fence();
+        fence.setId(id);
+        fence.setFarmId(FARM);
+        fence.setSiteId(siteId);
+        fence.setFenceType(type);
+        fence.setName(type + "-" + id);
+        fence.setVertices(List.of(
+                point(lat - dLat / 2, lng - dLng / 2),
+                point(lat - dLat / 2, lng + dLng / 2),
+                point(lat + dLat / 2, lng + dLng / 2),
+                point(lat + dLat / 2, lng - dLng / 2)));
+        fence.setBufferDistance(50);
+        fence.enable();
+        return fence;
+    }
+
+    private static Site site(long id) {
+        Site site = new Site(FARM, "site-" + id);
+        site.setId(id);
+        return site;
+    }
+
+    /** Position offset by meters: north/east from the fixture centre. */
+    private static GpsCoordinate at(double northM, double eastM) {
+        double lat = LAT + northM / LocalMetricProjection.METERS_PER_DEGREE_LAT;
+        double lng = offsetLng(eastM);
+        return point(lat, lng);
+    }
+
+    private static double offsetLng(double eastM) {
+        return LNG + eastM / (LocalMetricProjection.METERS_PER_DEGREE_LAT
+                * Math.cos(Math.toRadians(LAT)));
+    }
+
+    private static GpsCoordinate point(double lat, double lng) {
+        return new GpsCoordinate(BigDecimal.valueOf(lat), BigDecimal.valueOf(lng));
+    }
+}

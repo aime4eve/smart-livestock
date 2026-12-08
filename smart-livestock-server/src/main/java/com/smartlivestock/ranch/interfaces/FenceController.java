@@ -61,9 +61,10 @@ public class FenceController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> listFences(
             @PathVariable Long farmId,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize) {
+            @RequestParam(defaultValue = "20") int pageSize,
+            @RequestParam(required = false) Long livestockId) {
         verifyFarmOwnership(farmId);
-        List<FenceDto> fences = fenceApplicationService.listByFarm(farmId);
+        List<FenceDto> fences = fenceApplicationService.listByFarm(farmId, livestockId);
         Map<String, Object> data = Map.of(
                 "items", fences,
                 "page", page,
@@ -145,10 +146,11 @@ public class FenceController {
     @GetMapping("/{fenceId}")
     public ResponseEntity<ApiResponse<FenceDto>> getFence(
             @PathVariable Long farmId,
-            @PathVariable Long fenceId) {
+            @PathVariable Long fenceId,
+            @RequestParam(required = false) Long livestockId) {
         verifyFarmOwnership(farmId);
         appOwnershipGuard.requireFenceInFarm(fenceId, farmId);
-        FenceDto fence = fenceApplicationService.getFence(fenceId);
+        FenceDto fence = fenceApplicationService.getFence(fenceId, livestockId);
         return ResponseEntity.ok(ApiResponse.ok(fence));
     }
 

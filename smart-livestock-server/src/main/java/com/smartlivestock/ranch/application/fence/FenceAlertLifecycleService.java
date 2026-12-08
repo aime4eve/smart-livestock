@@ -44,6 +44,12 @@ public class FenceAlertLifecycleService {
     private final SignalRevisionService signalRevisionService;
     private final ApplicationEventPublisher eventPublisher;
 
+    /**
+     * {@code type} / {@code severity} override the phase-derived defaults:
+     * zone FAR stays FENCE_APPROACH / WARNING, while ESCAPE JUST_LEFT is
+     * CRITICAL and SITE_TRANSFER FAR is WARNING (spec §4.5.1, §4.5.2, R11).
+     * Null means "derive from phase".
+     */
     public record AlertSpec(
             Long farmId,
             Long livestockId,
@@ -55,7 +61,16 @@ public class FenceAlertLifecycleService {
             String message,
             String confidence,
             String qualitySource,
-            String source) {
+            String source,
+            AlertType type,
+            Severity severity) {
+
+        public AlertSpec(Long farmId, Long livestockId, Long fenceId, Long deviceId,
+                         FenceState phase, String messageKey, String messageArgs, String message,
+                         String confidence, String qualitySource, String source) {
+            this(farmId, livestockId, fenceId, deviceId, phase, messageKey, messageArgs,
+                    message, confidence, qualitySource, source, null, null);
+        }
     }
 
     /**
@@ -74,7 +89,9 @@ public class FenceAlertLifecycleService {
         }
 
         Alert alert = new Alert(spec.farmId(), spec.livestockId(), spec.fenceId(), spec.deviceId(),
-                typeFor(spec.phase()), severityFor(spec.phase()), spec.message());
+                spec.type() != null ? spec.type() : typeFor(spec.phase()),
+                spec.severity() != null ? spec.severity() : severityFor(spec.phase()),
+                spec.message());
         alert.setPhase(spec.phase().name());
         alert.setMessageKey(spec.messageKey());
         alert.setMessageArgs(spec.messageArgs());
@@ -116,6 +133,37 @@ public class FenceAlertLifecycleService {
         Alert existing = findActiveEpisode(livestockId, fenceId, phase, messageKey);
         if (existing != null) {
             resolve(existing);
+        }
+    }
+
+    /**
+     * Resolves stale aggregate episodes. An aggregate episode is identified by
+     * its scenario message key (the base key, optionally with a
+     * {@code .rebased} suffix); the row matching all of
+     * (fence, phase, message key) is kept, every other aggregate row of the
+     * animal is auto-resolved. Passing a null keep triple resolves them all
+     * (SAFE / NONE / UNASSIGNED_SITE).
+     */
+    @Transactional
+    public void resolveAggregates(Long livestockId, Collection<String> baseMessageKeys,
+                                  Long keepFenceId, FenceState keepPhase,
+                                  String keepMessageKey) {
+        if (baseMessageKeys == null || baseMessageKeys.isEmpty()) {
+            return;
+        }
+        for (Alert alert : activeFenceAlerts(livestockId)) {
+            String key = alert.getMessageKey();
+            if (key == null || !baseMessageKeys.contains(baseKey(key))) {
+                continue;
+            }
+            boolean keep = keepFenceId != null
+                    && keepPhase != null
+                    && Objects.equals(keepFenceId, alert.getFenceId())
+                    && keepPhase.name().equals(alert.getPhase())
+                    && Objects.equals(keepMessageKey, key);
+            if (!keep) {
+                resolve(alert);
+            }
         }
     }
 
@@ -174,6 +222,14 @@ public class FenceAlertLifecycleService {
                 saved.getFarmId(), SignalEventType.ALERT_CHANGED, "ALERT", saved.getId());
         log.info("Resolved alert [{}] for livestock [{}] fence [{}] phase [{}]",
                 saved.getId(), saved.getLivestockId(), saved.getFenceId(), saved.getPhase());
+    }
+
+    /** Strips the rebaseline suffix so aggregate keys compare by scenario. */
+    static String baseKey(String messageKey) {
+        String suffix = ".rebased";
+        return messageKey.endsWith(suffix)
+                ? messageKey.substring(0, messageKey.length() - suffix.length())
+                : messageKey;
     }
 
     private static FenceState parsePhase(String phase) {
