@@ -49,8 +49,9 @@ class FenceApplicationServiceTest {
     @Mock private LivestockRepository livestockRepository;
     @Mock private BufferPolygonCalculator bufferPolygonCalculator;
     @Mock private SignalRevisionService signalRevisionService;
-    @Mock private com.smartlivestock.ranch.application.fence.FenceAlertLifecycleService
-            fenceAlertLifecycleService;
+    @Mock private com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService
+            fenceAlertInvalidationService;
+    @Mock private com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
     @Mock private com.smartlivestock.ranch.application.service.FenceValidationApplicationService
             fenceValidationApplicationService;
 
@@ -63,7 +64,7 @@ class FenceApplicationServiceTest {
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService, fenceValidationApplicationService,
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
-                fenceAlertLifecycleService);
+                fenceAlertInvalidationService, identityQueryPort);
     }
 
     @Test
@@ -270,8 +271,38 @@ class FenceApplicationServiceTest {
         ArgumentCaptor<Fence> captor = ArgumentCaptor.forClass(Fence.class);
         verify(fenceRepository).save(captor.capture());
         assertEquals("circle", captor.getValue().getShape());
-        verify(fenceAlertLifecycleService)
-                .autoResolveForFence(FENCE_ID, "GEOMETRY_CHANGED");
+    }
+
+    @Test
+    void updateFence_onThreeLevelFarmRecomputesInvalidatedAlerts() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "farm", null, null, "THREE_LEVEL")));
+        Fence existing = new Fence(1L, "test", TRIANGLE, "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateFence(FENCE_ID, new UpdateFenceCommand(
+                "test", TRIANGLE, "#FF0000", null, null));
+
+        verify(fenceAlertInvalidationService).invalidateGeometry(any(Fence.class));
+    }
+
+    @Test
+    void updateFence_onLegacyFarmKeepsTheOldAlertBehaviour() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "farm", null, null, "LEGACY")));
+        Fence existing = new Fence(1L, "test", TRIANGLE, "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateFence(FENCE_ID, new UpdateFenceCommand(
+                "test", TRIANGLE, "#FF0000", null, null));
+
+        verifyNoInteractions(fenceAlertInvalidationService);
     }
 
     @Test

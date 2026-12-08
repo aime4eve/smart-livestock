@@ -99,6 +99,12 @@ public class PushDispatchService {
             log.warn("[push] alert {} vanished before dispatch", event.alertId());
             return;
         }
+        if (alert.getStatus() != com.smartlivestock.ranch.domain.model.AlertStatus.ACTIVE) {
+            // A row that was created and auto-resolved in the same transaction
+            // (e.g. a superseded aggregate) must not notify anyone.
+            log.debug("[push] skipping alert {} in status {}", alert.getId(), alert.getStatus());
+            return;
+        }
         if (!shouldPush(alert)) {
             log.debug("[push] skipping alert {} phase {} (only JUST_LEFT/FAR push)",
                     alert.getId(), alert.getPhase());
@@ -176,7 +182,17 @@ public class PushDispatchService {
             return false;
         }
         Instant since = Instant.now().minus(Duration.ofMinutes(properties.getMergeWindowMinutes()));
-        return !alertRepository.findRecentlyPushedByLivestockId(alert.getLivestockId(), since).isEmpty();
+        List<Alert> recent = alertRepository
+                .findRecentlyPushedByLivestockId(alert.getLivestockId(), since);
+        if (recent.isEmpty()) {
+            return false;
+        }
+        if (alert.getSeverity() == com.smartlivestock.ranch.domain.model.Severity.CRITICAL) {
+            // A WARNING must never swallow a CRITICAL escalation (review M4).
+            return recent.stream().anyMatch(row ->
+                    row.getSeverity() == com.smartlivestock.ranch.domain.model.Severity.CRITICAL);
+        }
+        return true;
     }
 
     private String buildPayload(Long farmId, Alert alert, String body) {

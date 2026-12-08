@@ -45,6 +45,7 @@ class AlertDetail {
     this.alertConfidence,
     this.qualitySource,
     this.signedDistanceM,
+    this.messageKey,
   });
 
   final String id;
@@ -73,6 +74,7 @@ class AlertDetail {
   final String? alertConfidence;
   final String? qualitySource;
   final double? signedDistanceM;
+  final String? messageKey;
 }
 
 /// Result of `POST /alerts/{alertId}/estrus-feedback` (NIX-286 T2 contract:

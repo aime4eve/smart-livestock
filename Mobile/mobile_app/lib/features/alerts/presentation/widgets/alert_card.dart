@@ -30,12 +30,12 @@ class AlertCard extends StatelessWidget {
     final isPhase = FencePhaseStyle.hasPhase(alert.phase);
     final phaseActive = isPhase && !isResolved;
     final severityColor =
-        isPhase ? FencePhaseStyle.color(alert.phase) : _severityColor(alert.severity);
+        isPhase ? FencePhaseStyle.color(alert.phase, alert.severity) : _severityColor(alert.severity);
     final iconBgColor = phaseActive
-        ? FencePhaseStyle.softColor(alert.phase)
+        ? FencePhaseStyle.softColor(alert.phase, alert.severity)
         : _iconBgColor(alert, isResolved);
     final iconColor = phaseActive
-        ? FencePhaseStyle.inkColor(alert.phase)
+        ? FencePhaseStyle.inkColor(alert.phase, alert.severity)
         : _iconColor(alert, isResolved);
     final displayTitle = isPhase
         ? FencePhaseStyle.title(l10n, alert.phase, alert.fenceName)
@@ -260,6 +260,12 @@ class AlertCard extends StatelessWidget {
                                     _MiniChip(
                                       label: FencePhaseStyle.qualityLabel(
                                           l10n, alert.qualitySource),
+                                      bg: AppColors.surfaceMuted,
+                                      fg: AppColors.textSecondary,
+                                    ),
+                                  if (alert.isRebased)
+                                    _MiniChip(
+                                      label: l10n.alertFenceRebasedTag,
                                       bg: AppColors.surfaceMuted,
                                       fg: AppColors.textSecondary,
                                     ),

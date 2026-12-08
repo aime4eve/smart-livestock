@@ -166,6 +166,33 @@ class FenceAlertLifecycleServiceTest {
     }
 
     @Test
+    void resolveAggregatesNeverTouchesZoneRowsSharingTheEscapeKey() {
+        Alert zoneFar = alert(7L, FenceState.FAR, "alert.fence.escape");
+        zoneFar.setFenceId(200L);
+        Alert boundaryFar = alert(8L, FenceState.FAR, "alert.fence.escape");
+        boundaryFar.setFenceId(100L);
+        givenActive(List.of(zoneFar, boundaryFar), List.of());
+
+        service.resolveAggregates(10L, FenceAlertKeys.AGGREGATE, java.util.Set.of(100L),
+                null, null, null);
+
+        // H1: the zone row keeps the same base key but is not a boundary row.
+        assertThat(zoneFar.getStatus()).isEqualTo(AlertStatus.ACTIVE);
+        assertThat(boundaryFar.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+    }
+
+    @Test
+    void resolveAggregatesKeepsTheMatchingBoundaryEpisode() {
+        Alert boundaryFar = alert(8L, FenceState.FAR, "alert.fence.escape");
+        givenActive(List.of(boundaryFar), List.of());
+
+        service.resolveAggregates(10L, FenceAlertKeys.AGGREGATE, java.util.Set.of(20L),
+                20L, FenceState.FAR, "alert.fence.escape");
+
+        assertThat(boundaryFar.getStatus()).isEqualTo(AlertStatus.ACTIVE);
+    }
+
+    @Test
     void autoResolveForFenceStampsTheInvalidationReason() {
         Alert alert = alert(7L, FenceState.JUST_LEFT, "alert.fence.zoneExit");
         when(alertRepository.findByFenceIdAndStatus(20L, AlertStatus.ACTIVE))

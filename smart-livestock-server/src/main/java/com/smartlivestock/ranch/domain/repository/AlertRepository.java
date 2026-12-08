@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface AlertRepository {
     Alert save(Alert alert);
@@ -27,6 +28,18 @@ public interface AlertRepository {
      * engine (issue #78 §4.8 / R2).
      */
     List<Alert> findFenceAlertsCreatedSince(Long livestockId, Instant since);
+
+    /**
+     * Association set (§4.8/R2): fence ids with a FENCE_* alert created since
+     * the instant OR still ACTIVE (an old open episode must keep advancing).
+     */
+    Set<Long> findAssociatedFenceIds(Long livestockId, Instant since);
+
+    /** ACTIVE FENCE_APPROACH / FENCE_BREACH rows of one animal. */
+    List<Alert> findActiveFenceAlerts(Long livestockId);
+
+    /** Full alert history of one animal on one fence (DISMISS re-creation, M1). */
+    List<Alert> findByLivestockIdAndFenceId(Long livestockId, Long fenceId);
 
     /**
      * Alerts of one animal pushed since {@code since} — the push merge window

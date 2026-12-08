@@ -247,7 +247,7 @@ class _AggRow extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(
                 color: FencePhaseStyle.hasPhase(row.alert.phase)
-                    ? FencePhaseStyle.color(row.alert.phase)
+                    ? FencePhaseStyle.color(row.alert.phase, row.alert.severity)
                     : (row.isOut ? AppColors.danger : AppColors.warning),
                 shape: BoxShape.circle,
               ),

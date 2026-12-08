@@ -20,27 +20,29 @@ class FencePhaseStyle {
   }
 
   /// Bar / accent colour: approaching amber, just-left dark amber, far red.
-  static Color color(String? phase) {
+  /// Severity participates (§9.4): a WARNING FAR (zone / unassigned-outside)
+  /// must not look like a CRITICAL escape.
+  static Color color(String? phase, [String? severity]) {
     return switch (phase) {
       'APPROACHING' => AppColors.warning,
       'JUST_LEFT' => AppColors.warningStrong,
-      'FAR' => AppColors.danger,
+      'FAR' => severity == 'CRITICAL' ? AppColors.danger : AppColors.warningStrong,
       _ => AppColors.warning,
     };
   }
 
-  static Color softColor(String? phase) {
+  static Color softColor(String? phase, [String? severity]) {
     return switch (phase) {
       'APPROACHING' || 'JUST_LEFT' => AppColors.warningSoft,
-      'FAR' => AppColors.dangerSoft,
+      'FAR' => severity == 'CRITICAL' ? AppColors.dangerSoft : AppColors.warningSoft,
       _ => AppColors.warningSoft,
     };
   }
 
-  static Color inkColor(String? phase) {
+  static Color inkColor(String? phase, [String? severity]) {
     return switch (phase) {
       'APPROACHING' || 'JUST_LEFT' => AppColors.warningStrong,
-      'FAR' => AppColors.dangerStrong,
+      'FAR' => severity == 'CRITICAL' ? AppColors.dangerStrong : AppColors.warningStrong,
       _ => AppColors.warningStrong,
     };
   }

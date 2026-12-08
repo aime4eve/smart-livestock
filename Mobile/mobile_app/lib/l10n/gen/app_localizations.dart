@@ -17011,23 +17011,11 @@ abstract class AppLocalizations {
   /// **'已出界 {meters} 米'**
   String alertFenceDistanceOutside(String meters);
 
-  /// No description provided for @alertFenceLowConfidenceNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前设备误差（p95）约 {e} 米，已超过预警带宽 {d} 米，结论仅供参考。'**
-  String alertFenceLowConfidenceNote(String e, String d);
-
   /// No description provided for @alertFenceRebasedTag.
   ///
   /// In zh, this message translates to:
   /// **'重基线'**
   String get alertFenceRebasedTag;
-
-  /// No description provided for @alertFenceUnassigned.
-  ///
-  /// In zh, this message translates to:
-  /// **'未分配场区'**
-  String get alertFenceUnassigned;
 
   /// No description provided for @fenceSmallFenceApproachUnavailable.
   ///
@@ -17040,18 +17028,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'置信依据'**
   String get alertDetailConfidenceBasis;
-
-  /// No description provided for @alertDetailDeviceError.
-  ///
-  /// In zh, this message translates to:
-  /// **'设备误差 E（p95）'**
-  String get alertDetailDeviceError;
-
-  /// No description provided for @alertDetailBand.
-  ///
-  /// In zh, this message translates to:
-  /// **'预警带宽 D'**
-  String get alertDetailBand;
 
   /// No description provided for @alertFencePhaseTitle.
   ///

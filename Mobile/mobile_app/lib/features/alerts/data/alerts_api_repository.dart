@@ -150,6 +150,7 @@ class AlertsApiRepository implements AlertsRepository {
       alertConfidence: m['alertConfidence'] as String?,
       qualitySource: m['qualitySource'] as String?,
       signedDistanceM: (m['signedDistanceM'] as num?)?.toDouble(),
+      messageKey: m['messageKey'] as String?,
    );
  }
 
@@ -182,6 +183,7 @@ class AlertsApiRepository implements AlertsRepository {
       alertConfidence: item.alertConfidence,
       qualitySource: item.qualitySource,
       signedDistanceM: item.signedDistanceM,
+      messageKey: item.messageKey,
     );
   }
 

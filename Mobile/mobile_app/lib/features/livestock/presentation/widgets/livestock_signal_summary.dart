@@ -103,7 +103,7 @@ class _LivestockSignalSummaryState extends State<LivestockSignalSummary> {
         ),
       );
     }
-    if (signal.fence.status == 'BREACH') {
+    if (signal.fence.status == 'BREACH' || signal.fence.status == 'FAR') {
       widgets.add(
         _SignalBadge(
           key: const Key('livestock-signal-fence'),
@@ -113,7 +113,8 @@ class _LivestockSignalSummaryState extends State<LivestockSignalSummary> {
           background: AppColors.dangerSoft,
         ),
       );
-    } else if (signal.fence.status == 'APPROACH') {
+    } else if (signal.fence.status == 'APPROACH' ||
+        signal.fence.status == 'JUST_LEFT') {
       widgets.add(
         _SignalBadge(
           key: const Key('livestock-signal-fence'),

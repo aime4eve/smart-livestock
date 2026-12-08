@@ -9292,15 +9292,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String alertFenceLowConfidenceNote(String e, String d) {
-    return '当前设备误差（p95）约 $e 米，已超过预警带宽 $d 米，结论仅供参考。';
-  }
-
-  @override
   String get alertFenceRebasedTag => '重基线';
-
-  @override
-  String get alertFenceUnassigned => '未分配场区';
 
   @override
   String get fenceSmallFenceApproachUnavailable =>
@@ -9308,12 +9300,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get alertDetailConfidenceBasis => '置信依据';
-
-  @override
-  String get alertDetailDeviceError => '设备误差 E（p95）';
-
-  @override
-  String get alertDetailBand => '预警带宽 D';
 
   @override
   String alertFencePhaseTitle(String phase, String fence) {

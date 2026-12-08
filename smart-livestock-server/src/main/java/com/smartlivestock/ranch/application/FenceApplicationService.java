@@ -8,7 +8,7 @@ import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
-import com.smartlivestock.ranch.application.fence.FenceAlertLifecycleService;
+import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -50,7 +50,8 @@ public class FenceApplicationService {
     private final SignalRevisionService signalRevisionService;
     private final FenceValidationApplicationService fenceValidationApplicationService;
     private final SignedDistanceService signedDistanceService;
-    private final FenceAlertLifecycleService fenceAlertLifecycleService;
+    private final FenceAlertInvalidationService fenceAlertInvalidationService;
+    private final com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
     private static final List<String> VALID_SHAPES = List.of("polygon", "circle", "rectangle");
@@ -118,6 +119,13 @@ public class FenceApplicationService {
                 .toList();
     }
 
+    private boolean isThreeLevel(Long farmId) {
+        return identityQueryPort.findFarmById(farmId)
+                .map(com.smartlivestock.ranch.domain.port.dto.FarmInfo::alertMode)
+                .map("THREE_LEVEL"::equalsIgnoreCase)
+                .orElse(false);
+    }
+
     private Livestock loadLivestock(Long farmId, Long livestockId) {
         if (livestockId == null) {
             return null;
@@ -170,10 +178,12 @@ public class FenceApplicationService {
             signalRevisionService.bumpFenceGeometry(
                     fence.getFarmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                     "FENCE", saved.getId());
-            // §4.9: the new geometry may invalidate open states; the next
-            // credible fix re-establishes what still holds.
-            fenceAlertLifecycleService.autoResolveForFence(
-                    saved.getId(), "GEOMETRY_CHANGED");
+            // §4.9: recompute against the current credible positions and
+            // resolve only the rows the new geometry invalidates. LEGACY farms
+            // keep the pre-#78 behaviour unchanged (review H2).
+            if (isThreeLevel(fence.getFarmId())) {
+                fenceAlertInvalidationService.invalidateGeometry(saved);
+            }
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
@@ -202,10 +212,12 @@ public class FenceApplicationService {
             signalRevisionService.bumpFenceGeometry(
                     fence.getFarmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                     "FENCE", saved.getId());
-            // §4.9: the new geometry may invalidate open states; the next
-            // credible fix re-establishes what still holds.
-            fenceAlertLifecycleService.autoResolveForFence(
-                    saved.getId(), "GEOMETRY_CHANGED");
+            // §4.9: recompute against the current credible positions and
+            // resolve only the rows the new geometry invalidates. LEGACY farms
+            // keep the pre-#78 behaviour unchanged (review H2).
+            if (isThreeLevel(fence.getFarmId())) {
+                fenceAlertInvalidationService.invalidateGeometry(saved);
+            }
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
@@ -242,6 +254,11 @@ public class FenceApplicationService {
             alertRepository.deleteReadStatusByFenceId(id);
             deletedAlerts = alertRepository.deleteByFenceId(id);
         } else {
+            // §4.9: a kept history must not leave ACTIVE rows behind a deleted
+            // fence; resolve them before the reference is detached.
+            if (isThreeLevel(farmId)) {
+                fenceAlertInvalidationService.resolveAll(id, "FENCE_DISABLED");
+            }
             alertRepository.clearFenceReference(id);
         }
         fenceZoneRepository.deleteByFenceId(id);

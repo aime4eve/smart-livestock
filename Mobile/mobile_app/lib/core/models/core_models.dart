@@ -319,6 +319,7 @@ class AlertItem {
     this.alertConfidence,
     this.qualitySource,
     this.signedDistanceM,
+    this.messageKey,
   });
 
   final String id;
@@ -354,5 +355,9 @@ class AlertItem {
   /// Signed distance snapshot at creation (negative inside); null for legacy.
   final double? signedDistanceM;
 
+  /// Rule message key; a `.rebased` suffix marks a rebaseline alert.
+  final String? messageKey;
+
   bool get isThreeLevelFenceAlert => phase != null && phase!.isNotEmpty;
+  bool get isRebased => messageKey?.endsWith('.rebased') ?? false;
 }

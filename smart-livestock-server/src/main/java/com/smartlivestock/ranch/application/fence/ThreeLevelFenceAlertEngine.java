@@ -49,17 +49,6 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
 
     static final Duration ASSOCIATION_WINDOW = Duration.ofDays(7);
 
-    static final List<String> AGGREGATE_KEYS = List.of(
-            "alert.fence.siteTransfer",
-            "alert.fence.crossSite",
-            "alert.fence.escape",
-            "alert.fence.unassignedOutside");
-
-    private static final String KEY_BOUNDARY_APPROACH = "alert.fence.boundaryApproach";
-    private static final String KEY_ZONE_EXIT = "alert.fence.zoneExit";
-    private static final String KEY_ESCAPE = "alert.fence.escape";
-    private static final String REBASED_SUFFIX = ".rebased";
-
     private final FenceRepository fenceRepository;
     private final SiteRepository siteRepository;
     private final SiteAdjacencyRepository siteAdjacencyRepository;
@@ -117,7 +106,7 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 advanceFence(context, fence);
             }
         }
-        applyAggregate(context, fences.boundaries(), false);
+        applyAggregate(context, fences, false);
     }
 
     private void advanceFence(FenceAlertContext context, Fence fence) {
@@ -134,6 +123,25 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                     context.livestock().getId(), fence.getId(), decision.toResolve());
         }
         for (FenceState phase : decision.toCreate()) {
+            createEpisode(context, fence, phase, messageKey(fence, phase),
+                    zoneType(), Severity.WARNING);
+        }
+        if (from == to && to != FenceState.SAFE && decision.toCreate().isEmpty()) {
+            // §4.8 rule 4: DISMISS is not permanent silence; the next credible
+            // fix re-creates the episode (review M1).
+            recreateIfDismissed(context, fence, to);
+        }
+    }
+
+    private void recreateIfDismissed(FenceAlertContext context, Fence fence, FenceState phase) {
+        Alert latest = alertRepository
+                .findByLivestockIdAndFenceId(context.livestock().getId(), fence.getId()).stream()
+                .filter(alert -> phase.name().equals(alert.getPhase()))
+                .max(java.util.Comparator.comparing(Alert::getCreatedAt,
+                        java.util.Comparator.nullsLast(Instant::compareTo))
+                        .thenComparing(Alert::getId, java.util.Comparator.nullsLast(Long::compareTo)))
+                .orElse(null);
+        if (latest != null && latest.getStatus() == com.smartlivestock.ranch.domain.model.AlertStatus.DISMISSED) {
             createEpisode(context, fence, phase, messageKey(fence, phase),
                     zoneType(), Severity.WARNING);
         }
@@ -169,9 +177,9 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             }
             if (to == FenceState.JUST_LEFT || to == FenceState.FAR) {
                 if (fence.isAlertOnExit()) {
-                    String key = messageKey(fence, to) + (rebased ? REBASED_SUFFIX : "");
+                    String key = FenceAlertKeys.withRebased(messageKey(fence, to), rebased);
                     lifecycleService.resolveEpisode(context.livestock().getId(), fence.getId(),
-                            to, messageKey(fence, to) + (rebased ? "" : REBASED_SUFFIX));
+                            to, FenceAlertKeys.withRebased(messageKey(fence, to), !rebased));
                     lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
                             List.of(opposite(to)));
                     createEpisode(context, fence, to, key,
@@ -182,16 +190,18 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                         List.of(FenceState.JUST_LEFT, FenceState.FAR));
             }
         }
-        applyAggregate(context, fences.boundaries(), rebased);
+        applyAggregate(context, fences, rebased);
     }
 
     // ── aggregation ──────────────────────────────────────────────────────
 
-    private void applyAggregate(FenceAlertContext context, List<Fence> boundaries, boolean rebased) {
+    private void applyAggregate(FenceAlertContext context, Fences fences, boolean rebased) {
         Long livestockId = context.livestock().getId();
+        List<Fence> boundaries = fences.boundaries();
         if (boundaries.isEmpty()) {
             // No safety boundary on the farm: the §4.5.2 table does not apply (N2/R1).
-            lifecycleService.resolveAggregates(livestockId, AGGREGATE_KEYS, null, null, null);
+            lifecycleService.resolveAggregates(livestockId, FenceAlertKeys.AGGREGATE,
+                    fences.boundaryIds(), null, null, null);
             return;
         }
         Map<Long, Fence> bySite = boundaries.stream()
@@ -207,28 +217,32 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 homeSiteId, bySite, adjacent, context.position());
         switch (decision.scenario()) {
             case SAFE, NONE, UNASSIGNED_SITE -> lifecycleService.resolveAggregates(
-                    livestockId, AGGREGATE_KEYS, null, null, null);
+                    livestockId, FenceAlertKeys.AGGREGATE, fences.boundaryIds(),
+                    null, null, null);
             case SITE_TRANSFER, CROSS_SITE_ANOMALY, ESCAPE, UNASSIGNED_OUTSIDE ->
-                    createAggregate(context, boundaries, decision, rebased);
+                    createAggregate(context, fences, decision, rebased);
         }
     }
 
-    private void createAggregate(FenceAlertContext context, List<Fence> boundaries,
+    private void createAggregate(FenceAlertContext context, Fences fences,
                                  FenceAggregationService.AggregateDecision decision,
                                  boolean rebased) {
-        Fence fence = boundaries.stream()
+        Fence fence = fences.boundaries().stream()
                 .filter(candidate -> Objects.equals(candidate.getId(), decision.fenceId()))
                 .findFirst()
                 .orElse(null);
         if (fence == null || decision.phase() == null) {
             lifecycleService.resolveAggregates(
-                    context.livestock().getId(), AGGREGATE_KEYS, null, null, null);
+                    context.livestock().getId(), FenceAlertKeys.AGGREGATE,
+                    fences.boundaryIds(), null, null, null);
             return;
         }
-        String key = decision.messageKey() + (rebased ? REBASED_SUFFIX : "");
+        String key = FenceAlertKeys.withRebased(decision.messageKey(), rebased);
         // Keep the current episode only; everything else (other scenario, phase,
-        // fence or rebased variant) is auto-resolved — the timeline is append-only.
-        lifecycleService.resolveAggregates(context.livestock().getId(), AGGREGATE_KEYS,
+        // fence or rebased variant) on a boundary fence is auto-resolved — the
+        // timeline is append-only. Zone rows never participate (review H1).
+        lifecycleService.resolveAggregates(context.livestock().getId(),
+                FenceAlertKeys.AGGREGATE, fences.boundaryIds(),
                 fence.getId(), decision.phase(), key);
         AlertType type = typeForPhase(decision.phase());
         createEpisode(context, fence, decision.phase(), key, type, decision.severity());
@@ -257,43 +271,88 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 .findByFarmIdAndStatus(context.farmId(), "ACTIVE").stream()
                 .map(Site::getId)
                 .collect(Collectors.toSet());
-        List<Fence> scoped = fenceRepository.findByFarmId(context.farmId()).stream()
+        List<Fence> farmFences = fenceRepository.findByFarmId(context.farmId());
+        // Aggregate reconciliation may need to clean rows of a boundary that is
+        // no longer active, so keep every boundary id, not just the scoped set.
+        Set<Long> boundaryIds = farmFences.stream()
+                .filter(this::isBoundary)
+                .map(Fence::getId)
+                .collect(Collectors.toSet());
+        List<Fence> scoped = farmFences.stream()
                 .filter(Fence::isActive)
                 .filter(fence -> fence.getSiteId() != null)
                 .filter(fence -> activeSiteIds.contains(fence.getSiteId()))
                 .toList();
         Long homeSiteId = context.livestock().getSiteId();
         List<Fence> boundaries = scoped.stream().filter(this::isBoundary).toList();
-        // §4.5.5: an unassigned animal is evaluated against the zones of the
-        // site that contains the fix (smallest area wins).
-        Long zoneSiteId = homeSiteId != null
-                ? homeSiteId
-                : containingSiteId(context, boundaries);
+        Set<Long> zoneSiteIds = zoneSiteIds(context, homeSiteId, boundaries, scoped);
         List<Fence> zones = scoped.stream()
                 .filter(fence -> !isBoundary(fence))
-                .filter(fence -> Objects.equals(zoneSiteId, fence.getSiteId()))
+                .filter(fence -> zoneSiteIds.contains(fence.getSiteId()))
                 .toList();
         List<Fence> evaluable = new ArrayList<>(zones);
         evaluable.addAll(boundaries);
-        return new Fences(boundaries, zones, evaluable);
+        return new Fences(boundaries, boundaryIds, zones, evaluable);
     }
 
-    private Long containingSiteId(FenceAlertContext context, List<Fence> boundaries) {
+    /**
+     * §4.5.5 (review M2): an unassigned animal is evaluated against the zones
+     * of the site containing the current fix, the site containing the previous
+     * fix and the site of any ACTIVE zone alert. Switching sites must not orphan
+     * the zone row of the site just left.
+     */
+    private Set<Long> zoneSiteIds(FenceAlertContext context, Long homeSiteId,
+                                  List<Fence> boundaries, List<Fence> scoped) {
+        Set<Long> siteIds = new HashSet<>();
+        if (homeSiteId != null) {
+            siteIds.add(homeSiteId);
+            return siteIds;
+        }
+        Long current = containingSiteId(context, boundaries);
+        if (current != null) {
+            siteIds.add(current);
+        }
+        if (context.previous() != null) {
+            Long previous = containingSiteIdFor(context, boundaries, context.previous());
+            if (previous != null) {
+                siteIds.add(previous);
+            }
+        }
+        Set<Long> activeZoneFenceIds = alertRepository
+                .findActiveFenceAlerts(context.livestock().getId()).stream()
+                .map(Alert::getFenceId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (Fence fence : scoped) {
+            if (!isBoundary(fence) && activeZoneFenceIds.contains(fence.getId())) {
+                siteIds.add(fence.getSiteId());
+            }
+        }
+        return siteIds;
+    }
+
+    private Long containingSiteIdFor(FenceAlertContext context, List<Fence> boundaries,
+                                     GpsCoordinate point) {
         Map<Long, Fence> bySite = boundaries.stream()
                 .filter(fence -> fence.getSiteId() != null)
                 .collect(Collectors.toMap(Fence::getSiteId, fence -> fence,
                         (first, second) -> first));
-        return aggregationService.evaluate(null, bySite, Set.of(), context.position())
-                .targetSiteId();
+        return aggregationService.evaluate(null, bySite, Set.of(), point).targetSiteId();
     }
 
+    private Long containingSiteId(FenceAlertContext context, List<Fence> boundaries) {
+        return containingSiteIdFor(context, boundaries, context.position());
+    }
+
+    /**
+     * §4.8/R2 (review M3): association = recent (7 d) FENCE_* alerts plus every
+     * still-ACTIVE fence alert, so an episode older than the window can still
+     * advance to FAR instead of freezing.
+     */
     private Set<Long> associate(FenceAlertContext context, Fences fences) {
         Instant since = Instant.now().minus(ASSOCIATION_WINDOW);
-        Set<Long> alertedFenceIds = alertRepository
-                .findFenceAlertsCreatedSince(context.livestock().getId(), since).stream()
-                .map(Alert::getFenceId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(HashSet::new));
+        Set<Long> alertedFenceIds = new HashSet<>(
+                alertRepository.findAssociatedFenceIds(context.livestock().getId(), since));
         return associationService.associate(context.previous(), context.position(),
                 fences.evaluable(), alertedFenceIds);
     }
@@ -319,13 +378,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
 
     private String messageKey(Fence fence, FenceState phase) {
         if (isBoundary(fence)) {
-            return KEY_BOUNDARY_APPROACH;
+            return FenceAlertKeys.BOUNDARY_APPROACH;
         }
         return switch (phase) {
-            case APPROACHING -> KEY_BOUNDARY_APPROACH;
-            case JUST_LEFT -> KEY_ZONE_EXIT;
-            case FAR -> KEY_ESCAPE;
-            case SAFE -> KEY_ZONE_EXIT;
+            case APPROACHING -> FenceAlertKeys.BOUNDARY_APPROACH;
+            case JUST_LEFT -> FenceAlertKeys.ZONE_EXIT;
+            case FAR -> FenceAlertKeys.ESCAPE;
+            case SAFE -> FenceAlertKeys.ZONE_EXIT;
         };
     }
 
@@ -408,6 +467,11 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 value = "MARGINAL";
             }
         }
+        // §4.3 D7: a small fence has no usable approach band, so its exits are
+        // at best MARGINAL, never a confident OK.
+        if ("OK".equals(value) && SmallFenceEvaluator.evaluateStatic(fence).small()) {
+            value = "MARGINAL";
+        }
         return new Confidence(value, qualitySource(estimate == null ? null : estimate.source()));
     }
 
@@ -422,6 +486,7 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         };
     }
 
-    private record Fences(List<Fence> boundaries, List<Fence> zones, List<Fence> evaluable) {
+    private record Fences(List<Fence> boundaries, Set<Long> boundaryIds,
+                          List<Fence> zones, List<Fence> evaluable) {
     }
 }

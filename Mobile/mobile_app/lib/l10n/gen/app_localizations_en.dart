@@ -9577,15 +9577,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertFenceLowConfidenceNote(String e, String d) {
-    return 'Device error (p95) is about $e m, beyond the $d m warning band; the conclusion is for reference only.';
-  }
-
-  @override
   String get alertFenceRebasedTag => 'Rebaselined';
-
-  @override
-  String get alertFenceUnassigned => 'No assigned site';
 
   @override
   String get fenceSmallFenceApproachUnavailable =>
@@ -9593,12 +9585,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertDetailConfidenceBasis => 'Confidence basis';
-
-  @override
-  String get alertDetailDeviceError => 'Device error E (p95)';
-
-  @override
-  String get alertDetailBand => 'Warning band D';
 
   @override
   String alertFencePhaseTitle(String phase, String fence) {

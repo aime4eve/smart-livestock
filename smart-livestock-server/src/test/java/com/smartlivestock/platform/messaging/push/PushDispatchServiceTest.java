@@ -102,10 +102,18 @@ class PushDispatchServiceTest {
     }
 
     private AlertCreatedEvent stubFenceAlert(FenceState phase) {
+        return stubFenceAlert(phase,
+                phase == FenceState.FAR ? Severity.CRITICAL : Severity.WARNING,
+                com.smartlivestock.ranch.domain.model.AlertStatus.ACTIVE);
+    }
+
+    private AlertCreatedEvent stubFenceAlert(FenceState phase, Severity severity,
+                                             com.smartlivestock.ranch.domain.model.AlertStatus status) {
         Alert alert = new Alert(1L, 7L, 11L,
                 phase == FenceState.FAR ? AlertType.FENCE_BREACH : AlertType.FENCE_APPROACH,
-                phase == FenceState.FAR ? Severity.CRITICAL : Severity.WARNING, "fallback");
+                severity, "fallback");
         alert.setId(42L);
+        alert.setStatus(status);
         alert.setPhase(phase.name());
         alert.setMessageKey(phase == FenceState.FAR
                 ? "alert.fence.escape" : "alert.fence.zoneExit");
@@ -240,6 +248,39 @@ class PushDispatchServiceTest {
         ArgumentCaptor<Alert> saved = ArgumentCaptor.forClass(Alert.class);
         verify(alertRepository).save(saved.capture());
         assertThat(saved.getValue().getLastPushedAt()).isNotNull();
+    }
+
+    @Test
+    void autoResolvedRowsAreNotPushed() {
+        service.doDispatch(stubFenceAlert(FenceState.JUST_LEFT, Severity.WARNING,
+                com.smartlivestock.ranch.domain.model.AlertStatus.AUTO_RESOLVED));
+
+        verify(apnsPushService, never()).sendAll(any(), anyString(), any());
+        verify(userFarmAssignmentRepository, never()).findByFarmIdAndStatus(any(), anyString());
+    }
+
+    @Test
+    void criticalEscalationIsNotMergedByAWarningPush() {
+        Alert warningPush = new Alert(1L, 7L, 11L, AlertType.FENCE_APPROACH,
+                Severity.WARNING, "previous");
+        when(alertRepository.findRecentlyPushedByLivestockId(eq(7L), any()))
+                .thenReturn(List.of(warningPush));
+
+        service.doDispatch(stubFenceAlert(FenceState.FAR));
+
+        verify(apnsPushService).sendAll(any(), anyString(), any());
+    }
+
+    @Test
+    void criticalMergesWithAnotherCriticalWithinWindow() {
+        Alert criticalPush = new Alert(1L, 7L, 11L, AlertType.FENCE_BREACH,
+                Severity.CRITICAL, "previous");
+        when(alertRepository.findRecentlyPushedByLivestockId(eq(7L), any()))
+                .thenReturn(List.of(criticalPush));
+
+        service.doDispatch(stubFenceAlert(FenceState.FAR));
+
+        verify(apnsPushService, never()).sendAll(any(), anyString(), any());
     }
 
     @Test

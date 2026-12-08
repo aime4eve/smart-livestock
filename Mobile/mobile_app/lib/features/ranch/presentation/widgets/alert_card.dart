@@ -29,7 +29,7 @@ class AlertCard extends StatelessWidget {
     final isUnread = !alert.read;
     final isPhase = FencePhaseStyle.hasPhase(alert.phase);
     final severityColor = isPhase
-        ? FencePhaseStyle.color(alert.phase)
+        ? FencePhaseStyle.color(alert.phase, alert.severity)
         : _severityColor(alert.severity);
     final typeIcon =
         isPhase ? FencePhaseStyle.icon(alert.phase) : _typeIcon(alert.type);
@@ -111,6 +111,15 @@ class AlertCard extends StatelessWidget {
                             color: severityColor,
                           ),
                         ),
+                        if (alert.isRebased) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            L10n.instance.alertFenceRebasedTag,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                         if (isPhase &&
                             FencePhaseStyle.distanceLabel(
                                     L10n.instance, alert.signedDistanceM) !=

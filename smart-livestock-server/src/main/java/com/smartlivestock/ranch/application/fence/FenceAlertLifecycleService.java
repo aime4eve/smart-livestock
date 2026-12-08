@@ -137,21 +137,27 @@ public class FenceAlertLifecycleService {
     }
 
     /**
-     * Resolves stale aggregate episodes. An aggregate episode is identified by
-     * its scenario message key (the base key, optionally with a
-     * {@code .rebased} suffix); the row matching all of
-     * (fence, phase, message key) is kept, every other aggregate row of the
-     * animal is auto-resolved. Passing a null keep triple resolves them all
+     * Resolves stale aggregate episodes. Only rows attached to one of the
+     * farm's boundary fences participate — a zone FAR row shares
+     * {@code alert.fence.escape} but must never be swept by the aggregate
+     * reconciliation (P2 T9–T12 review H1). The row matching all of
+     * (fence, phase, message key) is kept; every other aggregate row of the
+     * animal is auto-resolved. A null keep triple resolves them all
      * (SAFE / NONE / UNASSIGNED_SITE).
      */
     @Transactional
     public void resolveAggregates(Long livestockId, Collection<String> baseMessageKeys,
+                                  Collection<Long> boundaryFenceIds,
                                   Long keepFenceId, FenceState keepPhase,
                                   String keepMessageKey) {
-        if (baseMessageKeys == null || baseMessageKeys.isEmpty()) {
+        if (baseMessageKeys == null || baseMessageKeys.isEmpty()
+                || boundaryFenceIds == null || boundaryFenceIds.isEmpty()) {
             return;
         }
         for (Alert alert : activeFenceAlerts(livestockId)) {
+            if (alert.getFenceId() == null || !boundaryFenceIds.contains(alert.getFenceId())) {
+                continue;
+            }
             String key = alert.getMessageKey();
             if (key == null || !baseMessageKeys.contains(baseKey(key))) {
                 continue;
@@ -215,6 +221,18 @@ public class FenceAlertLifecycleService {
         return active;
     }
 
+    /** Resolves one row with an explicit reason (invalidation sweep, §4.9). */
+    @Transactional
+    public void resolveWithReason(Alert alert, String resolvedType) {
+        alert.autoResolve(resolvedType);
+        Alert saved = alertRepository.save(alert);
+        signalRevisionService.bumpStatus(
+                saved.getFarmId(), SignalEventType.ALERT_CHANGED, "ALERT", saved.getId());
+        log.info("Resolved alert [{}] for livestock [{}] fence [{}] phase [{}] as {}",
+                saved.getId(), saved.getLivestockId(), saved.getFenceId(), saved.getPhase(),
+                resolvedType);
+    }
+
     private void resolve(Alert alert) {
         alert.autoResolve();
         Alert saved = alertRepository.save(alert);
@@ -253,10 +271,7 @@ public class FenceAlertLifecycleService {
 
     /** Strips the rebaseline suffix so aggregate keys compare by scenario. */
     static String baseKey(String messageKey) {
-        String suffix = ".rebased";
-        return messageKey.endsWith(suffix)
-                ? messageKey.substring(0, messageKey.length() - suffix.length())
-                : messageKey;
+        return FenceAlertKeys.baseKey(messageKey);
     }
 
     private static FenceState parsePhase(String phase) {

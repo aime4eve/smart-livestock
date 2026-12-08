@@ -39,8 +39,25 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
     List<AlertJpaEntity> findFenceAlertsCreatedSince(
             @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
 
-    /** Push merge window (P2-T8b): rows of one animal already pushed since the instant. */
+    /** Association set: recent closed rows plus every still-ACTIVE fence row (M3). */
+    @Query("SELECT DISTINCT a.fenceId FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') AND a.fenceId IS NOT NULL "
+            + "AND (a.status = 'ACTIVE' OR a.createdAt >= :since)")
+    List<Long> findAssociatedFenceIds(
+            @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
+
     @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') AND a.status = 'ACTIVE'")
+    List<AlertJpaEntity> findActiveFenceAlerts(@Param("livestockId") Long livestockId);
+
+    List<AlertJpaEntity> findByLivestockIdAndFenceId(Long livestockId, Long fenceId);
+
+    /**
+     * Push merge window (P2-T8b): only three-level fence rows participate, so
+     * a temperature / device push never suppresses a fence alert (review M4).
+     */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') AND a.phase IS NOT NULL "
             + "AND a.lastPushedAt IS NOT NULL AND a.lastPushedAt >= :since "
             + "ORDER BY a.lastPushedAt DESC")
     List<AlertJpaEntity> findRecentlyPushedByLivestockId(

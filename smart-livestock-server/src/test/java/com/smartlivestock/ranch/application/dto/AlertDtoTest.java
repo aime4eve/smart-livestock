@@ -18,6 +18,15 @@ class AlertDtoTest {
     }
 
     @Test
+    void exposesTheMessageKeySoRebaselineRowsAreIdentifiable() {
+        Alert alert = alert("[]");
+        alert.setMessageKey("alert.fence.escape.rebased");
+
+        assertThat(AlertDto.from(alert).messageKey())
+                .isEqualTo("alert.fence.escape.rebased");
+    }
+
+    @Test
     void legacyFourArgumentAlertsHaveNoDistance() {
         Alert alert = alert("[\"C001\",\"North\",\"28.1\",\"112.1\"]");
 

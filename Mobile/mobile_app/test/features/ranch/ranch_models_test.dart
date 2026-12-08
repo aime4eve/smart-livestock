@@ -56,6 +56,19 @@ void main() {
       expect(alert.signedDistanceM, 12.4);
     });
 
+    test('marks rebaseline episodes by message key suffix', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_APPROACH',
+        'severity': 'WARNING',
+        'status': 'ACTIVE',
+        'message': 'test',
+        'phase': 'JUST_LEFT',
+        'messageKey': 'alert.fence.zoneExit.rebased',
+      });
+      expect(alert.isRebased, isTrue);
+    });
+
     test('legacy rows leave the phase fields null', () {
       final alert = RanchAlertData.fromJson({
         'id': '1',

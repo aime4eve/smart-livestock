@@ -67,6 +67,8 @@ class SignalQueryServiceTest {
     @Mock
     private IoTQueryPort ioTQueryPort;
     @Mock
+    private com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
+    @Mock
     private SignalFarmAccessPolicy farmAccessPolicy;
 
     private SignalQueryService service;
@@ -82,6 +84,7 @@ class SignalQueryServiceTest {
                 alertRepository,
                 fenceRepository,
                 ioTQueryPort,
+                identityQueryPort,
                 farmAccessPolicy,
                 // Real counter: the live frame must agree with the overview
                 // by construction, not by parallel reimplementation.

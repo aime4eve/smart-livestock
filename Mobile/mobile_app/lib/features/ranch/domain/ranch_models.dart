@@ -406,6 +406,7 @@ class RanchAlertData {
     this.alertConfidence,
     this.qualitySource,
     this.signedDistanceM,
+    this.messageKey,
   });
 
   final String id;
@@ -430,6 +431,9 @@ class RanchAlertData {
   final String? alertConfidence;
   final String? qualitySource;
   final double? signedDistanceM;
+  final String? messageKey;
+
+  bool get isRebased => messageKey?.endsWith('.rebased') ?? false;
 
   factory RanchAlertData.fromJson(Map<String, dynamic> m) {
     return RanchAlertData(
@@ -451,6 +455,7 @@ class RanchAlertData {
       alertConfidence: m['alertConfidence'] as String?,
       qualitySource: m['qualitySource'] as String?,
       signedDistanceM: (m['signedDistanceM'] as num?)?.toDouble(),
+      messageKey: m['messageKey'] as String?,
     );
   }
 

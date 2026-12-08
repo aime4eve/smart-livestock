@@ -1142,7 +1142,12 @@ class _RanchPageState extends ConsumerState<RanchPage>
         .where((position) => position.freshness != SignalFreshness.missing)
         .map((position) {
           final signal = signalState.livestockSignal(position.livestockId);
-          if (signal == null || signal.fence.status != 'BREACH') return null;
+          if (signal == null ||
+              (signal.fence.status != 'BREACH' &&
+                  signal.fence.status != 'FAR' &&
+                  signal.fence.status != 'JUST_LEFT')) {
+            return null;
+          }
           return RanchLivestockMarker(
             livestockId: signal.livestockId,
             livestockCode: signal.livestockCode,

@@ -109,7 +109,8 @@ class ThreeLevelFenceAlertEngineTest {
         assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.zoneExit");
         assertThat(specs.get(0).type()).isEqualTo(AlertType.FENCE_APPROACH);
         assertThat(specs.get(0).severity()).isEqualTo(Severity.WARNING);
-        assertThat(specs.get(0).confidence()).isEqualTo("OK");
+        // 40×40 m has D = 50 ≥ R = 20, so D7 caps the confidence at MARGINAL.
+        assertThat(specs.get(0).confidence()).isEqualTo("MARGINAL");
         assertThat(specs.get(0).qualitySource()).isEqualTo("HISTORICAL");
         assertThat(specs.get(0).messageArgs()).contains(",10.0]")
                 .contains("\"C001\"");
@@ -259,6 +260,61 @@ class ThreeLevelFenceAlertEngineTest {
         assertThat(specs).hasSize(1);
         assertThat(specs.get(0).fenceId()).isEqualTo(200L);
         assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.zoneExit");
+    }
+
+    @Test
+    void dismissedEpisodeIsRecreatedOnTheNextCredibleFix() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        com.smartlivestock.ranch.domain.model.Alert dismissed =
+                new com.smartlivestock.ranch.domain.model.Alert(
+                        FARM, 10L, 200L,
+                        com.smartlivestock.ranch.domain.model.AlertType.FENCE_APPROACH,
+                        Severity.WARNING, "msg");
+        dismissed.setId(900L);
+        dismissed.setPhase(FenceState.JUST_LEFT.name());
+        dismissed.setStatus(com.smartlivestock.ranch.domain.model.AlertStatus.DISMISSED);
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L))
+                .thenReturn(List.of(dismissed));
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+
+        engine.onFix(normal(at(0, 70), at(0, 80), Duration.ofMinutes(30)));
+
+        FenceAlertLifecycleService.AlertSpec zoneSpec = specOnFence(200L);
+        assertThat(zoneSpec.phase()).isEqualTo(FenceState.JUST_LEFT);
+        assertThat(zoneSpec.messageKey()).isEqualTo("alert.fence.zoneExit");
+    }
+
+    @Test
+    void unassignedAnimalLeavingEveryBoundaryStillAdvancesTheZone() {
+        livestock.setSiteId(null);
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        com.smartlivestock.ranch.domain.model.Alert active =
+                new com.smartlivestock.ranch.domain.model.Alert(
+                        FARM, 10L, 200L,
+                        com.smartlivestock.ranch.domain.model.AlertType.FENCE_APPROACH,
+                        Severity.WARNING, "msg");
+        active.setId(901L);
+        active.setPhase(FenceState.JUST_LEFT.name());
+        when(alertRepository.findActiveFenceAlerts(10L)).thenReturn(List.of(active));
+
+        engine.onFix(normal(at(0, 0), at(0, 300), Duration.ofMinutes(30)));
+
+        assertThat(specOnFence(200L).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
+    void anActiveEpisodeOlderThanSevenDaysStillAdvances() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+
+        engine.onFix(normal(at(0, 70), at(0, 130), Duration.ofMinutes(30)));
+
+        assertThat(specOnFence(200L).phase()).isEqualTo(FenceState.FAR);
     }
 
     @Test

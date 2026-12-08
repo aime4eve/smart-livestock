@@ -31,7 +31,9 @@ public record AlertDto(
         String alertConfidence,
         String qualitySource,
         /** Signed distance snapshot at alert creation; null for legacy rows. */
-        Double signedDistanceM
+        Double signedDistanceM,
+        /** Rule message key (e.g. alert.fence.zoneExit.rebased); null for legacy. */
+        String messageKey
 ) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -75,7 +77,8 @@ public record AlertDto(
                 alert.getPhase(),
                 alert.getConfidence(),
                 alert.getQualitySource(),
-                signedDistance(alert.getMessageArgs())
+                signedDistance(alert.getMessageArgs()),
+                alert.getMessageKey()
         );
     }
 
@@ -85,7 +88,7 @@ public record AlertDto(
                 type, status, severity, message, occurredAt,
                 read, resolvedType, resolvedAt,
                 acknowledgedBy, acknowledgedAt, handledBy, handledAt, source,
-                phase, alertConfidence, qualitySource, signedDistanceM
+                phase, alertConfidence, qualitySource, signedDistanceM, messageKey
         );
     }
 

@@ -88,6 +88,7 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
             alertConfidence: detail.alertConfidence,
             qualitySource: detail.qualitySource,
             signedDistanceM: detail.signedDistanceM,
+            messageKey: detail.messageKey,
           );
         });
       }
@@ -222,6 +223,12 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
                           fg: FencePhaseStyle.confidenceColors(
                                   _alert.alertConfidence)
                               .$2,
+                        ),
+                      if (_alert.messageKey?.endsWith('.rebased') ?? false)
+                        _DetailBadge(
+                          label: l10n.alertFenceRebasedTag,
+                          bg: AppColors.surfaceMuted,
+                          fg: AppColors.textSecondary,
                         ),
                       _DetailBadge(
                         label: _severityLabel(l10n),
@@ -684,8 +691,8 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
       return (const Color(0xFFF0F0F0), AppColors.textSecondary);
     }
     if (_isPhase) {
-      return (FencePhaseStyle.softColor(_alert.phase),
-          FencePhaseStyle.inkColor(_alert.phase));
+      return (FencePhaseStyle.softColor(_alert.phase, _alert.severity),
+          FencePhaseStyle.inkColor(_alert.phase, _alert.severity));
     }
     return switch (_alert.type) {
       'FENCE_BREACH' || 'EPIDEMIC' => (
