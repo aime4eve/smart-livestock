@@ -150,6 +150,7 @@ REQ 层以外的安全/缺陷工单（GitLab Issues），随单关闭同步更�
 | [#51](http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/51) | 登录接口（/login）请求体 password 字段明文（v1.0.0-b780） | 安全 / 误报 | 已关闭（2026-12-07，非缺陷·环境差异） | MR !12：HSTS + Android 禁明文 + 登录限流 | 公网 443 实测 TLS 1.3；F12 明文属浏览器应用层数据，非链路明文 |
 | [#81](http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/81) | test(18080)/dev(19080) 以纯 HTTP 承载登录，内网明文（#51 遗留） | 安全 / 缺陷 | 开放（type::bug，grade::standard） | 待实现：443+308 或仅监听回环 + SSH 隧道 | POST http://172.22.1.123:18080/api/v1/auth/login 返回 401 AUTH_INVALID_TOKEN（2026-12-07 实测） |
 | [#88](http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/88) | 【v1.0.0-b780】牲畜管理按品种名称搜索结果为空 | 功能 / 缺陷 | 已关闭（2026-12-08） | MR !19：检索复用品种别名表，命中代码列集合 | dev 19080 实测：安格斯/和牛/西门塔尔/利木赞 由 0 变为 19/5/14/13；编号检索与分页无回归 |
+| [#84](http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/84) | 【v1.0.0-b780】重新进入设备管理仍展示上次筛选结果且无法清除 | 功能 / 缺陷 | 已关闭（2026-12-08） | MR !24：重建时清空搜索关键字，列表控制器改 autoDispose（对齐 #33 修法） | test 18080 实测后端无状态（keyword 命中 1 / 不带 keyword 460）；dev 已部署，devices_controller_test 9/9 |
 | [#89](http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/89) | 【v1.0.0-b780】牲畜管理空态提示误用设备模块文案 | 文案 / 缺陷 | 已关闭（2026-12-08） | MR !18：新增牲畜空态文案 key 并按搜索态二分支 | dev 19080 实测：无牲畜与搜索无匹配分别显示对应文案；线上 bundle md5 与本地构建一致 |
 
 ## 六、域级对照（REQ 域 ↔ TC 分册）

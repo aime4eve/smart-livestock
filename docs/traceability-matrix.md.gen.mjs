@@ -30,6 +30,14 @@ const ISSUES = [
     evidence: "dev 19080 实测：安格斯/和牛/西门塔尔/利木赞 由 0 变为 19/5/14/13；编号检索与分页无回归",
   },
   {
+    id: "#84",
+    title: "【v1.0.0-b780】重新进入设备管理仍展示上次筛选结果且无法清除",
+    kind: "功能 / 缺陷",
+    status: "已关闭（2026-12-08）",
+    impl: "MR !24：重建时清空搜索关键字，列表控制器改 autoDispose（对齐 #33 修法）",
+    evidence: "test 18080 实测后端无状态（keyword 命中 1 / 不带 keyword 460）；dev 已部署，devices_controller_test 9/9",
+  },
+  {
     id: "#89",
     title: "【v1.0.0-b780】牲畜管理空态提示误用设备模块文案",
     kind: "文案 / 缺陷",
