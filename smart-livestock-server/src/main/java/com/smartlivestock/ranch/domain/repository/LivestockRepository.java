@@ -27,14 +27,18 @@ public interface LivestockRepository {
     /** Paginated query without keyword filter. */
     List<Livestock> findByFarmIdPaged(Long farmId, int offset, int limit);
 
-    /** Paginated query with keyword search on livestockCode and breed. */
-    List<Livestock> findByFarmIdAndKeyword(Long farmId, String keyword, int offset, int limit);
+    /**
+     * Paginated query matching livestockCode/breed by keyword, or any of the
+     * canonical breeds resolved from localized breed names in breedCodes.
+     */
+    List<Livestock> findByFarmIdAndKeyword(Long farmId, String keyword,
+                                           Collection<String> breedCodes, int offset, int limit);
 
     /** Count non-deleted livestock for a farm. */
     long countByFarmIdPaged(Long farmId);
 
-    /** Count non-deleted livestock matching keyword for a farm. */
-    long countByFarmIdAndKeyword(Long farmId, String keyword);
+    /** Count non-deleted livestock matching keyword or breedCodes for a farm. */
+    long countByFarmIdAndKeyword(Long farmId, String keyword, Collection<String> breedCodes);
 
     /** Farms that have at least one active (not deleted) livestock. */
     List<Long> findDistinctFarmIds();

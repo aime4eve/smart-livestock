@@ -182,11 +182,19 @@ public class LivestockApplicationService {
        List<LivestockDto> items;
         long total;
         if (kw != null) {
-           items = livestockRepository.findByFarmIdAndKeyword(farmId, kw, offset, pageSize)
-                   .stream()
-                   .map(l -> LivestockDto.from(l, healthByLivestockId.get(l.getId())))
-                   .toList();
-            total = livestockRepository.countByFarmIdAndKeyword(farmId, kw);
+            // The breed column holds canonical codes, while the app shows
+            // localized breed names; resolve the keyword to canonical codes so
+            // searching a visible name (安格斯) finds those animals. The
+            // sentinel keeps the IN clause valid when no breed matches.
+            List<String> breedCodes = LivestockAttributes.resolveBreedCodes(kw);
+            if (breedCodes.isEmpty()) {
+                breedCodes = List.of("__NO_BREED__");
+            }
+            items = livestockRepository.findByFarmIdAndKeyword(farmId, kw, breedCodes, offset, pageSize)
+                    .stream()
+                    .map(l -> LivestockDto.from(l, healthByLivestockId.get(l.getId())))
+                    .toList();
+            total = livestockRepository.countByFarmIdAndKeyword(farmId, kw, breedCodes);
         } else {
            items = livestockRepository.findByFarmIdPaged(farmId, offset, pageSize)
                    .stream()

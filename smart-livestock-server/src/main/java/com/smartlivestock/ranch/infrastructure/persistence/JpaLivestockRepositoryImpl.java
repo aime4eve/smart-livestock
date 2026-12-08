@@ -98,9 +98,10 @@ public class JpaLivestockRepositoryImpl implements LivestockRepository {
     }
 
     @Override
-    public List<Livestock> findByFarmIdAndKeyword(Long farmId, String keyword, int offset, int limit) {
+    public List<Livestock> findByFarmIdAndKeyword(Long farmId, String keyword,
+                                                  Collection<String> breedCodes, int offset, int limit) {
         Pageable pageable = PageRequest.of(offset / limit, limit);
-        return springDataRepo.findByFarmIdAndKeyword(farmId, keyword, pageable)
+        return springDataRepo.findByFarmIdAndKeyword(farmId, keyword, breedCodes, pageable)
                 .stream().map(LivestockMapper::toDomain).toList();
     }
 
@@ -110,8 +111,8 @@ public class JpaLivestockRepositoryImpl implements LivestockRepository {
     }
 
     @Override
-    public long countByFarmIdAndKeyword(Long farmId, String keyword) {
-        return springDataRepo.countByFarmIdAndKeyword(farmId, keyword);
+    public long countByFarmIdAndKeyword(Long farmId, String keyword, Collection<String> breedCodes) {
+        return springDataRepo.countByFarmIdAndKeyword(farmId, keyword, breedCodes);
     }
 
     @Override
