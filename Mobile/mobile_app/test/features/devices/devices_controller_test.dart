@@ -128,52 +128,55 @@ void main() {
   test('build loads first page with correct defaults', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(devicesControllerProvider.future);
 
     final state = container.read(devicesControllerProvider);
     expect(state.value, isNotNull);
     expect(state.value!.items.length, 20);
     expect(repo.lastPage, 1);
     expect(repo.lastKeyword, isNull);
+    sub.close();
   });
 
   test('search sets keyword and resets to page 1', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-
-    final controller = container.read(devicesControllerProvider.notifier);
-    await controller.search('GPS-001');
+    await container.read(devicesControllerProvider.future);
+    await container
+        .read(devicesControllerProvider.notifier)
+        .search('GPS-001');
 
     expect(repo.lastKeyword, 'GPS-001');
     expect(repo.lastPage, 1);
+    sub.close();
   });
 
   test('goToPage fetches the requested page', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(devicesControllerProvider.future);
 
     final controller = container.read(devicesControllerProvider.notifier);
-    // total=25, pageSize=20 → 2 pages
+    // total=25, pageSize=20 -> 2 pages
     expect(controller.totalPages, 2);
 
     await controller.goToPage(2);
     expect(repo.lastPage, 2);
+    sub.close();
   });
 
   test('goToPage ignores invalid page numbers', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(devicesControllerProvider.future);
 
     final controller = container.read(devicesControllerProvider.notifier);
     final callsBefore = repo.loadCallCount;
@@ -183,14 +186,15 @@ void main() {
     await controller.goToPage(1); // same page
 
     expect(repo.loadCallCount, callsBefore);
+    sub.close();
   });
 
   test('refresh reloads current page', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(devicesControllerProvider.future);
 
     final controller = container.read(devicesControllerProvider.notifier);
     await controller.goToPage(2);
@@ -199,35 +203,67 @@ void main() {
     await controller.refresh();
     expect(repo.loadCallCount, callsBefore + 1);
     expect(repo.lastPage, 2);
+    sub.close();
   });
 
-  test('farm switch rebuilds controller', () async {
+  test('farm switch rebuilds controller and clears the keyword', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(devicesControllerProvider.future);
+    await container
+        .read(devicesControllerProvider.notifier)
+        .search('GPS-001');
+    expect(repo.lastKeyword, 'GPS-001');
 
-    // Simulate farm switch
-    container.read(sessionControllerProvider.notifier).updateActiveFarm('farm-2');
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    container
+        .read(sessionControllerProvider.notifier)
+        .updateActiveFarm('farm-2');
+    await container.read(devicesControllerProvider.future);
 
-    // Controller should have been rebuilt (at least 2 loads)
     expect(repo.loadCallCount, greaterThanOrEqualTo(2));
+    expect(repo.lastKeyword, isNull);
+    expect(repo.lastPage, 1);
+    sub.close();
+  });
+
+  test('re-entering the page after dispose starts unfiltered', () async {
+    final container = setup();
+    addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
+
+    await container.read(devicesControllerProvider.future);
+    await container
+        .read(devicesControllerProvider.notifier)
+        .search('GPS-001');
+    sub.close();
+
+    // Leaving the page drops the last listener so the autoDispose controller
+    // is destroyed; re-entering must rebuild from a clean keyword, otherwise
+    // the list stays filtered while the search box is empty and the
+    // "show all" affordance is gone (issue #84).
+    container.invalidate(devicesControllerProvider);
+    final sub2 = container.listen(devicesControllerProvider, (_, __) {});
+    await container.read(devicesControllerProvider.future);
+
+    expect(repo.lastKeyword, isNull);
+    expect(repo.lastPage, 1);
+    sub2.close();
   });
 
   test('totalPages computed from total / pageSize', () async {
     final container = setup();
     addTearDown(container.dispose);
+    final sub = container.listen(devicesControllerProvider, (_, __) {});
 
-    container.read(devicesControllerProvider);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await container.read(devicesControllerProvider.future);
 
     final controller = container.read(devicesControllerProvider.notifier);
-    // total=25, pageSize=20 → ceil(25/20) = 2
+    // total=25, pageSize=20 -> ceil(25/20) = 2
     expect(controller.totalPages, 2);
     expect(controller.pageSize, 20);
+    sub.close();
   });
 
   test('parses TB preflight payload', () {

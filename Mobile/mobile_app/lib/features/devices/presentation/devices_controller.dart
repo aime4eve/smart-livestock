@@ -20,6 +20,12 @@ class DevicesController extends FarmScopedAsyncNotifier<DevicesListData> {
   @override
   Future<DevicesListData> build() async {
     watchActiveFarmId();
+    // Reset the search keyword on every rebuild so a re-entered page (or a
+    // farm switch) never inherits a stale filter (issue #84). The page keeps
+    // its search text in a fresh TextEditingController, so a surviving
+    // keyword left the list filtered with no visible condition and no way to
+    // clear it.
+    _keyword = '';
     _page = 1;
     return _fetch();
   }
@@ -54,7 +60,9 @@ class DevicesController extends FarmScopedAsyncNotifier<DevicesListData> {
   }
 }
 
+/// autoDispose so leaving the page destroys the controller entirely — a
+/// re-entered page starts from a clean, unfiltered list (issue #84).
 final devicesControllerProvider =
-    AsyncNotifierProvider<DevicesController, DevicesListData>(
+    AsyncNotifierProvider.autoDispose<DevicesController, DevicesListData>(
   DevicesController.new,
 );
