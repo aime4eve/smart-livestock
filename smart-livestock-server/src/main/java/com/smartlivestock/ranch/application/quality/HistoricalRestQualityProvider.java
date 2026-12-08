@@ -85,13 +85,16 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         }
 
         double eP95 = percentile(windowSpreads, DEVICE_PERCENTILE);
+        double eP50 = percentile(windowSpreads, 0.5);
         String confidence = confidence(frames.size(), qualifyingFrames);
         return new QualityEstimate(
                 BigDecimal.valueOf(eP95).setScale(2, RoundingMode.HALF_UP),
                 confidence,
                 SOURCE,
                 frames.size(),
-                now);
+                now,
+                BigDecimal.valueOf(eP50).setScale(2, RoundingMode.HALF_UP),
+                qualifyingFrames);
     }
 
     private static boolean stepUnchanged(List<DeviceSignalPort.RestFrame> window) {

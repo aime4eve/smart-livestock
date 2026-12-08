@@ -318,6 +318,57 @@ class ThreeLevelFenceAlertEngineTest {
     }
 
     @Test
+    void uncalibratedDeviceYieldsLowConfidenceRegardlessOfDefaultE() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(30), "UNCALIBRATED", "DEFAULT", 0, Instant.now()));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("LOW");
+        assertThat(specs.get(0).qualitySource()).isEqualTo("DEFAULT");
+    }
+
+    @Test
+    void eAtHalfTheBandIsMarginal() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(30), "HIGH", "HISTORICAL_REST", 100, Instant.now()));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("MARGINAL");
+        assertThat(specs.get(0).qualitySource()).isEqualTo("HISTORICAL");
+    }
+
+    @Test
+    void aLowConfidenceDeviceCapsTheAlertAtMarginal() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(5), "LOW", "HISTORICAL_REST", 60, Instant.now()));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("MARGINAL");
+    }
+
+    @Test
+    void reportedAccuracyMapsToTheReportedSource() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(5), "HIGH", "REPORTED_ACCURACY", 100, Instant.now()));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("OK");
+        assertThat(specs.get(0).qualitySource()).isEqualTo("REPORTED");
+    }
+
+    @Test
     void boundaryApproachUsesTheBoundaryKey() {
         engine.onFix(normal(at(0, 0), at(0, 90), Duration.ofMinutes(30)));
 

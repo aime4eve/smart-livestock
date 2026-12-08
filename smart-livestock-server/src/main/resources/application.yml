@@ -152,6 +152,8 @@ smartlivestock:
   # -> HISTORICAL_REST -> DEFAULT. P6 not delivered is normal.
   gps-quality:
     source: ${GPS_QUALITY_SOURCE:AUTO}
+    # Daily per-device quality roll (P3-T2); overridable for test/ops.
+    recompute-cron: "${GPS_QUALITY_RECOMPUTE_CRON:0 20 3 * * *}"
   ns:
     enabled: ${SMARTLIVESTOCK_NS_ENABLED:false}
     base-url: ${SMARTLIVESTOCK_NS_BASE_URL:http://172.17.201.15}
