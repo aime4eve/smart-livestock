@@ -629,10 +629,13 @@ public interface DeviceQualityProvider {
 
 ### 8.3 DTO 增量
 
-- `AlertDto`：`phase`、`alertConfidence`、`qualitySource`。
-- `FenceDto`：`siteId`、`siteName`、`alertOnExit`、`smallFence`、`approachUsable`。
+- `AlertDto`：`phase`、`alertConfidence`、`qualitySource`、`signedDistanceM`。
+  - `signedDistanceM` 是**告警创建时的 s 快照**（用于列表/详情里的「距边界 / 已出界」）；提案载体：`message_args` 第五元素（现有 localizer 只用前四个，向后兼容）；legacy 告警为 null。
+- `FenceDto`：`siteId`、`siteName`、`alertOnExit`、`smallFence`、`approachUsable`、`realtimeSignedDistanceM`。
+  - `realtimeSignedDistanceM` 是读取时的实时 s（由 `SignedDistanceService` 计算，不落库），供状态卡/地图使用。
 - `LivestockDto`：`siteId`、`siteName`。
 - `DeviceQualityDto`：`eP50M`、`eP95M`、`deviceQualityConfidence`、`source`、`sampleCount`、`updatedAt`。
+- 置信依据卡：`E` 用 `DeviceQualityDto.eP95M` 并标注「当前设备误差」；告警上的 `alertConfidence` 是创建时快照，两者不一致时以告警快照解释该条告警。
 
 ---
 
@@ -741,12 +744,23 @@ public interface DeviceQualityProvider {
 | --- | --- |
 | `fence.phase.approaching` / `justLeft` / `far` | 三级名称 |
 | `fence.confidence.ok` / `marginal` / `low` | 告警置信 |
+| `fence.qualitySource.reported` / `historical` / `default` | 质量来源（设备上报 / 历史估计 / 未标定默认） |
 | `fence.deviceQuality.high` / `medium` / `low` / `uncalibrated` | 设备质量置信 |
 | `fence.smallFence.approachUnavailable` | 小围栏提示 |
 | `fence.boundaryOverlap.warning` | boundary 重叠提示 |
 | `fence.noBoundary.warning` | 未配置安全边界提示 |
 | `alert.fence.boundaryApproach` / `siteTransfer` / `crossSite` / `escape` / `zoneExit` / `unassignedOutside` | 告警文案 |
 | `alert.fence.*.rebased` / `alert.fence.rebasedNote` | 重基线告警与注记（R9） |
+| `alert.fence.lowConfidenceNote` | 列表低置信解释条 |
+| `alert.fence.aggSub` | 状态卡聚合副标题（far / near / justLeft） |
+| `alert.fence.distanceInside` / `distanceOutside` | 「距边界 / 已出界」距离文案 |
+| `alert.fence.empty` / `unassigned` | 无告警 / 未分配场区样张 |
+| `alert.detail.kicker` / `timeline` / `confidenceBasis` / `eP95` / `bandD` / `verdict` / `source` / `samples` / `lowConfidenceVerdict` / `uncalibratedVerdict` | 详情与置信依据 |
+| `alert.feedback.title` / `true` / `false` / `unsure` | 告警复核三键 |
+| `fence.state.farWithDistance` / `approachingWithDistance` / `justLeftWithDistance` / `safe` | 状态卡行 |
+| `fence.list.scopeCount` / `site` / `zone` / `summary` | 围栏列表层级与行摘要 |
+| `fence.status.aggregateNote` | 状态卡聚合说明 |
+| `fence.map.safe` / `approaching` / `justLeft` / `far` / `note` | 地图图例与说明 |
 | `fence.site.status.active` / `disabled` | 场区状态 |
 | `quality.stationary.confirm` | 静止确认 |
 

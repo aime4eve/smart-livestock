@@ -11,25 +11,25 @@
   --surface:#F8F6F0;--surface-alt:#FFFFFF;--surface-muted:#F2F0EA;--border:#D7D2C6;
   --text-primary:#263126;--text-secondary:#617061;
   --success:#4C9A5F;--success-strong:#2F7D44;--success-soft:#E4F3E8;
-  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;
+  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;--warning-ink:#7A4308;
   --danger:#C2564B;--danger-strong:#B3352C;--danger-soft:#FBE8E6;
   --info:#4A7F9D;--info-strong:#315F79;--info-soft:#E7F1F6;
-  --map-green:#DCE8D5;
-  --fence-approach:#454F45;--fence-breach:#1A1F1A;
+  --map-green:#DCE8D5;--fence-approach:#454F45;--fence-breach:#1A1F1A;
+  --hero-g1:#1C3F25;--hero-g2:#2F6B3B;--hero-g3:#3E7F4C;
   /* ── Space tokens — mirrored from AppSpacing ── */
   --xs:4px;--sm:8px;--md:12px;--lg:16px;--xl:24px;--xxl:32px;
-  /* ── Radius tokens ── */
-  --radius-sm:8px;--radius-md:10px;--radius-lg:12px;--radius-pill:999px;
+  /* ── Radius tokens — mirrored from AppRadius ── */
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-pill:999px;
   /* ── Shadow tokens ── */
   --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
   --shadow-elev:0 4px 16px rgba(38,49,38,.12);
   --phone-w:390px;--phone-h:844px;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
+body{font-family:-apple-system,"NotoSansSC","Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
 .page-head{max-width:1320px;margin:0 auto 8px;text-align:center}
 .page-head h1{font-size:20px;font-weight:800;color:var(--primary-dark)}
-.page-head p{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.6;max-width:980px;margin-left:auto;margin-right:auto}
+.page-head p{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.6;max-width:1000px;margin-left:auto;margin-right:auto}
 .flow-grid{display:flex;flex-wrap:wrap;gap:30px;justify-content:center;margin:22px auto 0;max-width:1320px}
 .screen-group{display:flex;flex-direction:column;align-items:center;gap:8px}
 .screen-label{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:6px}
@@ -40,9 +40,9 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .status-bar .right{display:flex;align-items:center;gap:5px;font-size:11px}
 .appbar{padding:2px 14px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0}
 .appbar h1{font-size:17px;font-weight:800;letter-spacing:-.2px}
-.appbar .back{font-size:18px;color:var(--text-primary);width:24px}
+.appbar .back{font-size:18px;color:var(--text-primary);width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin:-8px 0}
 .appbar .spacer{flex:1}
-.appbar .action{font-size:16px;color:var(--text-secondary);padding:2px 4px}
+.appbar .action{font-size:16px;color:var(--text-secondary);padding:2px 4px;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 .screen-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
 .scroll{flex:1;overflow-y:auto;padding:0 14px}
 .scroll::-webkit-scrollbar{width:0}
@@ -50,7 +50,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 
 /* ── Alert list ── */
 .seg{display:flex;gap:7px;padding:4px 0 10px}
-.seg .pill{font-size:11px;font-weight:700;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:5px 11px}
+.seg .pill{font-size:11px;font-weight:700;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:6px 12px;min-height:32px;display:flex;align-items:center}
 .seg .pill.active{background:var(--primary);border-color:var(--primary);color:#fff}
 .alert-card{display:flex;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);margin-bottom:9px;overflow:hidden}
 .alert-bar{width:4px;flex-shrink:0}
@@ -60,33 +60,33 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .alert-body{flex:1;padding:10px 11px}
 .alert-top{display:flex;align-items:flex-start;gap:8px}
 .alert-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
-.alert-icon.approaching{background:var(--warning-soft);color:var(--warning-strong)}
-.alert-icon.just-left{background:var(--warning-soft);color:var(--warning-strong)}
+.alert-icon.approaching{background:var(--warning-soft);color:var(--warning-ink)}
+.alert-icon.just-left{background:var(--warning-soft);color:var(--warning-ink)}
 .alert-icon.far{background:var(--danger-soft);color:var(--danger-strong)}
 .alert-main{flex:1;min-width:0}
 .alert-title{font-size:13px;font-weight:800;line-height:1.3}
 .alert-sub{font-size:11px;color:var(--text-secondary);margin-top:2px;line-height:1.45}
-.alert-time{font-size:10px;color:var(--text-secondary);white-space:nowrap;padding-top:1px}
+.alert-time{font-size:11px;color:var(--text-secondary);white-space:nowrap;padding-top:1px}
 .alert-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.chip{font-size:9.5px;font-weight:700;border-radius:var(--radius-pill);padding:2px 7px;line-height:1.5}
+.chip{font-size:11px;font-weight:700;border-radius:var(--radius-pill);padding:3px 8px;line-height:1.5}
 .chip.ok{background:var(--success-soft);color:var(--success-strong)}
-.chip.marginal{background:var(--warning-soft);color:var(--warning-strong)}
+.chip.marginal{background:var(--warning-soft);color:var(--warning-ink)}
 .chip.low{background:var(--danger-soft);color:var(--danger-strong)}
 .chip.source{background:var(--surface-muted);color:var(--text-secondary)}
 .chip.phase{background:var(--info-soft);color:var(--info-strong)}
-.note{display:flex;gap:6px;background:var(--warning-soft);border:1px solid color-mix(in srgb,var(--warning) 25%,white);border-radius:var(--radius-sm);padding:7px 8px;margin:8px 0 10px;font-size:10.5px;color:var(--warning-strong);line-height:1.5}
+.note{display:flex;gap:6px;background:var(--warning-soft);border:1px solid color-mix(in srgb,var(--warning) 25%,white);border-radius:var(--radius-sm);padding:8px;margin:8px 0 10px;font-size:11px;color:var(--text-primary);line-height:1.5}
 .note .ico{flex-shrink:0}
 .sec-head{display:flex;align-items:center;gap:6px;margin:12px 0 8px}
 .sec-head .dot{width:3px;height:12px;border-radius:2px;background:var(--primary)}
 .sec-head .dot.red{background:var(--danger)}
 .sec-head .t{font-size:13px;font-weight:700}
-.sec-head .sub{margin-left:auto;font-size:10px;color:var(--text-secondary);font-weight:600}
+.sec-head .sub{margin-left:auto;font-size:11px;color:var(--text-secondary);font-weight:600}
 
 /* ── Detail ── */
 .hero{background:linear-gradient(135deg,var(--hero-g1),var(--hero-g2),var(--hero-g3));border-radius:var(--radius-lg);padding:14px;color:#fff;box-shadow:var(--shadow-elev);margin:6px 0 12px}
-.hero .kicker{font-size:10px;font-weight:700;opacity:.82;letter-spacing:.4px}
+.hero .kicker{font-size:11px;font-weight:700;opacity:.85;letter-spacing:.4px}
 .hero .title{font-size:17px;font-weight:800;margin-top:3px}
-.hero .sub{font-size:11px;opacity:.9;margin-top:4px}
+.hero .sub{font-size:11px;opacity:.92;margin-top:4px}
 .hero .chips{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
 .hero .chip{background:rgba(255,255,255,.18);color:#fff}
 .hero .chip.ok{background:rgba(255,255,255,.2)}
@@ -100,14 +100,14 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .tl-row.approaching .tl-dot{border-color:var(--warning);background:var(--warning-soft)}
 .tl-row.just-left .tl-dot{border-color:var(--warning-strong);background:var(--warning-soft)}
 .tl-row.far .tl-dot{border-color:var(--danger);background:var(--danger-soft)}
-.tl-title{font-size:11.5px;font-weight:700}
-.tl-meta{font-size:10px;color:var(--text-secondary);margin-top:1px}
-.kv{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px dashed var(--border)}
+.tl-title{font-size:12px;font-weight:700}
+.tl-meta{font-size:11px;color:var(--text-secondary);margin-top:1px}
+.kv{display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px dashed var(--border)}
 .kv:last-child{border-bottom:0}
 .kv .k{color:var(--text-secondary)}
 .kv .v{font-weight:700}
 .feedback{display:flex;gap:7px;margin-top:9px}
-.btn{flex:1;border:1px solid var(--border);background:var(--surface-alt);border-radius:var(--radius-sm);padding:8px;font-size:11px;font-weight:700;color:var(--text-secondary);text-align:center}
+.btn{flex:1;border:1px solid var(--border);background:var(--surface-alt);border-radius:var(--radius-sm);padding:10px 8px;min-height:44px;font-size:12px;font-weight:700;color:var(--text-secondary);text-align:center;display:flex;align-items:center;justify-content:center}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
 .btn.danger{background:var(--danger-soft);border-color:var(--danger);color:var(--danger-strong)}
 
@@ -115,16 +115,16 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .fence-card{background:var(--surface-alt);border:1px solid color-mix(in srgb,var(--danger) 25%,white);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);margin:6px 0 10px;overflow:hidden}
 .fence-head{display:flex;align-items:center;gap:8px;padding:10px}
 .fence-ico{width:30px;height:30px;border-radius:9px;background:var(--danger-soft);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:15px}
-.fence-head .t{font-size:11px;font-weight:800}
-.fence-head .sub{font-size:9px;color:var(--text-secondary);margin-top:1px}
+.fence-head .t{font-size:12px;font-weight:800}
+.fence-head .sub{font-size:11px;color:var(--text-secondary);margin-top:1px}
 .fence-rows{border-top:1px solid var(--border)}
-.fence-row{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.fence-row{display:flex;align-items:center;gap:7px;padding:9px 10px;border-bottom:1px solid var(--border)}
 .fence-row:last-child{border-bottom:0}
 .fence-row .code{font-size:11px;font-weight:800;width:64px}
-.fence-row .fname{font-size:10px;color:var(--text-secondary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fence-row .state{font-size:9.5px;font-weight:800;border-radius:var(--radius-pill);padding:2px 7px}
-.state.approaching{background:var(--warning-soft);color:var(--warning-strong)}
-.state.just-left{background:var(--warning-soft);color:var(--warning-strong)}
+.fence-row .fname{font-size:11px;color:var(--text-secondary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fence-row .state{font-size:11px;font-weight:800;border-radius:var(--radius-pill);padding:3px 8px;white-space:nowrap}
+.state.approaching{background:var(--warning-soft);color:var(--warning-ink)}
+.state.just-left{background:var(--warning-soft);color:var(--warning-ink)}
 .state.far{background:var(--danger-soft);color:var(--danger-strong)}
 .state.safe{background:var(--success-soft);color:var(--success-strong)}
 
@@ -135,18 +135,27 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .map .road.r2{left:90px;top:230px;width:360px;transform:rotate(12deg)}
 .map .fence{position:absolute;border:2px dashed var(--fence-approach);border-radius:14px;opacity:.55}
 .map .fence.f1{left:34px;top:58px;width:220px;height:170px}
-.map .fence.f2{left:250px;top:190px;width:110px;height:100px}
-.marker{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--success);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.map .fence.f2{left:260px;top:210px;width:100px;height:90px}
+.marker{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--success-strong);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .marker.safe{left:80px;top:100px;border:2px solid #fff}
-.marker.approaching{left:190px;top:150px;background:var(--warning);border:2px dashed var(--fence-approach)}
-.marker.just-left{left:260px;top:115px;background:var(--warning-strong);border:2px solid var(--warning-strong);box-shadow:0 0 0 6px rgba(210,138,45,.18),0 2px 6px rgba(0,0,0,.2)}
-.marker.far{left:300px;top:245px;background:var(--danger);border:2px solid var(--danger-strong);box-shadow:0 0 0 7px rgba(194,86,75,.20),0 2px 6px rgba(0,0,0,.2)}
+.marker.approaching{left:190px;top:150px;background:var(--warning-ink);border:2px dashed var(--fence-approach)}
+.marker.just-left{left:260px;top:115px;background:var(--warning-strong);border:2px solid var(--warning-strong);box-shadow:0 0 0 6px rgba(179,106,22,.20),0 2px 6px rgba(0,0,0,.2)}
+.marker.far{left:330px;top:40px;background:var(--danger);border:2px solid var(--danger-strong);box-shadow:0 0 0 7px rgba(194,86,75,.20),0 2px 6px rgba(0,0,0,.2)}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.legend .item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:4px 8px}
-.legend .swatch{width:12px;height:12px;border-radius:50%;background:var(--success);border:2px solid #fff}
-.legend .swatch.approaching{background:var(--warning);border:2px dashed var(--fence-approach)}
-.legend .swatch.just-left{background:var(--warning-strong);border:2px solid var(--warning-strong);box-shadow:0 0 0 3px rgba(210,138,45,.18)}
+.legend .item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:5px 9px}
+.legend .swatch{width:14px;height:14px;border-radius:50%;background:var(--success-strong);border:2px solid #fff}
+.legend .swatch.approaching{background:var(--warning-ink);border:2px dashed var(--fence-approach)}
+.legend .swatch.just-left{background:var(--warning-strong);border:2px solid var(--warning-strong);box-shadow:0 0 0 3px rgba(179,106,22,.20)}
 .legend .swatch.far{background:var(--danger);border:2px solid var(--danger-strong);box-shadow:0 0 0 3px rgba(194,86,75,.20)}
+
+/* ── Variants ── */
+.variants{max-width:1180px;margin:30px auto 0}
+.variants h2{font-size:14px;font-weight:800;color:var(--primary-dark);text-align:center;margin-bottom:12px}
+.variant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.variant-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:12px}
+.variant-card .h{font-size:11px;font-weight:800;color:var(--text-secondary);margin-bottom:7px}
+.variant-card .body{font-size:12px;line-height:1.6}
+.variant-card .muted{font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5}
 
 /* ── Key map ── */
 .key-map{max-width:1180px;margin:34px auto 0;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:18px}
@@ -156,7 +165,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 .key-map th,.key-map td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 .key-map th{color:var(--text-secondary);font-weight:700;background:var(--surface-muted)}
 .key-map code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--primary-dark);background:var(--primary-soft);padding:1px 4px;border-radius:4px}
-.key-map .warn{color:var(--warning-strong)}
+.key-map .warn{color:var(--warning-ink)}
 </style>
 </head>
 <body>
@@ -164,9 +173,10 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 <div class="page-head">
   <h1>三级围栏预警 · 高保真原型</h1>
   <p>
-    issue #78 / P2-T10a（B 方案）。覆盖告警列表三级阶段、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态。
-    颜色/间距/圆角与 <code>AppColors</code> / <code>AppSpacing</code> 同源；文案 key 见页脚对照表。
-    <strong>新增 key 为提案，落库正本仍以 <code>app_zh.arb</code> / <code>messages_zh.properties</code> 为准。</strong>
+    issue #78 / P2-T10a（<strong>B 方案 = 完整 HTML 高保真原型</strong>；A 方案仅为轻量视觉规格）。
+    覆盖告警列表三级阶段、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态，以及 LEGACY/空/重基线/未分配/小围栏/未标定等状态样张。
+    颜色/间距/圆角/字体与 <code>AppColors</code> / <code>AppSpacing</code> / <code>AppRadius</code> / <code>app_theme.dart</code> 同源；文案 key 见页脚对照表。
+    <strong>新增 key 为提案，落库正本以 <code>app_zh.arb</code> / <code>messages_zh.properties</code> 为准。</strong>
   </p>
 </div>
 
@@ -184,7 +194,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
             <span class="pill active">全部</span><span class="pill">围栏</span><span class="pill">设备</span><span class="pill">健康</span>
           </div>
 
-          <div class="note"><span class="ico">ⓘ</span><span>「已经远离围栏」的置信较低：设备定位误差约 68m，已超过预警带宽 50m。</span></div>
+          <div class="note"><span class="ico">ⓘ</span><span>「已经远离围栏」的置信较低：当前设备误差 E（p95）约 68m，已超过预警带宽 D=50m。</span></div>
 
           <div class="alert-card">
             <div class="alert-bar approaching"></div>
@@ -238,7 +248,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
               <div class="alert-chips">
                 <span class="chip phase">已经远离围栏</span>
                 <span class="chip low">低置信</span>
-                <span class="chip source">未标定默认</span>
+                <span class="chip source">历史估计</span>
               </div>
             </div>
           </div>
@@ -262,7 +272,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
       </div>
       <div class="home-bar"></div>
     </div>
-    <div class="screen-sublabel">列表按阶段着色：接近/刚离开为琥珀，已经远离为红色；右侧时间对齐现有告警卡。</div>
+    <div class="screen-sublabel">列表按阶段着色：接近/刚离开为琥珀，已经远离为红色；时间对齐现有告警卡。胶囊字号 11px，点击热区由实现侧 hitSlop ≥44pt 保证。</div>
   </div>
 
   <!-- ── Screen 2: detail ── -->
@@ -280,7 +290,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
             <div class="chips">
               <span class="chip">已经远离围栏</span>
               <span class="chip">低置信</span>
-              <span class="chip">未标定默认</span>
+              <span class="chip">历史估计</span>
             </div>
           </div>
 
@@ -307,11 +317,11 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
 
           <div class="card">
             <h3>置信依据</h3>
-            <div class="kv"><span class="k">定位误差 E（p95）</span><span class="v">约 68m</span></div>
+            <div class="kv"><span class="k">当前设备误差 E（p95）</span><span class="v">约 68m</span></div>
             <div class="kv"><span class="k">预警带宽 D</span><span class="v">50m</span></div>
             <div class="kv"><span class="k">判定</span><span class="v" style="color:var(--danger-strong)">E ≥ D，低置信</span></div>
-            <div class="kv"><span class="k">数据来源</span><span class="v">未标定默认</span></div>
-            <div class="kv"><span class="k">样本 / 更新</span><span class="v">0 个静止窗口 · 2 小时前</span></div>
+            <div class="kv"><span class="k">数据来源</span><span class="v">历史估计</span></div>
+            <div class="kv"><span class="k">样本 / 更新</span><span class="v">3 个静止窗口 · 2 小时前</span></div>
           </div>
 
           <div class="card">
@@ -326,7 +336,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
       </div>
       <div class="home-bar"></div>
     </div>
-    <div class="screen-sublabel">详情保留原告警卡的严重度色条；新增阶段时间线与「置信依据」，让低置信原因可解释。</div>
+    <div class="screen-sublabel">详情保留原告警卡的严重度色条；新增阶段时间线与「置信依据」。E 标注为「当前设备误差」，与告警快照的 alertConfidence 区分。</div>
   </div>
 
   <!-- ── Screen 3: fence status card ── -->
@@ -342,7 +352,7 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
               <div class="fence-ico">⌗</div>
               <div style="flex:1">
                 <div class="t">围栏状态</div>
-                <div class="sub">当前 1 头已远离 · 2 头接近（按牲畜去重）</div>
+                <div class="sub">当前 1 头已远离 · 1 头接近 · 1 头刚离开（按牲畜去重）</div>
               </div>
               <span style="font-size:12px;color:var(--text-secondary)">⌄</span>
             </div>
@@ -370,17 +380,17 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
             </div>
           </div>
           <div class="note"><span class="ico">ⓘ</span><span>「已经远离」为聚合安全告警；「接近 / 刚离开 / 安全」按所属场区与区域显示。</span></div>
-          <div class="sec-head"><span class="dot red"></span><span class="t">围栏列表</span><span class="sub">2 个场区</span></div>
+          <div class="sec-head"><span class="dot red"></span><span class="t">围栏列表</span><span class="sub">1 个场区 · 3 个区域</span></div>
           <div class="card">
-            <div class="kv"><span class="k">牧场安全范围</span><span class="v">1 头已远离 · 40ha</span></div>
-            <div class="kv"><span class="k">3号放牧区</span><span class="v">2 头接近/刚离开 · 12ha</span></div>
-            <div class="kv"><span class="k">栏舍区</span><span class="v">1 头安全 · 2ha</span></div>
+            <div class="kv"><span class="k">场区 · 牧场安全范围</span><span class="v">1 头已远离 · 40ha</span></div>
+            <div class="kv"><span class="k">区域 · 3号放牧区</span><span class="v">1 头接近 · 1 头刚离开 · 12ha</span></div>
+            <div class="kv"><span class="k">区域 · 栏舍区</span><span class="v">1 头安全 · 2ha</span></div>
           </div>
         </div>
       </div>
       <div class="home-bar"></div>
     </div>
-    <div class="screen-sublabel">聚合卡从「在栏外 / 接近缓冲带」升级为三级；boundary 只显示接近，越界由聚合告警表达。</div>
+    <div class="screen-sublabel">聚合卡从「在栏外 / 接近缓冲带」升级为三级；boundary 只显示接近，越界由聚合告警表达。围栏列表按「场区 / 区域」分组。</div>
   </div>
 
   <!-- ── Screen 4: map markers ── -->
@@ -405,14 +415,51 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
             <span class="item"><span class="swatch just-left"></span>刚离开</span>
             <span class="item"><span class="swatch far"></span>已经远离</span>
           </div>
-          <div class="note"><span class="ico">ⓘ</span><span>标记数字为牲畜编号；虚线框为场区边界。已经远离叠加红色脉冲，刚离开叠加琥珀色光晕。</span></div>
+          <div class="note"><span class="ico">ⓘ</span><span>标记数字为牲畜编号；虚线框为场区/区域边界。已经远离叠加红色脉冲（prefers-reduced-motion 时静态），刚离开叠加琥珀色光晕。</span></div>
         </div>
       </div>
       <div class="home-bar"></div>
     </div>
-    <div class="screen-sublabel">沿用现有健康色填充；围栏状态改由边框/光晕表达，避免与健康色冲突。</div>
+    <div class="screen-sublabel">沿用现有健康色填充；围栏状态改由边框/光晕表达。围栏虚线为本轮新视觉决定；已远离标记位于所有围栏外。</div>
   </div>
 
+</div>
+
+<!-- ── State variants ── -->
+<div class="variants">
+  <h2>状态样张（P2-T10 实现前补齐）</h2>
+  <div class="variant-grid">
+    <div class="variant-card">
+      <div class="h">全部安全 / 无告警</div>
+      <div class="body">当前无围栏告警</div>
+      <div class="muted"><code>alert.fence.empty</code>；沿用现有空态隐藏策略。</div>
+    </div>
+    <div class="variant-card">
+      <div class="h">LEGACY / phase = NULL</div>
+      <div class="body">接近围栏 / 围栏越界</div>
+      <div class="muted">按 type 回退：<code>alertTypeFenceApproach</code> / <code>alertTypeFenceBreach</code>。</div>
+    </div>
+    <div class="variant-card">
+      <div class="h">重基线</div>
+      <div class="body">刚离开围栏 · 3号放牧区 <span class="chip source">（重基线）</span></div>
+      <div class="muted"><code>alert.fence.rebasedNote</code>；长间隔重基线各发一条。</div>
+    </div>
+    <div class="variant-card">
+      <div class="h">未分配场区</div>
+      <div class="body">未分配场区</div>
+      <div class="muted"><code>alert.fence.unassigned</code>；状态属性，不建告警。</div>
+    </div>
+    <div class="variant-card">
+      <div class="h">小围栏</div>
+      <div class="body">无法计算即将离开围栏的预警</div>
+      <div class="muted"><code>fence.smallFence.approachUnavailable</code>；二/三级仍保留。</div>
+    </div>
+    <div class="variant-card">
+      <div class="h">未标定默认</div>
+      <div class="body">E —（默认 30m）</div>
+      <div class="muted">设备未标定，按低置信处理；<code>alert.detail.uncalibratedVerdict</code>。</div>
+    </div>
+  </div>
 </div>
 
 <!-- ── Key map ── -->
@@ -421,21 +468,51 @@ body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sa
   <p>
     已存在的 key 直接复用；新增 key 以 <code>app_zh.arb</code> / <code>app_en.arb</code> 与后端 <code>messages_zh/en.properties</code> 落库为准。
     旧版 <code>alertTypeFenceApproach</code> / <code>alertTypeFenceBreach</code> 保持不变，用于历史告警的 type 回退。
+    「图标」列为落地时应映射到的 Material 图标；原型中的 Unicode 字形只是占位。
   </p>
   <table>
-    <thead><tr><th>用途</th><th>文案（提案）</th><th>Key</th><th>说明</th></tr></thead>
+    <thead><tr><th>屏</th><th>可见文案（提案）</th><th>Key</th><th>复用/新增</th><th>图标 / 说明</th></tr></thead>
     <tbody>
-      <tr><td>阶段 1</td><td>接近围栏</td><td><code>fence.phase.approaching</code></td><td>栏内、距边界 &lt; D；type=FENCE_APPROACH，severity=WARNING</td></tr>
-      <tr><td>阶段 2</td><td>刚离开围栏</td><td><code>fence.phase.justLeft</code></td><td>栏外、超边界 &lt; D；type=FENCE_APPROACH，severity=WARNING</td></tr>
-      <tr><td>阶段 3</td><td>已经远离围栏</td><td><code>fence.phase.far</code></td><td>栏外、超边界 ≥ D；type=FENCE_BREACH，severity=CRITICAL</td></tr>
-      <tr><td>置信</td><td>置信正常 / 置信边缘 / 低置信</td><td><code>fence.confidence.ok</code> / <code>.marginal</code> / <code>.low</code></td><td>OK / MARGINAL / LOW；E ≥ D 为 LOW</td></tr>
-      <tr><td>质量来源</td><td>设备上报 / 历史估计 / 未标定默认</td><td><code>fence.qualitySource.reported</code> / <code>.historical</code> / <code>.default</code></td><td>对应 alerts.quality_source REPORTED / HISTORICAL / DEFAULT</td></tr>
-      <tr><td>场景文案</td><td>接近牧场边界 / 场区转移 / 跨场区异常 / 已离开牧场 / 区域离开</td><td><code>alert.fence.boundaryApproach</code> / <code>.siteTransfer</code> / <code>.crossSite</code> / <code>.escape</code> / <code>.zoneExit</code></td><td>聚合告警的 messageKey；FAR 与 JUST_LEFT 两个 phase 都定义</td></tr>
-      <tr><td>重基线</td><td>（重基线）</td><td><code>alert.fence.rebasedNote</code></td><td>长间隔重基线告警的 messageArgs 注记</td></tr>
-      <tr><td>旧 type 回退</td><td>接近围栏 / 围栏越界</td><td><code>alertTypeFenceApproach</code> / <code>alertTypeFenceBreach</code></td><td>已存在；无 phase 的历史告警继续按 type 显示</td></tr>
+      <tr><td>1</td><td>告警</td><td><code>alert.list.title</code></td><td>复用（导航/页面标题）</td><td>—</td></tr>
+      <tr><td>1</td><td>全部 / 围栏 / 设备 / 健康</td><td><code>alert.filter.all</code> / <code>.fence</code> / <code>.device</code> / <code>.health</code></td><td>复用现有筛选</td><td>—</td></tr>
+      <tr><td>1</td><td>今日已恢复</td><td><code>alert.list.recovered</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>1</td><td>「已经远离围栏」的置信较低：当前设备误差 E（p95）约 {e}m，已超过预警带宽 D={d}m。</td><td><code>alert.fence.lowConfidenceNote</code></td><td>新增</td><td>低置信解释条</td></tr>
+      <tr><td>1</td><td>接近围栏 · {fence}</td><td><code>alert.fence.boundaryApproach</code> + <code>fence.phase.approaching</code></td><td>新增；type=FENCE_APPROACH / WARNING</td><td>Icons.warning_amber_rounded</td></tr>
+      <tr><td>1</td><td>刚离开围栏 · {fence}</td><td><code>alert.fence.zoneExit</code> / <code>fence.phase.justLeft</code></td><td>新增；type=FENCE_APPROACH / WARNING</td><td>Icons.login</td></tr>
+      <tr><td>1</td><td>已经远离围栏 · {fence}</td><td><code>alert.fence.escape</code> / <code>fence.phase.far</code></td><td>新增；type=FENCE_BREACH / CRITICAL（UNASSIGNED_OUTSIDE 为 FAR / WARNING）</td><td>Icons.warning_rounded</td></tr>
+      <tr><td>1</td><td>距边界 {m}m / 已出界 {m}m</td><td><code>alert.fence.distanceInside</code> / <code>.distanceOutside</code></td><td>新增；数据来自 <code>signedDistanceM</code></td><td>—</td></tr>
+      <tr><td>1</td><td>置信正常 / 置信边缘 / 低置信</td><td><code>fence.confidence.ok</code> / <code>.marginal</code> / <code>.low</code></td><td>新增；OK / MARGINAL / LOW</td><td>—</td></tr>
+      <tr><td>1/2</td><td>设备上报 / 历史估计 / 未标定默认</td><td><code>fence.qualitySource.reported</code> / <code>.historical</code> / <code>.default</code></td><td>新增；映射 REPORTED / HISTORICAL / DEFAULT</td><td>—</td></tr>
+      <tr><td>2</td><td>围栏告警 · 三级阶段</td><td><code>fence.detail.kicker</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>阶段时间线</td><td><code>alert.detail.timeline</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>置信依据</td><td><code>alert.detail.confidenceBasis</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>当前设备误差 E（p95）</td><td><code>alert.detail.eP95</code></td><td>新增；与告警快照 alertConfidence 区分</td><td>—</td></tr>
+      <tr><td>2</td><td>预警带宽 D</td><td><code>alert.detail.bandD</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>判定</td><td><code>alert.detail.verdict</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>E ≥ D，低置信 / 设备未标定，按低置信处理</td><td><code>alert.detail.lowConfidenceVerdict</code> / <code>.uncalibratedVerdict</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>数据来源</td><td><code>alert.detail.source</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>样本 / 更新</td><td><code>alert.detail.samples</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>2</td><td>这条告警是否正确？</td><td><code>alert.feedback.title</code></td><td>新增</td><td>写入 alert_feedback，幂等键 (alert_id, user_id)</td></tr>
+      <tr><td>2</td><td>正确 / 误报 / 不确定</td><td><code>alert.feedback.true</code> / <code>.false</code> / <code>.unsure</code></td><td>新增；TRUE/FALSE/UNSURE</td><td>—</td></tr>
+      <tr><td>3</td><td>围栏状态</td><td><code>alertFenceStatusTitle</code></td><td>复用</td><td>Icons.fence</td></tr>
+      <tr><td>3</td><td>当前 {far} 头已远离 · {near} 头接近 · {justLeft} 头刚离开（按牲畜去重）</td><td><code>alert.fence.aggSub</code></td><td>新增（替换旧 alertFenceAggSub 二值口径）</td><td>—</td></tr>
+      <tr><td>3</td><td>已经远离 · {m}m / 接近 · {m}m / 刚离开 · {m}m / 安全</td><td><code>fence.state.farWithDistance</code> / <code>.approachingWithDistance</code> / <code>.justLeftWithDistance</code> / <code>fence.state.safe</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>3</td><td>围栏列表</td><td><code>alertFenceListTitle</code></td><td>复用</td><td>—</td></tr>
+      <tr><td>3</td><td>{sites} 个场区 · {zones} 个区域</td><td><code>fence.list.scopeCount</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>3</td><td>场区 · {name} / 区域 · {name}</td><td><code>fence.list.site</code> / <code>.zone</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>3</td><td>{far} 头已远离 · {ha}ha / {near} 头接近 · {justLeft} 头刚离开 · {ha}ha / {safe} 头安全 · {ha}ha</td><td><code>fence.list.summary</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>3</td><td>「已经远离」为聚合安全告警；「接近 / 刚离开 / 安全」按所属场区与区域显示。</td><td><code>fence.status.aggregateNote</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>4</td><td>安全 / 接近 / 刚离开 / 已经远离</td><td><code>fence.map.safe</code> / <code>.approaching</code> / <code>.justLeft</code> / <code>.far</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>4</td><td>标记数字为牲畜编号；虚线框为场区/区域边界。已经远离叠加红色脉冲（prefers-reduced-motion 时静态），刚离开叠加琥珀色光晕。</td><td><code>fence.map.note</code></td><td>新增</td><td>脉冲复用 livestock_map_marker 的 breach 动画</td></tr>
+      <tr><td>样张</td><td>当前无围栏告警</td><td><code>alert.fence.empty</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>样张</td><td>未分配场区</td><td><code>alert.fence.unassigned</code></td><td>新增；状态属性</td><td>—</td></tr>
+      <tr><td>样张</td><td>（重基线）</td><td><code>alert.fence.rebasedNote</code></td><td>新增</td><td>—</td></tr>
+      <tr><td>样张</td><td>无法计算即将离开围栏的预警</td><td><code>fence.smallFence.approachUnavailable</code></td><td>spec §10.5 已有</td><td>—</td></tr>
+      <tr><td>旧回退</td><td>接近围栏 / 围栏越界</td><td><code>alertTypeFenceApproach</code> / <code>alertTypeFenceBreach</code></td><td>已存在；无 phase 的历史告警按 type 显示</td><td>—</td></tr>
+      <tr><td>新视觉</td><td>—</td><td>—</td><td>围栏虚线（<code>--fence-approach</code> 55% 透明）为本轮新决定</td><td>—</td></tr>
     </tbody>
   </table>
-  <p style="margin-top:10px" class="warn">注意：本原型是 P2-T10a 的设计产出，文案为提案；实现前需按 AGENTS §7 以 i18n 正本为准，并补中英文同步。</p>
+  <p style="margin-top:10px" class="warn">注意：本原型是 P2-T10a 的设计产出，文案为提案；实现前需按 AGENTS §7 以 i18n 正本为准，并补中英文同步。视觉字号与热区分离：按钮/胶囊实现时用 hitSlop ≥44pt。</p>
 </div>
 
 </body>

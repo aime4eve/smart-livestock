@@ -214,16 +214,19 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 #### P2-T9 引擎接口 + flag + consumer 集成（≤30min，H2/N8/P-M2）
 - `FenceAlertEngine` / `LegacyFenceAlertEngine` / `ThreeLevelFenceAlertEngine`；`farms.alert_mode` 选择。
 - `GpsLogEventConsumer` 集成：`:213-225`（`:222`）、`:246-251` 在 THREE_LEVEL 下由 `onRebaseline` 替代；`:265-267` 取消短路；LEGACY 路径零改动。
-- **验证**：flag 切换；LEGACY 现有测试全部通过。
+- 创建告警时把 `signedDistanceM` 写入 `message_args` 第五元素（旧 localizer 只用前四个，向后兼容）；`FenceDto`/overview 暴露实时 `realtimeSignedDistanceM`（`SignedDistanceService` 计算，不落库）。
+- **验证**：flag 切换；LEGACY 现有测试全部通过；列表/状态卡距离字段非空。
 
 #### P2-T10a HTML 高保真原型（≤30min 初稿，B 方案）
-- 产出 `docs/prototypes/2026-12-08-fence-three-level-alert-prototype.html`：告警列表三级、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态。
-- 页面含 `:root` 设计令牌，与 `AppColors` / `AppSpacing` 同源；文案 key 提案见原型页脚。
+- **B 方案 = 完整 HTML 高保真原型；A 方案 = 轻量视觉规格**（本原型附录已含 A 方案的 key/令牌表）。
+- 产出 `docs/prototypes/2026-12-08-fence-three-level-alert-prototype.html`：告警列表三级、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态，以及 LEGACY/空/重基线/未分配/小围栏/未标定样张。
+- 页面含 `:root` 设计令牌，与 `AppColors` / `AppSpacing` / `AppRadius` 同源；文案 key 提案见原型页脚。
 - **验证**：用户确认原型；确认后才进入 P2-T10。
 
 #### P2-T10 旧消费方 + 前端 phase 渲染（≤30min，N4/N12/P-M2）
 - `SignalQueryService:315-321`、#28 sweeper、`L3Verdict`/Metrics、Pairing。
 - 前端 `alert_card.dart:257,276`、`alert_detail_sheet.dart:578,654`、`fence_status_card.dart:43-53`、`livestock_map_marker.dart:62,95,224` 改读 phase+severity+messageKey；视觉按 P2-T10a 原型。
+- `AlertDto.signedDistanceM`（告警快照）与 `FenceDto.realtimeSignedDistanceM` 驱动列表/详情/状态卡距离；置信依据卡用 `DeviceQualityDto.eP95M` 标「当前设备误差」。
 - **验证**：相关单测/前端测试；截图；完成后跑 `python3 -I tools/verify_claims.py` 复核前端行号（L5）。
 
 #### P2-T11 失效事件（≤30min，P-H3）
