@@ -221,7 +221,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 - **B 方案 = 完整 HTML 高保真原型；A 方案 = 轻量视觉规格**（本原型附录已含 A 方案的 key/令牌表）。
 - 产出 `docs/prototypes/2026-12-08-fence-three-level-alert-prototype.html`：告警列表三级、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态，以及 LEGACY/空/重基线/未分配/小围栏/未标定样张。
 - 页面含 `:root` 设计令牌，与 `AppColors` / `AppSpacing` / `AppRadius` 同源；文案 key 提案见原型页脚。
-- **验证**：用户确认原型；确认后才进入 P2-T10。
+- **验证**：用户 2026-12-08 确认原型（四屏 + 状态样张）；P2-T10 可进入。
 
 #### P2-T10 旧消费方 + 前端 phase 渲染（≤30min，N4/N12/P-M2）
 - `SignalQueryService:315-321`、#28 sweeper、`L3Verdict`/Metrics、Pairing。
