@@ -1,0 +1,97 @@
+package com.smartlivestock.ranch.infrastructure.persistence.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnTransformer;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+@Entity
+@Table(name = "device_gps_quality")
+public class DeviceGpsQualityJpaEntity {
+
+    @Id
+    @Column(name = "device_id")
+    private Long deviceId;
+
+    @Column(name = "e_p50_m", precision = 8, scale = 2)
+    private BigDecimal eP50M;
+
+    @Column(name = "e_p95_m", precision = 8, scale = 2)
+    private BigDecimal eP95M;
+
+    @Column(name = "confidence", nullable = false, length = 20)
+    private String confidence;
+
+    @Column(name = "source", nullable = false, length = 20)
+    private String source;
+
+    @Column(name = "sample_count", nullable = false)
+    private Integer sampleCount = 0;
+
+    @Column(name = "rest_sample_count", nullable = false)
+    private Integer restSampleCount = 0;
+
+    @Column(name = "snr_median", precision = 4, scale = 1)
+    private BigDecimal snrMedian;
+
+    @Column(name = "window_start")
+    private Instant windowStart;
+
+    @Column(name = "window_end")
+    private Instant windowEnd;
+
+    @Column(name = "details", columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private String details;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @PrePersist
+    @PreUpdate
+    protected void touch() {
+        this.updatedAt = Instant.now();
+    }
+
+    public Long getDeviceId() { return deviceId; }
+    public void setDeviceId(Long deviceId) { this.deviceId = deviceId; }
+
+    public BigDecimal getEP50M() { return eP50M; }
+    public void setEP50M(BigDecimal eP50M) { this.eP50M = eP50M; }
+
+    public BigDecimal getEP95M() { return eP95M; }
+    public void setEP95M(BigDecimal eP95M) { this.eP95M = eP95M; }
+
+    public String getConfidence() { return confidence; }
+    public void setConfidence(String confidence) { this.confidence = confidence; }
+
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+
+    public Integer getSampleCount() { return sampleCount; }
+    public void setSampleCount(Integer sampleCount) { this.sampleCount = sampleCount; }
+
+    public Integer getRestSampleCount() { return restSampleCount; }
+    public void setRestSampleCount(Integer restSampleCount) { this.restSampleCount = restSampleCount; }
+
+    public BigDecimal getSnrMedian() { return snrMedian; }
+    public void setSnrMedian(BigDecimal snrMedian) { this.snrMedian = snrMedian; }
+
+    public Instant getWindowStart() { return windowStart; }
+    public void setWindowStart(Instant windowStart) { this.windowStart = windowStart; }
+
+    public Instant getWindowEnd() { return windowEnd; }
+    public void setWindowEnd(Instant windowEnd) { this.windowEnd = windowEnd; }
+
+    public String getDetails() { return details; }
+    public void setDetails(String details) { this.details = details; }
+
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+}

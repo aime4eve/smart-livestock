@@ -148,6 +148,10 @@ agentic-platform:
 
 # ThingsBoard direct telemetry channel (NIX-179, disabled by default)
 smartlivestock:
+  # Per-device GPS quality provider (issue #78): AUTO -> REPORTED_ACCURACY
+  # -> HISTORICAL_REST -> DEFAULT. P6 not delivered is normal.
+  gps-quality:
+    source: ${GPS_QUALITY_SOURCE:AUTO}
   ns:
     enabled: ${SMARTLIVESTOCK_NS_ENABLED:false}
     base-url: ${SMARTLIVESTOCK_NS_BASE_URL:http://172.17.201.15}
@@ -222,6 +226,8 @@ smartlivestock:
       topic: ${SMARTLIVESTOCK_PUSH_APNS_TOPIC:com.hktlora.smartlivestock}
       environment: ${SMARTLIVESTOCK_PUSH_APNS_ENVIRONMENT:sandbox}
       locale: ${SMARTLIVESTOCK_PUSH_APNS_LOCALE:zh}
+      # Three-level alert merge window per animal (P2-T8b).
+      merge-window-minutes: ${SMARTLIVESTOCK_PUSH_MERGE_WINDOW_MINUTES:5}
   # Individual temperature baseline auto-learning (plan 2026-11-03):
   # learning window (event-time sliding window over recorded_at), sample
   # admission thresholds (qualified days / samples per day / source

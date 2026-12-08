@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// A single alert item in the drill-down list.
@@ -26,8 +27,12 @@ class AlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isUnread = !alert.read;
-    final severityColor = _severityColor(alert.severity);
-    final typeIcon = _typeIcon(alert.type);
+    final isPhase = FencePhaseStyle.hasPhase(alert.phase);
+    final severityColor = isPhase
+        ? FencePhaseStyle.color(alert.phase, alert.severity)
+        : _severityColor(alert.severity);
+    final typeIcon =
+        isPhase ? FencePhaseStyle.icon(alert.phase) : _typeIcon(alert.type);
 
     return Material(
       color: isUnread
@@ -98,11 +103,36 @@ class AlertCard extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          _typeLabel(alert.type),
+                          isPhase
+                              ? FencePhaseStyle.label(
+                                  L10n.instance, alert.phase)
+                              : _typeLabel(alert.type),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: severityColor,
                           ),
                         ),
+                        if (alert.isRebased) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            L10n.instance.alertFenceRebasedTag,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                        if (isPhase &&
+                            FencePhaseStyle.distanceLabel(
+                                    L10n.instance, alert.signedDistanceM) !=
+                                null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            FencePhaseStyle.distanceLabel(
+                                L10n.instance, alert.signedDistanceM)!,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                         if (alert.distance != null) ...[
                           const SizedBox(width: AppSpacing.sm),
                           Text(

@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -47,8 +48,12 @@ class FenceApplicationServiceTest {
     @Mock private AlertRepository alertRepository;
     @Mock private FenceZoneRepository fenceZoneRepository;
     @Mock private LivestockRepository livestockRepository;
+    @Mock private com.smartlivestock.ranch.domain.repository.SiteRepository siteRepository;
     @Mock private BufferPolygonCalculator bufferPolygonCalculator;
     @Mock private SignalRevisionService signalRevisionService;
+    @Mock private com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService
+            fenceAlertInvalidationService;
+    @Mock private com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
     @Mock private com.smartlivestock.ranch.application.service.FenceValidationApplicationService
             fenceValidationApplicationService;
 
@@ -58,8 +63,48 @@ class FenceApplicationServiceTest {
     void setUp() {
         service = new FenceApplicationService(
                 fenceRepository, alertRepository, fenceZoneRepository, livestockRepository,
+                siteRepository,
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
-                signalRevisionService, fenceValidationApplicationService);
+                signalRevisionService, fenceValidationApplicationService,
+                new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
+                fenceAlertInvalidationService, identityQueryPort);
+        com.smartlivestock.ranch.domain.model.Site defaultSite =
+                new com.smartlivestock.ranch.domain.model.Site(1L, "Main Ranch");
+        defaultSite.setId(1L);
+        lenient().when(siteRepository.findByFarmIdAndStatus(1L, "ACTIVE"))
+                .thenReturn(List.of(defaultSite));
+        lenient().when(siteRepository.findById(1L)).thenReturn(Optional.of(defaultSite));
+    }
+
+    @Test
+    void listByFarm_withLivestockExposesLiveSignedDistance() {
+        double lat = 28.24;
+        double lng = 112.84;
+        double half = 50.0 / com.smartlivestock.ranch.domain.service.LocalMetricProjection.METERS_PER_DEGREE_LAT;
+        double halfLng = 50.0 / (com.smartlivestock.ranch.domain.service.LocalMetricProjection.METERS_PER_DEGREE_LAT
+                * Math.cos(Math.toRadians(lat)));
+        Fence fence = new Fence(1L, "north", List.of(
+                new GpsCoordinate(BigDecimal.valueOf(lat - half), BigDecimal.valueOf(lng - halfLng)),
+                new GpsCoordinate(BigDecimal.valueOf(lat - half), BigDecimal.valueOf(lng + halfLng)),
+                new GpsCoordinate(BigDecimal.valueOf(lat + half), BigDecimal.valueOf(lng + halfLng)),
+                new GpsCoordinate(BigDecimal.valueOf(lat + half), BigDecimal.valueOf(lng - halfLng))), "#000");
+        fence.setId(FENCE_ID);
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(fence));
+
+        com.smartlivestock.ranch.domain.model.Livestock cow =
+                new com.smartlivestock.ranch.domain.model.Livestock(
+                        1L, "C001", "ANGUS", "FEMALE", null, null);
+        cow.setId(10L);
+        // 10 m east of the fence's east edge.
+        double east = lng + (60.0 / (com.smartlivestock.ranch.domain.service.LocalMetricProjection.METERS_PER_DEGREE_LAT
+                * Math.cos(Math.toRadians(lat))));
+        cow.reconstitutePosition(BigDecimal.valueOf(lat), BigDecimal.valueOf(east), java.time.Instant.now());
+        when(livestockRepository.findByFarmId(1L)).thenReturn(List.of(cow));
+        when(livestockRepository.findById(10L)).thenReturn(Optional.of(cow));
+
+        FenceDto dto = service.listByFarm(1L, 10L).get(0);
+
+        assertEquals(10.0, dto.realtimeSignedDistanceM(), 0.5);
     }
 
     @Test
@@ -105,6 +150,8 @@ class FenceApplicationServiceTest {
         verify(fenceZoneRepository).deleteByFenceId(FENCE_ID);
         verify(fenceRepository).deleteById(FENCE_ID);
         verify(fenceRepository).flush();
+        // No farm row in the identity mock → LEGACY → invalidation must not run.
+        verifyNoInteractions(fenceAlertInvalidationService);
     }
 
     @Test
@@ -223,6 +270,50 @@ class FenceApplicationServiceTest {
     }
 
     @Test
+    void createFence_assignsTheFarmDefaultSite() {
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.createFence(new CreateFenceCommand(
+                1L, "test", TRIANGLE, "#FF0000", null, null, null));
+
+        ArgumentCaptor<Fence> captor = ArgumentCaptor.forClass(Fence.class);
+        verify(fenceRepository).save(captor.capture());
+        // Regression: fences.site_id is NOT NULL since the #78 migration; the
+        // create path used to leave it null and every POST /fences returned 409.
+        assertEquals(1L, captor.getValue().getSiteId());
+    }
+
+    @Test
+    void createFence_rejectsASecondActiveBoundaryInTheSameSite() {
+        Fence existing = new Fence(1L, "old boundary", TRIANGLE, "#FF0000");
+        existing.setSiteId(1L);
+        existing.setFenceType("boundary");
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(existing));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "new boundary", TRIANGLE, "#FF0000", "boundary", "polygon", null)));
+
+        assertEquals(ErrorCode.STATE_CONFLICT, ex.getCode());
+        verify(fenceRepository, never()).save(any());
+    }
+
+    @Test
+    void createFence_rejectsASiteFromAnotherFarm() {
+        com.smartlivestock.ranch.domain.model.Site other =
+                new com.smartlivestock.ranch.domain.model.Site(2L, "other");
+        other.setId(9L);
+        when(siteRepository.findById(9L)).thenReturn(Optional.of(other));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "test", TRIANGLE, "#FF0000", null, null, null, 9L)));
+
+        assertEquals(ErrorCode.VALIDATION_ERROR, ex.getCode());
+        verify(fenceRepository, never()).save(any());
+    }
+
+    @Test
     void updateFence_withShape_updatesStoredShape() {
         Fence existing = new Fence(1L, "test", TRIANGLE, "#FF0000");
         existing.setId(FENCE_ID);
@@ -235,6 +326,55 @@ class FenceApplicationServiceTest {
         ArgumentCaptor<Fence> captor = ArgumentCaptor.forClass(Fence.class);
         verify(fenceRepository).save(captor.capture());
         assertEquals("circle", captor.getValue().getShape());
+    }
+
+    @Test
+    void updateFence_onThreeLevelFarmRecomputesInvalidatedAlerts() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "farm", null, null, "THREE_LEVEL")));
+        Fence existing = new Fence(1L, "test", TRIANGLE, "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateFence(FENCE_ID, new UpdateFenceCommand(
+                "test", TRIANGLE, "#FF0000", null, null));
+
+        verify(fenceAlertInvalidationService).invalidateGeometry(any(Fence.class));
+    }
+
+    @Test
+    void deleteFenceOnThreeLevelFarmResolvesActiveAlertsBeforeDetaching() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "farm", null, null, "THREE_LEVEL")));
+        Fence fence = new Fence(1L, "test", TRIANGLE, "#FF0000");
+        fence.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(fence));
+        when(fenceValidationApplicationService.abortSessionsForFenceDeletion(1L, FENCE_ID))
+                .thenReturn(0);
+
+        service.deleteFence(FENCE_ID, false);
+
+        verify(fenceAlertInvalidationService).resolveAll(FENCE_ID, "FENCE_DISABLED");
+        verify(alertRepository).clearFenceReference(FENCE_ID);
+    }
+
+    @Test
+    void updateFence_onLegacyFarmKeepsTheOldAlertBehaviour() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "farm", null, null, "LEGACY")));
+        Fence existing = new Fence(1L, "test", TRIANGLE, "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateFence(FENCE_ID, new UpdateFenceCommand(
+                "test", TRIANGLE, "#FF0000", null, null));
+
+        verifyNoInteractions(fenceAlertInvalidationService);
     }
 
     @Test

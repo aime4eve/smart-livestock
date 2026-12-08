@@ -22,7 +22,13 @@ public final class AlertWorkbenchDto {
             String severity,
             String message,
             Instant occurredAt,
-            boolean read
+            boolean read,
+            /** Issue #78: phase / confidence / quality snapshot, null on legacy rows. */
+            String phase,
+            String confidence,
+            String qualitySource,
+            Double signedDistanceM,
+            String messageKey
     ) {}
 
     public record AiView(String band, String findingCode, Double score, Instant assessedAt) {}

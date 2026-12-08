@@ -9,14 +9,44 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface AlertRepository {
     Alert save(Alert alert);
     Optional<Alert> findById(Long id);
     List<Alert> findByFarmId(Long farmId);
+
+    /** Alerts of one fence in the given status (invalidation sweeps, §4.9). */
+    List<Alert> findByFenceIdAndStatus(Long fenceId, AlertStatus status);
     List<Alert> findByLivestockIdAndTypeAndStatus(Long livestockId, AlertType type, AlertStatus status);
     List<Alert> findByDeviceIdAndTypeAndStatus(Long deviceId, AlertType type, AlertStatus status);
     List<Alert> findByLivestockIdAndStatusAndSource(Long livestockId, AlertStatus status, String source);
+
+    /**
+     * FENCE_APPROACH / FENCE_BREACH alerts of one animal created since the
+     * instant, any status — the 7-day association window of the three-level
+     * engine (issue #78 §4.8 / R2).
+     */
+    List<Alert> findFenceAlertsCreatedSince(Long livestockId, Instant since);
+
+    /**
+     * Association set (§4.8/R2): fence ids with a FENCE_* alert created since
+     * the instant OR still ACTIVE (an old open episode must keep advancing).
+     */
+    Set<Long> findAssociatedFenceIds(Long livestockId, Instant since);
+
+    /** ACTIVE FENCE_APPROACH / FENCE_BREACH rows of one animal. */
+    List<Alert> findActiveFenceAlerts(Long livestockId);
+
+    /** Full alert history of one animal on one fence (DISMISS re-creation, M1). */
+    List<Alert> findByLivestockIdAndFenceId(Long livestockId, Long fenceId);
+
+    /**
+     * Alerts of one animal pushed since {@code since} — the push merge window
+     * (P2-T8b) uses the persisted {@code last_pushed_at}, so it survives a
+     * restart and a RocketMQ redelivery.
+     */
+    List<Alert> findRecentlyPushedByLivestockId(Long livestockId, Instant since);
     List<Alert> findByFarmIdAndTypeAndStatus(Long farmId, AlertType type, AlertStatus status);
 
     /**

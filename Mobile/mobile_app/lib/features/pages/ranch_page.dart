@@ -350,7 +350,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
                       ),
                     ),
                 // Livestock markers are owned by Signal Store in Phase 1b.
-                if (signalState.mapLoaded)
+                // Before the first live frame (or when it holds no positions)
+                // fall back to the ranch-overview snapshot (issue #26 pattern;
+                // acceptance F1: the fixture farm showed fences but no animals).
+                if (signalState.mapLoaded && signalPositions.isNotEmpty)
                   for (final entry in signalPositions.entries)
                     ...() {
                       final position = entry.value;
@@ -403,7 +406,32 @@ class _RanchPageState extends ConsumerState<RanchPage>
                           ),
                         ),
                       ];
-                    }(),
+                    }()
+                else
+                  for (final marker in overview.livestockMarkers)
+                    Marker(
+                      point: shouldTransform
+                          ? CoordTransform.wgs84ToGcj02(marker.toLatLng())
+                          : marker.toLatLng(),
+                      width: 32,
+                      height: 32,
+                      child: LivestockMapMarker(
+                        key: Key('livestock-overview-${marker.livestockId}'),
+                        livestockCode: marker.livestockCode,
+                        healthStatus: marker.healthStatus,
+                        primaryAlert: marker.primaryAlert,
+                        hasHealthTicket: marker.hasHealthTicket,
+                        fenceStatus:
+                            _overviewFenceStatus(overview, marker.livestockId),
+                        aiStatus: 'NONE',
+                        presenceStatus: 'NORMAL',
+                        onTap: () => _showLivestockDetail(
+                          context,
+                          marker,
+                          overview,
+                        ),
+                      ),
+                    ),
               ],
             ),
           ],
@@ -1134,6 +1162,27 @@ class _RanchPageState extends ConsumerState<RanchPage>
     );
   }
 
+  /// Snapshot fence status for the pre-live-frame map fallback: derives the
+  /// phase from the overview alerts (FAR > JUST_LEFT > APPROACHING), falling
+  /// back to the legacy type strings.
+  String _overviewFenceStatus(RanchOverview overview, String livestockId) {
+    final alerts = overview.alerts
+        .where((alert) =>
+            alert.status.toUpperCase() == 'ACTIVE' &&
+            alert.livestockId == livestockId &&
+            (alert.type == 'FENCE_BREACH' ||
+                alert.type == 'FENCE_APPROACH' ||
+                alert.type == 'ZONE_APPROACH'))
+        .toList();
+    bool hasPhase(String phase) => alerts.any((a) => a.phase == phase);
+    if (hasPhase('FAR')) return 'FAR';
+    if (hasPhase('JUST_LEFT')) return 'JUST_LEFT';
+    if (hasPhase('APPROACHING')) return 'APPROACH';
+    if (alerts.any((a) => a.type == 'FENCE_BREACH')) return 'BREACH';
+    if (alerts.isNotEmpty) return 'APPROACH';
+    return 'NORMAL';
+  }
+
   List<RanchLivestockMarker> _outsideFenceLivestock(RanchOverview overview) {
     final signalState = ref.watch(signalSyncControllerProvider);
     if (!signalState.mapLoaded) return const [];
@@ -1142,7 +1191,12 @@ class _RanchPageState extends ConsumerState<RanchPage>
         .where((position) => position.freshness != SignalFreshness.missing)
         .map((position) {
           final signal = signalState.livestockSignal(position.livestockId);
-          if (signal == null || signal.fence.status != 'BREACH') return null;
+          if (signal == null ||
+              (signal.fence.status != 'BREACH' &&
+                  signal.fence.status != 'FAR' &&
+                  signal.fence.status != 'JUST_LEFT')) {
+            return null;
+          }
           return RanchLivestockMarker(
             livestockId: signal.livestockId,
             livestockCode: signal.livestockCode,

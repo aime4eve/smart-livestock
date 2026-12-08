@@ -4374,8 +4374,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertFenceStatusTitle => 'Fence status';
 
   @override
-  String alertFenceAggSub(int out, int near) {
-    return '$out outside · $near approaching (per animal)';
+  String alertFenceAggSub(int far, int near, int justLeft) {
+    return '$far far · $near approaching · $justLeft just left (per animal)';
   }
 
   @override
@@ -9610,5 +9610,57 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String livestockMovementThreshold(String value) {
     return 'Threshold $value m/s';
+  }
+
+  @override
+  String get fencePhaseApproaching => 'Approaching';
+
+  @override
+  String get fencePhaseJustLeft => 'Just left';
+
+  @override
+  String get fencePhaseFar => 'Far away';
+
+  @override
+  String get fenceConfidenceOk => 'Confidence OK';
+
+  @override
+  String get fenceConfidenceMarginal => 'Marginal';
+
+  @override
+  String get fenceConfidenceLow => 'Low confidence';
+
+  @override
+  String get fenceQualityReported => 'Reported';
+
+  @override
+  String get fenceQualityHistorical => 'Historical';
+
+  @override
+  String get fenceQualityDefault => 'Uncalibrated';
+
+  @override
+  String alertFenceDistanceInside(String meters) {
+    return '$meters m inside the boundary';
+  }
+
+  @override
+  String alertFenceDistanceOutside(String meters) {
+    return '$meters m outside';
+  }
+
+  @override
+  String get alertFenceRebasedTag => 'Rebaselined';
+
+  @override
+  String get fenceSmallFenceApproachUnavailable =>
+      'This fence is small (buffer D ≥ equivalent radius R): the approaching warning cannot be computed; just-left and far-away alerts are kept.';
+
+  @override
+  String get alertDetailConfidenceBasis => 'Confidence basis';
+
+  @override
+  String alertFencePhaseTitle(String phase, String fence) {
+    return '$phase · $fence';
   }
 }

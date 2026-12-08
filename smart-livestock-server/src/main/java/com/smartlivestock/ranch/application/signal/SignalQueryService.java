@@ -21,7 +21,9 @@ import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.model.Severity;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
@@ -58,6 +60,7 @@ public class SignalQueryService {
     private final SpringDataAlertRepository alertRepository;
     private final FenceRepository fenceRepository;
     private final IoTQueryPort ioTQueryPort;
+    private final IdentityQueryPort identityQueryPort;
     private final SignalFarmAccessPolicy farmAccessPolicy;
     private final FenceLivestockCounter fenceLivestockCounter;
 
@@ -145,13 +148,15 @@ public class SignalQueryService {
                     statusChanged || fenceGeometryChanged
                             ? locationRepository.findByFarmId(farmId)
                             : List.of();
+            boolean threeLevel = isThreeLevel(farmId);
             List<MapFenceSignal> fenceSignals = changed
                     ? buildFenceSignals(
                             fences,
                             activeAlerts,
                             snapshots,
                             fenceGeometryChanged || includeGeometry,
-                            revision.fenceGeometryRevision()
+                            revision.fenceGeometryRevision(),
+                            threeLevel
                     )
                     : List.of();
 
@@ -237,6 +242,7 @@ public class SignalQueryService {
                                 snapshot -> snapshot,
                                 (a, b) -> a));
 
+        boolean threeLevel = isThreeLevel(farmId);
         return livestock.stream()
                 .map(animal -> toSignal(
                         animal,
@@ -247,9 +253,17 @@ public class SignalQueryService {
                         aiScores.get(animal.getId()),
                         devices.getOrDefault(animal.getId(), List.of()),
                         fences,
-                        locations.get(animal.getId())
+                        locations.get(animal.getId()),
+                        threeLevel
                 ))
                 .toList();
+    }
+
+    private boolean isThreeLevel(Long farmId) {
+        return identityQueryPort.findFarmById(farmId)
+                .map(FarmInfo::alertMode)
+                .map("THREE_LEVEL"::equalsIgnoreCase)
+                .orElse(false);
     }
 
     private LivestockSignal toSignal(
@@ -261,7 +275,8 @@ public class SignalQueryService {
             AnomalyScoreJpaRepository.LatestScoreProjection aiScore,
             List<com.smartlivestock.ranch.domain.port.dto.DeviceBrief> devices,
             List<Fence> fences,
-            LivestockLocationSnapshotJpaEntity location
+            LivestockLocationSnapshotJpaEntity location,
+            boolean threeLevel
     ) {
         List<String> activeTypes = activeAlerts.stream()
                 .map(alert -> alert.getType().name())
@@ -321,10 +336,12 @@ public class SignalQueryService {
         boolean insideAnyFence = position != null && fences.stream()
                 .filter(Fence::isActive)
                 .anyMatch(fence -> fence.contains(position));
-        String fenceStatus = activeTypes.contains("FENCE_BREACH") ? "BREACH"
-                : activeTypes.contains("FENCE_APPROACH") || activeTypes.contains("ZONE_APPROACH")
-                ? "APPROACH" : position != null && !fences.isEmpty() && !insideAnyFence
-                ? "BREACH" : "NORMAL";
+        // Issue #78: three-level rows carry a phase. The map keeps its four
+        // states; a legacy row without a phase still maps by type.
+        String fenceStatus = fenceStatus(activeAlerts,
+                activeTypes.contains("FENCE_BREACH"), activeTypes.contains("FENCE_APPROACH")
+                        || activeTypes.contains("ZONE_APPROACH"),
+                position != null && !fences.isEmpty() && !insideAnyFence, threeLevel);
 
         List<String> deviceFaults = activeTypes.stream()
                 .filter(type -> type.equals("DEVICE_OFFLINE")
@@ -362,12 +379,58 @@ public class SignalQueryService {
         );
     }
 
+    /**
+     * Four-state fence signal (issue #78): phase wins over the legacy type
+     * mapping; rows without a phase keep the pre-#78 behaviour.
+     */
+    private static String fenceStatus(List<Alert> alerts, boolean legacyBreach,
+                                      boolean legacyApproach, boolean outsideAnyFence,
+                                      boolean threeLevel) {
+        boolean far = false;
+        boolean justLeft = false;
+        boolean approaching = false;
+        for (Alert alert : alerts) {
+            String phase = alert.getPhase();
+            if (phase == null) {
+                continue;
+            }
+            switch (phase) {
+                case "FAR" -> far = true;
+                case "JUST_LEFT" -> justLeft = true;
+                case "APPROACHING" -> approaching = true;
+                default -> { }
+            }
+        }
+        if (far) {
+            return "FAR";
+        }
+        if (justLeft) {
+            return "JUST_LEFT";
+        }
+        if (approaching) {
+            return "APPROACH";
+        }
+        if (legacyBreach) {
+            return "BREACH";
+        }
+        if (legacyApproach) {
+            return "APPROACH";
+        }
+        if (threeLevel) {
+            // §9.2: the geometry fallback is a LEGACY-only inference. In
+            // THREE_LEVEL, no phase row means no current fence alert.
+            return "NORMAL";
+        }
+        return outsideAnyFence ? "BREACH" : "NORMAL";
+    }
+
     private List<MapFenceSignal> buildFenceSignals(
             List<Fence> fences,
             List<Alert> activeAlerts,
             List<LivestockLocationSnapshotJpaEntity> snapshots,
             boolean includeGeometry,
-            long revision
+            long revision,
+            boolean threeLevel
     ) {
         // Count through FenceLivestockCounter so live frames report the same
         // number as the ranch overview (GitLab issue #35): only the latest
@@ -385,13 +448,16 @@ public class SignalQueryService {
                             .distinct()
                             .toList();
                     int count = fenceLivestockCounter.countFixesInFence(fixes, fence);
+                    List<Alert> fenceAlerts = activeAlerts.stream()
+                            .filter(alert -> fence.getId().equals(alert.getFenceId()))
+                            .toList();
                     return new MapFenceSignal(
                             fence.getId(),
                             fence.getName(),
                             revision,
-                            types.contains("FENCE_BREACH") ? "BREACH"
-                                    : types.contains("FENCE_APPROACH")
-                                    || types.contains("ZONE_APPROACH") ? "APPROACH" : "NORMAL",
+                            fenceStatus(fenceAlerts, types.contains("FENCE_BREACH"),
+                                    types.contains("FENCE_APPROACH")
+                                            || types.contains("ZONE_APPROACH"), false, threeLevel),
                             types,
                             count,
                             fence.isActive(),

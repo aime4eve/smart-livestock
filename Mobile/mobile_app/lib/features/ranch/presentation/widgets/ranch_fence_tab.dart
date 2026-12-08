@@ -400,8 +400,9 @@ List<FenceSandboxDot> _fenceDotsFor(
           id: m.livestockId,
           position: m.toLatLng(),
           status: switch (fenceStatusMap[m.livestockId]) {
-            'BREACH' => FenceDotStatus.alert,
-            'APPROACH' => FenceDotStatus.watch,
+            // FAR is the three-level form of BREACH; JUST_LEFT stays a watch.
+            'BREACH' || 'FAR' => FenceDotStatus.alert,
+            'APPROACH' || 'JUST_LEFT' => FenceDotStatus.watch,
             _ => FenceDotStatus.safe,
           },
         ),

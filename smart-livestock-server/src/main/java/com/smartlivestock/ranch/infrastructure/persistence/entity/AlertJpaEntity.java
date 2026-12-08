@@ -75,6 +75,18 @@ public class AlertJpaEntity {
     @Column(name = "source", nullable = false)
     private String source = "RULE";
 
+    @Column(name = "phase", length = 20)
+    private String phase;
+
+    @Column(name = "confidence", length = 10)
+    private String confidence;
+
+    @Column(name = "quality_source", length = 20)
+    private String qualitySource;
+
+    @Column(name = "last_pushed_at")
+    private Instant lastPushedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -157,4 +169,16 @@ public class AlertJpaEntity {
 
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
+
+    public String getPhase() { return phase; }
+    public void setPhase(String phase) { this.phase = phase; }
+
+    public String getConfidence() { return confidence; }
+    public void setConfidence(String confidence) { this.confidence = confidence; }
+
+    public String getQualitySource() { return qualitySource; }
+    public void setQualitySource(String qualitySource) { this.qualitySource = qualitySource; }
+
+    public Instant getLastPushedAt() { return lastPushedAt; }
+    public void setLastPushedAt(Instant lastPushedAt) { this.lastPushedAt = lastPushedAt; }
 }

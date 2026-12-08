@@ -38,6 +38,76 @@ void main() {
       expect(alert.direction, 'NW');
     });
 
+    test('parses three-level phase, confidence and distance snapshot', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_APPROACH',
+        'severity': 'WARNING',
+        'status': 'ACTIVE',
+        'message': 'test',
+        'phase': 'JUST_LEFT',
+        'alertConfidence': 'MARGINAL',
+        'qualitySource': 'HISTORICAL',
+        'signedDistanceM': 12.4,
+      });
+      expect(alert.phase, 'JUST_LEFT');
+      expect(alert.alertConfidence, 'MARGINAL');
+      expect(alert.qualitySource, 'HISTORICAL');
+      expect(alert.signedDistanceM, 12.4);
+    });
+
+    test('copyWith(read:) keeps the three-level fields', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_APPROACH',
+        'severity': 'WARNING',
+        'status': 'ACTIVE',
+        'message': 'test',
+        'phase': 'FAR',
+        'alertConfidence': 'LOW',
+        'qualitySource': 'DEFAULT',
+        'signedDistanceM': 120.0,
+        'messageKey': 'alert.fence.escape.rebased',
+        'deviceCode': 'C001',
+      });
+
+      final marked = alert.copyWith(read: true);
+
+      expect(marked.read, isTrue);
+      expect(marked.phase, 'FAR');
+      expect(marked.alertConfidence, 'LOW');
+      expect(marked.qualitySource, 'DEFAULT');
+      expect(marked.signedDistanceM, 120.0);
+      expect(marked.messageKey, 'alert.fence.escape.rebased');
+      expect(marked.deviceCode, 'C001');
+      expect(marked.isRebased, isTrue);
+    });
+
+    test('marks rebaseline episodes by message key suffix', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_APPROACH',
+        'severity': 'WARNING',
+        'status': 'ACTIVE',
+        'message': 'test',
+        'phase': 'JUST_LEFT',
+        'messageKey': 'alert.fence.zoneExit.rebased',
+      });
+      expect(alert.isRebased, isTrue);
+    });
+
+    test('legacy rows leave the phase fields null', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_BREACH',
+        'severity': 'CRITICAL',
+        'status': 'ACTIVE',
+        'message': 'test',
+      });
+      expect(alert.phase, isNull);
+      expect(alert.signedDistanceM, isNull);
+    });
+
     test('read defaults to false', () {
       final alert = RanchAlertData.fromJson({
         'id': '1',

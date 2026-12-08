@@ -3425,13 +3425,16 @@
   },
   "alertFenceStatusTitle": "Fence status",
   "@alertFenceStatusTitle": {},
-  "alertFenceAggSub": "{out} outside · {near} approaching (per animal)",
+  "alertFenceAggSub": "{far} far · {near} approaching · {justLeft} just left (per animal)",
   "@alertFenceAggSub": {
     "placeholders": {
-      "out": {
+      "far": {
         "type": "int"
       },
       "near": {
+        "type": "int"
+      },
+      "justLeft": {
         "type": "int"
       }
     }
@@ -7457,5 +7460,35 @@
   "livestockMovementProfileDefault": "Species default threshold ({days}/{required} qualified days; own profile after {required})",
   "@livestockMovementProfileDefault": {"placeholders": {"days": {"type": "int"}, "required": {"type": "int"}}},
   "livestockMovementThreshold": "Threshold {value} m/s",
-  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}}
+  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}},
+  "fencePhaseApproaching": "Approaching",
+  "@fencePhaseApproaching": {},
+  "fencePhaseJustLeft": "Just left",
+  "@fencePhaseJustLeft": {},
+  "fencePhaseFar": "Far away",
+  "@fencePhaseFar": {},
+  "fenceConfidenceOk": "Confidence OK",
+  "@fenceConfidenceOk": {},
+  "fenceConfidenceMarginal": "Marginal",
+  "@fenceConfidenceMarginal": {},
+  "fenceConfidenceLow": "Low confidence",
+  "@fenceConfidenceLow": {},
+  "fenceQualityReported": "Reported",
+  "@fenceQualityReported": {},
+  "fenceQualityHistorical": "Historical",
+  "@fenceQualityHistorical": {},
+  "fenceQualityDefault": "Uncalibrated",
+  "@fenceQualityDefault": {},
+  "alertFenceDistanceInside": "{meters} m inside the boundary",
+  "@alertFenceDistanceInside": {"placeholders": {"meters": {"type": "String"}}},
+  "alertFenceDistanceOutside": "{meters} m outside",
+  "@alertFenceDistanceOutside": {"placeholders": {"meters": {"type": "String"}}},
+  "alertFenceRebasedTag": "Rebaselined",
+  "@alertFenceRebasedTag": {},
+  "fenceSmallFenceApproachUnavailable": "This fence is small (buffer D ≥ equivalent radius R): the approaching warning cannot be computed; just-left and far-away alerts are kept.",
+  "@fenceSmallFenceApproachUnavailable": {},
+  "alertDetailConfidenceBasis": "Confidence basis",
+  "@alertDetailConfidenceBasis": {},
+  "alertFencePhaseTitle": "{phase} · {fence}",
+  "@alertFencePhaseTitle": {"placeholders": {"phase": {"type": "String"}, "fence": {"type": "String"}}}
 }

@@ -402,6 +402,11 @@ class RanchAlertData {
     this.resolvedType,
     this.resolvedAt,
     this.deviceCode,
+    this.phase,
+    this.alertConfidence,
+    this.qualitySource,
+    this.signedDistanceM,
+    this.messageKey,
   });
 
   final String id;
@@ -421,6 +426,15 @@ class RanchAlertData {
   /// Device serial for device-originated alerts (low battery, tamper).
   final String? deviceCode;
 
+  /// Issue #78: three-level fence phase / confidence; null for legacy rows.
+  final String? phase;
+  final String? alertConfidence;
+  final String? qualitySource;
+  final double? signedDistanceM;
+  final String? messageKey;
+
+  bool get isRebased => messageKey?.endsWith('.rebased') ?? false;
+
   factory RanchAlertData.fromJson(Map<String, dynamic> m) {
     return RanchAlertData(
       id: (m['id'] ?? '').toString(),
@@ -437,6 +451,11 @@ class RanchAlertData {
       resolvedType: m['resolvedType'] as String?,
       resolvedAt: m['resolvedAt'] as String?,
       deviceCode: m['deviceCode'] as String?,
+      phase: m['phase'] as String?,
+      alertConfidence: m['alertConfidence'] as String?,
+      qualitySource: m['qualitySource'] as String?,
+      signedDistanceM: (m['signedDistanceM'] as num?)?.toDouble(),
+      messageKey: m['messageKey'] as String?,
     );
   }
 
@@ -462,6 +481,13 @@ class RanchAlertData {
       resolvedType: resolvedType ?? this.resolvedType,
       resolvedAt: resolvedAt ?? this.resolvedAt,
       deviceCode: deviceCode,
+      // Issue #78: a read-state copy must not downgrade a phase row to legacy
+      // rendering (incremental review N3).
+      phase: phase,
+      alertConfidence: alertConfidence,
+      qualitySource: qualitySource,
+      signedDistanceM: signedDistanceM,
+      messageKey: messageKey,
     );
   }
 }

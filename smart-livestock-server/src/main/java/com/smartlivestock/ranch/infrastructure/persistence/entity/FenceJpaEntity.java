@@ -23,6 +23,12 @@ public class FenceJpaEntity {
     @Column(name = "farm_id", nullable = false)
     private Long farmId;
 
+    @Column(name = "site_id")
+    private Long siteId;
+
+    @Column(name = "alert_on_exit", nullable = false)
+    private boolean alertOnExit = false;
+
     @Column(name = "name", nullable = false, length = 100)
     private String name;
 
@@ -123,4 +129,10 @@ public class FenceJpaEntity {
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public Long getSiteId() { return siteId; }
+    public void setSiteId(Long siteId) { this.siteId = siteId; }
+
+    public boolean isAlertOnExit() { return alertOnExit; }
+    public void setAlertOnExit(boolean alertOnExit) { this.alertOnExit = alertOnExit; }
 }

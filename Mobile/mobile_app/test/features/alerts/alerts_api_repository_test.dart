@@ -21,6 +21,24 @@ void main() {
       expect(a.source, 'RULE');
     });
 
+    test('passes three-level phase fields through', () {
+      final a = AlertsApiRepository.alertItemFromMapForTest({
+        'id': '1',
+        'type': 'FENCE_BREACH',
+        'severity': 'CRITICAL',
+        'status': 'ACTIVE',
+        'message': '已经远离围栏',
+        'phase': 'FAR',
+        'alertConfidence': 'LOW',
+        'qualitySource': 'DEFAULT',
+        'signedDistanceM': 420.2,
+      });
+      expect(a.phase, 'FAR');
+      expect(a.alertConfidence, 'LOW');
+      expect(a.qualitySource, 'DEFAULT');
+      expect(a.signedDistanceM, 420.2);
+    });
+
     test('WARNING severity maps to P1 priority', () {
       final a = AlertsApiRepository.alertItemFromMapForTest({
         'id': '1',

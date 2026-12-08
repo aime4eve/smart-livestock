@@ -12,7 +12,16 @@ import java.util.Map;
  * @param generationMetadata optional payload describing how the fence was
  *                           generated (e.g. DEVICE_TRACK); null for plain
  *                           manual creation
+ * @param siteId             owning site (issue #78); null = the farm's default
+ *                           active site, creating a fallback when none exists
  */
 public record CreateFenceCommand(Long farmId, String name, List<GpsCoordinate> vertices, String color,
-                                 String fenceType, String shape, Map<String, Object> generationMetadata) {
+                                 String fenceType, String shape, Map<String, Object> generationMetadata,
+                                 Long siteId) {
+
+    /** Compatibility constructor for callers that do not pick a site. */
+    public CreateFenceCommand(Long farmId, String name, List<GpsCoordinate> vertices, String color,
+                              String fenceType, String shape, Map<String, Object> generationMetadata) {
+        this(farmId, name, vertices, color, fenceType, shape, generationMetadata, null);
+    }
 }

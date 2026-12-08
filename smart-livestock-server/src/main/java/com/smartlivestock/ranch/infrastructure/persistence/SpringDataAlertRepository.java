@@ -13,6 +13,8 @@ import java.util.List;
 public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity, Long> {
     List<AlertJpaEntity> findByFarmId(Long farmId);
 
+    List<AlertJpaEntity> findByFenceIdAndStatus(Long fenceId, String status);
+
     /** Platform-wide count by status string (admin dashboard, NIX-202). */
     long countByStatus(String status);
 
@@ -29,6 +31,37 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
 
     /** Alerts created since the instant — /health/stats daily trend input (NIX-323). */
     List<AlertJpaEntity> findByFarmIdAndCreatedAtGreaterThanEqual(Long farmId, java.time.Instant since);
+
+    /** 7-day association window of the three-level engine (issue #78 R2). */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') "
+            + "AND a.createdAt >= :since")
+    List<AlertJpaEntity> findFenceAlertsCreatedSince(
+            @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
+
+    /** Association set: recent closed rows plus every still-ACTIVE fence row (M3). */
+    @Query("SELECT DISTINCT a.fenceId FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') AND a.fenceId IS NOT NULL "
+            + "AND (a.status = 'ACTIVE' OR a.createdAt >= :since)")
+    List<Long> findAssociatedFenceIds(
+            @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
+
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') AND a.status = 'ACTIVE'")
+    List<AlertJpaEntity> findActiveFenceAlerts(@Param("livestockId") Long livestockId);
+
+    List<AlertJpaEntity> findByLivestockIdAndFenceId(Long livestockId, Long fenceId);
+
+    /**
+     * Push merge window (P2-T8b): only three-level fence rows participate, so
+     * a temperature / device push never suppresses a fence alert (review M4).
+     */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.type IN ('FENCE_APPROACH', 'FENCE_BREACH') AND a.phase IS NOT NULL "
+            + "AND a.lastPushedAt IS NOT NULL AND a.lastPushedAt >= :since "
+            + "ORDER BY a.lastPushedAt DESC")
+    List<AlertJpaEntity> findRecentlyPushedByLivestockId(
+            @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
 
     // ── Aggregated counters (alert summary endpoint) ──
 

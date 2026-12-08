@@ -134,6 +134,11 @@ void main() {
               'severity': 'CRITICAL',
               'message': 'SL-07 breached',
               'read': false,
+              'phase': 'FAR',
+              'confidence': 'LOW',
+              'qualitySource': 'DEFAULT',
+              'signedDistanceM': 120.0,
+              'messageKey': 'alert.fence.escape.rebased',
             },
           ],
           'ai': {'band': 'alarm', 'findingCode': 'temp_spike', 'score': 0.86},
@@ -149,7 +154,77 @@ void main() {
     expect(data.summary.immediate, 5);
     expect(data.summary.unreadTotal, 5);
     expect(data.items.single.reasons.single.alertId, '101');
+    expect(data.items.single.phase, 'FAR');
+    expect(data.items.single.phaseConfidence, 'LOW');
+    // Fence items group several animals, so no single distance is shown.
+    expect(data.items.single.signedDistanceM, isNull);
+    expect(data.items.single.isRebased, isTrue);
     expect(data.items.single.ai?.band, 'alarm');
+  });
+
+  // ── Issue #78 F2: phase aggregation must not mix animals ──
+
+  WorkbenchReason reason(String phase, double distance, {String? key}) {
+    return WorkbenchReason(
+      alertId: '1',
+      type: 'FENCE_APPROACH',
+      severity: 'WARNING',
+      message: 'm',
+      occurredAt: null,
+      read: false,
+      phase: phase,
+      confidence: 'LOW',
+      qualitySource: 'DEFAULT',
+      signedDistanceM: distance,
+      messageKey: key,
+    );
+  }
+
+  WorkbenchItem item(String kind, List<WorkbenchReason> reasons) {
+    return WorkbenchItem(
+      id: 'x',
+      bucket: 'field',
+      asset: WorkbenchAsset(kind: kind, id: '1', name: 'A', subtitle: ''),
+      title: 'title',
+      subtitle: '',
+      severity: 'WARNING',
+      unread: false,
+      occurredAt: null,
+      resolvedAt: null,
+      resolvedType: null,
+      reasons: reasons,
+      ai: null,
+      actions: const [],
+      targetRoute: '/',
+    );
+  }
+
+  test('grouped fence item hides a phase that not every animal shares', () {
+    final grouped = item('fence', [
+      reason('FAR', 60),
+      reason('APPROACHING', -30),
+    ]);
+
+    expect(grouped.phase, isNull);
+    expect(grouped.signedDistanceM, isNull);
+  });
+
+  test('grouped fence item shows a homogeneous phase but hides distance', () {
+    final grouped = item('fence', [reason('FAR', 60), reason('FAR', 70)]);
+
+    expect(grouped.phase, 'FAR');
+    expect(grouped.signedDistanceM, isNull);
+  });
+
+  test('livestock item keeps the most severe phase and its distance', () {
+    final animal = item('livestock', [
+      reason('APPROACHING', -30),
+      reason('FAR', 60, key: 'alert.fence.escape.rebased'),
+    ]);
+
+    expect(animal.phase, 'FAR');
+    expect(animal.signedDistanceM, 60);
+    expect(animal.isRebased, isTrue);
   });
 
   // ── NIX-286: estrus confirm/reject actions in the detail sheet ──

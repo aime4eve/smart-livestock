@@ -7994,8 +7994,8 @@ abstract class AppLocalizations {
   /// No description provided for @alertFenceAggSub.
   ///
   /// In zh, this message translates to:
-  /// **'当前 {out} 头在栏外 · {near} 头接近（按牲畜去重）'**
-  String alertFenceAggSub(int out, int near);
+  /// **'当前 {far} 头已远离 · {near} 头接近 · {justLeft} 头刚离开（按牲畜去重）'**
+  String alertFenceAggSub(int far, int near, int justLeft);
 
   /// No description provided for @alertFenceViewAll.
   ///
@@ -17064,6 +17064,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'判定阈值 {value} 米/秒'**
   String livestockMovementThreshold(String value);
+
+  /// No description provided for @fencePhaseApproaching.
+  ///
+  /// In zh, this message translates to:
+  /// **'接近围栏'**
+  String get fencePhaseApproaching;
+
+  /// No description provided for @fencePhaseJustLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚离开围栏'**
+  String get fencePhaseJustLeft;
+
+  /// No description provided for @fencePhaseFar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经远离围栏'**
+  String get fencePhaseFar;
+
+  /// No description provided for @fenceConfidenceOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'置信正常'**
+  String get fenceConfidenceOk;
+
+  /// No description provided for @fenceConfidenceMarginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'置信边缘'**
+  String get fenceConfidenceMarginal;
+
+  /// No description provided for @fenceConfidenceLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'低置信'**
+  String get fenceConfidenceLow;
+
+  /// No description provided for @fenceQualityReported.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备上报'**
+  String get fenceQualityReported;
+
+  /// No description provided for @fenceQualityHistorical.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史估计'**
+  String get fenceQualityHistorical;
+
+  /// No description provided for @fenceQualityDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'未标定默认'**
+  String get fenceQualityDefault;
+
+  /// No description provided for @alertFenceDistanceInside.
+  ///
+  /// In zh, this message translates to:
+  /// **'距边界 {meters} 米'**
+  String alertFenceDistanceInside(String meters);
+
+  /// No description provided for @alertFenceDistanceOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'已出界 {meters} 米'**
+  String alertFenceDistanceOutside(String meters);
+
+  /// No description provided for @alertFenceRebasedTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'重基线'**
+  String get alertFenceRebasedTag;
+
+  /// No description provided for @fenceSmallFenceApproachUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'该围栏较小（缓冲区 D ≥ 等效半径 R），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。'**
+  String get fenceSmallFenceApproachUnavailable;
+
+  /// No description provided for @alertDetailConfidenceBasis.
+  ///
+  /// In zh, this message translates to:
+  /// **'置信依据'**
+  String get alertDetailConfidenceBasis;
+
+  /// No description provided for @alertFencePhaseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{phase} · {fence}'**
+  String alertFencePhaseTitle(String phase, String fence);
 }
 
 class _AppLocalizationsDelegate

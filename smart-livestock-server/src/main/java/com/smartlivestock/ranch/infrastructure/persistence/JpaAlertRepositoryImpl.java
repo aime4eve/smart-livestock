@@ -14,9 +14,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 @RequiredArgsConstructor
@@ -107,6 +109,46 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
         long total = springDataRepo.countByFilters(farmId, statusNames, severityNames, typeNames, livestockId,
                 fenceId, deviceId, unreadOnly, readerId);
         return new AlertPage(items, total);
+    }
+
+    @Override
+    public List<Alert> findByFenceIdAndStatus(Long fenceId, AlertStatus status) {
+        return springDataRepo.findByFenceIdAndStatus(fenceId, status.name()).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Alert> findFenceAlertsCreatedSince(Long livestockId, Instant since) {
+        return springDataRepo.findFenceAlertsCreatedSince(livestockId, since).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public Set<Long> findAssociatedFenceIds(Long livestockId, Instant since) {
+        return new HashSet<>(springDataRepo.findAssociatedFenceIds(livestockId, since));
+    }
+
+    @Override
+    public List<Alert> findActiveFenceAlerts(Long livestockId) {
+        return springDataRepo.findActiveFenceAlerts(livestockId).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Alert> findByLivestockIdAndFenceId(Long livestockId, Long fenceId) {
+        return springDataRepo.findByLivestockIdAndFenceId(livestockId, fenceId).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Alert> findRecentlyPushedByLivestockId(Long livestockId, Instant since) {
+        return springDataRepo.findRecentlyPushedByLivestockId(livestockId, since).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
     }
 
     @Override

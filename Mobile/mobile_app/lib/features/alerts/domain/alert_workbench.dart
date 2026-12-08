@@ -85,6 +85,11 @@ class WorkbenchReason {
     required this.message,
     required this.occurredAt,
     required this.read,
+    this.phase,
+    this.confidence,
+    this.qualitySource,
+    this.signedDistanceM,
+    this.messageKey,
   });
 
   final String alertId;
@@ -93,6 +98,15 @@ class WorkbenchReason {
   final String message;
   final DateTime? occurredAt;
   final bool read;
+
+  /// Issue #78: phase / confidence / quality snapshot, null on legacy rows.
+  final String? phase;
+  final String? confidence;
+  final String? qualitySource;
+  final double? signedDistanceM;
+  final String? messageKey;
+
+  bool get isRebased => messageKey?.endsWith('.rebased') ?? false;
 }
 
 class WorkbenchAi {
@@ -143,6 +157,50 @@ class WorkbenchItem {
   final String targetRoute;
 
   bool get isResolved => bucket == 'resolved';
+
+  /// The most severe phase among the underlying fence reasons (issue #78).
+  WorkbenchReason? get fenceReason {
+    const rank = {'FAR': 0, 'JUST_LEFT': 1, 'APPROACHING': 2};
+    WorkbenchReason? best;
+    for (final reason in reasons) {
+      if (reason.phase == null) continue;
+      if (best == null ||
+          (rank[reason.phase] ?? 9) < (rank[best.phase] ?? 9)) {
+        best = reason;
+      }
+    }
+    return best;
+  }
+
+  Iterable<WorkbenchReason> get _fenceReasons =>
+      reasons.where((reason) => reason.phase != null);
+
+  /// Item-level phase. A livestock item maps to one animal, so the most
+  /// severe phase is safe. A fence item groups several animals: only show a
+  /// phase when every fence reason agrees, otherwise the tag would claim one
+  /// animal's phase for another (acceptance Low observation).
+  String? get phase {
+    final fenceReasons = _fenceReasons.toList();
+    if (fenceReasons.isEmpty) return null;
+    if (asset.kind != 'livestock') {
+      final phases = fenceReasons.map((reason) => reason.phase).toSet();
+      return phases.length == 1 ? phases.single : null;
+    }
+    return fenceReason?.phase;
+  }
+
+  String? get phaseConfidence => phase == null ? null : fenceReason?.confidence;
+  String? get phaseQualitySource =>
+      phase == null ? null : fenceReason?.qualitySource;
+
+  /// Distance is only meaningful for a single animal: livestock items use the
+  /// most severe reason; grouped fence items hide it to avoid pairing one
+  /// animal's title with another animal's distance.
+  double? get signedDistanceM =>
+      asset.kind == 'livestock' ? fenceReason?.signedDistanceM : null;
+
+  bool get isRebased =>
+      phase != null && _fenceReasons.any((reason) => reason.isRebased);
 
   /// True when any underlying alert is EPIDEMIC-typed. Workbench items group
   /// alerts per asset, and [WorkbenchReason.type] carries the raw backend
@@ -269,6 +327,12 @@ extension AlertWorkbenchJson on AlertWorkbenchData {
                 message: reason['message'] as String? ?? '',
                 occurredAt: _date(reason['occurredAt']),
                 read: reason['read'] as bool? ?? false,
+                phase: reason['phase'] as String?,
+                confidence: reason['confidence'] as String?,
+                qualitySource: reason['qualitySource'] as String?,
+                signedDistanceM:
+                    (reason['signedDistanceM'] as num?)?.toDouble(),
+                messageKey: reason['messageKey'] as String?,
               ))
           .toList(),
       ai: ai == null

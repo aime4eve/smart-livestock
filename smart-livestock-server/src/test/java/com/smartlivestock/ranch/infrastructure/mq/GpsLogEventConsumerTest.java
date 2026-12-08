@@ -1,6 +1,8 @@
 package com.smartlivestock.ranch.infrastructure.mq;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartlivestock.ranch.application.fence.FenceAlertEngine;
+import com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine;
 import com.smartlivestock.ranch.application.service.MovementProfileService;
 import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
@@ -13,6 +15,7 @@ import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.model.LivestockMovementLog;
 import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.model.Severity;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
@@ -76,6 +79,7 @@ class GpsLogEventConsumerTest {
     @Mock private LivestockRepository livestockRepository;
     @Mock private FenceRepository fenceRepository;
     @Mock private AlertRepository alertRepository;
+    @Mock private IdentityQueryPort identityQueryPort;
     @Mock private SignalLocationProjectionService locationProjectionService;
     @Mock private SignalRevisionService signalRevisionService;
     @Mock private LivestockMovementLogRepository movementLogRepository;
@@ -90,11 +94,14 @@ class GpsLogEventConsumerTest {
 
     @BeforeEach
     void setUp() {
-        // Real detector: the buffer test is plain geometry.
+        // Real detector: the buffer test is plain geometry. These cases all run
+        // on the LEGACY engine (no farm row in the identity mock).
+        LegacyFenceAlertEngine legacyEngine = new LegacyFenceAlertEngine(
+                fenceRepository, alertRepository, event -> { }, signalRevisionService,
+                new FenceBreachDetector(), new ObjectMapper());
         consumer = new GpsLogEventConsumer(
-                new ObjectMapper(), ioTQueryPort, livestockRepository,
-                fenceRepository, alertRepository, event -> { }, new FenceBreachDetector(),
-                locationProjectionService, signalRevisionService, movementLogRepository,
+                new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
+                List.of(legacyEngine), locationProjectionService, movementLogRepository,
                 movementProfileService);
 
         livestock = new Livestock(1L, "C001", "ANGUS", "FEMALE", null, null);
@@ -179,6 +186,40 @@ class GpsLogEventConsumerTest {
 
     private static List<Long> fenceIds(List<Alert> alerts) {
         return alerts.stream().map(Alert::getFenceId).toList();
+    }
+
+    // ── farms.alert_mode routing (issue #78 P2-T9) ───────────────────────
+
+    @Test
+    void threeLevelFarmRoutesFixesToTheThreeLevelEngine() {
+        FenceAlertEngine threeLevel = org.mockito.Mockito.mock(FenceAlertEngine.class);
+        when(threeLevel.mode()).thenReturn("THREE_LEVEL");
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "Farm", null, null, "THREE_LEVEL")));
+        LegacyFenceAlertEngine legacy = new LegacyFenceAlertEngine(
+                fenceRepository, alertRepository, event -> { }, signalRevisionService,
+                new FenceBreachDetector(), new ObjectMapper());
+        GpsLogEventConsumer routed = new GpsLogEventConsumer(
+                new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
+                List.of(legacy, threeLevel), locationProjectionService, movementLogRepository,
+                movementProfileService);
+
+        routed.onMessage(message("28.2460", LNG, T0.plus(STEP), "AGENTIC_PLATFORM"));
+
+        verify(threeLevel).onFix(any());
+        verify(threeLevel, never()).onRebaseline(any());
+        verifyNoInteractions(fenceRepository);
+    }
+
+    @Test
+    void unknownFarmFallsBackToLegacy() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.empty());
+
+        fix("28.2460", T0.plus(STEP), "AGENTIC_PLATFORM");
+
+        // Legacy evaluation ran: the animal is still inside A, nothing to raise.
+        assertTrue(alerts(AlertType.FENCE_BREACH, AlertStatus.ACTIVE).isEmpty());
     }
 
     // ── NIX-79/D6 (pre-existing) ─────────────────────────────────────────

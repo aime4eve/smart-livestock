@@ -4267,8 +4267,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alertFenceStatusTitle => '围栏状态';
 
   @override
-  String alertFenceAggSub(int out, int near) {
-    return '当前 $out 头在栏外 · $near 头接近（按牲畜去重）';
+  String alertFenceAggSub(int far, int near, int justLeft) {
+    return '当前 $far 头已远离 · $near 头接近 · $justLeft 头刚离开（按牲畜去重）';
   }
 
   @override
@@ -9316,5 +9316,57 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String livestockMovementThreshold(String value) {
     return '判定阈值 $value 米/秒';
+  }
+
+  @override
+  String get fencePhaseApproaching => '接近围栏';
+
+  @override
+  String get fencePhaseJustLeft => '刚离开围栏';
+
+  @override
+  String get fencePhaseFar => '已经远离围栏';
+
+  @override
+  String get fenceConfidenceOk => '置信正常';
+
+  @override
+  String get fenceConfidenceMarginal => '置信边缘';
+
+  @override
+  String get fenceConfidenceLow => '低置信';
+
+  @override
+  String get fenceQualityReported => '设备上报';
+
+  @override
+  String get fenceQualityHistorical => '历史估计';
+
+  @override
+  String get fenceQualityDefault => '未标定默认';
+
+  @override
+  String alertFenceDistanceInside(String meters) {
+    return '距边界 $meters 米';
+  }
+
+  @override
+  String alertFenceDistanceOutside(String meters) {
+    return '已出界 $meters 米';
+  }
+
+  @override
+  String get alertFenceRebasedTag => '重基线';
+
+  @override
+  String get fenceSmallFenceApproachUnavailable =>
+      '该围栏较小（缓冲区 D ≥ 等效半径 R），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。';
+
+  @override
+  String get alertDetailConfidenceBasis => '置信依据';
+
+  @override
+  String alertFencePhaseTitle(String phase, String fence) {
+    return '$phase · $fence';
   }
 }

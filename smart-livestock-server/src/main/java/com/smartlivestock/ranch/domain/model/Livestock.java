@@ -13,6 +13,7 @@ import java.time.LocalDate;
 public class Livestock extends AggregateRoot {
 
     private Long farmId;
+    private Long siteId;
     private String livestockCode;
     private String breed;
     private String gender;
@@ -99,6 +100,9 @@ public class Livestock extends AggregateRoot {
 
     public Long getFarmId() { return farmId; }
     public void setFarmId(Long farmId) { this.farmId = farmId; }
+
+    public Long getSiteId() { return siteId; }
+    public void setSiteId(Long siteId) { this.siteId = siteId; }
 
     public String getLivestockCode() { return livestockCode; }
     public void setLivestockCode(String livestockCode) { this.livestockCode = livestockCode; }

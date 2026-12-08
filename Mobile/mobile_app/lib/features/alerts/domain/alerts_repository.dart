@@ -41,6 +41,11 @@ class AlertDetail {
     this.read = false,
     this.fenceId,
     this.deviceCode,
+    this.phase,
+    this.alertConfidence,
+    this.qualitySource,
+    this.signedDistanceM,
+    this.messageKey,
   });
 
   final String id;
@@ -63,6 +68,13 @@ class AlertDetail {
 
   /// Device serial for device-originated alerts.
   final String? deviceCode;
+
+  /// Issue #78: three-level fence phase + confidence, null for legacy rows.
+  final String? phase;
+  final String? alertConfidence;
+  final String? qualitySource;
+  final double? signedDistanceM;
+  final String? messageKey;
 }
 
 /// Result of `POST /alerts/{alertId}/estrus-feedback` (NIX-286 T2 contract:

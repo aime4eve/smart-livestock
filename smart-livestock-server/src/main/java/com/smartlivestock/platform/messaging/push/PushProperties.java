@@ -38,6 +38,12 @@ public class PushProperties {
     /** Locale used to localize alert text for push bodies. */
     private String locale = "zh";
 
+    /**
+     * Three-level alerts of the same animal are merged (skipped) when another
+     * alert for that animal was pushed within this many minutes.
+     */
+    private int mergeWindowMinutes = 5;
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public String getKeyPath() { return keyPath; }
@@ -54,4 +60,6 @@ public class PushProperties {
     public void setEnvironment(String environment) { this.environment = environment; }
     public String getLocale() { return locale; }
     public void setLocale(String locale) { this.locale = locale; }
+    public int getMergeWindowMinutes() { return mergeWindowMinutes; }
+    public void setMergeWindowMinutes(int mergeWindowMinutes) { this.mergeWindowMinutes = mergeWindowMinutes; }
 }

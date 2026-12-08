@@ -1,5 +1,7 @@
 package com.smartlivestock.ranch.application.dto;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.domain.model.Alert;
 
 import java.time.Instant;
@@ -24,8 +26,18 @@ public record AlertDto(
         Instant acknowledgedAt,
         Long handledBy,
         Instant handledAt,
-        String source
+        String source,
+        String phase,
+        String alertConfidence,
+        String qualitySource,
+        /** Signed distance snapshot at alert creation; null for legacy rows. */
+        Double signedDistanceM,
+        /** Rule message key (e.g. alert.fence.zoneExit.rebased); null for legacy. */
+        String messageKey
 ) {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
     public static AlertDto from(Alert alert) {
         return from(alert, alert.getMessage());
     }
@@ -61,7 +73,12 @@ public record AlertDto(
                 alert.getAcknowledgedAt(),
                 alert.getHandledBy(),
                 alert.getHandledAt(),
-                alert.getSource()
+                alert.getSource(),
+                alert.getPhase(),
+                alert.getConfidence(),
+                alert.getQualitySource(),
+                signedDistance(alert.getMessageArgs()),
+                alert.getMessageKey()
         );
     }
 
@@ -70,7 +87,34 @@ public record AlertDto(
                 id, farmId, livestockId, fenceId, deviceId, deviceCode,
                 type, status, severity, message, occurredAt,
                 read, resolvedType, resolvedAt,
-                acknowledgedBy, acknowledgedAt, handledBy, handledAt, source
+                acknowledgedBy, acknowledgedAt, handledBy, handledAt, source,
+                phase, alertConfidence, qualitySource, signedDistanceM, messageKey
         );
+    }
+
+    /**
+     * §10.2: the engine writes the signed-distance snapshot as the fifth
+     * {@code message_args} element. Legacy alerts have four args → null.
+     */
+    private static Double signedDistance(String messageArgs) {
+        if (messageArgs == null || messageArgs.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode root = MAPPER.readTree(messageArgs);
+            if (!root.isArray() || root.size() < 5) {
+                return null;
+            }
+            JsonNode node = root.get(4);
+            if (node.isNumber()) {
+                return node.asDouble();
+            }
+            if (node.isTextual()) {
+                return Double.parseDouble(node.asText());
+            }
+        } catch (Exception ignored) {
+            // Malformed snapshot must not break the alert list.
+        }
+        return null;
     }
 }

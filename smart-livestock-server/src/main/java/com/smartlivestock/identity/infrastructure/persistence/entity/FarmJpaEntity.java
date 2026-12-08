@@ -26,6 +26,9 @@ public class FarmJpaEntity {
     @Column(name = "name", nullable = false, length = 100)
     private String name;
 
+    @Column(name = "alert_mode", nullable = false, length = 20)
+    private String alertMode = "LEGACY";
+
     @Column(name = "latitude", precision = 10, scale = 7)
     private BigDecimal latitude;
 
@@ -70,6 +73,9 @@ public class FarmJpaEntity {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    public String getAlertMode() { return alertMode; }
+    public void setAlertMode(String alertMode) { this.alertMode = alertMode; }
 
     public BigDecimal getLatitude() { return latitude; }
     public void setLatitude(BigDecimal latitude) { this.latitude = latitude; }

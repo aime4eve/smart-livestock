@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.application.service;
 import com.smartlivestock.health.application.dto.HealthDtos.EpisodeBoard;
 import com.smartlivestock.health.application.dto.HealthDtos.EpisodeRow;
 import com.smartlivestock.health.application.service.HealthEpisodeService;
+import com.smartlivestock.ranch.application.dto.AlertDto;
 import com.smartlivestock.ranch.application.dto.AlertWorkbenchDto.AiView;
 import com.smartlivestock.ranch.application.dto.AlertWorkbenchDto.Asset;
 import com.smartlivestock.ranch.application.dto.AlertWorkbenchDto.AssetSummary;
@@ -172,13 +173,21 @@ public class AlertWorkbenchService {
         List<Reason> reasons = alerts.stream()
                 .sorted(Comparator.comparing(Alert::getCreatedAt,
                         Comparator.nullsFirst(Comparator.naturalOrder())))
-                .map(alert -> new Reason(
-                        alert.getId(),
-                        alert.getType().name(),
-                        alert.getSeverity() == null ? "WARNING" : alert.getSeverity().name(),
-                        messageLocalizer.localize(alert),
-                        alert.getCreatedAt(),
-                        readIds.contains(alert.getId())))
+                .map(alert -> {
+                    AlertDto dto = AlertDto.from(alert);
+                    return new Reason(
+                            alert.getId(),
+                            alert.getType().name(),
+                            alert.getSeverity() == null ? "WARNING" : alert.getSeverity().name(),
+                            messageLocalizer.localize(alert),
+                            alert.getCreatedAt(),
+                            readIds.contains(alert.getId()),
+                            dto.phase(),
+                            dto.alertConfidence(),
+                            dto.qualitySource(),
+                            dto.signedDistanceM(),
+                            dto.messageKey());
+                })
                 .toList();
         List<String> actions = actions(assetKind, episode, !resolvedOnly);
         String route = switch (assetKind) {

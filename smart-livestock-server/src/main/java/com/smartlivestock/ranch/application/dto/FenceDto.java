@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.service.FenceAreaCalculator;
+import com.smartlivestock.ranch.domain.service.SmallFenceEvaluator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +25,18 @@ public record FenceDto(
         String shape,
         double areaHectares,
         int livestockCount,
-        Map<String, Object> generationMetadata
+        Map<String, Object> generationMetadata,
+        Long siteId,
+        String siteName,
+        boolean alertOnExit,
+        boolean smallFence,
+        boolean approachUsable,
+        /**
+         * Live signed distance of the caller-supplied livestock position to
+         * this fence (negative inside); null when no position was supplied
+         * (issue #78 §10.2). Never persisted.
+         */
+        Double realtimeSignedDistanceM
 ) {
     private static final Logger log = LoggerFactory.getLogger(FenceDto.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -39,6 +51,16 @@ public record FenceDto(
      *                       single-fence mutations)
      */
     public static FenceDto from(Fence fence, int livestockCount) {
+        return from(fence, livestockCount, null);
+    }
+
+    /**
+     * @param realtimeSignedDistanceM live signed distance of a caller-supplied
+     *                                livestock position (negative inside); null
+     *                                when the endpoint has no animal context
+     */
+    public static FenceDto from(Fence fence, int livestockCount, Double realtimeSignedDistanceM) {
+        boolean small = SmallFenceEvaluator.evaluateStatic(fence).small();
         return new FenceDto(
                 fence.getId(),
                 fence.getFarmId(),
@@ -53,9 +75,16 @@ public record FenceDto(
                 // the only real computation lived client-side in the editor.
                 FenceAreaCalculator.areaHectares(fence.getVertices()),
                 livestockCount,
-                parseGenerationMetadata(fence.getId(), fence.getGenerationMetadata())
+                parseGenerationMetadata(fence.getId(), fence.getGenerationMetadata()),
+                fence.getSiteId(),
+                null,
+                fence.isAlertOnExit(),
+                small,
+                !small,
+                realtimeSignedDistanceM
         );
     }
+
 
     /**
      * Echo the stored JSON metadata as a Map; degrade to null (never throw)

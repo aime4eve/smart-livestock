@@ -146,6 +146,11 @@ class AlertsApiRepository implements AlertsRepository {
      resolvedType: m['resolvedType'] as String?,
       fenceId: m['fenceId']?.toString(),
       deviceCode: m['deviceCode'] as String?,
+      phase: m['phase'] as String?,
+      alertConfidence: m['alertConfidence'] as String?,
+      qualitySource: m['qualitySource'] as String?,
+      signedDistanceM: (m['signedDistanceM'] as num?)?.toDouble(),
+      messageKey: m['messageKey'] as String?,
    );
  }
 
@@ -174,6 +179,11 @@ class AlertsApiRepository implements AlertsRepository {
       read: item.read,
       fenceId: fenceId,
       deviceCode: item.deviceCode,
+      phase: item.phase,
+      alertConfidence: item.alertConfidence,
+      qualitySource: item.qualitySource,
+      signedDistanceM: item.signedDistanceM,
+      messageKey: item.messageKey,
     );
   }
 

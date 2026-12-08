@@ -41,10 +41,17 @@ class FenceVersionTest {
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.AlertRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceZoneRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.SiteRepository.class),
                 new BufferPolygonCalculator(),
                 new com.smartlivestock.ranch.domain.service.FenceLivestockCounter(java.time.Clock.systemUTC()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
-                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.FenceValidationApplicationService.class));
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.FenceValidationApplicationService.class),
+                new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
         FenceDto result = svc.updateFence(1L, new UpdateFenceCommand("up", TRIANGLE, "#00F", null, 2));
         assertEquals(2, result.version());
     }
@@ -59,10 +66,17 @@ class FenceVersionTest {
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.AlertRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceZoneRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.SiteRepository.class),
                 new BufferPolygonCalculator(),
                 new com.smartlivestock.ranch.domain.service.FenceLivestockCounter(java.time.Clock.systemUTC()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
-                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.FenceValidationApplicationService.class));
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.FenceValidationApplicationService.class),
+                new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
         assertThrows(ApiException.class,
             () -> svc.updateFence(1L, new UpdateFenceCommand("up", TRIANGLE, "#00F", null, 3)));
     }
@@ -78,10 +92,17 @@ class FenceVersionTest {
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.AlertRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceZoneRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.SiteRepository.class),
                 new BufferPolygonCalculator(),
                 new com.smartlivestock.ranch.domain.service.FenceLivestockCounter(java.time.Clock.systemUTC()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
-                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.FenceValidationApplicationService.class));
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.FenceValidationApplicationService.class),
+                new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
         FenceDto result = svc.updateFence(1L, new UpdateFenceCommand("up", TRIANGLE, "#00F", null, null));
         assertEquals(5, result.version());
     }

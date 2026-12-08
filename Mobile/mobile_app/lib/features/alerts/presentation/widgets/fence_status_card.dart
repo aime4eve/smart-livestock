@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
@@ -40,9 +41,8 @@ class _FenceStatusCardState extends State<FenceStatusCard> {
     final seen = <String>{};
     final out = <_Row>[];
     final sorted = [...widget.alerts]..sort((a, b) {
-        final aOut = a.type == 'FENCE_BREACH' ? 0 : 1;
-        final bOut = b.type == 'FENCE_BREACH' ? 0 : 1;
-        if (aOut != bOut) return aOut - bOut;
+        final rank = _phaseRank(a).compareTo(_phaseRank(b));
+        if (rank != 0) return rank;
         return b.id.compareTo(a.id);
       });
     for (final a in sorted) {
@@ -50,12 +50,22 @@ class _FenceStatusCardState extends State<FenceStatusCard> {
       if (!seen.add(key)) continue;
       out.add(_Row(
         alert: a,
-        isOut: a.type == 'FENCE_BREACH',
+        isOut: _phaseRank(a) == 0,
         code: widget.livestockCodes[a.livestockId ?? ''] ?? a.livestockId ?? '-',
         fenceName: widget.fenceNames[a.fenceId ?? ''],
       ));
     }
     return out;
+  }
+
+  /// FAR first, then JUST_LEFT, then APPROACHING; legacy BREACH/APPROACH.
+  static int _phaseRank(RanchAlertData alert) {
+    return switch (alert.phase) {
+      'FAR' => 0,
+      'JUST_LEFT' => 1,
+      'APPROACHING' => 2,
+      _ => alert.type == 'FENCE_BREACH' ? 0 : 2,
+    };
   }
 
   @override
@@ -64,8 +74,21 @@ class _FenceStatusCardState extends State<FenceStatusCard> {
     if (widget.alerts.isEmpty) return const SizedBox.shrink();
 
     final rows = _rows;
-    final outCount = rows.where((r) => r.isOut).map((r) => r.alert.livestockId).toSet().length;
-    final nearCount = rows.where((r) => !r.isOut).map((r) => r.alert.livestockId).toSet().length;
+    final farCount = rows
+        .where((r) => _phaseRank(r.alert) == 0)
+        .map((r) => r.alert.livestockId)
+        .toSet()
+        .length;
+    final justLeftCount = rows
+        .where((r) => _phaseRank(r.alert) == 1)
+        .map((r) => r.alert.livestockId)
+        .toSet()
+        .length;
+    final nearCount = rows
+        .where((r) => _phaseRank(r.alert) == 2)
+        .map((r) => r.alert.livestockId)
+        .toSet()
+        .length;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -109,7 +132,7 @@ class _FenceStatusCardState extends State<FenceStatusCard> {
                         ),
                         const SizedBox(height: 1),
                         Text(
-                          l10n.alertFenceAggSub(outCount, nearCount),
+                          l10n.alertFenceAggSub(farCount, nearCount, justLeftCount),
                           style: const TextStyle(
                             fontSize: 9,
                             color: AppColors.textSecondary,
@@ -187,6 +210,19 @@ class _AggRow extends StatelessWidget {
   final _Row row;
   final VoidCallback onTap;
 
+  String _rowLabel(AppLocalizations l10n) {
+    final phaseLabel = FencePhaseStyle.label(l10n, row.alert.phase);
+    final state = phaseLabel.isNotEmpty
+        ? phaseLabel
+        : (row.isOut ? l10n.alertFenceStateOut : l10n.alertFenceStateNear);
+    final distance = FencePhaseStyle.distanceLabel(l10n, row.alert.signedDistanceM);
+    return [
+      if (row.fenceName != null && row.fenceName!.isNotEmpty) row.fenceName!,
+      state,
+      if (distance != null) distance,
+    ].join(' · ');
+  }
+
   String _timeLabel(String? occurredAt) {
     if (occurredAt == null || occurredAt.length < 16) return '';
     // ISO string → 'MM-dd HH:mm' display without pulling in intl
@@ -210,7 +246,9 @@ class _AggRow extends StatelessWidget {
               width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: row.isOut ? AppColors.danger : AppColors.warning,
+                color: FencePhaseStyle.hasPhase(row.alert.phase)
+                    ? FencePhaseStyle.color(row.alert.phase, row.alert.severity)
+                    : (row.isOut ? AppColors.danger : AppColors.warning),
                 shape: BoxShape.circle,
               ),
             ),
@@ -228,7 +266,7 @@ class _AggRow extends StatelessWidget {
             ),
             Expanded(
               child: Text(
-                '${row.fenceName ?? ''} · ${row.isOut ? l10n.alertFenceStateOut : l10n.alertFenceStateNear}',
+                _rowLabel(l10n),
                 style: const TextStyle(
                   fontSize: 9,
                   color: AppColors.textSecondary,

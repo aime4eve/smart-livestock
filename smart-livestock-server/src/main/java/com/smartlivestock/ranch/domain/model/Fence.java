@@ -28,6 +28,9 @@ public class Fence extends AggregateRoot {
      */
     private String generationMetadata;
 
+    private Long siteId;
+    private boolean alertOnExit;
+
     public Fence() {
         this.active = true;
         this.vertices = new ArrayList<>();
@@ -135,6 +138,12 @@ public class Fence extends AggregateRoot {
 
     public List<GpsCoordinate> getBufferPolygon() { return bufferPolygon; }
     public void setBufferPolygon(List<GpsCoordinate> bufferPolygon) { this.bufferPolygon = bufferPolygon; }
+
+    public Long getSiteId() { return siteId; }
+    public void setSiteId(Long siteId) { this.siteId = siteId; }
+
+    public boolean isAlertOnExit() { return alertOnExit; }
+    public void setAlertOnExit(boolean alertOnExit) { this.alertOnExit = alertOnExit; }
 
     /**
      * Check if point is inside the buffer zone (approaching fence).

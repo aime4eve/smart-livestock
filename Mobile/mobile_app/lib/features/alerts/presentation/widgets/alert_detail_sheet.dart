@@ -11,6 +11,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/alerts_controller.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/estrus_feedback_actions.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/widgets/mark_diseased_alert_entry.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/trajectory_sheet.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -83,6 +84,11 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
             fenceId: detail.fenceId,
             resolvedType: detail.resolvedType,
             deviceCode: detail.deviceCode,
+            phase: detail.phase,
+            alertConfidence: detail.alertConfidence,
+            qualitySource: detail.qualitySource,
+            signedDistanceM: detail.signedDistanceM,
+            messageKey: detail.messageKey,
           );
         });
       }
@@ -122,6 +128,10 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildDescription(l10n),
+                  if (_isPhase) ...[
+                    const SizedBox(height: 10),
+                    _buildConfidenceBasis(l10n),
+                  ],
                   const SizedBox(height: 10),
                   _buildMetadataGrid(l10n),
                   const SizedBox(height: 10),
@@ -169,7 +179,10 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
                   const SizedBox(height: 6),
                   // Title
                   Text(
-                    _alert.title,
+                    _isPhase
+                        ? FencePhaseStyle.title(
+                            l10n, _alert.phase, _alert.fenceName)
+                        : _alert.title,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 13,
@@ -185,11 +198,38 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
                     runSpacing: 3,
                     alignment: WrapAlignment.center,
                     children: [
-                      _DetailBadge(
-                        label: _typeLabel(l10n),
-                        bg: _typeBadgeBg(),
-                        fg: _typeBadgeFg(),
-                      ),
+                      if (_isPhase)
+                        _DetailBadge(
+                          label: FencePhaseStyle.label(l10n, _alert.phase),
+                          bg: AppColors.infoSoft,
+                          fg: AppColors.infoStrong,
+                        )
+                      else
+                        _DetailBadge(
+                          label: _typeLabel(l10n),
+                          bg: _typeBadgeBg(),
+                          fg: _typeBadgeFg(),
+                        ),
+                      if (_isPhase &&
+                          FencePhaseStyle.confidenceLabel(
+                                  l10n, _alert.alertConfidence)
+                              .isNotEmpty)
+                        _DetailBadge(
+                          label: FencePhaseStyle.confidenceLabel(
+                              l10n, _alert.alertConfidence),
+                          bg: FencePhaseStyle.confidenceColors(
+                                  _alert.alertConfidence)
+                              .$1,
+                          fg: FencePhaseStyle.confidenceColors(
+                                  _alert.alertConfidence)
+                              .$2,
+                        ),
+                      if (_alert.messageKey?.endsWith('.rebased') ?? false)
+                        _DetailBadge(
+                          label: l10n.alertFenceRebasedTag,
+                          bg: AppColors.surfaceMuted,
+                          fg: AppColors.textSecondary,
+                        ),
                       _DetailBadge(
                         label: _severityLabel(l10n),
                         bg: _severityBadgeBg(),
@@ -253,6 +293,77 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
           height: 1.5,
           color: AppColors.textPrimary,
         ),
+      ),
+    );
+  }
+
+  /// Issue #78 §4.6/§10.2: distance snapshot, alert confidence and quality
+  /// source — the card's "why this alert" explanation.
+  Widget _buildConfidenceBasis(AppLocalizations l10n) {
+    final distance = FencePhaseStyle.distanceLabel(l10n, _alert.signedDistanceM);
+    final confidence =
+        FencePhaseStyle.confidenceLabel(l10n, _alert.alertConfidence);
+    final quality = FencePhaseStyle.qualityLabel(l10n, _alert.qualitySource);
+    final (confBg, confFg) =
+        FencePhaseStyle.confidenceColors(_alert.alertConfidence);
+    final isLow = _alert.alertConfidence == 'LOW';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: isLow ? AppColors.warningSoft : AppColors.surface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isLow ? AppColors.warning.withValues(alpha: 0.35) : AppColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.alertDetailConfidenceBasis,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (distance != null)
+                Text(
+                  distance,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              if (confidence.isNotEmpty)
+                _DetailBadge(label: confidence, bg: confBg, fg: confFg),
+              if (quality.isNotEmpty)
+                _DetailBadge(
+                  label: quality,
+                  bg: AppColors.surfaceMuted,
+                  fg: AppColors.textSecondary,
+                ),
+            ],
+          ),
+          if (isLow) ...[
+            const SizedBox(height: 5),
+            Text(
+              l10n.fenceConfidenceLow,
+              style: const TextStyle(
+                fontSize: 10,
+                height: 1.4,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -549,7 +660,12 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
 
   // ── Type / severity / status / source helpers ──
 
+  bool get _isPhase => FencePhaseStyle.hasPhase(_alert.phase);
+
   IconData _typeIcon() {
+    if (_isPhase) {
+      return FencePhaseStyle.icon(_alert.phase);
+    }
     return switch (_alert.type) {
       'FENCE_BREACH' => Icons.fence,
       'FENCE_APPROACH' => Icons.warning_amber_rounded,
@@ -573,6 +689,10 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
         return (AppColors.success.withValues(alpha: 0.1), AppColors.success);
       }
       return (const Color(0xFFF0F0F0), AppColors.textSecondary);
+    }
+    if (_isPhase) {
+      return (FencePhaseStyle.softColor(_alert.phase, _alert.severity),
+          FencePhaseStyle.inkColor(_alert.phase, _alert.severity));
     }
     return switch (_alert.type) {
       'FENCE_BREACH' || 'EPIDEMIC' => (

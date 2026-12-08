@@ -15,10 +15,12 @@
 #   ./scripts/remote-integration-test.sh --skip-sync    # 跳过 rsync 复用上次源码
 #
 # 模式说明：
-# - 默认（CI 等效集）：-PexcludeIntegrationTests=true，与 backend-ci.yml 逐字
-#   一致——unit 全量 + integration 包外的 Testcontainers 用例（如
+# - 默认（CI 等效集）：-PexcludeIntegrationTests=true——unit 全量 +
+#   integration 包外的 Testcontainers 用例（如
 #   ContactAnalysisServiceIntegrationTest，@Testcontainers 类但不在
 #   integration/** 包，CI 会跑）。
+# - --target：精确跑单个测试类；会清空 exclude 属性，因此可用于
+#   integration/** 下的目标类。
 # - --with-journey：额外跑 integration/** 包的 Journey 测试。已知状态：
 #   这些测试从未被 CI 执行（build.gradle 排除）且长期未维护，2026-10-28
 #   首跑 ~50 类大面积失败（NIX-256 R2 N1 遗留"journey setup 未修"债务），
@@ -47,7 +49,7 @@ SYNC=1
 GRADLE_PROPS="-PexcludeIntegrationTests=true"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --target) TARGET="$2"; shift 2 ;;
+    --target) TARGET="$2"; GRADLE_PROPS=""; shift 2 ;;
     --with-journey) WITH_JOURNEY=1; GRADLE_PROPS=""; shift ;;
     --skip-sync) SYNC=0; shift ;;
     *) echo "未知参数: $1"; exit 2 ;;

@@ -7,7 +7,6 @@ import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.shared.common.MessageResolver;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LinearRing;
@@ -41,7 +40,6 @@ import java.util.Objects;
  * (AGENTS.md §4.1) in the request locale. The {@code key} and the measured
  * {@code value} summary stay locale-independent so that clients can map them.</p>
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class FenceValidationReadinessChecker {
@@ -53,8 +51,6 @@ public class FenceValidationReadinessChecker {
     static final double GPS_ACCURACY_LIMIT_METERS = 15.0;
     static final Duration DEVICE_ONLINE_FRESHNESS = Duration.ofMinutes(10);
     static final Duration GPS_SAMPLE_WINDOW = Duration.ofHours(24);
-
-    private static final double METERS_PER_DEGREE_LAT = 111320.0;
 
     private static final String ITEM_NAME_PREFIX = "fenceValidation.readiness.item.";
     private static final String DETAIL_PREFIX = "fenceValidation.readiness.";
@@ -105,7 +101,7 @@ public class FenceValidationReadinessChecker {
                     detail("geometry.tooFewVertices"));
         }
         boolean explicitClosure = raw.size() > 3
-                && sameCoordinate(raw.get(0), raw.get(raw.size() - 1));
+                && LocalMetricProjection.sameCoordinate(raw.get(0), raw.get(raw.size() - 1));
         List<GpsCoordinate> ring = explicitClosure
                 ? raw.subList(0, raw.size() - 1) : raw;
         if (ring.size() < 3) {
@@ -202,7 +198,7 @@ public class FenceValidationReadinessChecker {
                     detail("independence.noNeighbours"));
         }
 
-        Projection projection = new Projection(fence.getVertices());
+        LocalMetricProjection projection = new LocalMetricProjection(fence.getVertices());
         Polygon target = projection.polygon(fence.getVertices());
         if (target == null) {
             return item("FENCE_INDEPENDENCE", false, true,
@@ -312,60 +308,6 @@ public class FenceValidationReadinessChecker {
             }
             return (samples.get(n / 2 - 1) + samples.get(n / 2)) / 2.0;
         }
-    }
-
-    // ── Geometry helpers ─────────────────────────────────────────────────────
-
-    /** Local equirectangular projection anchored at the target fence. */
-    private static final class Projection {
-        private final double originLat;
-        private final double originLng;
-        private final double metersPerDegreeLng;
-        private final GeometryFactory factory = new GeometryFactory(new PrecisionModel(), 0);
-
-        private Projection(List<GpsCoordinate> ring) {
-            this.originLat = ring.get(0).latitude().doubleValue();
-            this.originLng = ring.get(0).longitude().doubleValue();
-            this.metersPerDegreeLng =
-                    METERS_PER_DEGREE_LAT * Math.cos(Math.toRadians(originLat));
-        }
-
-        /** Null when the ring cannot form a polygon. */
-        private Polygon polygon(List<GpsCoordinate> ring) {
-            if (ring == null || ring.size() < 3) {
-                return null;
-            }
-            List<GpsCoordinate> effective = ring;
-            if (ring.size() > 3 && sameCoordinate(ring.get(0), ring.get(ring.size() - 1))) {
-                effective = ring.subList(0, ring.size() - 1);
-            }
-            if (effective.size() < 3) {
-                return null;
-            }
-            Coordinate[] coords = new Coordinate[effective.size() + 1];
-            for (int i = 0; i < effective.size(); i++) {
-                GpsCoordinate p = effective.get(i);
-                coords[i] = new Coordinate(
-                        (p.longitude().doubleValue() - originLng) * metersPerDegreeLng,
-                        (p.latitude().doubleValue() - originLat) * METERS_PER_DEGREE_LAT);
-            }
-            coords[effective.size()] = coords[0];
-            try {
-                return factory.createPolygon(factory.createLinearRing(coords));
-            } catch (RuntimeException e) {
-                log.debug("Skipping invalid fence ring: {}", e.getMessage());
-                return null;
-            }
-        }
-    }
-
-    private static boolean sameCoordinate(GpsCoordinate a, GpsCoordinate b) {
-        if (a == null || b == null || a.latitude() == null || b.latitude() == null
-                || a.longitude() == null || b.longitude() == null) {
-            return false;
-        }
-        return a.latitude().compareTo(b.latitude()) == 0
-                && a.longitude().compareTo(b.longitude()) == 0;
     }
 
     private ReadinessCheckResult.Item item(

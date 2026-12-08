@@ -24,6 +24,9 @@ public class LivestockJpaEntity {
     @Column(name = "farm_id", nullable = false)
     private Long farmId;
 
+    @Column(name = "site_id")
+    private Long siteId;
+
     @Column(name = "livestock_code", nullable = false, length = 50)
     private String livestockCode;
 
@@ -103,6 +106,9 @@ public class LivestockJpaEntity {
 
     public Long getFarmId() { return farmId; }
     public void setFarmId(Long farmId) { this.farmId = farmId; }
+
+    public Long getSiteId() { return siteId; }
+    public void setSiteId(Long siteId) { this.siteId = siteId; }
 
     public String getLivestockCode() { return livestockCode; }
     public void setLivestockCode(String livestockCode) { this.livestockCode = livestockCode; }

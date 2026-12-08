@@ -8,6 +8,7 @@ public class Farm extends AggregateRoot {
 
     private Long tenantId;
     private String name;
+    private String alertMode = "LEGACY";
     private BigDecimal latitude;
     private BigDecimal longitude;
     private BigDecimal areaHectares;
@@ -28,6 +29,9 @@ public class Farm extends AggregateRoot {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    public String getAlertMode() { return alertMode; }
+    public void setAlertMode(String alertMode) { this.alertMode = alertMode; }
 
     public BigDecimal getLatitude() { return latitude; }
     public void setLatitude(BigDecimal latitude) { this.latitude = latitude; }

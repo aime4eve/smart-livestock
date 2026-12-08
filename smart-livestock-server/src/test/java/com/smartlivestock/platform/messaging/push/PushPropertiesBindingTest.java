@@ -55,6 +55,7 @@ class PushPropertiesBindingTest {
         env.put("SMARTLIVESTOCK_PUSH_APNS_KEY_ID", "KEYID");
         env.put("SMARTLIVESTOCK_PUSH_APNS_TEAM_ID", "TEAMID");
         env.put("SMARTLIVESTOCK_PUSH_APNS_ENVIRONMENT", "production");
+        env.put("SMARTLIVESTOCK_PUSH_MERGE_WINDOW_MINUTES", "7");
 
         PushProperties properties = bindWithEnvironment(env);
 
@@ -69,6 +70,7 @@ class PushPropertiesBindingTest {
         assertThat(properties.getKeyPath()).isEmpty();
         assertThat(properties.getTopic()).isEqualTo("com.hktlora.smartlivestock");
         assertThat(properties.getLocale()).isEqualTo("zh");
+        assertThat(properties.getMergeWindowMinutes()).isEqualTo(7);
     }
 
     @Test
@@ -85,5 +87,6 @@ class PushPropertiesBindingTest {
         assertThat(properties.getEnvironment()).isEqualTo("sandbox");
         assertThat(properties.getTopic()).isEqualTo("com.hktlora.smartlivestock");
         assertThat(properties.getLocale()).isEqualTo("zh");
+        assertThat(properties.getMergeWindowMinutes()).isEqualTo(5);
     }
 }

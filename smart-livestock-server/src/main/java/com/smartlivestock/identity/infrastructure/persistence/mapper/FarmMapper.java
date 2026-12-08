@@ -12,6 +12,7 @@ public final class FarmMapper {
         jpa.setId(farm.getId());
         jpa.setTenantId(farm.getTenantId());
         jpa.setName(farm.getName());
+        jpa.setAlertMode(farm.getAlertMode());
         jpa.setLatitude(farm.getLatitude());
         jpa.setLongitude(farm.getLongitude());
         jpa.setAreaHectares(farm.getAreaHectares());
@@ -24,6 +25,7 @@ public final class FarmMapper {
         farm.setId(jpa.getId());
         farm.setTenantId(jpa.getTenantId());
         farm.setName(jpa.getName());
+        farm.setAlertMode(jpa.getAlertMode());
         farm.setLatitude(jpa.getLatitude());
         farm.setLongitude(jpa.getLongitude());
         farm.setAreaHectares(jpa.getAreaHectares());

@@ -8,6 +8,7 @@ import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
+import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -18,6 +19,7 @@ import com.smartlivestock.ranch.domain.repository.FenceZoneRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.BufferPolygonCalculator;
 import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
+import com.smartlivestock.ranch.domain.service.SignedDistanceService;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -43,10 +45,14 @@ public class FenceApplicationService {
     private final AlertRepository alertRepository;
     private final FenceZoneRepository fenceZoneRepository;
     private final LivestockRepository livestockRepository;
+    private final com.smartlivestock.ranch.domain.repository.SiteRepository siteRepository;
     private final BufferPolygonCalculator bufferPolygonCalculator;
     private final FenceLivestockCounter fenceLivestockCounter;
     private final SignalRevisionService signalRevisionService;
     private final FenceValidationApplicationService fenceValidationApplicationService;
+    private final SignedDistanceService signedDistanceService;
+    private final FenceAlertInvalidationService fenceAlertInvalidationService;
+    private final com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
     private static final List<String> VALID_SHAPES = List.of("polygon", "circle", "rectangle");
@@ -63,8 +69,30 @@ public class FenceApplicationService {
         }
         fence.setShape(command.shape() == null ? "polygon" : validateShape(command.shape()));
         fence.setGenerationMetadata(serializeGenerationMetadata(command.generationMetadata()));
+        // Issue #78: fences.site_id is NOT NULL; the create path used to leave
+        // it null, so every POST /fences failed with a 409 (found on dev during
+        // the P2 walkthrough).
+        com.smartlivestock.ranch.domain.model.Site site =
+                resolveSite(command.farmId(), command.siteId());
+        fence.setSiteId(site.getId());
+        if ("boundary".equals(fence.getFenceType())) {
+            boolean boundaryExists = fenceRepository.findByFarmId(command.farmId()).stream()
+                    .anyMatch(existing -> existing.isActive()
+                            && "boundary".equals(existing.getFenceType())
+                            && site.getId().equals(existing.getSiteId()));
+            if (boundaryExists) {
+                throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.boundaryExists");
+            }
+        }
         computeBufferPolygon(fence);
-        Fence saved = fenceRepository.save(fence);
+        Fence saved;
+        try {
+            saved = fenceRepository.save(fence);
+        } catch (DataIntegrityViolationException e) {
+            // Unique active boundary per site (uq_fences_site_boundary race).
+            log.warn("Fence create rejected by a database constraint", e);
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.boundaryExists");
+        }
         signalRevisionService.bumpStatus(
                 command.farmId(), SignalEventType.FENCE_SIGNAL_CHANGED,
                 "FENCE", saved.getId());
@@ -76,20 +104,110 @@ public class FenceApplicationService {
 
     @Transactional(readOnly = true)
     public FenceDto getFence(Long id) {
+        return getFence(id, null);
+    }
+
+    /**
+     * @param livestockId optional animal whose live position feeds
+     *                    {@code realtimeSignedDistanceM}; null keeps it null
+     */
+    @Transactional(readOnly = true)
+    public FenceDto getFence(Long id, Long livestockId) {
         Fence fence = fenceRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
-        return FenceDto.from(fence);
+        Livestock livestock = loadLivestock(fence.getFarmId(), livestockId);
+        return FenceDto.from(fence, 0, realtimeDistance(fence, livestock));
     }
 
     @Transactional(readOnly = true)
     public List<FenceDto> listByFarm(Long farmId) {
+        return listByFarm(farmId, null);
+    }
+
+    /**
+     * @param livestockId optional animal whose live position feeds every
+     *                    row's {@code realtimeSignedDistanceM}
+     */
+    @Transactional(readOnly = true)
+    public List<FenceDto> listByFarm(Long farmId, Long livestockId) {
         List<Fence> fences = fenceRepository.findByFarmId(farmId);
         // One livestock load for all fences: count = GPS fix inside the active
         // polygon, same semantics as ranch-overview (FenceLivestockCounter).
         List<Livestock> livestockList = livestockRepository.findByFarmId(farmId);
+        Livestock tracked = loadLivestock(farmId, livestockId);
         return fences.stream()
-                .map(f -> FenceDto.from(f, fenceLivestockCounter.countInFence(livestockList, f)))
+                .map(f -> FenceDto.from(f,
+                        fenceLivestockCounter.countInFence(livestockList, f),
+                        realtimeDistance(f, tracked)))
                 .toList();
+    }
+
+    /**
+     * The owning site for a new fence: an explicit site when supplied (must be
+     * ACTIVE and belong to the farm), else the farm's lowest-id ACTIVE site,
+     * else any site, else a freshly created fallback (pre-P4 farms).
+     */
+    private com.smartlivestock.ranch.domain.model.Site resolveSite(Long farmId, Long requestedSiteId) {
+        if (requestedSiteId != null) {
+            return siteRepository.findById(requestedSiteId)
+                    .filter(site -> farmId.equals(site.getFarmId()) && site.isActive())
+                    .orElseThrow(() -> new ApiException(
+                            ErrorCode.VALIDATION_ERROR, "error.fence.siteNotFound"));
+        }
+        List<com.smartlivestock.ranch.domain.model.Site> active =
+                siteRepository.findByFarmIdAndStatus(farmId, "ACTIVE");
+        if (!active.isEmpty()) {
+            return active.stream()
+                    .min(java.util.Comparator.comparing(
+                            com.smartlivestock.ranch.domain.model.Site::getId))
+                    .orElseThrow();
+        }
+        List<com.smartlivestock.ranch.domain.model.Site> all = siteRepository.findByFarmId(farmId);
+        if (!all.isEmpty()) {
+            return all.stream()
+                    .min(java.util.Comparator.comparing(
+                            com.smartlivestock.ranch.domain.model.Site::getId))
+                    .orElseThrow();
+        }
+        com.smartlivestock.ranch.domain.model.Site created = siteRepository.save(
+                new com.smartlivestock.ranch.domain.model.Site(farmId, "默认场区"));
+        if (created == null || created.getId() == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.siteRequired");
+        }
+        return created;
+    }
+
+    private boolean isThreeLevel(Long farmId) {
+        return identityQueryPort.findFarmById(farmId)
+                .map(com.smartlivestock.ranch.domain.port.dto.FarmInfo::alertMode)
+                .map("THREE_LEVEL"::equalsIgnoreCase)
+                .orElse(false);
+    }
+
+    private Livestock loadLivestock(Long farmId, Long livestockId) {
+        if (livestockId == null) {
+            return null;
+        }
+        return livestockRepository.findById(livestockId)
+                .filter(l -> farmId == null || farmId.equals(l.getFarmId()))
+                .orElse(null);
+    }
+
+    /** §10.2: live s of the animal's last credible fix; never persisted. */
+    private Double realtimeDistance(Fence fence, Livestock livestock) {
+        if (livestock == null
+                || livestock.getLastLatitude() == null
+                || livestock.getLastLongitude() == null) {
+            return null;
+        }
+        SignedDistanceService.FenceDistance distance = signedDistanceService.evaluate(
+                fence, new GpsCoordinate(livestock.getLastLatitude(), livestock.getLastLongitude()));
+        if (!distance.valid()) {
+            return null;
+        }
+        return BigDecimal.valueOf(distance.signedDistance())
+                .setScale(1, java.math.RoundingMode.HALF_UP)
+                .doubleValue();
     }
 
     @Transactional
@@ -118,6 +236,12 @@ public class FenceApplicationService {
             signalRevisionService.bumpFenceGeometry(
                     fence.getFarmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                     "FENCE", saved.getId());
+            // §4.9: recompute against the current credible positions and
+            // resolve only the rows the new geometry invalidates. LEGACY farms
+            // keep the pre-#78 behaviour unchanged (review H2).
+            if (isThreeLevel(fence.getFarmId())) {
+                fenceAlertInvalidationService.invalidateGeometry(saved);
+            }
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
@@ -146,6 +270,12 @@ public class FenceApplicationService {
             signalRevisionService.bumpFenceGeometry(
                     fence.getFarmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                     "FENCE", saved.getId());
+            // §4.9: recompute against the current credible positions and
+            // resolve only the rows the new geometry invalidates. LEGACY farms
+            // keep the pre-#78 behaviour unchanged (review H2).
+            if (isThreeLevel(fence.getFarmId())) {
+                fenceAlertInvalidationService.invalidateGeometry(saved);
+            }
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
@@ -182,6 +312,11 @@ public class FenceApplicationService {
             alertRepository.deleteReadStatusByFenceId(id);
             deletedAlerts = alertRepository.deleteByFenceId(id);
         } else {
+            // §4.9: a kept history must not leave ACTIVE rows behind a deleted
+            // fence; resolve them before the reference is detached.
+            if (isThreeLevel(farmId)) {
+                fenceAlertInvalidationService.resolveAll(id, "FENCE_DISABLED");
+            }
             alertRepository.clearFenceReference(id);
         }
         fenceZoneRepository.deleteByFenceId(id);
