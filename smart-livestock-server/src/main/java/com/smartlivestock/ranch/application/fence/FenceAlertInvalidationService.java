@@ -66,7 +66,10 @@ public class FenceAlertInvalidationService {
     }
 
     private boolean stillHolds(Fence fence, Alert alert) {
-        if (FenceAlertKeys.isAggregate(alert.getMessageKey())) {
+        // Only boundary fences carry aggregate keys; a zone FAR row shares
+        // alert.fence.escape but is a zone episode and must be compared by
+        // phase like any other zone row (incremental review N2).
+        if (isBoundary(fence) && FenceAlertKeys.isAggregate(alert.getMessageKey())) {
             return false;
         }
         if (alert.getPhase() == null || alert.getLivestockId() == null) {
@@ -81,6 +84,10 @@ public class FenceAlertInvalidationService {
                 livestock.getLastLatitude(), livestock.getLastLongitude()));
         return current != null && current != FenceState.SAFE
                 && current.name().equals(alert.getPhase());
+    }
+
+    private static boolean isBoundary(Fence fence) {
+        return "boundary".equals(fence.getFenceType());
     }
 
     private FenceState stateAt(Fence fence, GpsCoordinate point) {

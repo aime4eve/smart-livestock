@@ -7572,16 +7572,12 @@
   "@alertFenceDistanceInside": {"placeholders": {"meters": {"type": "String"}}},
   "alertFenceDistanceOutside": "已出界 {meters} 米",
   "@alertFenceDistanceOutside": {"placeholders": {"meters": {"type": "String"}}},
-  "@alertFenceLowConfidenceNote": {"placeholders": {"e": {"type": "String"}, "d": {"type": "String"}}},
   "alertFenceRebasedTag": "重基线",
   "@alertFenceRebasedTag": {},
-  "@alertFenceUnassigned": {},
   "fenceSmallFenceApproachUnavailable": "该围栏较小（缓冲区 D ≥ 等效半径 R），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。",
   "@fenceSmallFenceApproachUnavailable": {},
   "alertDetailConfidenceBasis": "置信依据",
   "@alertDetailConfidenceBasis": {},
-  "@alertDetailDeviceError": {},
-  "@alertDetailBand": {},
   "alertFencePhaseTitle": "{phase} · {fence}",
   "@alertFencePhaseTitle": {"placeholders": {"phase": {"type": "String"}, "fence": {"type": "String"}}}
 }

@@ -290,6 +290,23 @@ class FenceApplicationServiceTest {
     }
 
     @Test
+    void deleteFenceOnThreeLevelFarmResolvesActiveAlertsBeforeDetaching() {
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "farm", null, null, "THREE_LEVEL")));
+        Fence fence = new Fence(1L, "test", TRIANGLE, "#FF0000");
+        fence.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(fence));
+        when(fenceValidationApplicationService.abortSessionsForFenceDeletion(1L, FENCE_ID))
+                .thenReturn(0);
+
+        service.deleteFence(FENCE_ID, false);
+
+        verify(fenceAlertInvalidationService).resolveAll(FENCE_ID, "FENCE_DISABLED");
+        verify(alertRepository).clearFenceReference(FENCE_ID);
+    }
+
+    @Test
     void updateFence_onLegacyFarmKeepsTheOldAlertBehaviour() {
         when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
                 new com.smartlivestock.ranch.domain.port.dto.FarmInfo(

@@ -481,6 +481,13 @@ class RanchAlertData {
       resolvedType: resolvedType ?? this.resolvedType,
       resolvedAt: resolvedAt ?? this.resolvedAt,
       deviceCode: deviceCode,
+      // Issue #78: a read-state copy must not downgrade a phase row to legacy
+      // rendering (incremental review N3).
+      phase: phase,
+      alertConfidence: alertConfidence,
+      qualitySource: qualitySource,
+      signedDistanceM: signedDistanceM,
+      messageKey: messageKey,
     );
   }
 }

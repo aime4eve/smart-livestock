@@ -99,6 +99,23 @@ class FenceAlertInvalidationServiceTest {
     }
 
     @Test
+    void keepsAZoneFarRowOnAZoneGeometryChange() {
+        // The zone row shares alert.fence.escape with the aggregate key, but it
+        // is a zone episode and must be compared by phase (N2).
+        Fence zone = square(200L, 100);
+        zone.setFenceType("sub");
+        Alert alert = alert(200L, FenceState.FAR, "alert.fence.escape");
+        when(alertRepository.findByFenceIdAndStatus(200L, AlertStatus.ACTIVE))
+                .thenReturn(List.of(alert));
+        givenAnimalPosition(120);
+
+        int resolved = service.invalidateGeometry(zone);
+
+        assertThat(resolved).isZero();
+        verify(lifecycleService, never()).resolveWithReason(any(), any());
+    }
+
+    @Test
     void resolvesWhenTheAnimalHasNoCrediblePosition() {
         Alert alert = alert(200L, FenceState.JUST_LEFT, "alert.fence.zoneExit");
         givenAlerts(alert);

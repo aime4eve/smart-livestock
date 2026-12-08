@@ -151,6 +151,29 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
     }
 
     @Test
+    void dismissedBoundaryAggregateIsRebuiltWithoutAGhostApproachRow() {
+        Fence boundary = boundary(100L, 400);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(boundary));
+
+        engine.onFix(normal(at(0, 0), at(0, 300)));
+        Alert escape = store.stream()
+                .filter(a -> a.getStatus() == AlertStatus.ACTIVE)
+                .findFirst()
+                .orElseThrow();
+        assertThat(escape.getMessageKey()).isEqualTo("alert.fence.escape");
+        escape.setStatus(AlertStatus.DISMISSED);
+
+        engine.onFix(normal(at(0, 300), at(0, 310)));
+
+        List<Alert> active = store.stream()
+                .filter(a -> a.getStatus() == AlertStatus.ACTIVE)
+                .toList();
+        // N1: exactly one aggregate row; no boundaryApproach ghost.
+        assertThat(active).hasSize(1);
+        assertThat(active.get(0).getMessageKey()).isEqualTo("alert.fence.escape");
+    }
+
+    @Test
     void dismissedZoneEpisodeIsRecreated() {
         Fence boundary = boundary(100L, 400);
         Fence zone = zone(200L, 100);

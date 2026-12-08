@@ -134,6 +134,11 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     }
 
     private void recreateIfDismissed(FenceAlertContext context, Fence fence, FenceState phase) {
+        if (isBoundary(fence) && phase != FenceState.APPROACHING) {
+            // Boundary JUST_LEFT/FAR are aggregate rows owned by applyAggregate;
+            // re-creating them here produced a ghost boundaryApproach row (N1).
+            return;
+        }
         Alert latest = alertRepository
                 .findByLivestockIdAndFenceId(context.livestock().getId(), fence.getId()).stream()
                 .filter(alert -> phase.name().equals(alert.getPhase()))

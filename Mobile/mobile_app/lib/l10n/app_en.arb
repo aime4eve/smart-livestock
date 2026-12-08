@@ -7443,16 +7443,12 @@
   "@alertFenceDistanceInside": {"placeholders": {"meters": {"type": "String"}}},
   "alertFenceDistanceOutside": "{meters} m outside",
   "@alertFenceDistanceOutside": {"placeholders": {"meters": {"type": "String"}}},
-  "@alertFenceLowConfidenceNote": {"placeholders": {"e": {"type": "String"}, "d": {"type": "String"}}},
   "alertFenceRebasedTag": "Rebaselined",
   "@alertFenceRebasedTag": {},
-  "@alertFenceUnassigned": {},
   "fenceSmallFenceApproachUnavailable": "This fence is small (buffer D ≥ equivalent radius R): the approaching warning cannot be computed; just-left and far-away alerts are kept.",
   "@fenceSmallFenceApproachUnavailable": {},
   "alertDetailConfidenceBasis": "Confidence basis",
   "@alertDetailConfidenceBasis": {},
-  "@alertDetailDeviceError": {},
-  "@alertDetailBand": {},
   "alertFencePhaseTitle": "{phase} · {fence}",
   "@alertFencePhaseTitle": {"placeholders": {"phase": {"type": "String"}, "fence": {"type": "String"}}}
 }
