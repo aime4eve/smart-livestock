@@ -45,6 +45,7 @@ public class FenceApplicationService {
     private final AlertRepository alertRepository;
     private final FenceZoneRepository fenceZoneRepository;
     private final LivestockRepository livestockRepository;
+    private final com.smartlivestock.ranch.domain.repository.SiteRepository siteRepository;
     private final BufferPolygonCalculator bufferPolygonCalculator;
     private final FenceLivestockCounter fenceLivestockCounter;
     private final SignalRevisionService signalRevisionService;
@@ -68,8 +69,30 @@ public class FenceApplicationService {
         }
         fence.setShape(command.shape() == null ? "polygon" : validateShape(command.shape()));
         fence.setGenerationMetadata(serializeGenerationMetadata(command.generationMetadata()));
+        // Issue #78: fences.site_id is NOT NULL; the create path used to leave
+        // it null, so every POST /fences failed with a 409 (found on dev during
+        // the P2 walkthrough).
+        com.smartlivestock.ranch.domain.model.Site site =
+                resolveSite(command.farmId(), command.siteId());
+        fence.setSiteId(site.getId());
+        if ("boundary".equals(fence.getFenceType())) {
+            boolean boundaryExists = fenceRepository.findByFarmId(command.farmId()).stream()
+                    .anyMatch(existing -> existing.isActive()
+                            && "boundary".equals(existing.getFenceType())
+                            && site.getId().equals(existing.getSiteId()));
+            if (boundaryExists) {
+                throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.boundaryExists");
+            }
+        }
         computeBufferPolygon(fence);
-        Fence saved = fenceRepository.save(fence);
+        Fence saved;
+        try {
+            saved = fenceRepository.save(fence);
+        } catch (DataIntegrityViolationException e) {
+            // Unique active boundary per site (uq_fences_site_boundary race).
+            log.warn("Fence create rejected by a database constraint", e);
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.boundaryExists");
+        }
         signalRevisionService.bumpStatus(
                 command.farmId(), SignalEventType.FENCE_SIGNAL_CHANGED,
                 "FENCE", saved.getId());
@@ -117,6 +140,41 @@ public class FenceApplicationService {
                         fenceLivestockCounter.countInFence(livestockList, f),
                         realtimeDistance(f, tracked)))
                 .toList();
+    }
+
+    /**
+     * The owning site for a new fence: an explicit site when supplied (must be
+     * ACTIVE and belong to the farm), else the farm's lowest-id ACTIVE site,
+     * else any site, else a freshly created fallback (pre-P4 farms).
+     */
+    private com.smartlivestock.ranch.domain.model.Site resolveSite(Long farmId, Long requestedSiteId) {
+        if (requestedSiteId != null) {
+            return siteRepository.findById(requestedSiteId)
+                    .filter(site -> farmId.equals(site.getFarmId()) && site.isActive())
+                    .orElseThrow(() -> new ApiException(
+                            ErrorCode.VALIDATION_ERROR, "error.fence.siteNotFound"));
+        }
+        List<com.smartlivestock.ranch.domain.model.Site> active =
+                siteRepository.findByFarmIdAndStatus(farmId, "ACTIVE");
+        if (!active.isEmpty()) {
+            return active.stream()
+                    .min(java.util.Comparator.comparing(
+                            com.smartlivestock.ranch.domain.model.Site::getId))
+                    .orElseThrow();
+        }
+        List<com.smartlivestock.ranch.domain.model.Site> all = siteRepository.findByFarmId(farmId);
+        if (!all.isEmpty()) {
+            return all.stream()
+                    .min(java.util.Comparator.comparing(
+                            com.smartlivestock.ranch.domain.model.Site::getId))
+                    .orElseThrow();
+        }
+        com.smartlivestock.ranch.domain.model.Site created = siteRepository.save(
+                new com.smartlivestock.ranch.domain.model.Site(farmId, "默认场区"));
+        if (created == null || created.getId() == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.siteRequired");
+        }
+        return created;
     }
 
     private boolean isThreeLevel(Long farmId) {

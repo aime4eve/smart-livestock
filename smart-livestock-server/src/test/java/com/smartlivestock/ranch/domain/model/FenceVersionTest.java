@@ -41,6 +41,8 @@ class FenceVersionTest {
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.AlertRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceZoneRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.SiteRepository.class),
                 new BufferPolygonCalculator(),
                 new com.smartlivestock.ranch.domain.service.FenceLivestockCounter(java.time.Clock.systemUTC()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
@@ -64,6 +66,8 @@ class FenceVersionTest {
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.AlertRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceZoneRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.SiteRepository.class),
                 new BufferPolygonCalculator(),
                 new com.smartlivestock.ranch.domain.service.FenceLivestockCounter(java.time.Clock.systemUTC()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),
@@ -88,6 +92,8 @@ class FenceVersionTest {
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.AlertRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceZoneRepository.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.SiteRepository.class),
                 new BufferPolygonCalculator(),
                 new com.smartlivestock.ranch.domain.service.FenceLivestockCounter(java.time.Clock.systemUTC()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalRevisionService.class),

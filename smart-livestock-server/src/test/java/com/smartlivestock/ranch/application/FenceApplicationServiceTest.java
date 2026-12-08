@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -47,6 +48,7 @@ class FenceApplicationServiceTest {
     @Mock private AlertRepository alertRepository;
     @Mock private FenceZoneRepository fenceZoneRepository;
     @Mock private LivestockRepository livestockRepository;
+    @Mock private com.smartlivestock.ranch.domain.repository.SiteRepository siteRepository;
     @Mock private BufferPolygonCalculator bufferPolygonCalculator;
     @Mock private SignalRevisionService signalRevisionService;
     @Mock private com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService
@@ -61,10 +63,17 @@ class FenceApplicationServiceTest {
     void setUp() {
         service = new FenceApplicationService(
                 fenceRepository, alertRepository, fenceZoneRepository, livestockRepository,
+                siteRepository,
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService, fenceValidationApplicationService,
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                 fenceAlertInvalidationService, identityQueryPort);
+        com.smartlivestock.ranch.domain.model.Site defaultSite =
+                new com.smartlivestock.ranch.domain.model.Site(1L, "Main Ranch");
+        defaultSite.setId(1L);
+        lenient().when(siteRepository.findByFarmIdAndStatus(1L, "ACTIVE"))
+                .thenReturn(List.of(defaultSite));
+        lenient().when(siteRepository.findById(1L)).thenReturn(Optional.of(defaultSite));
     }
 
     @Test
@@ -258,6 +267,50 @@ class FenceApplicationServiceTest {
         ArgumentCaptor<Fence> captor = ArgumentCaptor.forClass(Fence.class);
         verify(fenceRepository).save(captor.capture());
         assertEquals("boundary", captor.getValue().getFenceType());
+    }
+
+    @Test
+    void createFence_assignsTheFarmDefaultSite() {
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.createFence(new CreateFenceCommand(
+                1L, "test", TRIANGLE, "#FF0000", null, null, null));
+
+        ArgumentCaptor<Fence> captor = ArgumentCaptor.forClass(Fence.class);
+        verify(fenceRepository).save(captor.capture());
+        // Regression: fences.site_id is NOT NULL since the #78 migration; the
+        // create path used to leave it null and every POST /fences returned 409.
+        assertEquals(1L, captor.getValue().getSiteId());
+    }
+
+    @Test
+    void createFence_rejectsASecondActiveBoundaryInTheSameSite() {
+        Fence existing = new Fence(1L, "old boundary", TRIANGLE, "#FF0000");
+        existing.setSiteId(1L);
+        existing.setFenceType("boundary");
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(existing));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "new boundary", TRIANGLE, "#FF0000", "boundary", "polygon", null)));
+
+        assertEquals(ErrorCode.STATE_CONFLICT, ex.getCode());
+        verify(fenceRepository, never()).save(any());
+    }
+
+    @Test
+    void createFence_rejectsASiteFromAnotherFarm() {
+        com.smartlivestock.ranch.domain.model.Site other =
+                new com.smartlivestock.ranch.domain.model.Site(2L, "other");
+        other.setId(9L);
+        when(siteRepository.findById(9L)).thenReturn(Optional.of(other));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "test", TRIANGLE, "#FF0000", null, null, null, 9L)));
+
+        assertEquals(ErrorCode.VALIDATION_ERROR, ex.getCode());
+        verify(fenceRepository, never()).save(any());
     }
 
     @Test
