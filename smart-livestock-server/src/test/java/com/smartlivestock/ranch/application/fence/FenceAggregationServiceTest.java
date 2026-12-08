@@ -10,11 +10,13 @@ import com.smartlivestock.ranch.domain.service.SignedDistanceService;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FenceAggregationServiceTest {
 
@@ -38,6 +40,7 @@ class FenceAggregationServiceTest {
 
         assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.SAFE);
         assertThat(decision.phase()).isNull();
+        assertThat(decision.targetSiteId()).isNull();
     }
 
     @Test
@@ -47,8 +50,10 @@ class FenceAggregationServiceTest {
         assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.SITE_TRANSFER);
         assertThat(decision.phase()).isEqualTo(FenceState.JUST_LEFT);
         assertThat(decision.fenceId()).isEqualTo(home.getId());
+        assertThat(decision.targetSiteId()).isEqualTo(2L);
         assertThat(decision.severity()).isEqualTo(Severity.WARNING);
         assertThat(decision.messageKey()).isEqualTo("alert.fence.siteTransfer");
+        assertThat(decision.ambiguousSite()).isFalse();
     }
 
     @Test
@@ -57,6 +62,7 @@ class FenceAggregationServiceTest {
 
         assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.CROSS_SITE_ANOMALY);
         assertThat(decision.phase()).isEqualTo(FenceState.FAR);
+        assertThat(decision.targetSiteId()).isEqualTo(3L);
         assertThat(decision.severity()).isEqualTo(Severity.CRITICAL);
         assertThat(decision.messageKey()).isEqualTo("alert.fence.crossSite");
     }
@@ -72,11 +78,30 @@ class FenceAggregationServiceTest {
     }
 
     @Test
+    void escapeKeepsJustLeftPhaseWhenCloselyOutside() {
+        var decision = service.evaluate(1L, Map.of(1L, home), Set.of(),
+                point(LAT + 0.0010, LNG + 0.0004));
+
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.ESCAPE);
+        assertThat(decision.phase()).isEqualTo(FenceState.JUST_LEFT);
+        assertThat(decision.severity()).isEqualTo(Severity.CRITICAL);
+    }
+
+    @Test
+    void transferKeepsFarPhaseWhenBeyondBand() {
+        var decision = service.evaluate(1L, boundaries, adjacency, point(LAT + 0.00138, LNG + 0.0004));
+
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.SITE_TRANSFER);
+        assertThat(decision.phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
     void unassignedInsideBoundaryIsStateOnly() {
         var decision = service.evaluate(null, boundaries, adjacency, point(LAT + 0.0004, LNG + 0.0004));
 
         assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.UNASSIGNED_SITE);
         assertThat(decision.phase()).isNull();
+        assertThat(decision.targetSiteId()).isNotNull();
     }
 
     @Test
@@ -85,7 +110,7 @@ class FenceAggregationServiceTest {
 
         assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.UNASSIGNED_OUTSIDE);
         assertThat(decision.phase()).isEqualTo(FenceState.FAR);
-        assertThat(decision.fenceId()).isNotNull();
+        assertThat(decision.fenceId()).isEqualTo(distant.getId());
         assertThat(decision.severity()).isEqualTo(Severity.WARNING);
         assertThat(decision.messageKey()).isEqualTo("alert.fence.unassignedOutside");
     }
@@ -104,6 +129,73 @@ class FenceAggregationServiceTest {
         assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.NONE);
     }
 
+    @Test
+    void invalidHomeBoundaryIsNoneNotEscape() {
+        Fence badHome = new Fence();
+        badHome.setId(9L);
+        badHome.setFarmId(1L);
+        badHome.setSiteId(1L);
+        badHome.setFenceType("boundary");
+        badHome.setVertices(List.of(point(LAT, LNG), point(LAT, LNG + 0.0001)));
+        badHome.enable();
+
+        var decision = service.evaluate(1L, Map.of(1L, badHome), adjacency,
+                point(LAT + 0.0004, LNG + 0.0004));
+
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.NONE);
+    }
+
+    @Test
+    void disabledHomeBoundaryIsNone() {
+        Fence disabled = squareFence(1L, 1L, LAT, LNG);
+        disabled.disable();
+
+        var decision = service.evaluate(1L, Map.of(1L, disabled), adjacency,
+                point(LAT + 0.0004, LNG + 0.0004));
+
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.NONE);
+    }
+
+    @Test
+    void nullBoundaryValueIsSkipped() {
+        Map<Long, Fence> withNull = new HashMap<>();
+        withNull.put(1L, home);
+        withNull.put(2L, null);
+
+        var decision = service.evaluate(1L, withNull, adjacency,
+                point(LAT + 0.0004, LNG + 0.0004));
+
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.SAFE);
+    }
+
+    @Test
+    void nullPositionIsRejected() {
+        assertThatThrownBy(() -> service.evaluate(1L, boundaries, adjacency, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void nullAdjacencyMeansNonAdjacent() {
+        var decision = service.evaluate(1L, boundaries, null, point(LAT + 0.0010, LNG + 0.0004));
+
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.CROSS_SITE_ANOMALY);
+    }
+
+    @Test
+    void equalAreaOverlapIsDeterministicAndAmbiguous() {
+        Fence identicalAdjacent = squareFence(2L, 2L, LAT + 0.0005, LNG);
+        Fence identicalDistant = squareFence(3L, 3L, LAT + 0.0005, LNG);
+        Map<Long, Fence> map = Map.of(1L, home, 2L, identicalAdjacent, 3L, identicalDistant);
+
+        var decision = service.evaluate(1L, map, Set.of(2L),
+                point(LAT + 0.0010, LNG + 0.0004));
+
+        // Equal area and equal distance: lowest site id (2) wins.
+        assertThat(decision.scenario()).isEqualTo(FenceAggregationService.Scenario.SITE_TRANSFER);
+        assertThat(decision.targetSiteId()).isEqualTo(2L);
+        assertThat(decision.ambiguousSite()).isTrue();
+    }
+
     private static Fence squareFence(long id, long siteId, double lat, double lng) {
         double dLat = SIZE_M / LocalMetricProjection.METERS_PER_DEGREE_LAT;
         double dLng = SIZE_M / (LocalMetricProjection.METERS_PER_DEGREE_LAT
@@ -119,6 +211,7 @@ class FenceAggregationServiceTest {
                 point(lat + dLat, lng + dLng),
                 point(lat + dLat, lng)));
         fence.setBufferDistance(50);
+        fence.enable();
         return fence;
     }
 
