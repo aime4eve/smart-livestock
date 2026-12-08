@@ -3116,6 +3116,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get livestockSearchHint => '搜索编号或品种';
 
   @override
+  String get livestockEmpty => '暂无牲畜';
+
+  @override
+  String get livestockSearchEmpty => '未找到匹配的牲畜';
+
+  @override
   String livestockPaginationInfo(
     Object currentPage,
     Object totalPages,

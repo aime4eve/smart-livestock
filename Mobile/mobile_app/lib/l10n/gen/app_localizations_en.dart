@@ -3193,6 +3193,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livestockSearchHint => 'Search by code or breed';
 
   @override
+  String get livestockEmpty => 'No livestock yet';
+
+  @override
+  String get livestockSearchEmpty => 'No matching livestock';
+
+  @override
   String livestockPaginationInfo(
     Object currentPage,
     Object totalPages,
