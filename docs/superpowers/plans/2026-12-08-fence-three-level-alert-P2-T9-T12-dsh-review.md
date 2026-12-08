@@ -262,3 +262,145 @@ M1、M2 需要产品 / spec 裁决后实现；L1–L7 可随修复顺带处理�
 - 原型保真与浏览器端到端走查未做（本次只做了 widget 探针）。
 - L7 的 60×600 m 结论为代码推导，未运行；性能（每 fix 投影次数）未压测。
 - 作者在 T10 中“verify_claims 通过”的自述无法复核（提交中没有报告）。
+
+---
+
+# 增量复审：提交 2a71814c（2026-12-08 16:55–17:25，第四轮）
+
+> 同一评审员、同一只读纪律：未修改任何仓库文件（探针源码在 `/tmp/t912-probe/`、`/tmp/t912-inc/`）。范围按作者建议限定为“该提交本身 + H1/H2/M1–M6 回归”，L 级问题只做抽查。原 H/M/L 编号保持不变，新问题用 N 编号。行号均为 HEAD = `2a71814c` 上的实际行号。
+
+## 9. 增量元数据
+
+| 项 | 值 |
+| --- | --- |
+| 评审对象 | 提交 `2a71814c` `fix(ranch): close the P2 T9–T12 review findings`（父提交 `b48f747e`；40 个文件，+1370/−167；作者 aime4eve，2026-12-08 16:53） |
+| 工作区 | 同上 worktree，HEAD = `2a71814c`，评审开始时 `git status --porcelain` 为空 |
+| 评审时间 | 2026-12-08 16:55–17:25（Asia/Shanghai） |
+| 评审环境 | 本机 `hktdeiMac.local`；远程 `172.22.1.123` testbed（`scripts/remote-integration-test.sh`） |
+| 结论 | **不通过（增量）**——H1 已修复并有真实生命周期测试，M2/M3/M4/M5/M6 已落实；但 M1 的修法在一个未覆盖的交叉场景引入 1 个新的 High（N1），H2 的修法对区域 FAR 行仍然失效（N2），另有 1 个被本提交扩大的存量前端缺陷（N3）。三处都是小改动，修复后只需复审这三点。 |
+
+## 10. 增量验证记录
+
+| # | 命令 | 结果 |
+| --- | --- | --- |
+| 1 | `git log --oneline -3`、`git show --stat 2a71814c`、`git status --porcelain` | 仅 1 个新提交；开始时工作区干净，结束时只有本文是未提交修改 |
+| 2 | `./gradlew compileJava compileTestJava --rerun-tasks -q` | `COMPILE_EXIT=0` |
+| 3 | `./gradlew test --tests` 本提交涉及的 15 个测试类（引擎、引擎+生命周期、生命周期、失效服务、聚合、关联、状态机、推送 ×2、消费者、文案、AlertDto、FenceApplicationService、SignalQueryService、FenceVersion） | `BUILD SUCCESSFUL in 1m 8s`，`TEST_EXIT=0`；XML 合计 151 条，failures 0 / errors 0 / skipped 0 |
+| 4 | Java 探针 `T912IncProbe`（真实引擎 + 真实 `FenceAlertLifecycleService` + 真实 `FenceAlertInvalidationService`，内存仓库按新 JPQL 语义实现） | 11 个场景全部按预期复现，`JAVA_EXIT=0`，日志 `/tmp/t912-inc/probe.log` |
+| 5 | `flutter analyze` | 14 条 info，`ANALYZE_EXIT=1`（info 致命），**没有一条落在本提交改动的文件里**（存量：`api_client.dart:63`、`save_downloaded_file_web.dart`、`estrus_detail_page.dart` 等） |
+| 6 | `flutter test test/features/alerts test/features/ranch test/features/fence test/features/pages` | `01:07 +350 ~1: All tests passed!` |
+| 7 | Dart 探针（`/tmp/t912-inc/dartprobe/copywith_probe_test.dart`） | `COPYWITH_PROBE before: phase=FAR isRebased=true distance=120.0 | after copyWith(read:true): phase=null isRebased=false distance=null read=true` |
+| 8 | `./scripts/precheck-ci.sh`（17:10–17:17） | 后端全量 `BUILD SUCCESSFUL in 1m 52s`（本机 XML 407 suites / 2189 tests / failures 0 / errors 0 / skipped 10）；Flutter analyze（info 不致命）；Flutter 全量 `02:33 +1081 ~4: All tests passed!`；“🟢 预检全绿”；`PRECHECK_EXIT=0` |
+| 9 | `./scripts/remote-integration-test.sh`（17:12，rsync 本工作区到 123 testbed） | `BUILD SUCCESSFUL in 1m 55s`，“🟢 远程测试全绿”，`REMOTE_DEFAULT_EXIT=0`（其 XML 随即被第 10 项覆盖，计数不可得） |
+| 10 | `./scripts/remote-integration-test.sh --target GpsAlertFlowTest --skip-sync` | `BUILD SUCCESSFUL in 4s`，`REMOTE_TARGET_EXIT=0`；远程 XML 3 suites / 12 tests / failures 0 / errors 0 / skipped 0（仍全部是 LEGACY 用例） |
+| 11 | `python3 -I tools/verify_claims.py <本文>` | 32 PASS / 54 FAIL；`file:line` 与 `/api/v1` 两类 0 FAIL；FAIL 全部是反引号内的类名 / 方法名 / 字段名 / 已删除的 arb 键被启发式当成 i18n 键（误报）；本文不含“”界面全值断言 |
+
+## 11. 提交自述反向核对
+
+| 提交信息中的自述 | 独立核实 | 结论 |
+| --- | --- | --- |
+| H1 “聚合清扫只触及挂在 boundary 上的行，区域的 FAR 行得以保留” | `FenceAlertLifecycleService.java:149-160`；探针 S1、S12；`ThreeLevelFenceAlertEngineLifecycleTest.java:135` | ✅ 属实 |
+| H2 “失效按 THREE_LEVEL 门控” | `FenceApplicationService.java:122-126`、`:184-185`、`:218-219`；`FenceApplicationServiceTest.java:293` | ✅ 属实 |
+| H2 “只恢复新几何下确实失效的行” | 区域 JUST_LEFT / APPROACHING 行按当前位置保留（探针 S2 前半段，`FenceAlertInvalidationServiceTest.java:66`、`:78`）；**区域 FAR 行必被恢复**（探针 S2 后半段） | ⚠️ 对区域 FAR 行不属实（N2） |
+| M1 “DISMISSED 行在下一条可信 fix 重建” | 区域与 boundary 的 APPROACHING 成立（探针 S1c、S3）；boundary 的 JUST_LEFT / FAR 生成幽灵行（探针 S1、S1b） | ⚠️ 部分属实（N1） |
+| M2、M3 | 探针 S4、S5 | ✅ 属实 |
+| M4 | `PushDispatchServiceTest.java:254`、`:263`、`:275` | ✅ 属实（查询层过滤见 N9） |
+| M5 | 探针 S7（后端门控）；3 个前端消费方为代码阅读 | ✅ 属实（无测试） |
+| M6 | `fence_phase_style.dart:25-45`、`fence_phase_style_test.dart:8-12` | ✅ 属实 |
+| “新增引擎 + 真实生命周期集成测试” | `ThreeLevelFenceAlertEngineLifecycleTest.java:73` 用真实生命周期服务 + 内存仓库 | ✅ 属实，但属单测级，不是 Testcontainers |
+| “precheck-ci.sh green（后端全量 + 1081 Flutter）” | 第 10 节 #8，数字一致 | ✅ 属实 |
+| “remote-integration-test.sh green” | 第 10 节 #9、#10 | ✅ 属实 |
+
+## 12. 增量问题清单
+
+### High
+
+#### N1 手动 DISMISS 边界上的聚合告警后，下一条 fix 会生成一条挂在 boundary 上的幽灵 `alert.fence.boundaryApproach` 行
+
+- 现象：牲畜离开 home boundary 后，boundary 行的 phase 是 JUST_LEFT 或 FAR，行本身是聚合告警（键为 `alert.fence.escape` 等，挂在 home boundary 的 `fence_id` 上）。用户手动 DISMISS 它。下一条同状态 fix 里，`ThreeLevelFenceAlertEngine.java:129-132` 的条件成立（`from == to`、`to != SAFE`、boundary 的 `toCreate` 为空），`recreateIfDismissed`（`:136-148`）在（牲畜, boundary, phase）的历史里取到的“最新一行”正是刚被 DISMISS 的聚合行，于是用 `messageKey(fence, phase)` = `alert.fence.boundaryApproach`、`FENCE_APPROACH`、`WARNING` 新建一行（`:144-147`）；紧接着 `applyAggregate` 又新建一条真正的 ESCAPE 行。
+- 证据：探针 S1（FAR）与 S1b（JUST_LEFT）——日志 `Created FENCE_APPROACH alert … fence [100] phase [FAR] key [alert.fence.boundaryApproach]`，同一条 fix 内 ESCAPE 也被重建，boundary 上 ACTIVE 行数 = 2；之后不再累积；回到栏内才一起被恢复。
+- 影响：(a) 告警列表多出一张“已经远离围栏 · <boundary>”或“刚离开围栏 · <boundary>”的琥珀色卡片（`fence_phase_style.dart:29`），聚合清扫不认 `boundaryApproach` 键（`FenceAlertKeys.java:22-26`），它会一直留到 boundary 状态变化；(b) 幽灵行是 ACTIVE 且 phase = FAR，能通过 `PushDispatchService.java:163` 的 `shouldPush`，推送正文按 `alert.fence.boundaryApproach` 本地化成“接近围栏”——而牲畜实际在栏外；随后新建的 ESCAPE（CRITICAL）不会被 WARNING 推送合并（`:190-194`），一次离开推两条；(c) 围栏状态卡把同一头牲畜计成两行。
+- 根因：`recreateIfDismissed` 没有“boundary 只重建 APPROACHING”的守卫，与主路径不对称（状态机对 boundary 会过滤掉非 APPROACHING 的新建，`FenceStateMachine.java:38-42`）；聚合行本就由 `applyAggregate` 负责重建，不需要在这里再建。
+- 建议：在 `:144` 的判定之前加 `if (isBoundary(fence) && phase != FenceState.APPROACHING) return;`；补一条引擎 + 真实生命周期用例（DISMISS ESCAPE 后下一条 fix：恰 1 行、键仍是聚合键）。
+- 置信度：高（真实引擎 + 真实生命周期服务复现，FAR / JUST_LEFT 两种）。
+
+### Medium
+
+#### N2 编辑区域几何时，区域 FAR 行必定被当作聚合行恢复，且之后不再重建（H2 在区域 FAR 行上原样存在）
+
+- 现象：区域 FAR 行的键是 `alert.fence.escape`（`ThreeLevelFenceAlertEngine.java:386`）。`FenceAlertInvalidationService.java:69-71` 只按 message key 判断是否聚合行（`FenceAlertKeys.java:41-43`），所以修改该区域的几何或缓冲距离时，这行一律以 `GEOMETRY_CHANGED` 恢复。
+- 证据：探针 S2——区域 JUST_LEFT 行编辑后保留（`resolved=0`）；推进到 FAR 后再编辑，`resolved=1`；之后的 fix 不再重建（同状态且状态是 AUTO_RESOLVED 而非 DISMISSED）。结果是牲畜在区域外 60 m 却没有任何 ACTIVE 告警，直到重新进入再离开。
+- 影响：H2 的核心风险（仍然成立的告警丢失）在区域 FAR 行上没有修掉；这是原 H1 键冲突的第三个受影响点。
+- 建议：聚合判定同时要求围栏类型为 boundary（把 `boundaryIds` 或 `fence.getFenceType()` 传入失效服务）——`AGGREGATE` 的注释“only boundary fences carry them”正是这个前提，但代码没有强制。给区域 FAR 单独键更彻底，但涉及 spec/文案口径，先打补丁即可。
+- 置信度：高。
+
+#### N3 `RanchAlertData.copyWith` 不透传三级字段：牧场页标记已读后，卡片立刻退回 legacy 渲染
+
+- 现象：`ranch_models.dart:462-484` 的 `copyWith` 只传 `read / distance / direction / resolvedType / resolvedAt`，不传 `phase / alertConfidence / qualitySource / signedDistanceM / messageKey`；牧场页标记已读（`ranch_controller.dart:58-70`，`:63`）后，该行直到下一次刷新都按类型渲染。
+- 证据：第 10 节 #7 的探针输出。
+- 影响：已读后标题从“已经远离围栏 · X”变回类型文案，距离消失，`isRebased` 变 false、重基线标签消失（`ranch/alert_card.dart:114`）。前四个字段自 T10（`e1c80568`）起就缺失——这是我在上一轮评审漏掉的；本提交新增 `messageKey` 时没有一并修复，缺口扩大。
+- 建议：`copyWith` 透传 5 个字段；`ranch_models_test.dart` 补一条断言。
+- 置信度：高。
+
+### Low
+
+#### N4 每个 fix 加载（牲畜, 围栏）的全部告警历史
+
+`recreateIfDismissed`（`ThreeLevelFenceAlertEngine.java:137-139`）通过 `findByLivestockIdAndFenceId`（`SpringDataAlertRepository.java:53`）取全量历史再在内存里取最新一行；同状态是该引擎最常见的分支，每个关联围栏每条 fix 都执行一次，历史越多越慢（dev 库已 AUTO_RESOLVED 约 2900 行）。建议改成“最新一行”查询，或只查 DISMISSED。
+
+#### N5 几何变更对 boundary 上的聚合行一律“恢复 + 下一 fix 新建”
+
+`FenceAlertInvalidationService.java:25-26` 的类注释明确这是有意取舍。后果是时间线多出一对“已恢复 / 新建”，合并窗口（默认 5 分钟）后会再次推送。spec §4.9 的口径是只恢复不再成立的行；建议用 `FenceAggregationService` 按当前位置重算场景，仍成立的保留。
+
+#### N6 arb 残留 4 组孤儿 `@` 元数据
+
+本提交删除了 `alertFenceLowConfidenceNote`、`alertFenceUnassigned`、`alertDetailDeviceError`、`alertDetailBand` 的值，但保留了元数据（`app_zh.arb:7575`、`:7578`、`:7583`、`:7584`；`app_en.arb:7446`、`:7449`、`:7454`、`:7455`）。gen-l10n 目前容忍，属于死数据，建议一并删除。
+
+#### N7 `fenceStatus` 的 THREE_LEVEL 门控没有测试，且位置偏后
+
+`SignalQueryService.java:419-423` 的门控放在 legacy 类型判断之后：THREE_LEVEL 牧场若残留 phase 为空的旧行，仍返回 BREACH / APPROACH（探针 S7 第 3 段）。按 §9.3 runbook 先回填 phase 可以规避，但 `SignalQueryServiceTest` 只改了构造器，门控本身零覆盖；建议门控前移并补 3 条用例（无行 / 有旧行 / 有 phase 行）。
+
+#### N8 牧场页“场外”口径随 M5 扩大
+
+`ranch_page.dart:1146-1148` 把 JUST_LEFT 并入“场外”，`signalOutsideFenceCount`（`:251`）与“场外”面板随之包含仍在预警带内的牲畜；面板里的行对 FAR 仍是琥珀色圆点（`:1346`），与地图的红色脉冲不一致。需要用户确认“场外”是否包含刚离开；若包含，圆点颜色应随 severity。
+
+#### N9 测试缺口
+
+以下交叉场景仍无用例：boundary 的 JUST_LEFT / FAR 被 DISMISS 后的重建（N1）、区域 FAR 行与失效服务（N2）、`forceUpdateFence` 与 `deleteFence` 的接线、`fenceStatus` 门控、3 个前端 `fenceStatus` 消费方。`findRecentlyPushedByLivestockId` 的 JPQL 类型 / phase 过滤只有 mock 层验证；远程跑的是 schema / 装配集，不覆盖该查询语义。
+
+## 13. H1/H2/M1–M6 回归对照
+
+| 编号 | 作者修法 | 独立证据 | 结论 |
+| --- | --- | --- | --- |
+| H1 | `resolveAggregates` 增加 `boundaryFenceIds`，只清扫挂在 boundary 上的行 | 探针 S1、S12；`ThreeLevelFenceAlertEngineLifecycleTest.java:135` | ✅ 已修复 |
+| H2 | 失效处理按 `farms.alert_mode` 门控；按当前位置判断是否保留；`deleteFence` 接线 | LEGACY 隔离 `FenceApplicationServiceTest.java:293`；按位置保留 探针 S2 前半段；`deleteFence` 探针 S10 | ⚠️ 部分：区域 FAR 行必被恢复（N2） |
+| M1 | 同状态且无新建时，若最新一行是 DISMISSED 则重建 | 区域 / APPROACHING：探针 S1c、S3；`ThreeLevelFenceAlertEngineLifecycleTest.java:154` | ⚠️ 部分：boundary 的 JUST_LEFT / FAR 生成幽灵行（N1） |
+| M2 | 区域集合 = 当前 site ∪ previous 所在 site ∪ 有 ACTIVE 告警的 site | 探针 S4 | ✅ 已修复 |
+| M3 | 关联集合 = 7 天内任意状态 ∪ 全部 ACTIVE | 探针 S5 | ✅ 已修复 |
+| M4 | 非 ACTIVE 行不推；合并窗口只看三级围栏行；WARNING 不吞 CRITICAL | `PushDispatchServiceTest.java:254`、`:263`、`:275` | ✅ 已修复（查询过滤未在真库验证，N9） |
+| M5 | 位置兜底仅 LEGACY 生效；3 个前端消费方识别 FAR / JUST_LEFT | 探针 S7；`livestock_signal_summary.dart:106`、`:116-117`；`ranch_fence_tab.dart:403-404`；`ranch_page.dart:1146-1148` | ✅ 已修复（无测试，N7 / N8） |
+| M6 | FAR 按 severity 取色 | `fence_phase_style.dart:25-45`；`fence_phase_style_test.dart:8-12` | ✅ 已修复 |
+| L1 | 小围栏 OK → MARGINAL | 引擎单测（40×40 用例期望改为 MARGINAL） | ✅ |
+| L2 | `AlertDto.messageKey` + 列表 / 牧场卡片重基线标签 | `AlertDtoTest`；`features/alerts/presentation/widgets/alert_card.dart`（`if (alert.isRebased)` 分支）；`features/ranch/presentation/widgets/alert_card.dart:114` | ⚠️ 部分：标记已读后字段丢失（N3） |
+| L3 | 删除 4 个 0 引用 key | arb diff | ⚠️ 部分：“当前设备误差 eP95M”仍未展示 |
+| L6 | `deleteFence`（保留历史）接线 | 探针 S10 | ✅（无用例） |
+| M7、L4、L5、L7 | 未处理 | — | ⏸ 作者建议另开工单；M7（T12 集成测试仍只跑 LEGACY）不建议推迟到 P3 之后 |
+
+## 14. 做得好
+
+- 新增 `ThreeLevelFenceAlertEngineLifecycleTest`，用真实生命周期服务覆盖 H1 / M1——这是这一轮最有价值的测试资产，正是它让 H1 的修复可被独立验证。
+- 失效处理按牧场模式门控，LEGACY 牧场的行为回到 #78 之前，不再被三级逻辑波及。
+- 推送三条规则（非 ACTIVE 不推、WARNING 不吞 CRITICAL、合并限定三级围栏行）都有单测；颜色按 severity 区分并配了测试。
+- 查询过滤把推送合并限定在三级围栏行，语义清楚，便于后续加索引。
+- 提交信息逐条对应评审编号，可核对；只有 H2、M1 两处表述比实际乐观。
+
+## 15. 增量结论
+
+**不通过（增量）。** 合并前必做：N1（一行守卫）、N2（聚合判定加围栏类型）、N3（`copyWith` 透传）。三者修完只需复审这三点。M7 与 L3 的 eP95M 部分建议不要推迟到 P3 之后；L4 / L5 / L7 可按作者建议开后续工单。
+
+## 16. 增量：无法验证的断言
+
+- `findRecentlyPushedByLivestockId` 等三条 JPQL 在真库的语义（远程跑的是 schema / 装配集）。
+- 推送端到端（无 APNs 凭据，只有单测与代码推演）。
+- N1 / N2 在真库 + 唯一索引下的行为：探针为内存仓库，按新 JPQL 语义手工实现。
+- 性能（每 fix 查询次数、历史加载）未压测。
