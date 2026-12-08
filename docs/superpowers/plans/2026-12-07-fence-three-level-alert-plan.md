@@ -216,9 +216,14 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 - `GpsLogEventConsumer` 集成：`:213-225`（`:222`）、`:246-251` 在 THREE_LEVEL 下由 `onRebaseline` 替代；`:265-267` 取消短路；LEGACY 路径零改动。
 - **验证**：flag 切换；LEGACY 现有测试全部通过。
 
-#### P2-T10 旧消费方 + 前端 type 渲染（≤30min，N4/N12/P-M2）
+#### P2-T10a HTML 高保真原型（≤30min 初稿，B 方案）
+- 产出 `docs/prototypes/2026-12-08-fence-three-level-alert-prototype.html`：告警列表三级、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态。
+- 页面含 `:root` 设计令牌，与 `AppColors` / `AppSpacing` 同源；文案 key 提案见原型页脚。
+- **验证**：用户确认原型；确认后才进入 P2-T10。
+
+#### P2-T10 旧消费方 + 前端 phase 渲染（≤30min，N4/N12/P-M2）
 - `SignalQueryService:315-321`、#28 sweeper、`L3Verdict`/Metrics、Pairing。
-- 前端 `alert_card.dart:257,276`、`alert_detail_sheet.dart:578,654`、`fence_status_card.dart:43-53`、`livestock_map_marker.dart:62,95,224` 改读 phase+severity+messageKey。
+- 前端 `alert_card.dart:257,276`、`alert_detail_sheet.dart:578,654`、`fence_status_card.dart:43-53`、`livestock_map_marker.dart:62,95,224` 改读 phase+severity+messageKey；视觉按 P2-T10a 原型。
 - **验证**：相关单测/前端测试；截图；完成后跑 `python3 -I tools/verify_claims.py` 复核前端行号（L5）。
 
 #### P2-T11 失效事件（≤30min，P-H3）
@@ -420,6 +425,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 5. **P5-T6 反馈规则**：30% 阈值与 1.2 系数需用户确认。
 6. **`fence_zones`/`ZONE_APPROACH`**：本议题不动，另立工单。
 7. **P6 未交付兼容**：由 Auto Provider 保证；P1–P5 验收不依赖 P6。
+8. **P2-T10a 原型**：`docs/prototypes/2026-12-08-fence-three-level-alert-prototype.html`，待用户确认后再实现 P2-T10 前端。
 
 ---
 

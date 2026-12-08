@@ -724,6 +724,7 @@ public interface DeviceQualityProvider {
 
 - 围栏页：场区/区域树、地图分层、小围栏提示、boundary 重叠警告、无 boundary 提示。
 - 告警页：三级 phase、severity、低置信标签、反馈按钮；同事件不重复；ZONE_EXIT 不被渲染成红色「越栏」。
+- UI 高保真：`docs/prototypes/2026-12-08-fence-three-level-alert-prototype.html`（P2-T10a，B 方案）；实现前需用户确认。
 - 设备质量页：E、置信度、样本数、更新时间。
 - 新端点逐个 curl 冒烟（AGENTS.md #25）；鉴权/归属校验逐端点验证（N10）。
 - 新页面可达性倒查（角色、入口、点击次数）。

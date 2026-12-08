@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三级围栏预警 · 高保真原型（issue #78 / P2-T10a）</title>
+<style>
+:root{
+  /* ── Color tokens — mirrored 1:1 from AppColors ── */
+  --primary:#2F6B3B;--primary-dark:#244F2D;--primary-soft:#E3F0E4;--accent:#8BA95A;
+  --surface:#F8F6F0;--surface-alt:#FFFFFF;--surface-muted:#F2F0EA;--border:#D7D2C6;
+  --text-primary:#263126;--text-secondary:#617061;
+  --success:#4C9A5F;--success-strong:#2F7D44;--success-soft:#E4F3E8;
+  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;
+  --danger:#C2564B;--danger-strong:#B3352C;--danger-soft:#FBE8E6;
+  --info:#4A7F9D;--info-strong:#315F79;--info-soft:#E7F1F6;
+  --map-green:#DCE8D5;
+  --fence-approach:#454F45;--fence-breach:#1A1F1A;
+  /* ── Space tokens — mirrored from AppSpacing ── */
+  --xs:4px;--sm:8px;--md:12px;--lg:16px;--xl:24px;--xxl:32px;
+  /* ── Radius tokens ── */
+  --radius-sm:8px;--radius-md:10px;--radius-lg:12px;--radius-pill:999px;
+  /* ── Shadow tokens ── */
+  --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
+  --shadow-elev:0 4px 16px rgba(38,49,38,.12);
+  --phone-w:390px;--phone-h:844px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
+.page-head{max-width:1320px;margin:0 auto 8px;text-align:center}
+.page-head h1{font-size:20px;font-weight:800;color:var(--primary-dark)}
+.page-head p{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.6;max-width:980px;margin-left:auto;margin-right:auto}
+.flow-grid{display:flex;flex-wrap:wrap;gap:30px;justify-content:center;margin:22px auto 0;max-width:1320px}
+.screen-group{display:flex;flex-direction:column;align-items:center;gap:8px}
+.screen-label{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:6px}
+.screen-label .num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.screen-sublabel{font-size:11px;color:var(--text-secondary);max-width:340px;text-align:center;line-height:1.5}
+.phone{width:var(--phone-w);height:var(--phone-h);background:var(--surface);border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1a1a1a,0 0 0 9px #2a2a2a,0 20px 50px rgba(0,0,0,.25);position:relative;display:flex;flex-direction:column;flex-shrink:0}
+.status-bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;flex-shrink:0}
+.status-bar .right{display:flex;align-items:center;gap:5px;font-size:11px}
+.appbar{padding:2px 14px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.appbar h1{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.appbar .back{font-size:18px;color:var(--text-primary);width:24px}
+.appbar .spacer{flex:1}
+.appbar .action{font-size:16px;color:var(--text-secondary);padding:2px 4px}
+.screen-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:0 14px}
+.scroll::-webkit-scrollbar{width:0}
+.home-bar{height:5px;width:134px;border-radius:3px;background:var(--text-primary);opacity:.85;margin:0 auto 8px;flex-shrink:0}
+
+/* ── Alert list ── */
+.seg{display:flex;gap:7px;padding:4px 0 10px}
+.seg .pill{font-size:11px;font-weight:700;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:5px 11px}
+.seg .pill.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.alert-card{display:flex;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);margin-bottom:9px;overflow:hidden}
+.alert-bar{width:4px;flex-shrink:0}
+.alert-bar.approaching{background:var(--warning)}
+.alert-bar.just-left{background:var(--warning-strong)}
+.alert-bar.far{background:var(--danger)}
+.alert-body{flex:1;padding:10px 11px}
+.alert-top{display:flex;align-items:flex-start;gap:8px}
+.alert-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.alert-icon.approaching{background:var(--warning-soft);color:var(--warning-strong)}
+.alert-icon.just-left{background:var(--warning-soft);color:var(--warning-strong)}
+.alert-icon.far{background:var(--danger-soft);color:var(--danger-strong)}
+.alert-main{flex:1;min-width:0}
+.alert-title{font-size:13px;font-weight:800;line-height:1.3}
+.alert-sub{font-size:11px;color:var(--text-secondary);margin-top:2px;line-height:1.45}
+.alert-time{font-size:10px;color:var(--text-secondary);white-space:nowrap;padding-top:1px}
+.alert-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{font-size:9.5px;font-weight:700;border-radius:var(--radius-pill);padding:2px 7px;line-height:1.5}
+.chip.ok{background:var(--success-soft);color:var(--success-strong)}
+.chip.marginal{background:var(--warning-soft);color:var(--warning-strong)}
+.chip.low{background:var(--danger-soft);color:var(--danger-strong)}
+.chip.source{background:var(--surface-muted);color:var(--text-secondary)}
+.chip.phase{background:var(--info-soft);color:var(--info-strong)}
+.note{display:flex;gap:6px;background:var(--warning-soft);border:1px solid color-mix(in srgb,var(--warning) 25%,white);border-radius:var(--radius-sm);padding:7px 8px;margin:8px 0 10px;font-size:10.5px;color:var(--warning-strong);line-height:1.5}
+.note .ico{flex-shrink:0}
+.sec-head{display:flex;align-items:center;gap:6px;margin:12px 0 8px}
+.sec-head .dot{width:3px;height:12px;border-radius:2px;background:var(--primary)}
+.sec-head .dot.red{background:var(--danger)}
+.sec-head .t{font-size:13px;font-weight:700}
+.sec-head .sub{margin-left:auto;font-size:10px;color:var(--text-secondary);font-weight:600}
+
+/* ── Detail ── */
+.hero{background:linear-gradient(135deg,var(--hero-g1),var(--hero-g2),var(--hero-g3));border-radius:var(--radius-lg);padding:14px;color:#fff;box-shadow:var(--shadow-elev);margin:6px 0 12px}
+.hero .kicker{font-size:10px;font-weight:700;opacity:.82;letter-spacing:.4px}
+.hero .title{font-size:17px;font-weight:800;margin-top:3px}
+.hero .sub{font-size:11px;opacity:.9;margin-top:4px}
+.hero .chips{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
+.hero .chip{background:rgba(255,255,255,.18);color:#fff}
+.hero .chip.ok{background:rgba(255,255,255,.2)}
+.card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:12px;margin-bottom:10px}
+.card h3{font-size:12px;font-weight:800;margin-bottom:8px}
+.timeline{position:relative;padding-left:18px}
+.timeline::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:2px;background:var(--border)}
+.tl-row{position:relative;padding:0 0 12px 4px}
+.tl-row:last-child{padding-bottom:0}
+.tl-dot{position:absolute;left:-17px;top:3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--border);background:var(--surface-alt)}
+.tl-row.approaching .tl-dot{border-color:var(--warning);background:var(--warning-soft)}
+.tl-row.just-left .tl-dot{border-color:var(--warning-strong);background:var(--warning-soft)}
+.tl-row.far .tl-dot{border-color:var(--danger);background:var(--danger-soft)}
+.tl-title{font-size:11.5px;font-weight:700}
+.tl-meta{font-size:10px;color:var(--text-secondary);margin-top:1px}
+.kv{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px dashed var(--border)}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--text-secondary)}
+.kv .v{font-weight:700}
+.feedback{display:flex;gap:7px;margin-top:9px}
+.btn{flex:1;border:1px solid var(--border);background:var(--surface-alt);border-radius:var(--radius-sm);padding:8px;font-size:11px;font-weight:700;color:var(--text-secondary);text-align:center}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.danger{background:var(--danger-soft);border-color:var(--danger);color:var(--danger-strong)}
+
+/* ── Fence status card ── */
+.fence-card{background:var(--surface-alt);border:1px solid color-mix(in srgb,var(--danger) 25%,white);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);margin:6px 0 10px;overflow:hidden}
+.fence-head{display:flex;align-items:center;gap:8px;padding:10px}
+.fence-ico{width:30px;height:30px;border-radius:9px;background:var(--danger-soft);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:15px}
+.fence-head .t{font-size:11px;font-weight:800}
+.fence-head .sub{font-size:9px;color:var(--text-secondary);margin-top:1px}
+.fence-rows{border-top:1px solid var(--border)}
+.fence-row{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.fence-row:last-child{border-bottom:0}
+.fence-row .code{font-size:11px;font-weight:800;width:64px}
+.fence-row .fname{font-size:10px;color:var(--text-secondary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fence-row .state{font-size:9.5px;font-weight:800;border-radius:var(--radius-pill);padding:2px 7px}
+.state.approaching{background:var(--warning-soft);color:var(--warning-strong)}
+.state.just-left{background:var(--warning-soft);color:var(--warning-strong)}
+.state.far{background:var(--danger-soft);color:var(--danger-strong)}
+.state.safe{background:var(--success-soft);color:var(--success-strong)}
+
+/* ── Map markers ── */
+.map{position:relative;height:330px;background:linear-gradient(160deg,#DCE8D5,#C9DCC0);border-radius:var(--radius-lg);overflow:hidden;margin-top:4px}
+.map .road{position:absolute;height:8px;background:#EFE9DA;border-radius:4px;transform:rotate(-18deg)}
+.map .road.r1{left:-20px;top:110px;width:460px}
+.map .road.r2{left:90px;top:230px;width:360px;transform:rotate(12deg)}
+.map .fence{position:absolute;border:2px dashed var(--fence-approach);border-radius:14px;opacity:.55}
+.map .fence.f1{left:34px;top:58px;width:220px;height:170px}
+.map .fence.f2{left:250px;top:190px;width:110px;height:100px}
+.marker{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--success);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.marker.safe{left:80px;top:100px;border:2px solid #fff}
+.marker.approaching{left:190px;top:150px;background:var(--warning);border:2px dashed var(--fence-approach)}
+.marker.just-left{left:260px;top:115px;background:var(--warning-strong);border:2px solid var(--warning-strong);box-shadow:0 0 0 6px rgba(210,138,45,.18),0 2px 6px rgba(0,0,0,.2)}
+.marker.far{left:300px;top:245px;background:var(--danger);border:2px solid var(--danger-strong);box-shadow:0 0 0 7px rgba(194,86,75,.20),0 2px 6px rgba(0,0,0,.2)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.legend .item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:4px 8px}
+.legend .swatch{width:12px;height:12px;border-radius:50%;background:var(--success);border:2px solid #fff}
+.legend .swatch.approaching{background:var(--warning);border:2px dashed var(--fence-approach)}
+.legend .swatch.just-left{background:var(--warning-strong);border:2px solid var(--warning-strong);box-shadow:0 0 0 3px rgba(210,138,45,.18)}
+.legend .swatch.far{background:var(--danger);border:2px solid var(--danger-strong);box-shadow:0 0 0 3px rgba(194,86,75,.20)}
+
+/* ── Key map ── */
+.key-map{max-width:1180px;margin:34px auto 0;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:18px}
+.key-map h2{font-size:14px;font-weight:800;color:var(--primary-dark);margin-bottom:8px}
+.key-map p{font-size:11px;color:var(--text-secondary);line-height:1.6;margin-bottom:10px}
+.key-map table{width:100%;border-collapse:collapse;font-size:11px}
+.key-map th,.key-map td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.key-map th{color:var(--text-secondary);font-weight:700;background:var(--surface-muted)}
+.key-map code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--primary-dark);background:var(--primary-soft);padding:1px 4px;border-radius:4px}
+.key-map .warn{color:var(--warning-strong)}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>三级围栏预警 · 高保真原型</h1>
+  <p>
+    issue #78 / P2-T10a（B 方案）。覆盖告警列表三级阶段、置信标签、质量来源、详情时间线、围栏状态卡、地图标记四态。
+    颜色/间距/圆角与 <code>AppColors</code> / <code>AppSpacing</code> 同源；文案 key 见页脚对照表。
+    <strong>新增 key 为提案，落库正本仍以 <code>app_zh.arb</code> / <code>messages_zh.properties</code> 为准。</strong>
+  </p>
+</div>
+
+<div class="flow-grid">
+
+  <!-- ── Screen 1: alert list ── -->
+  <div class="screen-group">
+    <div class="screen-label"><span class="num">1</span>告警列表 · 三级与置信</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="appbar"><span class="back">‹</span><h1>告警</h1><span class="spacer"></span><span class="action">☰</span></div>
+      <div class="screen-body">
+        <div class="scroll">
+          <div class="seg">
+            <span class="pill active">全部</span><span class="pill">围栏</span><span class="pill">设备</span><span class="pill">健康</span>
+          </div>
+
+          <div class="note"><span class="ico">ⓘ</span><span>「已经远离围栏」的置信较低：设备定位误差约 68m，已超过预警带宽 50m。</span></div>
+
+          <div class="alert-card">
+            <div class="alert-bar approaching"></div>
+            <div class="alert-body">
+              <div class="alert-top">
+                <div class="alert-icon approaching">⌂</div>
+                <div class="alert-main">
+                  <div class="alert-title">接近围栏 · 3号放牧区</div>
+                  <div class="alert-sub">木子1 · 距边界 18m</div>
+                </div>
+                <div class="alert-time">10:20</div>
+              </div>
+              <div class="alert-chips">
+                <span class="chip phase">接近围栏</span>
+                <span class="chip ok">置信正常</span>
+                <span class="chip source">历史估计</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-card">
+            <div class="alert-bar just-left"></div>
+            <div class="alert-body">
+              <div class="alert-top">
+                <div class="alert-icon just-left">↗</div>
+                <div class="alert-main">
+                  <div class="alert-title">刚离开围栏 · 3号放牧区</div>
+                  <div class="alert-sub">木子1 · 已出界 12m</div>
+                </div>
+                <div class="alert-time">10:50</div>
+              </div>
+              <div class="alert-chips">
+                <span class="chip phase">刚离开围栏</span>
+                <span class="chip marginal">置信边缘</span>
+                <span class="chip source">历史估计</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-card">
+            <div class="alert-bar far"></div>
+            <div class="alert-body">
+              <div class="alert-top">
+                <div class="alert-icon far">⚠</div>
+                <div class="alert-main">
+                  <div class="alert-title">已经远离围栏 · 牧场安全范围</div>
+                  <div class="alert-sub">木子1 · 已出界 420m</div>
+                </div>
+                <div class="alert-time">11:20</div>
+              </div>
+              <div class="alert-chips">
+                <span class="chip phase">已经远离围栏</span>
+                <span class="chip low">低置信</span>
+                <span class="chip source">未标定默认</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-head"><span class="dot"></span><span class="t">今日已恢复</span><span class="sub">2 条</span></div>
+          <div class="alert-card" style="opacity:.72">
+            <div class="alert-bar approaching" style="background:var(--success)"></div>
+            <div class="alert-body">
+              <div class="alert-top">
+                <div class="alert-icon" style="background:var(--success-soft);color:var(--success-strong)">✓</div>
+                <div class="alert-main">
+                  <div class="alert-title">已经远离围栏 · 3号放牧区</div>
+                  <div class="alert-sub">木子2 · 已自动恢复</div>
+                </div>
+                <div class="alert-time">09:10</div>
+              </div>
+              <div class="alert-chips"><span class="chip source">自动恢复</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar"></div>
+    </div>
+    <div class="screen-sublabel">列表按阶段着色：接近/刚离开为琥珀，已经远离为红色；右侧时间对齐现有告警卡。</div>
+  </div>
+
+  <!-- ── Screen 2: detail ── -->
+  <div class="screen-group">
+    <div class="screen-label"><span class="num">2</span>告警详情 · 阶段时间线</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="appbar"><span class="back">‹</span><h1>告警详情</h1><span class="spacer"></span><span class="action">⋯</span></div>
+      <div class="screen-body">
+        <div class="scroll">
+          <div class="hero">
+            <div class="kicker">围栏告警 · 三级阶段</div>
+            <div class="title">已经远离围栏</div>
+            <div class="sub">木子1 · 3号放牧区 · 11:20</div>
+            <div class="chips">
+              <span class="chip">已经远离围栏</span>
+              <span class="chip">低置信</span>
+              <span class="chip">未标定默认</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>阶段时间线</h3>
+            <div class="timeline">
+              <div class="tl-row approaching">
+                <span class="tl-dot"></span>
+                <div class="tl-title">接近围栏 · 距边界 18m</div>
+                <div class="tl-meta">10:20 · 木子1 · 置信正常</div>
+              </div>
+              <div class="tl-row just-left">
+                <span class="tl-dot"></span>
+                <div class="tl-title">刚离开围栏 · 出界 12m</div>
+                <div class="tl-meta">10:50 · 木子1 · 置信边缘</div>
+              </div>
+              <div class="tl-row far">
+                <span class="tl-dot"></span>
+                <div class="tl-title">已经远离围栏 · 出界 420m</div>
+                <div class="tl-meta">11:20 · 木子1 · 低置信</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>置信依据</h3>
+            <div class="kv"><span class="k">定位误差 E（p95）</span><span class="v">约 68m</span></div>
+            <div class="kv"><span class="k">预警带宽 D</span><span class="v">50m</span></div>
+            <div class="kv"><span class="k">判定</span><span class="v" style="color:var(--danger-strong)">E ≥ D，低置信</span></div>
+            <div class="kv"><span class="k">数据来源</span><span class="v">未标定默认</span></div>
+            <div class="kv"><span class="k">样本 / 更新</span><span class="v">0 个静止窗口 · 2 小时前</span></div>
+          </div>
+
+          <div class="card">
+            <h3>这条告警是否正确？</h3>
+            <div class="feedback">
+              <div class="btn primary">正确</div>
+              <div class="btn danger">误报</div>
+              <div class="btn">不确定</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar"></div>
+    </div>
+    <div class="screen-sublabel">详情保留原告警卡的严重度色条；新增阶段时间线与「置信依据」，让低置信原因可解释。</div>
+  </div>
+
+  <!-- ── Screen 3: fence status card ── -->
+  <div class="screen-group">
+    <div class="screen-label"><span class="num">3</span>围栏状态卡 · 三级聚合</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="appbar"><span class="back">‹</span><h1>牧场</h1><span class="spacer"></span><span class="action">⌕</span></div>
+      <div class="screen-body">
+        <div class="scroll">
+          <div class="fence-card">
+            <div class="fence-head">
+              <div class="fence-ico">⌗</div>
+              <div style="flex:1">
+                <div class="t">围栏状态</div>
+                <div class="sub">当前 1 头已远离 · 2 头接近（按牲畜去重）</div>
+              </div>
+              <span style="font-size:12px;color:var(--text-secondary)">⌄</span>
+            </div>
+            <div class="fence-rows">
+              <div class="fence-row">
+                <span class="code">木子1</span>
+                <span class="fname">牧场安全范围</span>
+                <span class="state far">已经远离 · 420m</span>
+              </div>
+              <div class="fence-row">
+                <span class="code">木子2</span>
+                <span class="fname">3号放牧区</span>
+                <span class="state approaching">接近 · 18m</span>
+              </div>
+              <div class="fence-row">
+                <span class="code">木子3</span>
+                <span class="fname">3号放牧区</span>
+                <span class="state just-left">刚离开 · 12m</span>
+              </div>
+              <div class="fence-row">
+                <span class="code">木子4</span>
+                <span class="fname">栏舍区</span>
+                <span class="state safe">安全</span>
+              </div>
+            </div>
+          </div>
+          <div class="note"><span class="ico">ⓘ</span><span>「已经远离」为聚合安全告警；「接近 / 刚离开 / 安全」按所属场区与区域显示。</span></div>
+          <div class="sec-head"><span class="dot red"></span><span class="t">围栏列表</span><span class="sub">2 个场区</span></div>
+          <div class="card">
+            <div class="kv"><span class="k">牧场安全范围</span><span class="v">1 头已远离 · 40ha</span></div>
+            <div class="kv"><span class="k">3号放牧区</span><span class="v">2 头接近/刚离开 · 12ha</span></div>
+            <div class="kv"><span class="k">栏舍区</span><span class="v">1 头安全 · 2ha</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar"></div>
+    </div>
+    <div class="screen-sublabel">聚合卡从「在栏外 / 接近缓冲带」升级为三级；boundary 只显示接近，越界由聚合告警表达。</div>
+  </div>
+
+  <!-- ── Screen 4: map markers ── -->
+  <div class="screen-group">
+    <div class="screen-label"><span class="num">4</span>地图标记 · 四态</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="appbar"><span class="back">‹</span><h1>牧场地图</h1><span class="spacer"></span><span class="action">⌖</span></div>
+      <div class="screen-body">
+        <div class="scroll">
+          <div class="map">
+            <div class="road r1"></div><div class="road r2"></div>
+            <div class="fence f1"></div><div class="fence f2"></div>
+            <div class="marker safe">4</div>
+            <div class="marker approaching">2</div>
+            <div class="marker just-left">3</div>
+            <div class="marker far">1</div>
+          </div>
+          <div class="legend">
+            <span class="item"><span class="swatch"></span>安全</span>
+            <span class="item"><span class="swatch approaching"></span>接近</span>
+            <span class="item"><span class="swatch just-left"></span>刚离开</span>
+            <span class="item"><span class="swatch far"></span>已经远离</span>
+          </div>
+          <div class="note"><span class="ico">ⓘ</span><span>标记数字为牲畜编号；虚线框为场区边界。已经远离叠加红色脉冲，刚离开叠加琥珀色光晕。</span></div>
+        </div>
+      </div>
+      <div class="home-bar"></div>
+    </div>
+    <div class="screen-sublabel">沿用现有健康色填充；围栏状态改由边框/光晕表达，避免与健康色冲突。</div>
+  </div>
+
+</div>
+
+<!-- ── Key map ── -->
+<div class="key-map">
+  <h2>i18n key 对照（提案）</h2>
+  <p>
+    已存在的 key 直接复用；新增 key 以 <code>app_zh.arb</code> / <code>app_en.arb</code> 与后端 <code>messages_zh/en.properties</code> 落库为准。
+    旧版 <code>alertTypeFenceApproach</code> / <code>alertTypeFenceBreach</code> 保持不变，用于历史告警的 type 回退。
+  </p>
+  <table>
+    <thead><tr><th>用途</th><th>文案（提案）</th><th>Key</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>阶段 1</td><td>接近围栏</td><td><code>fence.phase.approaching</code></td><td>栏内、距边界 &lt; D；type=FENCE_APPROACH，severity=WARNING</td></tr>
+      <tr><td>阶段 2</td><td>刚离开围栏</td><td><code>fence.phase.justLeft</code></td><td>栏外、超边界 &lt; D；type=FENCE_APPROACH，severity=WARNING</td></tr>
+      <tr><td>阶段 3</td><td>已经远离围栏</td><td><code>fence.phase.far</code></td><td>栏外、超边界 ≥ D；type=FENCE_BREACH，severity=CRITICAL</td></tr>
+      <tr><td>置信</td><td>置信正常 / 置信边缘 / 低置信</td><td><code>fence.confidence.ok</code> / <code>.marginal</code> / <code>.low</code></td><td>OK / MARGINAL / LOW；E ≥ D 为 LOW</td></tr>
+      <tr><td>质量来源</td><td>设备上报 / 历史估计 / 未标定默认</td><td><code>fence.qualitySource.reported</code> / <code>.historical</code> / <code>.default</code></td><td>对应 alerts.quality_source REPORTED / HISTORICAL / DEFAULT</td></tr>
+      <tr><td>场景文案</td><td>接近牧场边界 / 场区转移 / 跨场区异常 / 已离开牧场 / 区域离开</td><td><code>alert.fence.boundaryApproach</code> / <code>.siteTransfer</code> / <code>.crossSite</code> / <code>.escape</code> / <code>.zoneExit</code></td><td>聚合告警的 messageKey；FAR 与 JUST_LEFT 两个 phase 都定义</td></tr>
+      <tr><td>重基线</td><td>（重基线）</td><td><code>alert.fence.rebasedNote</code></td><td>长间隔重基线告警的 messageArgs 注记</td></tr>
+      <tr><td>旧 type 回退</td><td>接近围栏 / 围栏越界</td><td><code>alertTypeFenceApproach</code> / <code>alertTypeFenceBreach</code></td><td>已存在；无 phase 的历史告警继续按 type 显示</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:10px" class="warn">注意：本原型是 P2-T10a 的设计产出，文案为提案；实现前需按 AGENTS §7 以 i18n 正本为准，并补中英文同步。</p>
+</div>
+
+</body>
+</html>
