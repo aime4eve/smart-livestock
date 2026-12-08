@@ -1,10 +1,9 @@
 package com.smartlivestock.ranch.application.quality;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 
 /**
@@ -14,6 +13,7 @@ import java.util.List;
  * touching the engine. When P6 is never delivered, AUTO stays on
  * HISTORICAL/DEFAULT and the product remains fully usable.
  */
+@Slf4j
 @Component
 @Primary
 public class AutoDeviceQualityProvider implements DeviceQualityProvider {
@@ -45,10 +45,14 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
             String target = switch (configured.trim().toUpperCase()) {
                 case "REPORTED" -> "REPORTED_ACCURACY";
                 case "HISTORICAL" -> "HISTORICAL_REST";
-                default -> "DEFAULT";
+                case "DEFAULT" -> "DEFAULT";
+                default -> null;
             };
-            QualityEstimate selected = firstOf(target, deviceId);
-            return selected != null ? selected : defaultFallback(deviceId);
+            if (target != null) {
+                QualityEstimate selected = firstOf(target, deviceId);
+                return selected != null ? selected : defaultFallback(deviceId);
+            }
+            log.warn("Unknown smartlivestock.gps-quality.source '{}', using AUTO", configured);
         }
         for (String source : AUTO_PRIORITY) {
             QualityEstimate estimate = firstOf(source, deviceId);
@@ -78,6 +82,10 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
             return fallback;
         }
         return new QualityEstimate(
-                BigDecimal.valueOf(30), "UNCALIBRATED", "DEFAULT", 0, Instant.now());
+                DefaultQualityProvider.DEFAULT_E_METERS,
+                DefaultQualityProvider.DEFAULT_CONFIDENCE,
+                DefaultQualityProvider.DEFAULT_SOURCE,
+                0,
+                java.time.Instant.now());
     }
 }

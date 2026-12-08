@@ -12,7 +12,9 @@ import java.time.Instant;
 @Component
 public class DefaultQualityProvider implements DeviceQualityProvider {
 
-    static final BigDecimal DEFAULT_E_METERS = BigDecimal.valueOf(30);
+    public static final BigDecimal DEFAULT_E_METERS = BigDecimal.valueOf(30);
+    public static final String DEFAULT_CONFIDENCE = "UNCALIBRATED";
+    public static final String DEFAULT_SOURCE = "DEFAULT";
 
     @Override
     public String source() {
@@ -22,6 +24,6 @@ public class DefaultQualityProvider implements DeviceQualityProvider {
     @Override
     public QualityEstimate estimate(Long deviceId) {
         return new QualityEstimate(
-                DEFAULT_E_METERS, "UNCALIBRATED", "DEFAULT", 0, Instant.now());
+                DEFAULT_E_METERS, DEFAULT_CONFIDENCE, DEFAULT_SOURCE, 0, Instant.now());
     }
 }

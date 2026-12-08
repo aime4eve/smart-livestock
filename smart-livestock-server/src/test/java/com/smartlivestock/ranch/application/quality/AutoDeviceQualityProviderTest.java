@@ -69,6 +69,18 @@ class AutoDeviceQualityProviderTest {
     }
 
     @Test
+    void unknownSourceFallsBackToAutoInsteadOfSilentlyDefaulting() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setSource("TYPO");
+        AutoDeviceQualityProvider auto = new AutoDeviceQualityProvider(
+                List.of(new DefaultQualityProvider(),
+                        stub("HISTORICAL_REST", BigDecimal.valueOf(20))),
+                properties);
+
+        assertThat(auto.estimate(1L).source()).isEqualTo("HISTORICAL_REST");
+    }
+
+    @Test
     void explicitReportedSelectsReported() {
         GpsQualityProperties properties = new GpsQualityProperties();
         properties.setSource("REPORTED");

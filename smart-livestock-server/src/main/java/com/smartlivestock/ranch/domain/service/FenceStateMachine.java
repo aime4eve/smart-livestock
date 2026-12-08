@@ -10,6 +10,12 @@ import java.util.List;
  * Issue #78 §4.4: full 4x4 transition matrix. A boundary fence only emits
  * APPROACHING (its JUST_LEFT/FAR are replaced by the aggregate alerts);
  * a zone with {@code alertOnExit=false} only advances state.
+ *
+ * <p>Caller contract (T9): this matrix only returns this fix's from-to
+ * decision. The caller must (a) resolve every other ACTIVE phase of the same
+ * (livestock, fence), (b) handle a same-phase message_key change such as
+ * CROSS_SITE_ANOMALY to ESCAPE outside this matrix, and (c) expect aggregate
+ * alerts attached to the home boundary fence alongside boundary phase changes.</p>
  */
 @Component
 public class FenceStateMachine {

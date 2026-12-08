@@ -59,6 +59,29 @@ class FenceAssociationServiceTest {
                 .isEmpty();
     }
 
+    @Test
+    void malformedFencesDoNotAbortTheAssociation() {
+        Fence tooFew = new Fence();
+        tooFew.setId(2L);
+        tooFew.setVertices(List.of(point(LAT, LNG), point(LAT, LNG + dLng())));
+
+        Fence zeroBuffer = squareFence();
+        zeroBuffer.setId(3L);
+        zeroBuffer.setBufferDistance(0);
+
+        Fence bowtie = new Fence();
+        bowtie.setId(4L);
+        bowtie.setVertices(List.of(
+                point(LAT, LNG),
+                point(LAT + dLat(), LNG + dLng()),
+                point(LAT, LNG + dLng()),
+                point(LAT + dLat(), LNG)));
+
+        assertThat(service.associate(null, nearInside(),
+                List.of(fence, tooFew, zeroBuffer, bowtie), Set.of()))
+                .containsExactly(1L);
+    }
+
     // ── geometry ─────────────────────────────────────────────────────────
 
     private static Fence squareFence() {

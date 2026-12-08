@@ -50,6 +50,16 @@ class FenceStateMachineTest {
     }
 
     @Test
+    void boundaryTakesPrecedenceOverAlertOnExit() {
+        assertThat(machine.decide(SAFE, APPROACHING, true, false).toCreate())
+                .containsExactly(APPROACHING);
+        assertThat(machine.decide(SAFE, JUST_LEFT, true, false).toCreate()).isEmpty();
+        assertThat(machine.decide(SAFE, FAR, true, false).toCreate()).isEmpty();
+        assertThat(machine.decide(APPROACHING, FAR, true, false).toResolve())
+                .containsExactly(APPROACHING);
+    }
+
+    @Test
     void zoneWithoutAlertOnExitOnlyAdvancesState() {
         assertThat(machine.decide(SAFE, JUST_LEFT, false, false).toCreate()).isEmpty();
         assertThat(machine.decide(SAFE, FAR, false, false).toCreate()).isEmpty();

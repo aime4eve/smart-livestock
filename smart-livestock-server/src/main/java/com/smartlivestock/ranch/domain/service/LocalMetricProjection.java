@@ -62,7 +62,8 @@ public final class LocalMetricProjection {
         }
         coords[effective.size()] = coords[0];
         try {
-            return factory.createPolygon(factory.createLinearRing(coords));
+            Polygon polygon = factory.createPolygon(factory.createLinearRing(coords));
+            return polygon.isValid() ? polygon : null;
         } catch (RuntimeException e) {
             log.debug("Skipping invalid fence ring: {}", e.getMessage());
             return null;

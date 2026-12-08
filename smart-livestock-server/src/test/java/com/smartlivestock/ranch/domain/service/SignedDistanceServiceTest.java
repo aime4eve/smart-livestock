@@ -40,6 +40,17 @@ class SignedDistanceServiceTest {
     }
 
     @Test
+    void boundaryCountsAsInside() {
+        Fence fence = squareFence();
+        var onBoundary = service.evaluate(fence,
+                point(LAT + dLat() / 2, LNG + dLng()));
+
+        assertThat(onBoundary.valid()).isTrue();
+        assertThat(onBoundary.inside()).isTrue();
+        assertThat(onBoundary.signedDistance()).isCloseTo(0.0, within(1e-6));
+    }
+
+    @Test
     void renderedBufferBandMatchesSignedDistanceBand() {
         Fence fence = squareFence();
         List<GpsCoordinate> samples = List.of(
@@ -52,6 +63,40 @@ class SignedDistanceServiceTest {
             boolean alertBand = service.evaluate(fence, sample).signedDistance() < D;
             assertThat(rendered).as("NIX-412 at %s", sample).isEqualTo(alertBand);
         }
+    }
+
+    @Test
+    void cornerRoundingStaysWithinQuarterMetreTolerance() {
+        Fence fence = squareFence();
+        // The JTS buffer ring approximates the corner arc with segments; its
+        // worst-case deviation is R*(1-cos(pi/32)) ~= 0.24 m, so the band edge
+        // stays within 0.3 m of the true signed distance.
+        for (double d : new double[]{49.8, 49.9, 50.1}) {
+            double offset = d / Math.sqrt(2);
+            GpsCoordinate corner = point(
+                    LAT + dLat() + offset / LocalMetricProjection.METERS_PER_DEGREE_LAT,
+                    LNG + dLng() + offset / metersPerDegreeLng());
+            double s = service.evaluate(fence, corner).signedDistance();
+            assertThat(Math.abs(s - D)).isLessThanOrEqualTo(0.3);
+        }
+    }
+
+    @Test
+    void invalidFencesAreReportedAsInvalidNotThrown() {
+        Fence tooFew = new Fence();
+        tooFew.setId(3L);
+        tooFew.setVertices(List.of(point(LAT, LNG), point(LAT, LNG + dLng())));
+        assertThat(service.evaluate(tooFew, point(LAT, LNG)).valid()).isFalse();
+
+        Fence bowtie = new Fence();
+        bowtie.setId(4L);
+        bowtie.setVertices(List.of(
+                point(LAT, LNG),
+                point(LAT + dLat(), LNG + dLng()),
+                point(LAT, LNG + dLng()),
+                point(LAT + dLat(), LNG)));
+        assertThat(service.evaluate(bowtie,
+                point(LAT + dLat() / 2, LNG + dLng() / 2)).valid()).isFalse();
     }
 
     @Test
@@ -69,7 +114,8 @@ class SignedDistanceServiceTest {
                 point(LAT + dLat(), LNG)));
         fence.setBufferDistance(50);
 
-        var missingQuadrant = service.evaluate(fence, point(LAT + dLat() * 0.75, LNG + dLng() * 0.75));
+        var missingQuadrant = service.evaluate(fence,
+                point(LAT + dLat() * 0.75, LNG + dLng() * 0.75));
         assertThat(missingQuadrant.inside()).isFalse();
         assertThat(missingQuadrant.signedDistance()).isPositive();
     }

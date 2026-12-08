@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.service.FenceAreaCalculator;
+import com.smartlivestock.ranch.domain.service.SmallFenceEvaluator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,7 +45,7 @@ public record FenceDto(
      *                       single-fence mutations)
      */
     public static FenceDto from(Fence fence, int livestockCount) {
-        boolean small = isSmallFence(fence);
+        boolean small = SmallFenceEvaluator.evaluateStatic(fence).small();
         return new FenceDto(
                 fence.getId(),
                 fence.getFarmId(),
@@ -68,30 +69,6 @@ public record FenceDto(
         );
     }
 
-    /**
-     * {@code D >= R} with {@code R = 2A/P}: the whole fence sits inside the
-     * approach band, so APPROACHING cannot be computed (issue #78 D2).
-     */
-    private static boolean isSmallFence(Fence fence) {
-        List<GpsCoordinate> vertices = fence.getVertices();
-        if (vertices == null || vertices.size() < 3) {
-            return true;
-        }
-        double areaM2 = FenceAreaCalculator.areaM2(vertices);
-        double perimeter = 0;
-        for (int i = 0; i < vertices.size(); i++) {
-            GpsCoordinate a = vertices.get(i);
-            GpsCoordinate b = vertices.get((i + 1) % vertices.size());
-            perimeter += com.smartlivestock.shared.domain.MovementPhysics.haversineMeters(
-                    a.latitude().doubleValue(), a.longitude().doubleValue(),
-                    b.latitude().doubleValue(), b.longitude().doubleValue());
-        }
-        if (perimeter <= 0) {
-            return true;
-        }
-        double r = 2 * areaM2 / perimeter;
-        return fence.getBufferDistance() >= r;
-    }
 
     /**
      * Echo the stored JSON metadata as a Map; degrade to null (never throw)

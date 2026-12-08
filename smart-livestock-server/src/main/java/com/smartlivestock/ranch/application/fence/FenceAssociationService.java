@@ -6,6 +6,7 @@ import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.service.FenceStateClassifier;
 import com.smartlivestock.ranch.domain.service.SignedDistanceService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -15,9 +16,19 @@ import java.util.Set;
 /**
  * Issue #78 §4.8: a fence is associated with an animal when the previous or
  * current credible fix is inside / APPROACHING it, or when the animal already
- * has a recent FENCE_* alert for it (including DISMISSED / AUTO_RESOLVED, R2).
- * Unassociated fences never raise an exit alert, which prevents farm-wide fan-out.
+ * has a recent FENCE_* alert for it. Unassociated fences never raise an exit
+ * alert, which prevents farm-wide fan-out.
+ *
+ * <p>{@code alertedFenceIds} is supplied by the caller: fence ids with any
+ * FENCE_BREACH / FENCE_APPROACH alert (any status, including DISMISSED /
+ * AUTO_RESOLVED) in the last 7 days (R2). The 7-day window and status filter
+ * belong to the caller (T9).</p>
+ *
+ * <p>A malformed fence (bad ring, bufferDistance &lt;= 0) is skipped with a
+ * warning and treated as unassociated; it must not abort the whole fix
+ * (P2 review M1).</p>
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class FenceAssociationService {
@@ -43,8 +54,16 @@ public class FenceAssociationService {
         if (point == null) {
             return false;
         }
+        if (fence.getBufferDistance() <= 0) {
+            log.warn("Skipping fence {} with non-positive bufferDistance {}",
+                    fence.getId(), fence.getBufferDistance());
+            return false;
+        }
         SignedDistanceService.FenceDistance distance =
                 signedDistanceService.evaluate(fence, point);
+        if (!distance.valid()) {
+            return false;
+        }
         FenceState state = classifier.classify(
                 distance.signedDistance(), fence.getBufferDistance());
         return state == FenceState.SAFE || state == FenceState.APPROACHING;

@@ -21,6 +21,11 @@ public class SmallFenceEvaluator {
     }
 
     public Result evaluate(Fence fence) {
+        return evaluateStatic(fence);
+    }
+
+    /** Stateless form used by {@code FenceDto} so the DTO and the engine agree (P2 review M2). */
+    public static Result evaluateStatic(Fence fence) {
         List<GpsCoordinate> vertices = fence.getVertices();
         if (vertices == null || vertices.size() < 3) {
             return new Result(true, 0);
