@@ -9,6 +9,7 @@ import com.smartlivestock.ranch.application.service.AlertMessageLocalizer;
 import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertType;
+import com.smartlivestock.ranch.domain.model.FenceState;
 import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,6 +101,29 @@ class PushDispatchServiceTest {
         return new AlertCreatedEvent(1L, 42L);
     }
 
+    private AlertCreatedEvent stubFenceAlert(FenceState phase) {
+        Alert alert = new Alert(1L, 7L, 11L,
+                phase == FenceState.FAR ? AlertType.FENCE_BREACH : AlertType.FENCE_APPROACH,
+                phase == FenceState.FAR ? Severity.CRITICAL : Severity.WARNING, "fallback");
+        alert.setId(42L);
+        alert.setPhase(phase.name());
+        alert.setMessageKey(phase == FenceState.FAR
+                ? "alert.fence.escape" : "alert.fence.zoneExit");
+        when(alertRepository.findById(42L)).thenReturn(Optional.of(alert));
+        when(alertMessageLocalizer.localize(any(Alert.class), any())).thenReturn("围栏告警");
+        when(userFarmAssignmentRepository.findByFarmIdAndStatus(1L, "ACTIVE"))
+                .thenAnswer(inv -> {
+                    UserFarmAssignmentJpaEntity a = new UserFarmAssignmentJpaEntity();
+                    a.setId(1L);
+                    a.setUserId(100L);
+                    return List.of(a);
+                });
+        when(userRepository.findAllById(any())).thenReturn(List.of(user(100L, true)));
+        when(pushTokenRepository.findByUserIdInAndPlatform(List.of(100L), "ios"))
+                .thenReturn(List.of(token(100L, "sandbox")));
+        return new AlertCreatedEvent(1L, 42L);
+    }
+
     @Test
     void dispatchSendsToEnabledUsersTokensInServerEnvironment() {
         when(userRepository.findAllById(any())).thenReturn(List.of(user(100L, true)));
@@ -175,5 +199,56 @@ class PushDispatchServiceTest {
         service.doDispatch(event);
         verify(userFarmAssignmentRepository, never()).findByFarmIdAndStatus(any(), anyString());
         verify(apnsPushService, never()).sendAll(any(), anyString(), any());
+    }
+
+    @Test
+    void approachingPhaseIsNotPushed() {
+        service.doDispatch(stubFenceAlert(FenceState.APPROACHING));
+
+        verify(apnsPushService, never()).sendAll(any(), anyString(), any());
+        verify(userFarmAssignmentRepository, never()).findByFarmIdAndStatus(any(), anyString());
+    }
+
+    @Test
+    void justLeftAndFarPhasesArePushed() {
+        service.doDispatch(stubFenceAlert(FenceState.JUST_LEFT));
+        verify(apnsPushService).sendAll(any(), anyString(), any());
+
+        org.mockito.Mockito.clearInvocations(apnsPushService, alertRepository);
+        service.doDispatch(stubFenceAlert(FenceState.FAR));
+        verify(apnsPushService).sendAll(any(), anyString(), any());
+    }
+
+    @Test
+    void sameAnimalPushWithinWindowIsMerged() {
+        when(alertRepository.findRecentlyPushedByLivestockId(eq(7L), any()))
+                .thenReturn(List.of(new Alert(1L, 7L, 11L, AlertType.FENCE_APPROACH,
+                        Severity.WARNING, "previous")));
+
+        service.doDispatch(stubFenceAlert(FenceState.JUST_LEFT));
+
+        verify(apnsPushService, never()).sendAll(any(), anyString(), any());
+        verify(alertRepository, never()).save(any(Alert.class));
+    }
+
+    @Test
+    void pushMarksLastPushedAtForTheMergeWindow() {
+        AlertCreatedEvent event = stubFenceAlert(FenceState.JUST_LEFT);
+
+        service.doDispatch(event);
+
+        ArgumentCaptor<Alert> saved = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(saved.capture());
+        assertThat(saved.getValue().getLastPushedAt()).isNotNull();
+    }
+
+    @Test
+    void payloadCarriesPhaseAndMessageKey() {
+        service.doDispatch(stubFenceAlert(FenceState.JUST_LEFT));
+
+        ArgumentCaptor<String> payload = ArgumentCaptor.forClass(String.class);
+        verify(apnsPushService).sendAll(any(), payload.capture(), any());
+        assertThat(payload.getValue()).contains("\"phase\":\"JUST_LEFT\"");
+        assertThat(payload.getValue()).contains("\"messageKey\":\"alert.fence.zoneExit\"");
     }
 }

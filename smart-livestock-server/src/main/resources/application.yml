@@ -226,6 +226,8 @@ smartlivestock:
       topic: ${SMARTLIVESTOCK_PUSH_APNS_TOPIC:com.hktlora.smartlivestock}
       environment: ${SMARTLIVESTOCK_PUSH_APNS_ENVIRONMENT:sandbox}
       locale: ${SMARTLIVESTOCK_PUSH_APNS_LOCALE:zh}
+      # Three-level alert merge window per animal (P2-T8b).
+      merge-window-minutes: ${SMARTLIVESTOCK_PUSH_MERGE_WINDOW_MINUTES:5}
   # Individual temperature baseline auto-learning (plan 2026-11-03):
   # learning window (event-time sliding window over recorded_at), sample
   # admission thresholds (qualified days / samples per day / source

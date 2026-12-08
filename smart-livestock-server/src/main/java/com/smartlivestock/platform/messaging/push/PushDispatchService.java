@@ -7,6 +7,7 @@ import com.smartlivestock.identity.infrastructure.persistence.entity.UserJpaEnti
 import com.smartlivestock.ranch.application.service.AlertMessageLocalizer;
 import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
 import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.FenceState;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -95,6 +99,16 @@ public class PushDispatchService {
             log.warn("[push] alert {} vanished before dispatch", event.alertId());
             return;
         }
+        if (!shouldPush(alert)) {
+            log.debug("[push] skipping alert {} phase {} (only JUST_LEFT/FAR push)",
+                    alert.getId(), alert.getPhase());
+            return;
+        }
+        if (isThreeLevelFenceAlert(alert) && recentlyPushed(alert)) {
+            log.info("[push] merging alert {} for livestock {} — pushed within {} min",
+                    alert.getId(), alert.getLivestockId(), properties.getMergeWindowMinutes());
+            return;
+        }
         Set<Long> userIds = userFarmAssignmentRepository
                 .findByFarmIdAndStatus(event.farmId(), "ACTIVE").stream()
                 .map(a -> a.getUserId())
@@ -120,6 +134,10 @@ public class PushDispatchService {
         String body = alertMessageLocalizer.localize(alert,
                 java.util.Locale.forLanguageTag(properties.getLocale()));
         String payload = buildPayload(event.farmId(), alert, body);
+        // Persist the merge marker before the (async) send so a restart or an
+        // MQ redelivery cannot duplicate the same push.
+        alert.setLastPushedAt(Instant.now());
+        alertRepository.save(alert);
         log.info("[push] dispatching alert {} to {} device(s) (env={})",
                 event.alertId(), tokens.size(), properties.getEnvironment());
 
@@ -132,6 +150,35 @@ public class PushDispatchService {
         apnsPushService.sendAll(tokens, payload, invalidTokenSink);
     }
 
+    /**
+     * Three-level fence alerts only notify for JUST_LEFT / FAR; APPROACHING is
+     * an in-app state. Alerts without a phase are legacy rows and push as before.
+     */
+    private boolean shouldPush(Alert alert) {
+        String phase = alert.getPhase();
+        if (phase == null || phase.isBlank()) {
+            return true;
+        }
+        return FenceState.JUST_LEFT.name().equals(phase) || FenceState.FAR.name().equals(phase);
+    }
+
+    private boolean isThreeLevelFenceAlert(Alert alert) {
+        return alert.getPhase() != null && !alert.getPhase().isBlank();
+    }
+
+    /**
+     * Same-animal merge: a pushed row within the window suppresses the new
+     * notification. The marker is {@code alerts.last_pushed_at}, so the decision
+     * survives restarts and RocketMQ redelivery (no in-memory cache).
+     */
+    private boolean recentlyPushed(Alert alert) {
+        if (alert.getLivestockId() == null || properties.getMergeWindowMinutes() <= 0) {
+            return false;
+        }
+        Instant since = Instant.now().minus(Duration.ofMinutes(properties.getMergeWindowMinutes()));
+        return !alertRepository.findRecentlyPushedByLivestockId(alert.getLivestockId(), since).isEmpty();
+    }
+
     private String buildPayload(Long farmId, Alert alert, String body) {
         try {
             Map<String, Object> aps = Map.of(
@@ -139,12 +186,14 @@ public class PushDispatchService {
                             "title", "BoviScout",
                             "body", body == null ? "" : body),
                     "sound", "default");
-            Map<String, Object> custom = Map.of(
-                    "alertId", alert.getId(),
-                    "farmId", farmId,
-                    "type", alert.getType().name(),
-                    "severity", alert.getSeverity().name());
-            Map<String, Object> root = new java.util.HashMap<>(aps);
+            Map<String, Object> custom = new HashMap<>();
+            custom.put("alertId", alert.getId());
+            custom.put("farmId", farmId);
+            custom.put("type", alert.getType().name());
+            custom.put("severity", alert.getSeverity().name());
+            custom.put("phase", alert.getPhase());
+            custom.put("messageKey", alert.getMessageKey());
+            Map<String, Object> root = new HashMap<>(aps);
             root.putAll(custom);
             return objectMapper.writeValueAsString(root);
         } catch (Exception e) {

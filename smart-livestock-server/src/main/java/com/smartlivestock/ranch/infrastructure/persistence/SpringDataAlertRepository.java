@@ -30,6 +30,13 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
     /** Alerts created since the instant — /health/stats daily trend input (NIX-323). */
     List<AlertJpaEntity> findByFarmIdAndCreatedAtGreaterThanEqual(Long farmId, java.time.Instant since);
 
+    /** Push merge window (P2-T8b): rows of one animal already pushed since the instant. */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.livestockId = :livestockId "
+            + "AND a.lastPushedAt IS NOT NULL AND a.lastPushedAt >= :since "
+            + "ORDER BY a.lastPushedAt DESC")
+    List<AlertJpaEntity> findRecentlyPushedByLivestockId(
+            @Param("livestockId") Long livestockId, @Param("since") java.time.Instant since);
+
     // ── Aggregated counters (alert summary endpoint) ──
 
     interface AlertCountProjection {

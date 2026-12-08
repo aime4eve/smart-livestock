@@ -107,6 +107,13 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public List<Alert> findRecentlyPushedByLivestockId(Long livestockId, Instant since) {
+        return springDataRepo.findRecentlyPushedByLivestockId(livestockId, since).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<Alert> findByLivestockIdAndTypeAndStatus(Long livestockId, AlertType type, AlertStatus status) {
         return springDataRepo.findByLivestockIdAndTypeAndStatus(livestockId, type.name(), status.name()).stream()
                 .map(AlertMapper::toDomain)
