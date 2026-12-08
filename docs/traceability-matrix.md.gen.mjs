@@ -21,6 +21,21 @@ const ISSUES = [
     status: "开放（type::bug，grade::standard）",
     impl: "待实现：443+308 或仅监听回环 + SSH 隧道",
     evidence: "POST http://172.22.1.123:18080/api/v1/auth/login 返回 401 AUTH_INVALID_TOKEN（2026-12-07 实测）",
+  },  {
+    id: "#88",
+    title: "【v1.0.0-b780】牲畜管理按品种名称搜索结果为空",
+    kind: "功能 / 缺陷",
+    status: "已关闭（2026-12-08）",
+    impl: "MR !19：检索复用品种别名表，命中代码列集合",
+    evidence: "dev 19080 实测：安格斯/和牛/西门塔尔/利木赞 由 0 变为 19/5/14/13；编号检索与分页无回归",
+  },
+  {
+    id: "#89",
+    title: "【v1.0.0-b780】牲畜管理空态提示误用设备模块文案",
+    kind: "文案 / 缺陷",
+    status: "已关闭（2026-12-08）",
+    impl: "MR !18：新增牲畜空态文案 key 并按搜索态二分支",
+    evidence: "dev 19080 实测：无牲畜与搜索无匹配分别显示对应文案；线上 bundle md5 与本地构建一致",
   },
 ];
 const reqFiles = readdirSync(join(ROOT, "docs/requirements")).filter(f => f.startsWith("srs-module-"));
