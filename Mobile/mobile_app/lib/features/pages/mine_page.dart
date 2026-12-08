@@ -21,6 +21,8 @@ import 'package:hkt_livestock_agentic/features/fence_validation/presentation/fen
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/widgets/validation_status_chip.dart';
 import 'package:hkt_livestock_agentic/features/mine/presentation/mine_controller.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets/subscription_status_card.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class MinePage extends ConsumerWidget {
   const MinePage({super.key});
@@ -47,7 +49,7 @@ class MinePage extends ConsumerWidget {
           asyncProfile.when(
             data: (profile) => _buildProfileSection(profile, context, ref),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
+            error: (e, _) => Center(child: Text(userFacingErrorMessage(e, L10n.instance))),
           ),
 
           // 业务管理功能（owner 亦需订阅入口——NIX-219 误收回后恢复，NIX-324 验收回归项）
@@ -202,7 +204,7 @@ class MinePage extends ConsumerWidget {
                       } catch (e) {
                         if (!context.mounted) return;
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: $e'),
+                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }

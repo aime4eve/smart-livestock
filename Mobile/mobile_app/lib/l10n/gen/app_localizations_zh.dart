@@ -117,6 +117,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorLoginCheckInput => '登录失败，请检查手机号和密码';
 
   @override
+  String get errorLoginCheckPhone => '登录失败，请检查手机号和密码';
+
+  @override
+  String get errorLoginCheckEmail => '登录失败，请检查邮箱和密码';
+
+  @override
+  String get errorLoginCheckAccount => '登录失败，请检查账号和密码';
+
+  @override
+  String get adminApiAuthDisable => '禁用';
+
+  @override
+  String get adminApiAuthDisableConfirmTitle => '禁用这个 API Key？';
+
+  @override
+  String adminApiAuthDisableConfirmBody(Object name) {
+    return '禁用后，使用该 Key 的调用会立即失败。Key：$name';
+  }
+
+  @override
+  String get adminApiAuthRevokeConfirmTitle => '删除这个 API Key？';
+
+  @override
+  String adminApiAuthRevokeConfirmBody(Object name) {
+    return '删除后无法恢复，使用该 Key 的调用会立即失败。Key：$name';
+  }
+
+  @override
   String get navLogin => '登录';
 
   @override
@@ -136,6 +164,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navAdmin => '后台';
+
+  @override
+  String get navPlatformAdmin => '平台后台';
+
+  @override
+  String get navSubscriptionPlan => '套餐选择';
+
+  @override
+  String get navSubscriptionHealth => '订阅健康度';
+
+  @override
+  String get navFenceValidationGuide => '验证指南';
 
   @override
   String get navOverview => '概览';
@@ -282,6 +322,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commonLoadFailed => '加载失败';
+
+  @override
+  String get networkErrorTimeout => '连接服务器超时，请检查网络，或关闭 VPN、代理后重试';
+
+  @override
+  String get networkErrorOffline => '网络连接不可用，请检查网络设置';
+
+  @override
+  String get networkErrorRefused => '无法连接到服务器，请确认服务地址后重试';
+
+  @override
+  String get networkErrorTls => '安全连接校验失败，请检查网络环境或联系管理员';
+
+  @override
+  String get networkErrorGeneric => '连接服务器失败，请检查网络后重试';
+
+  @override
+  String get commonOperationFailed => '操作失败，请稍后重试或联系管理员。';
 
   @override
   String get resourceNotFoundTitle => '该记录不在当前牧场或已被删除';
@@ -3084,6 +3142,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get livestockSearchHint => '搜索编号或品种';
+
+  @override
+  String get livestockEmpty => '暂无牲畜';
+
+  @override
+  String get livestockSearchEmpty => '未找到匹配的牲畜';
 
   @override
   String livestockPaginationInfo(

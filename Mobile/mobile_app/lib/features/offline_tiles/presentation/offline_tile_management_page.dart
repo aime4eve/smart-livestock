@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/database/app_database_provider.dart';
 import 'package:hkt_livestock_agentic/features/offline_tiles/presentation/offline_tile_manager.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class OfflineTileManagementPage extends ConsumerStatefulWidget {
   const OfflineTileManagementPage({super.key});
@@ -21,7 +22,7 @@ class _OfflineTileManagementPageState
 
   bool _loading = true;
   bool _busy = false;
-  String? _error;
+  Object? _error;
   List<Map<String, dynamic>> _serverRegions = [];
   List<LocalTileMeta> _localTiles = [];
   int _storageUsed = 0;
@@ -61,7 +62,7 @@ class _OfflineTileManagementPageState
         });
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _loading = false; });
+      if (mounted) setState(() { _error = e; _loading = false; });
     }
   }
 
@@ -196,7 +197,7 @@ class _OfflineTileManagementPageState
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text('${l10n.commonLoadFailed}: $_error'))
+              ? Center(child: Text(userFacingErrorMessage(_error, l10n)))
               : ListView(
                   controller: _scrollController,
                   children: [

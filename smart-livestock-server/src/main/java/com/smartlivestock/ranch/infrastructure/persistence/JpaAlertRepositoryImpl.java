@@ -86,7 +86,8 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     @Override
     public AlertPage<Alert> findPageByFilters(Long farmId, Collection<AlertStatus> statuses,
                                               Severity severity, Collection<String> types,
-                                              Long fenceId, boolean unreadOnly, Long readerId,
+                                              Long livestockId, Long fenceId, Long deviceId,
+                                              boolean unreadOnly, Long readerId,
                                               int page, int size) {
         // Always pass full value lists instead of null so the JPQL needs no
         // nullable-parameter handling (Postgres type-inference safe); only the
@@ -100,11 +101,13 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
                 : List.copyOf(types);
         Pageable pageable = PageRequest.of(Math.max(page - 1, 0), Math.max(size, 1));
         List<Alert> items = springDataRepo
-                .pageByFilters(farmId, statusNames, severityNames, typeNames, fenceId, unreadOnly, readerId, pageable)
+                .pageByFilters(farmId, statusNames, severityNames, typeNames, livestockId, fenceId, deviceId,
+                        unreadOnly, readerId, pageable)
                 .stream()
                 .map(AlertMapper::toDomain)
                 .toList();
-        long total = springDataRepo.countByFilters(farmId, statusNames, severityNames, typeNames, fenceId, unreadOnly, readerId);
+        long total = springDataRepo.countByFilters(farmId, statusNames, severityNames, typeNames, livestockId,
+                fenceId, deviceId, unreadOnly, readerId);
         return new AlertPage(items, total);
     }
 

@@ -18,6 +18,7 @@ import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/widgets/phone_field.dart';
 import 'package:http/http.dart' as http;
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -37,6 +38,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
+
+  /// Inline credential error under the fields (GitLab #50): the old bottom
+  /// snackbar was easy to miss and always said "phone".
+  String? _loginError;
 
   /// Version of the downloadable packages (from /downloads/versions.json),
   /// null while unavailable — the caption stays hidden then, links keep working.
@@ -73,6 +78,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  /// The +86 selector only makes sense for phone numbers (GitLab #47): hide it
+  /// once the field holds an email or an account name, and show a mail icon.
+  bool get _showDialCode {
+    final raw = _phoneController.text.trim();
+    return raw.isEmpty || looksLikePhoneNumber(raw);
+  }
+
+  /// Type-aware copy for a rejected credential submission (GitLab #50).
+  String _credentialErrorCopy(AppLocalizations l10n) {
+    final raw = _phoneController.text.trim();
+    if (raw.contains('@')) return l10n.errorLoginCheckEmail;
+    if (looksLikePhoneNumber(raw)) return l10n.errorLoginCheckPhone;
+    return l10n.errorLoginCheckAccount;
+  }
+
+  void _onIdentifierChanged(String _) {
+    setState(() => _loginError = null);
   }
 
   Widget _dialCodeButton(BuildContext context) {
@@ -135,18 +159,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
 
       if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.errorLoginCheckInput),
-            backgroundColor: AppColors.danger,
-          ),
-        );
+        // Prefer the backend's localized reason; otherwise fall back to copy
+        // that matches what the user actually typed (GitLab #50).
+        final serverMessage =
+            ref.read(sessionControllerProvider.notifier).lastLoginError;
+        setState(() => _loginError = (serverMessage != null &&
+                serverMessage.trim().isNotEmpty)
+            ? serverMessage
+            : _credentialErrorCopy(l10n));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${l10n.commonLoadFailed}: $e'),
+            content: Text(userFacingErrorMessage(e, l10n)),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -262,11 +288,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   AutofillHints.telephoneNumber,
                                   AutofillHints.username,
                                 ],
+                                onChanged: _onIdentifierChanged,
                                 decoration: InputDecoration(
                                   labelText: l10n.authPhoneLabel,
                                   hintText: l10n.authPhoneHint,
-                                  prefix: _dialCodeButton(context),
-                                  prefixIcon: const Icon(Icons.phone_android),
+                                  prefix: _showDialCode
+                                      ? _dialCodeButton(context)
+                                      : null,
+                                  prefixIcon: Icon(_showDialCode
+                                      ? Icons.phone_android
+                                      : Icons.alternate_email),
                                   isDense: true,
                                   border: const OutlineInputBorder(),
                                 ),
@@ -310,6 +341,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 textInputAction: TextInputAction.done,
                                 onFieldSubmitted: (_) => _handleCredentialLogin(),
                               ),
+                              if (_loginError != null) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Row(
+                                  key: const Key('login-error'),
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(Icons.error_outline,
+                                        size: 16, color: AppColors.danger),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        _loginError!,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.danger),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               const SizedBox(height: AppSpacing.lg),
                               SizedBox(
                                 width: double.infinity,

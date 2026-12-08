@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/api/farm_scoped_controller.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/devices_controller.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class TbDeviceWizardState {
   const TbDeviceWizardState({
@@ -31,7 +33,7 @@ class TbDeviceWizardController extends FarmScopedNotifier<TbDeviceWizardState> {
           .preflightTbDevice(eui.trim().toLowerCase());
       state = TbDeviceWizardState(preflight: preflight);
     } catch (e) {
-      state = TbDeviceWizardState(error: e.toString());
+      state = TbDeviceWizardState(error: userFacingErrorMessage(e, L10n.instance));
     }
   }
 
@@ -55,7 +57,7 @@ class TbDeviceWizardController extends FarmScopedNotifier<TbDeviceWizardState> {
     } catch (e) {
       state = TbDeviceWizardState(
         preflight: preflight,
-        error: e.toString(),
+        error: userFacingErrorMessage(e, L10n.instance),
       );
     }
   }

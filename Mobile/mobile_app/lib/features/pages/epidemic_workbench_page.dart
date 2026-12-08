@@ -14,6 +14,7 @@ import 'package:hkt_livestock_agentic/features/epidemic/presentation/epidemic_co
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/widgets/epidemic_upsell_sheet.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/subscription_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 enum EpidemicWorkbenchView { disposition, records, network }
 
@@ -75,10 +76,14 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      // GitLab #94: the generic "register failed" toast hid the reason the
+      // server returned (e.g. the item fell outside the classification
+      // window), leaving the tester with no way forward. Surface the
+      // localized reason instead; the raw text never reaches the UI.
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.epidemicDispositionRegisterFailed)),
+        SnackBar(content: Text(userFacingErrorMessage(error, l10n))),
       );
     }
   }
@@ -140,10 +145,10 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.epidemicDispositionRegisterFailed)),
+        SnackBar(content: Text(userFacingErrorMessage(error, l10n))),
       );
     }
   }
@@ -197,7 +202,7 @@ class _EpidemicWorkbenchPageState extends ConsumerState<EpidemicWorkbenchPage> {
                   return const ResourceNotFoundView();
                 }
                 return _ErrorState(
-                  message: '${l10n.commonLoadFailed}: $error',
+                  message: userFacingErrorMessage(error, l10n),
                   onRetry: () => ref
                       .read(epidemicWorkbenchControllerProvider.notifier)
                       .refresh(),

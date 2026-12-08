@@ -13,6 +13,7 @@ import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_contr
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_stat_tile.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Localized title for a dashboard metric. The repository emits semantic
 /// field keys (NIX-202 i18n: no hardcoded user-facing strings in the data
@@ -72,7 +73,7 @@ class DashboardPage extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('${l10n.commonLoadFailed}: $e'),
+                  Text(userFacingErrorMessage(e, l10n)),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () => ref

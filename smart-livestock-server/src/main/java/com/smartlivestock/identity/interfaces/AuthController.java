@@ -8,6 +8,8 @@ import com.smartlivestock.identity.application.dto.EntryContextsDto;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
+import com.smartlivestock.shared.ratelimit.LoginThrottleService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,13 +25,17 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthApplicationService authApplicationService;
+    private final LoginThrottleService loginThrottleService;
 
     /**
      * POST /api/v1/auth/login
      * Login with account / phone (E.164) / email + password, returns JWT token.
      */
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthTokenDto>> login(@RequestBody LoginCommand command) {
+    public ResponseEntity<ApiResponse<AuthTokenDto>> login(@RequestBody LoginCommand command,
+                                                           HttpServletRequest request) {
+        // Issue #51: reject credential-stuffing bursts before touching the DB.
+        loginThrottleService.check(request, command.identifier());
         AuthTokenDto result = authApplicationService.login(command);
         return ResponseEntity.ok(ApiResponse.ok(result));
     }

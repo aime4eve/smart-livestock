@@ -7,6 +7,8 @@ import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/widgets/as
 import 'package:hkt_livestock_agentic/features/revenue/domain/revenue_repository.dart';
 import 'package:hkt_livestock_agentic/features/revenue/presentation/b2b_revenue_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class B2bRevenuePage extends ConsumerStatefulWidget {
   const B2bRevenuePage({super.key});
@@ -32,7 +34,7 @@ class _B2bRevenuePageState extends ConsumerState<B2bRevenuePage> {
         ),
       error: (e, _) => B2bErrorView(
           key: const Key('b2b-revenue-error'),
-          message: e.toString(),
+          message: userFacingErrorMessage(e, L10n.instance),
         ),
     );
   }

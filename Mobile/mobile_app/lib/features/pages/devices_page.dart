@@ -21,6 +21,7 @@ import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/tr
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class DevicesPage extends ConsumerStatefulWidget {
   const DevicesPage({super.key});
@@ -234,7 +235,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('${l10n.commonLoadFailed}: $e'),
+                    Text(userFacingErrorMessage(e, l10n)),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () => controller.refresh(),
@@ -307,7 +308,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(l10n.deviceActivateFailed(e.toString()))),
+            SnackBar(content: Text(l10n.deviceActivateFailed(userFacingErrorMessage(e, l10n)))),
           );
       }
     }
@@ -364,7 +365,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(l10n.deviceUnbindFailed(e.toString()))),
+            SnackBar(content: Text(l10n.deviceUnbindFailed(userFacingErrorMessage(e, l10n)))),
           );
       }
     }
@@ -412,7 +413,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(l10n.deviceDeleteFailed(e.toString()))),
+            SnackBar(content: Text(l10n.deviceDeleteFailed(userFacingErrorMessage(e, l10n)))),
           );
       }
     }
@@ -461,7 +462,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
                   SnackBar(
-                    content: Text(l10n.devicesInstallFailed(e.toString())),
+                    content: Text(l10n.devicesInstallFailed(userFacingErrorMessage(e, l10n))),
                   ),
                 );
             }

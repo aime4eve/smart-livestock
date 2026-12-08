@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/domain
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presentation/device_profile_rule_controller.dart';
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presentation/device_profile_rule_form_sheet.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Platform admin page for the TB device profile allowlist (NIX-214).
 class DeviceProfileRulesPage extends ConsumerWidget {
@@ -25,7 +26,7 @@ class DeviceProfileRulesPage extends ConsumerWidget {
             children: [
               const Icon(Icons.cloud_off, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: AppSpacing.md),
-              Text('$e'),
+              Text(userFacingErrorMessage(e, l10n)),
               const SizedBox(height: AppSpacing.lg),
               ElevatedButton.icon(
                 onPressed: () =>
@@ -253,7 +254,7 @@ class _RulesBodyState extends ConsumerState<_RulesBody> {
                       .setEnabled(rule, value);
                 } catch (e) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text('$failMsg: $e')),
+                    SnackBar(content: Text('$failMsg: ${userFacingErrorMessage(e, l10n)}')),
                   );
                 }
                 if (mounted) setState(() => _togglingId = null);
@@ -352,7 +353,7 @@ class _RulesBodyState extends ConsumerState<_RulesBody> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(l10n.commonDeleteFailed(e.toString())),
+          content: Text(l10n.commonDeleteFailed(userFacingErrorMessage(e, l10n))),
         ));
       }
     }

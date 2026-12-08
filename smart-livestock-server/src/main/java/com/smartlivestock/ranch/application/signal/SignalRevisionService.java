@@ -93,6 +93,13 @@ public class SignalRevisionService {
     }
 
     public void validateListCursor(FarmSignalRevision revision, long cursor) {
+        // Zero is always an initial full sync, even when the revision row is
+        // stale or the replay window has overflowed: there is no delta to
+        // replay, the endpoint returns the full status projection. Same rule
+        // as the map cursor's 0:0:0 (see validateMapCursor).
+        if (cursor == 0) {
+            return;
+        }
         validateRevision("status", cursor, revision.statusRevision(), revision.updatedAt());
     }
 
@@ -123,6 +130,14 @@ public class SignalRevisionService {
         if (cursor < 0 || cursor > current) {
             throw new SignalCursorInvalidException(
                     name + " cursor is invalid or ahead of the current signal state");
+        }
+        // A cursor already at the current revision has no delta to replay: the
+        // response is empty, so neither the replay window nor the freshness
+        // guard applies. Rejecting it made every poll on a quiet farm (no
+        // revision bump for more than MAX_CURSOR_AGE_HOURS) return 410 and
+        // loop the client through a full resync forever.
+        if (cursor == current) {
+            return;
         }
         if (current - cursor > REPLAY_LIMIT
                 || updatedAt.isBefore(Instant.now().minus(MAX_CURSOR_AGE_HOURS, ChronoUnit.HOURS))) {

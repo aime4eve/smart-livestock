@@ -13,6 +13,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/fence/domain/fence_edit_operations.dart';
 import 'package:hkt_livestock_agentic/features/fence/domain/fence_edit_session.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Wizard Step 2 — 围栏绘制
 ///
@@ -198,7 +199,7 @@ class _WizardStepFenceDrawingState
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.fenceFormSaveFailed(e.toString()))),
+        SnackBar(content: Text(l10n.fenceFormSaveFailed(userFacingErrorMessage(e, l10n)))),
       );
     }
   }

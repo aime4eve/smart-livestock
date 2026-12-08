@@ -8,6 +8,7 @@ import 'package:hkt_livestock_agentic/features/physiology/domain/physiology_mode
 import 'package:hkt_livestock_agentic/features/physiology/presentation/physiology_controller.dart';
 import 'package:hkt_livestock_agentic/features/physiology/presentation/widgets/physiology_entry_sheet.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Physiology record card for the livestock detail page (NIX-256, spec:
 /// physiology-record-card.md, prototype v1.2).
@@ -157,7 +158,7 @@ class PhysiologyRecordCard extends ConsumerWidget {
           .read(physiologyEventsControllerProvider(livestockId).notifier)
           .deleteEvent(eventId: item.id!);
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
     } catch (_) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.healthPhysiologySaveFailed)),

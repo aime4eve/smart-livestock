@@ -257,6 +257,40 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // GitLab #34: a resolved row used to keep the livestock label while its
+  // route was null for other asset kinds, so the button was disabled but
+  // promised a page. Label and route now follow the asset kind.
+  testWidgets('resolved non-livestock row keeps a working primary action',
+      (tester) async {
+    final navigations = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: AlertWorkbenchDetailSheet(
+            item: _item(id: 'fence-r', bucket: 'resolved', asset: 'fence'),
+            role: UserRole.owner,
+            onMarkRead: (_) async {},
+            onDismiss: (_) async {},
+            onNavigate: navigations.add,
+            onTrajectory: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('联动地图'), findsOneWidget);
+    expect(find.text('牛详情'), findsNothing);
+
+    await tester.tap(find.text('联动地图'));
+    await tester.pumpAndSettle();
+    expect(navigations, isNotEmpty);
+    expect(navigations.single, contains('tab=fence'));
+  });
+
   testWidgets(
     'ESTRUS item shows confirm/reject actions wired to the underlying alertId',
     (tester) async {

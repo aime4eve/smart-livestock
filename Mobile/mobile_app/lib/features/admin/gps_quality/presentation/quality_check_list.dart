@@ -19,6 +19,7 @@ import 'package:hkt_livestock_agentic/features/admin/gps_quality/presentation/ed
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/widgets/trajectory_sheet.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Tab 1: Quality check list — device-grouped checks with timeline & reports.
 ///
@@ -1007,7 +1008,7 @@ class _QualityCheckListState extends ConsumerState<QualityCheckList> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     }
   }
@@ -1055,7 +1056,7 @@ class _QualityCheckListState extends ConsumerState<QualityCheckList> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     }
   }

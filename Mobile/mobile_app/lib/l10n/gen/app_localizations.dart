@@ -314,6 +314,54 @@ abstract class AppLocalizations {
   /// **'登录失败，请检查手机号和密码'**
   String get errorLoginCheckInput;
 
+  /// No description provided for @errorLoginCheckPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录失败，请检查手机号和密码'**
+  String get errorLoginCheckPhone;
+
+  /// No description provided for @errorLoginCheckEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录失败，请检查邮箱和密码'**
+  String get errorLoginCheckEmail;
+
+  /// No description provided for @errorLoginCheckAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录失败，请检查账号和密码'**
+  String get errorLoginCheckAccount;
+
+  /// No description provided for @adminApiAuthDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用'**
+  String get adminApiAuthDisable;
+
+  /// No description provided for @adminApiAuthDisableConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用这个 API Key？'**
+  String get adminApiAuthDisableConfirmTitle;
+
+  /// No description provided for @adminApiAuthDisableConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用后，使用该 Key 的调用会立即失败。Key：{name}'**
+  String adminApiAuthDisableConfirmBody(Object name);
+
+  /// No description provided for @adminApiAuthRevokeConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这个 API Key？'**
+  String get adminApiAuthRevokeConfirmTitle;
+
+  /// No description provided for @adminApiAuthRevokeConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后无法恢复，使用该 Key 的调用会立即失败。Key：{name}'**
+  String adminApiAuthRevokeConfirmBody(Object name);
+
   /// No description provided for @navLogin.
   ///
   /// In zh, this message translates to:
@@ -355,6 +403,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'后台'**
   String get navAdmin;
+
+  /// No description provided for @navPlatformAdmin.
+  ///
+  /// In zh, this message translates to:
+  /// **'平台后台'**
+  String get navPlatformAdmin;
+
+  /// No description provided for @navSubscriptionPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'套餐选择'**
+  String get navSubscriptionPlan;
+
+  /// No description provided for @navSubscriptionHealth.
+  ///
+  /// In zh, this message translates to:
+  /// **'订阅健康度'**
+  String get navSubscriptionHealth;
+
+  /// No description provided for @navFenceValidationGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证指南'**
+  String get navFenceValidationGuide;
 
   /// No description provided for @navOverview.
   ///
@@ -643,6 +715,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'加载失败'**
   String get commonLoadFailed;
+
+  /// No description provided for @networkErrorTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接服务器超时，请检查网络，或关闭 VPN、代理后重试'**
+  String get networkErrorTimeout;
+
+  /// No description provided for @networkErrorOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接不可用，请检查网络设置'**
+  String get networkErrorOffline;
+
+  /// No description provided for @networkErrorRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接到服务器，请确认服务地址后重试'**
+  String get networkErrorRefused;
+
+  /// No description provided for @networkErrorTls.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全连接校验失败，请检查网络环境或联系管理员'**
+  String get networkErrorTls;
+
+  /// No description provided for @networkErrorGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接服务器失败，请检查网络后重试'**
+  String get networkErrorGeneric;
+
+  /// No description provided for @commonOperationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请稍后重试或联系管理员。'**
+  String get commonOperationFailed;
 
   /// No description provided for @resourceNotFoundTitle.
   ///
@@ -5757,6 +5865,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'搜索编号或品种'**
   String get livestockSearchHint;
+
+  /// No description provided for @livestockEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无牲畜'**
+  String get livestockEmpty;
+
+  /// No description provided for @livestockSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到匹配的牲畜'**
+  String get livestockSearchEmpty;
 
   /// No description provided for @livestockPaginationInfo.
   ///

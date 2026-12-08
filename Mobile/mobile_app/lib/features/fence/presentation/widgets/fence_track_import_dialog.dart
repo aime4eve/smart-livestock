@@ -8,6 +8,7 @@ import 'package:hkt_livestock_agentic/features/fence/data/fence_track_parse_repo
 import 'package:hkt_livestock_agentic/features/fence/domain/track_to_envelope_converter.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/widgets/import_wizard_shell.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// 载入围栏表单的结果：WGS-84 顶点 + 默认名称（来自 GPX <name>/文件名）。
 class FenceTrackImportResult {
@@ -81,7 +82,7 @@ class _FenceTrackImportDialogState extends State<FenceTrackImportDialog> {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.fenceImportGpxFailed(e.toString()))),
+        SnackBar(content: Text(l10n.fenceImportGpxFailed(userFacingErrorMessage(e, l10n)))),
       );
     }
   }

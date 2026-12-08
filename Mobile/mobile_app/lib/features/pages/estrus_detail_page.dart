@@ -19,6 +19,7 @@ import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets
 import 'package:hkt_livestock_agentic/features/ai_anomaly/presentation/widgets/anomaly_score_card.dart';
 import 'package:hkt_livestock_agentic/features/ai_anomaly/presentation/widgets/anomaly_history_chart.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// Estrus score bands on the 0-50-70-100 scale (NIX-390 explanation card).
 enum _EstrusBand { none, watch, act }
@@ -60,7 +61,7 @@ class EstrusDetailPage extends ConsumerWidget {
           // is gone) — friendly view instead of a raw error.
           error: (e, _) => e is NotFoundException
               ? const ResourceNotFoundView()
-              : Center(child: Text('${l10n.commonLoadFailed}: $e')),
+              : Center(child: Text(userFacingErrorMessage(e, l10n))),
           data: (detail) => RefreshIndicator(
             onRefresh: () => ref
                 .read(estrusDetailControllerProvider(livestockId).notifier)

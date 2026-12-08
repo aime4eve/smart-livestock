@@ -307,12 +307,10 @@ public class AlertWorkbenchService {
     }
 
     private String assetKind(Alert alert) {
-        String type = alert.getType().name();
-        if (FENCE_TYPES.contains(type)) return "fence";
-        if (DEVICE_TYPES.contains(type)) return "device";
-        if (type.equals("EPIDEMIC")) return "herd";
-        if (alert.getLivestockId() != null) return "livestock";
-        return "herd";
+        // REQ-LVS-002.1: single source of truth, field-completeness order
+        // (livestockId -> fenceId -> deviceId -> herd). A fence breach that
+        // carries both ids now attributes to the livestock row.
+        return AlertAssetClassifier.assetKind(alert);
     }
 
     private String assetKind(String groupKey) {

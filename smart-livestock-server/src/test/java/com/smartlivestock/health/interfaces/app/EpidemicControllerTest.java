@@ -1,5 +1,6 @@
 package com.smartlivestock.health.interfaces.app;
 
+import com.smartlivestock.health.application.dto.HealthDtos;
 import com.smartlivestock.health.application.service.EpidemicWorkbenchService;
 import com.smartlivestock.health.application.service.HealthApplicationService;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
@@ -25,9 +26,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -110,6 +113,39 @@ class EpidemicControllerTest {
         source.setDefaultEncoding("UTF-8");
         source.setUseCodeAsDefaultMessage(true);
         return source;
+    }
+
+    @Nested
+    class DispositionCreateContract {
+
+        /** GitLab #94: the create path must receive the window/depth the client
+         *  is displaying, otherwise an on-screen item is re-derived under the
+         *  72h default and rejected as "not found". */
+        @Test
+        void createDispositionForwardsClientWindowAndDepth() throws Exception {
+            loginAs();
+            when(workbenchService.createDisposition(
+                    org.mockito.ArgumentMatchers.eq(FARM_ID),
+                    argThat(request -> request != null
+                            && request.windowHours() != null
+                            && request.windowHours() == 0
+                            && request.maxDepth() != null
+                            && request.maxDepth() == 3
+                            && request.actionCode().equals("CONTINUE_TRACING")),
+                    org.mockito.ArgumentMatchers.anyBoolean()))
+                    .thenReturn(new HealthDtos.EpidemicDispositionResponse(
+                            1L, "4", "1", "TRACKING", "CONTINUE_TRACING", "PENDING",
+                            List.of("PATH_EXPOSURE"), null, null, true));
+
+            mvc.perform(post(BASE + "/dispositions")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"livestockId\":4,\"sourceLivestockId\":1,"
+                                    + "\"actionCode\":\"CONTINUE_TRACING\","
+                                    + "\"windowHours\":0,\"maxDepth\":3}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.created").value(true))
+                    .andExpect(jsonPath("$.data.tier").value("TRACKING"));
+        }
     }
 
     @Nested

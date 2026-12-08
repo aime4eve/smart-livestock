@@ -17,11 +17,16 @@ abstract class EpidemicRepository {
     required int windowHours,
     int maxDepth,
   });
+  /// [windowHours] / [maxDepth] must mirror the workbench view the user is
+  /// looking at: the server re-derives the item's tier from that window, so a
+  /// mismatch makes an on-screen item unregisterable (GitLab #94).
   Future<DispositionRegistration> createDisposition({
     required String livestockId,
     required String sourceLivestockId,
     required String actionCode,
     int? eventId,
+    int? windowHours,
+    int? maxDepth,
   });
   Future<void> completeDisposition(int dispositionId);
   Future<void> cancelDisposition(int dispositionId, {String? reason});

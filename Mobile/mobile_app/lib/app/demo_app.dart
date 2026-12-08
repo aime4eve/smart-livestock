@@ -4,14 +4,49 @@ import 'package:hkt_livestock_agentic/app/app_router.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/l10n/locale_controller.dart';
 import 'package:hkt_livestock_agentic/core/push/push_service.dart';
+import 'package:hkt_livestock_agentic/features/auth/data/deployment_info.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_theme.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
-class DemoApp extends ConsumerWidget {
+class DemoApp extends ConsumerStatefulWidget {
   const DemoApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DemoApp> createState() => _DemoAppState();
+}
+
+class _DemoAppState extends ConsumerState<DemoApp> {
+  AppLifecycleListener? _lifecycleListener;
+  // REQ-LVS-001.6: only two retry triggers exist; debounce the foreground
+  // one so quick window switches cannot spam the endpoint. The retry
+  // budget/backoff itself lives in the data layer.
+  DateTime _lastForegroundRefresh = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onResume: _refreshDeploymentInfoOnForeground,
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener?.dispose();
+    super.dispose();
+  }
+
+  void _refreshDeploymentInfoOnForeground() {
+    final now = DateTime.now();
+    if (now.difference(_lastForegroundRefresh) < const Duration(seconds: 10)) {
+      return;
+    }
+    _lastForegroundRefresh = now;
+    ref.invalidate(deploymentInfoProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     // NIX-430: push taps deep-link through this router (idempotent).
     attachPushRouter(router);

@@ -21,6 +21,8 @@ import 'package:hkt_livestock_agentic/core/map/fence_camera.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/domain/b2b_worker_management_repository.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_worker_management_controller.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/widgets/async_fallback_views.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  B2B Worker Detail Page — map + fences + offline tiles
@@ -176,7 +178,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('更新失败: $e')),
+                    SnackBar(content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}')),
                   );
                 }
               }
@@ -317,7 +319,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
       error: (e, _) => Scaffold(
           body: B2bErrorView(
             key: const Key('b2b-worker-detail-error'),
-            message: e.toString(),
+            message: userFacingErrorMessage(e, L10n.instance),
           ),
         ),
     );
@@ -576,7 +578,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.workerCreateFailed(e.toString())), backgroundColor: AppColors.danger),
+          SnackBar(content: Text(l10n.workerCreateFailed(userFacingErrorMessage(e, L10n.instance))), backgroundColor: AppColors.danger),
         );
       }
     }
@@ -673,7 +675,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('更新失败: $e'), backgroundColor: AppColors.danger),
+            SnackBar(content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'), backgroundColor: AppColors.danger),
           );
         }
       }
@@ -744,7 +746,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.commonDeleteFailed(e.toString())), backgroundColor: AppColors.danger),
+          SnackBar(content: Text(l10n.commonDeleteFailed(userFacingErrorMessage(e, L10n.instance))), backgroundColor: AppColors.danger),
         );
       }
     }

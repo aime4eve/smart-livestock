@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/features/admin/license/presentation/deploy
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 /// On-premise deployment license management page (NIX-184 T7a, design §12).
 ///
@@ -597,7 +598,7 @@ class _UploadCard extends ConsumerWidget {
       messenger.showSnackBar(
         SnackBar(
           key: const Key('import-error-snackbar'),
-          content: Text('${l10n.deploymentLicenseUploadFailed}: $e'),
+          content: Text('${l10n.deploymentLicenseUploadFailed}: ${userFacingErrorMessage(e, l10n)}'),
         ),
       );
     }

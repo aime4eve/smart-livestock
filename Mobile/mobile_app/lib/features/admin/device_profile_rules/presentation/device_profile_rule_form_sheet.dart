@@ -5,6 +5,8 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/domain/device_profile_rule_models.dart';
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presentation/device_profile_rule_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 /// Create/edit dialog for one allowlist rule (NIX-214 prototype screen B).
 /// The profile name is immutable after creation — the backend ignores it on
@@ -256,7 +258,16 @@ class _DeviceProfileRuleFormSheetState
                         ),
                     ],
                     onChanged: (value) =>
-                        setState(() => _selectedTbName = value),
+                        setState(() {
+                      _selectedTbName = value;
+                      // The submit path reads _nameController, while this
+                      // dropdown only tracked the TB display name, so choosing
+                      // a TB profile always failed with "配置名称为空"
+                      // (GitLab #49). Mirror the selection into the name.
+                      if (value != null && value.isNotEmpty) {
+                        _nameController.text = value;
+                      }
+                    }),
                   ),
                   Align(
                     alignment: Alignment.centerRight,
@@ -460,7 +471,7 @@ class _DeviceProfileRuleFormSheetState
     } catch (e) {
       setState(() {
         _saving = false;
-        _errorText = e.toString();
+        _errorText = userFacingErrorMessage(e, L10n.instance);
       });
     }
   }

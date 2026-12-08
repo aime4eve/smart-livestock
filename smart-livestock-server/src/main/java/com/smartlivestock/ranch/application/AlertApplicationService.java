@@ -124,13 +124,15 @@ public class AlertApplicationService {
     @Transactional(readOnly = true)
     public AlertRepository.AlertPage<AlertDto> listByFarmPaged(Long farmId, Long userId, String status,
                                                                String severity, Collection<String> types,
-                                                               Long fenceId, boolean unreadOnly,
+                                                               Long livestockId, Long fenceId, Long deviceId,
+                                                               boolean unreadOnly,
                                                                int page, int pageSize) {
         List<AlertStatus> statuses = resolveStatuses(status);
         Severity severityEnum = resolveSeverity(severity);
         boolean filterUnread = unreadOnly && userId != null;
         AlertRepository.AlertPage<Alert> result = alertRepository.findPageByFilters(
-                farmId, statuses, severityEnum, types, fenceId, filterUnread, userId, page, pageSize);
+                farmId, statuses, severityEnum, types, livestockId, fenceId, deviceId,
+                filterUnread, userId, page, pageSize);
 
         Map<Long, String> codes = deviceCodes(result.items());
         Set<Long> readIds = userId == null || result.items().isEmpty()

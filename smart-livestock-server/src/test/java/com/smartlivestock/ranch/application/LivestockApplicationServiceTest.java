@@ -25,6 +25,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
@@ -263,6 +264,21 @@ class LivestockApplicationServiceTest {
         assertThat(result.get(0).healthStatus()).isEqualTo("WARNING");
         // No snapshot → never alarming.
         assertThat(result.get(1).healthStatus()).isEqualTo("NORMAL");
+    }
+
+    @Test
+    void listByFarmResolvesLocalizedBreedNamesToCanonicalCodes() {
+        when(healthQueryPort.findHealthByFarmId(1L)).thenReturn(java.util.List.of());
+        when(livestockRepository.findByFarmIdAndKeyword(eq(1L), eq("安格斯"), any(), eq(0), eq(20)))
+                .thenReturn(java.util.List.of());
+        when(livestockRepository.countByFarmIdAndKeyword(eq(1L), eq("安格斯"), any()))
+                .thenReturn(0L);
+
+        var result = service.listByFarm(1L, "安格斯", 1, 20);
+
+        assertThat(result.items()).isEmpty();
+        // The localized label must reach the query as its canonical breed code.
+        verify(livestockRepository).countByFarmIdAndKeyword(1L, "安格斯", java.util.List.of("ANGUS"));
     }
 
     @Test

@@ -12,6 +12,7 @@ import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets
 import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets/subscription_health_banner.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets/tier_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class SubscriptionPlanPage extends ConsumerStatefulWidget {
   const SubscriptionPlanPage({super.key});
@@ -159,7 +160,7 @@ class _SubscriptionPlanPageState extends ConsumerState<SubscriptionPlanPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
       ),
     );
   }

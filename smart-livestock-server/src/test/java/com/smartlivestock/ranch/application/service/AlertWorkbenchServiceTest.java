@@ -90,7 +90,10 @@ class AlertWorkbenchServiceTest {
     }
 
     @Test
-    void criticalFenceBreachIsImmediateAndFenceAnchored() {
+    void criticalFenceBreachIsImmediateAndLivestockAnchored() {
+        // REQ-LVS-002.1: the dual-id breach (livestock 7 out of fence 3)
+        // anchors to the livestock row; fence-scoped queries still match it
+        // via fenceId presence.
         Alert alert = alert(10L, AlertType.FENCE_BREACH, Severity.CRITICAL,
                 "ACTIVE", 7L, 3L, null);
         alert.setPhase("FAR");
@@ -109,8 +112,8 @@ class AlertWorkbenchServiceTest {
 
         assertThat(response.total()).isEqualTo(1);
         assertThat(response.items().get(0).bucket()).isEqualTo("immediate");
-        assertThat(response.items().get(0).asset().kind()).isEqualTo("fence");
-        assertThat(response.items().get(0).asset().name()).isEqualTo("North");
+        assertThat(response.items().get(0).asset().kind()).isEqualTo("livestock");
+        assertThat(response.items().get(0).asset().id()).isEqualTo("7");
         var reason = response.items().get(0).reasons().get(0);
         assertThat(reason.phase()).isEqualTo("FAR");
         assertThat(reason.confidence()).isEqualTo("LOW");
@@ -125,7 +128,7 @@ class AlertWorkbenchServiceTest {
     @Test
     void lowBatteryIsFieldAndDeviceAnchored() {
         Alert alert = alert(11L, AlertType.DEVICE_LOW_BATTERY, Severity.WARNING,
-                "ACTIVE", 7L, null, 21L);
+                "ACTIVE", null, null, 21L);
         when(alertRepository.findByFarmId(1L)).thenReturn(List.of(alert));
         when(livestockRepository.findByFarmId(1L)).thenReturn(List.of());
         when(fenceRepository.findByFarmId(1L)).thenReturn(List.of());

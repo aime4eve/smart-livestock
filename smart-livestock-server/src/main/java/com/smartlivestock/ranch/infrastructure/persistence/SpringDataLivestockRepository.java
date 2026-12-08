@@ -30,15 +30,20 @@ public interface SpringDataLivestockRepository extends JpaRepository<LivestockJp
 
     @Query("SELECT l FROM LivestockJpaEntity l WHERE l.farmId = :farmId AND l.deletedAt IS NULL " +
            "AND (LOWER(l.livestockCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR LOWER(l.breed) LIKE LOWER(CONCAT('%', :keyword, '%'))) ORDER BY l.id")
+           "OR LOWER(l.breed) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "OR l.breed IN :breedCodes) ORDER BY l.id")
     List<LivestockJpaEntity> findByFarmIdAndKeyword(@Param("farmId") Long farmId,
                                                     @Param("keyword") String keyword,
+                                                    @Param("breedCodes") Collection<String> breedCodes,
                                                     org.springframework.data.domain.Pageable pageable);
 
     @Query("SELECT COUNT(l) FROM LivestockJpaEntity l WHERE l.farmId = :farmId AND l.deletedAt IS NULL " +
            "AND (LOWER(l.livestockCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR LOWER(l.breed) LIKE LOWER(CONCAT('%', :keyword, '%')))")
-    long countByFarmIdAndKeyword(@Param("farmId") Long farmId, @Param("keyword") String keyword);
+           "OR LOWER(l.breed) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "OR l.breed IN :breedCodes)")
+    long countByFarmIdAndKeyword(@Param("farmId") Long farmId,
+                                 @Param("keyword") String keyword,
+                                 @Param("breedCodes") Collection<String> breedCodes);
 
     @Query("SELECT COUNT(l) FROM LivestockJpaEntity l WHERE l.farmId = :farmId AND l.deletedAt IS NULL AND l.farmId IN (SELECT fm.id FROM com.smartlivestock.identity.infrastructure.persistence.entity.FarmJpaEntity fm WHERE fm.tenantId = :tenantId)")
     long countByFarmIdAndTenantId(@Param("farmId") Long farmId, @Param("tenantId") Long tenantId);

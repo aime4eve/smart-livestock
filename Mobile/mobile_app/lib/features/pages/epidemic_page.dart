@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/core/models/health_models.dart';
 import 'package:hkt_livestock_agentic/features/epidemic/presentation/epidemic_controller.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
 class EpidemicPage extends ConsumerWidget {
   const EpidemicPage({super.key});
@@ -28,7 +29,7 @@ class EpidemicPage extends ConsumerWidget {
       ),
       body: asyncData.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('${l10n.commonLoadFailed}: $e')),
+        error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
         data: (data) => RefreshIndicator(
           onRefresh: () =>
               ref.read(epidemicControllerProvider.notifier).refresh(),

@@ -34,6 +34,8 @@ import 'package:hkt_livestock_agentic/features/fence/presentation/widgets/fence_
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_widget.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 
 class FencePage extends ConsumerStatefulWidget {
   const FencePage({super.key});
@@ -1051,7 +1053,7 @@ class _FencePageState extends ConsumerState<FencePage>
         fenceId: fenceId,
       );
       if (restored && context.mounted) {
-        _showSnackBar(context, '保存失败: $e');
+        _showSnackBar(context, '保存失败: ${userFacingErrorMessage(e, L10n.instance)}');
       }
       return;
     }
@@ -1187,7 +1189,7 @@ class _FencePageState extends ConsumerState<FencePage>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.commonDeleteFailed(e.toString()))),
+          SnackBar(content: Text(l10n.commonDeleteFailed(userFacingErrorMessage(e, l10n)))),
         );
     }
   }
