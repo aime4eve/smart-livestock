@@ -30,6 +30,15 @@ public class DeviceSignalPortImpl implements DeviceSignalPort {
     private final LivestockRepository livestockRepository;
 
     @Override
+    public List<RestFrame> findRestFrames(Long deviceId, Instant from, Instant to,
+                                          java.math.BigDecimal maxMotion) {
+        return telemetryRepository.findRestFrames(deviceId, from, to, maxMotion).stream()
+                .map(frame -> new RestFrame(frame.getReportTime(), frame.getLatitude(),
+                        frame.getLongitude(), frame.getStepNumber()))
+                .toList();
+    }
+
+    @Override
     public List<DeviceSignal> findInstalledDeviceSignals() {
         Map<Long, Installation> installationByDevice = new LinkedHashMap<>();
         for (Installation installation : installationRepository.findAllActive()) {

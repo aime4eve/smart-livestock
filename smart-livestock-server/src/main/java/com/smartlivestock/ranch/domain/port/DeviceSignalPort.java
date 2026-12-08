@@ -8,6 +8,21 @@ public interface DeviceSignalPort {
 
     List<DeviceSignal> findInstalledDeviceSignals();
 
+    /**
+     * Rest-classified telemetry frames with a valid fix in {@code [from, to)}
+     * and motion at or below {@code maxMotion} — the historical GPS-quality
+     * estimator input (issue #78 D5-1).
+     */
+    List<RestFrame> findRestFrames(Long deviceId, Instant from, Instant to,
+                                   java.math.BigDecimal maxMotion);
+
+    record RestFrame(
+            Instant reportTime,
+            java.math.BigDecimal latitude,
+            java.math.BigDecimal longitude,
+            Integer stepNumber
+    ) {}
+
     record DeviceSignal(
             Long deviceId,
             Long farmId,
