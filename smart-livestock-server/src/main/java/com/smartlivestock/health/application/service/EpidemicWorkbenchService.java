@@ -164,7 +164,11 @@ public class EpidemicWorkbenchService {
             return toResponse(active.get(), false);
         }
 
-        var workbench = workbench(farmId, request.sourceLivestockId(), 72, 2, null);
+        // Recompute with the window/depth the client displayed: a narrower
+        // default would reject items the user is looking at (GitLab #94).
+        int windowHours = request.windowHours() == null ? 72 : request.windowHours();
+        int maxDepth = request.maxDepth() == null ? 2 : request.maxDepth();
+        var workbench = workbench(farmId, request.sourceLivestockId(), windowHours, maxDepth, null);
         EpidemicLivestockWorkbenchItem item = workbench.livestock().stream()
                 .filter(value -> request.livestockId().toString().equals(value.livestockId()))
                 .findFirst()
