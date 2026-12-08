@@ -77,6 +77,14 @@ ssh "$REMOTE" "cd $REMOTE_DIR/build/libs && ls -t smart-livestock-server-*.jar 2
 echo "==> [4/5] Building and starting $ENV stack..."
 ssh "$REMOTE" "cd $REMOTE_DIR && docker compose --env-file $ENV_FILE -f $COMPOSE_FILE -p $PROJECT build app ai-platform nginx && docker compose --env-file $ENV_FILE -f $COMPOSE_FILE -p $PROJECT up -d"
 
+# Frontend entry guard (lessons-learned #28): `COPY frontend /usr/share/nginx/html`
+# only overwrites files that exist in the build output. When the web build misses
+# index.html (transient mount/build fault), nginx:alpine's default welcome page
+# stays in the image: "/" answers 200 with a tiny body, the API stays healthy, and
+# only the login page disappears. main.dart.js alone cannot catch that.
+echo "==> [4.2/5] Verifying frontend entry..."
+./scripts/verify-web-entry.sh "$ENV"
+
 echo "==> [4.5/5] Syncing tileserver data to named volume..."
 # Snap Docker cannot bind-mount paths under /data/agentic, so we sync the
 # project's mbtiles + config.json into the named volume after compose up.

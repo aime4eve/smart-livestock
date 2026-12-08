@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# verify-web-entry.sh — 部署后前端入口硬检查
+#
+# 背景（lessons-learned #28）：nginx 镜像的 COPY frontend /usr/share/nginx/html
+# 只覆盖目录里存在的文件。一旦前端产物缺 index.html（构建因挂载/文件名瞬时故障
+# 漏生成），nginx:alpine 自带的默认欢迎页会原样留在容器里：/ 返回 200 且体积很小，
+# API 正常，只有登录页看不见——只看 main.dart.js 的 md5 完全发现不了。
+#
+# 用法：./scripts/verify-web-entry.sh <dev|test> [port]
+#   第二个参数仅用于自测（指向别的端口验证失败路径），正常部署不要传。
+#   环境变量 REMOTE 可覆盖目标主机；SSH 不可达时自动改为本机执行（便于在服务器上自测）。
+#
+# 退出码：0 = 入口正常；1 = 入口异常（详细信息在 stderr）
+set -uo pipefail
+
+ENV="${1:-}"
+PORT_OVERRIDE="${2:-}"
+REMOTE="${REMOTE-agentic@172.22.1.123}"
+
+case "$ENV" in
+  dev)  PROJECT="sl-dev"; PORT=19080 ;;
+  test) PROJECT="smart-livestock-server"; PORT=18080 ;;
+  *) echo "Usage: $0 <dev|test> [port]" >&2; exit 2 ;;
+esac
+[ -n "$PORT_OVERRIDE" ] && PORT="$PORT_OVERRIDE"
+CONTAINER="${PROJECT}-nginx-1"
+# nginx:alpine 默认欢迎页 896 字节；真实 Flutter 入口 17KB 左右。
+# 取 10KB 作下限，既能挡住默认页，也不会因模板微调误报。
+MIN_INDEX_BYTES=10000
+
+MODE="remote"
+if [ -z "$REMOTE" ] || ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$REMOTE" true >/dev/null 2>&1; then
+  MODE="local"
+  echo "ℹ️  SSH 不可达，改为本机执行检查（$ENV / :$PORT）" >&2
+fi
+
+# 在目标环境执行一条命令（远端或本机）
+run_target() {
+  if [ "$MODE" = "remote" ]; then
+    ssh -o BatchMode=yes -o ConnectTimeout=10 "$REMOTE" "$1"
+  else
+    bash -c "$1"
+  fi
+}
+
+fail() {
+  echo "❌ 前端入口检查失败（$ENV / :$PORT）" >&2
+  echo "   $*" >&2
+  echo "   排查：docker exec $CONTAINER ls -la /usr/share/nginx/html" >&2
+  echo "   修复：重新执行 build_web.sh（确认 build/web/index.html 存在）后" >&2
+  echo "         rsync frontend/ 到部署目录，再 docker compose build --no-cache nginx" >&2
+  exit 1
+}
+
+warn() { echo "⚠️  $*" >&2; }
+
+# 1) 页面上必须出现 Flutter 启动脚本；默认欢迎页没有它。
+ROOT_HTML=$(run_target "curl -fsS --max-time 10 http://127.0.0.1:${PORT}/ 2>/dev/null" || true)
+[ -n "$ROOT_HTML" ] || fail "/ 无响应或无内容"
+printf '%s' "$ROOT_HTML" | grep -q "flutter_bootstrap.js" \
+  || fail "/ 未包含 flutter_bootstrap.js（很可能返回了 nginx 默认页）"
+
+# 2) 明确排除 nginx 默认欢迎页。
+if printf '%s' "$ROOT_HTML" | grep -qi "Welcome to nginx"; then
+  fail "/ 返回的是 nginx 默认欢迎页"
+fi
+
+# 3) 容器内 index.html 必须是真实入口（体积下限），main.dart.js 必须存在。
+INDEX_BYTES=$(run_target "docker exec ${CONTAINER} sh -c 'wc -c < /usr/share/nginx/html/index.html' 2>/dev/null | tr -d ' '" || echo 0)
+[ -n "$INDEX_BYTES" ] || INDEX_BYTES=0
+[ "$INDEX_BYTES" -ge "$MIN_INDEX_BYTES" ] \
+  || fail "容器内 index.html 仅 ${INDEX_BYTES} 字节（< ${MIN_INDEX_BYTES}），疑似 nginx 默认页"
+
+BUNDLE_BYTES=$(run_target "docker exec ${CONTAINER} sh -c 'wc -c < /usr/share/nginx/html/main.dart.js' 2>/dev/null | tr -d ' '" || echo 0)
+[ -n "$BUNDLE_BYTES" ] || BUNDLE_BYTES=0
+[ "$BUNDLE_BYTES" -gt 0 ] || fail "容器内缺少 main.dart.js"
+
+# 4) 参考信息：线上 bundle 与本地 frontend/ 是否一致（不一致多为未重新构建部署）。
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+LOCAL_BUNDLE="${SCRIPT_DIR}/../frontend/main.dart.js"
+if [ -f "$LOCAL_BUNDLE" ]; then
+  LOCAL_MD5=$(md5sum "$LOCAL_BUNDLE" | cut -d' ' -f1)
+  REMOTE_MD5=$(run_target "docker exec ${CONTAINER} md5sum /usr/share/nginx/html/main.dart.js 2>/dev/null | cut -d' ' -f1" || true)
+  if [ -n "$REMOTE_MD5" ] && [ "$LOCAL_MD5" != "$REMOTE_MD5" ]; then
+    warn "线上 main.dart.js (${REMOTE_MD5}) 与本地 frontend/ (${LOCAL_MD5}) 不一致，确认本次是否已同步前端"
+  fi
+fi
+
+echo "✅ 前端入口正常（$ENV / :$PORT）：index ${INDEX_BYTES} 字节，bundle ${BUNDLE_BYTES} 字节"
+exit 0

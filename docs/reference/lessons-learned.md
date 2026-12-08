@@ -466,11 +466,28 @@
 
 ---
 
+## 28. 前端产物缺 index.html：nginx 默认欢迎页顶替登录页，`main.dart.js` 的 md5 却是对的
+
+- **现象**: dev 环境 `http://172.22.1.123:19080/` 打不开登录页，浏览器显示 nginx 默认的 "Welcome to nginx!"；`/api/v1/auth/login` 仍返回 200，同一构建里 `main.dart.js` 的 md5 与本地完全一致，`/main.dart.js`、`/assets/*` 都能正常下载。
+- **历史教训**: 与 #6（入口缺失=nginx 镜像没重建）、#7（前端未重新构建部署）同属"部署层假成功"，但**变体更新**：#6/#7 的判据是比对 `main.dart.js` 的 md5——本次 md5 是对的，比对法直接失效。根因是 `infrastructure/nginx/Dockerfile` 的 `COPY frontend /usr/share/nginx/html` **是合并语义**：只覆盖"产物里存在"的文件，产物缺 `index.html` 时，`nginx:alpine` 基础镜像自带的默认 `index.html`（896 字节）原样保留，`docker build` 不报错、`up -d` 正常、`/` 返回 200。于是"入口页被顶替"这件事对除浏览器之外的所有检查都不可见。
+- **解决**:
+  1. 直接原因：14:29 执行 `build_web.sh` 时，`build/web/` 里漏了 `index.html`（`main.dart.js`、`assets`、`flutter_bootstrap.js` 都在）。模板 `Mobile/mobile_app/web/index.html` 在仓库中正常（4197 字节，工作区干净），同一脚本重跑即可稳定产出 17040 字节的入口页。最可能的诱因是构建期间 X: ssh 挂载的瞬时读失败（本会话该挂载已多次表现为 git 索引错乱 / permission denied / ref 写失败），Flutter 没报错就跳过了模板；未取得直接证据，按"挂载抖动"归因。
+  2. 恢复：重新 `build_web.sh` → rsync `frontend/` → `docker compose build --no-cache nginx` → `up -d nginx`；复查容器内 `index.html` 17040 字节、`main.dart.js` 6302510 字节，`/` 含 `flutter_bootstrap.js`，SPA 深链（/login、/ranch、/livestock）均回退正常。
+  3. 固化门禁：新增 `smart-livestock-server/scripts/verify-web-entry.sh`，并在 `deploy.sh` 的 stack up 之后插入 `[4.2/5] Verifying frontend entry` 步骤（`set -euo pipefail` 下失败即中断部署）。四项检查：`/` 必须含 `flutter_bootstrap.js`、`/` 不得含 `Welcome to nginx`、容器内 `index.html` ≥ 10KB、容器内 `main.dart.js` 存在；另外对比线上与本地 bundle md5 仅作告警。
+- **判据(下次复现即套用)**:
+  - 用户报"打不开/白屏/登录页没了"，**第一步看 `curl -s <入口>/ | head`**：出现 `Welcome to nginx` 即产物缺 `index.html`，与后端、证书、端口无关。
+  - **`main.dart.js` md5 一致 ≠ 前端部署成功**：它只证明 bundle 这一个文件到位，不证明入口页在。部署验收必须同时检查入口页内容与 `index.html` 体积。
+  - `docker build` 对 `COPY <dir>` 的合并语义是这类静默故障的温床：基础镜像自带的同名文件会"接盘"。凡是 COPY 目录的镜像，验收要检查**关键文件是否为预期版本**，而不是"请求有没有 200"。
+  - 自测 `verify-web-entry.sh` 的失败路径：`./scripts/verify-web-entry.sh dev 9081`（tileserver 端口）与 `dev 19999`（无监听）都应 exit 1；正向 `dev` 应 exit 0。
+
+---
+
 ## 关键词索引（遇症状按关键词快速定位）
 
 | 编号 | 关键词 |
 |------|--------|
 | #27 | row, stretch, intrinsic-height, unbounded, scroll-view, release-web, 静默塌陷, 白屏, 语义树, shadow-dom, canvas, 视觉模型, 引导性提示词, 像素采样, flutter |
+| #28 | 登录页打不开, Welcome to nginx, index.html 缺失, COPY 合并语义, main.dart.js md5 一致, verify-web-entry, 入口页顶替, 挂载抖动 |
 | #26 | 升级, down, env-file, compose 文件名, 端口占用, MIN_DISK_GB, preflight |
 | #1 | utf-8, decode, `._`, gen-l10n, arb, apple-double |
  | #2 | non-monotonic index, git, `._`, pack-idx, `/Volumes/DEV` |
