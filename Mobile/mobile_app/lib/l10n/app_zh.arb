@@ -3382,13 +3382,16 @@
   },
   "alertFenceStatusTitle": "围栏状态",
   "@alertFenceStatusTitle": {},
-  "alertFenceAggSub": "当前 {out} 头在栏外 · {near} 头接近（按牲畜去重）",
+  "alertFenceAggSub": "当前 {far} 头已远离 · {near} 头接近 · {justLeft} 头刚离开（按牲畜去重）",
   "@alertFenceAggSub": {
     "placeholders": {
-      "out": {
+      "far": {
         "type": "int"
       },
       "near": {
+        "type": "int"
+      },
+      "justLeft": {
         "type": "int"
       }
     }
@@ -7546,5 +7549,43 @@
   "livestockMovementProfileDefault": "按物种默认阈值（合格日 {days}/{required}，满 {required} 天转个人画像）",
   "@livestockMovementProfileDefault": {"placeholders": {"days": {"type": "int"}, "required": {"type": "int"}}},
   "livestockMovementThreshold": "判定阈值 {value} 米/秒",
-  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}}
+  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}},
+  "fencePhaseApproaching": "接近围栏",
+  "@fencePhaseApproaching": {},
+  "fencePhaseJustLeft": "刚离开围栏",
+  "@fencePhaseJustLeft": {},
+  "fencePhaseFar": "已经远离围栏",
+  "@fencePhaseFar": {},
+  "fenceConfidenceOk": "置信正常",
+  "@fenceConfidenceOk": {},
+  "fenceConfidenceMarginal": "置信边缘",
+  "@fenceConfidenceMarginal": {},
+  "fenceConfidenceLow": "低置信",
+  "@fenceConfidenceLow": {},
+  "fenceQualityReported": "设备上报",
+  "@fenceQualityReported": {},
+  "fenceQualityHistorical": "历史估计",
+  "@fenceQualityHistorical": {},
+  "fenceQualityDefault": "未标定默认",
+  "@fenceQualityDefault": {},
+  "alertFenceDistanceInside": "距边界 {meters} 米",
+  "@alertFenceDistanceInside": {"placeholders": {"meters": {"type": "String"}}},
+  "alertFenceDistanceOutside": "已出界 {meters} 米",
+  "@alertFenceDistanceOutside": {"placeholders": {"meters": {"type": "String"}}},
+  "alertFenceLowConfidenceNote": "当前设备误差（p95）约 {e} 米，已超过预警带宽 {d} 米，结论仅供参考。",
+  "@alertFenceLowConfidenceNote": {"placeholders": {"e": {"type": "String"}, "d": {"type": "String"}}},
+  "alertFenceRebasedTag": "重基线",
+  "@alertFenceRebasedTag": {},
+  "alertFenceUnassigned": "未分配场区",
+  "@alertFenceUnassigned": {},
+  "fenceSmallFenceApproachUnavailable": "该围栏较小（缓冲区 D ≥ 等效半径 R），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。",
+  "@fenceSmallFenceApproachUnavailable": {},
+  "alertDetailConfidenceBasis": "置信依据",
+  "@alertDetailConfidenceBasis": {},
+  "alertDetailDeviceError": "设备误差 E（p95）",
+  "@alertDetailDeviceError": {},
+  "alertDetailBand": "预警带宽 D",
+  "@alertDetailBand": {},
+  "alertFencePhaseTitle": "{phase} · {fence}",
+  "@alertFencePhaseTitle": {"placeholders": {"phase": {"type": "String"}, "fence": {"type": "String"}}}
 }

@@ -321,10 +321,12 @@ public class SignalQueryService {
         boolean insideAnyFence = position != null && fences.stream()
                 .filter(Fence::isActive)
                 .anyMatch(fence -> fence.contains(position));
-        String fenceStatus = activeTypes.contains("FENCE_BREACH") ? "BREACH"
-                : activeTypes.contains("FENCE_APPROACH") || activeTypes.contains("ZONE_APPROACH")
-                ? "APPROACH" : position != null && !fences.isEmpty() && !insideAnyFence
-                ? "BREACH" : "NORMAL";
+        // Issue #78: three-level rows carry a phase. The map keeps its four
+        // states; a legacy row without a phase still maps by type.
+        String fenceStatus = fenceStatus(activeAlerts,
+                activeTypes.contains("FENCE_BREACH"), activeTypes.contains("FENCE_APPROACH")
+                        || activeTypes.contains("ZONE_APPROACH"),
+                position != null && !fences.isEmpty() && !insideAnyFence);
 
         List<String> deviceFaults = activeTypes.stream()
                 .filter(type -> type.equals("DEVICE_OFFLINE")
@@ -362,6 +364,45 @@ public class SignalQueryService {
         );
     }
 
+    /**
+     * Four-state fence signal (issue #78): phase wins over the legacy type
+     * mapping; rows without a phase keep the pre-#78 behaviour.
+     */
+    private static String fenceStatus(List<Alert> alerts, boolean legacyBreach,
+                                      boolean legacyApproach, boolean outsideAnyFence) {
+        boolean far = false;
+        boolean justLeft = false;
+        boolean approaching = false;
+        for (Alert alert : alerts) {
+            String phase = alert.getPhase();
+            if (phase == null) {
+                continue;
+            }
+            switch (phase) {
+                case "FAR" -> far = true;
+                case "JUST_LEFT" -> justLeft = true;
+                case "APPROACHING" -> approaching = true;
+                default -> { }
+            }
+        }
+        if (far) {
+            return "FAR";
+        }
+        if (justLeft) {
+            return "JUST_LEFT";
+        }
+        if (approaching) {
+            return "APPROACH";
+        }
+        if (legacyBreach) {
+            return "BREACH";
+        }
+        if (legacyApproach) {
+            return "APPROACH";
+        }
+        return outsideAnyFence ? "BREACH" : "NORMAL";
+    }
+
     private List<MapFenceSignal> buildFenceSignals(
             List<Fence> fences,
             List<Alert> activeAlerts,
@@ -385,13 +426,16 @@ public class SignalQueryService {
                             .distinct()
                             .toList();
                     int count = fenceLivestockCounter.countFixesInFence(fixes, fence);
+                    List<Alert> fenceAlerts = activeAlerts.stream()
+                            .filter(alert -> fence.getId().equals(alert.getFenceId()))
+                            .toList();
                     return new MapFenceSignal(
                             fence.getId(),
                             fence.getName(),
                             revision,
-                            types.contains("FENCE_BREACH") ? "BREACH"
-                                    : types.contains("FENCE_APPROACH")
-                                    || types.contains("ZONE_APPROACH") ? "APPROACH" : "NORMAL",
+                            fenceStatus(fenceAlerts, types.contains("FENCE_BREACH"),
+                                    types.contains("FENCE_APPROACH")
+                                            || types.contains("ZONE_APPROACH"), false),
                             types,
                             count,
                             fence.isActive(),

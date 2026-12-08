@@ -402,6 +402,10 @@ class RanchAlertData {
     this.resolvedType,
     this.resolvedAt,
     this.deviceCode,
+    this.phase,
+    this.alertConfidence,
+    this.qualitySource,
+    this.signedDistanceM,
   });
 
   final String id;
@@ -421,6 +425,12 @@ class RanchAlertData {
   /// Device serial for device-originated alerts (low battery, tamper).
   final String? deviceCode;
 
+  /// Issue #78: three-level fence phase / confidence; null for legacy rows.
+  final String? phase;
+  final String? alertConfidence;
+  final String? qualitySource;
+  final double? signedDistanceM;
+
   factory RanchAlertData.fromJson(Map<String, dynamic> m) {
     return RanchAlertData(
       id: (m['id'] ?? '').toString(),
@@ -437,6 +447,10 @@ class RanchAlertData {
       resolvedType: m['resolvedType'] as String?,
       resolvedAt: m['resolvedAt'] as String?,
       deviceCode: m['deviceCode'] as String?,
+      phase: m['phase'] as String?,
+      alertConfidence: m['alertConfidence'] as String?,
+      qualitySource: m['qualitySource'] as String?,
+      signedDistanceM: (m['signedDistanceM'] as num?)?.toDouble(),
     );
   }
 

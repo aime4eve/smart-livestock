@@ -23,6 +23,10 @@ Color livestockHealthColor(String healthStatus, String primaryAlert) {
 /// Dedicated channel color for a livestock that has not returned home yet.
 Color livestockPresenceColor() => AppColors.warning;
 
+/// FAR is the three-level form of the legacy BREACH (issue #78).
+bool _isFar(String fenceStatus) =>
+    fenceStatus == 'FAR' || fenceStatus == 'BREACH';
+
 /// Position freshness is a separate marker channel: recent markers stay
 /// opaque, delayed markers are dimmed, and stale markers are weakest.
 double livestockPositionOpacity(String freshness) {
@@ -42,7 +46,8 @@ double livestockPositionOpacity(String freshness) {
 ///
 /// AI and return-home are small independent dots, not health fill colors.
 /// Border style encodes fence status:
-///   SAFE=none, APPROACH=dashed dark gray, BREACH=solid black + pulse glow
+///   SAFE=none, APPROACH=dashed dark gray, JUST_LEFT=solid amber + halo,
+///   FAR/BREACH=solid red + pulse glow
 class LivestockMapMarker extends StatefulWidget {
   const LivestockMapMarker({
     super.key,
@@ -92,7 +97,7 @@ class _LivestockMapMarkerState extends State<LivestockMapMarker>
   }
 
   void _updateAnimation() {
-    if (widget.fenceStatus == 'BREACH') {
+    if (_isFar(widget.fenceStatus)) {
       _breachController.repeat(reverse: true);
     } else {
       _breachController.stop();
@@ -126,7 +131,7 @@ class _LivestockMapMarkerState extends State<LivestockMapMarker>
               painter: _LivestockMarkerPainter(
                 fillColor: fillColor,
                 fenceStatus: widget.fenceStatus,
-                breachProgress: widget.fenceStatus == 'BREACH'
+                breachProgress: _isFar(widget.fenceStatus)
                     ? _breachController.value
                     : 0.0,
                 hasHealthTicket: widget.hasHealthTicket,
@@ -181,14 +186,21 @@ class _LivestockMarkerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
 
-    // BREACH: red pulsing glow ring
-    if (fenceStatus == 'BREACH') {
+    // FAR / BREACH: red pulsing glow ring
+    if (_isFar(fenceStatus)) {
       final glowAlpha = 0.2 + 0.5 * breachProgress;
       final glowRadius = _baseRadius + 2 + 3 * breachProgress;
       final glowPaint = Paint()
         ..color = AppColors.danger.withValues(alpha: glowAlpha)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
       canvas.drawCircle(center, glowRadius, glowPaint);
+    } else if (fenceStatus == 'JUST_LEFT') {
+      // Static amber halo: left the fence but still within the warning band.
+      canvas.drawCircle(
+        center,
+        _baseRadius + 5,
+        Paint()..color = AppColors.warningStrong.withValues(alpha: 0.2),
+      );
     }
 
     // Filled circle (health color)
@@ -223,7 +235,16 @@ class _LivestockMarkerPainter extends CustomPainter {
     // Fence border
     if (fenceStatus == 'APPROACH') {
       _drawDashedCircle(canvas, center, _baseRadius + 2);
-    } else if (fenceStatus == 'BREACH') {
+    } else if (fenceStatus == 'JUST_LEFT') {
+      canvas.drawCircle(
+        center,
+        _baseRadius + 1.5,
+        Paint()
+          ..color = AppColors.warningStrong
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    } else if (_isFar(fenceStatus)) {
       final borderAlpha = 0.5 + 0.5 * breachProgress;
       final borderPaint = Paint()
         ..color = AppColors.danger.withValues(alpha: borderAlpha)

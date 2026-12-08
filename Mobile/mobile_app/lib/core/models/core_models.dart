@@ -315,6 +315,10 @@ class AlertItem {
     this.resolvedType,
     this.fenceId,
     this.deviceCode,
+    this.phase,
+    this.alertConfidence,
+    this.qualitySource,
+    this.signedDistanceM,
   });
 
   final String id;
@@ -336,4 +340,19 @@ class AlertItem {
 
   /// Device serial for device-originated alerts (DEVICE_LOW_BATTERY etc.).
   final String? deviceCode;
+
+  /// Issue #78: APPROACHING / JUST_LEFT / FAR for three-level fence alerts;
+  /// null for legacy rows (render by [type]).
+  final String? phase;
+
+  /// Alert confidence OK / MARGINAL / LOW (§4.6); null for legacy rows.
+  final String? alertConfidence;
+
+  /// Quality source REPORTED / HISTORICAL / DEFAULT; null for legacy rows.
+  final String? qualitySource;
+
+  /// Signed distance snapshot at creation (negative inside); null for legacy.
+  final double? signedDistanceM;
+
+  bool get isThreeLevelFenceAlert => phase != null && phase!.isNotEmpty;
 }

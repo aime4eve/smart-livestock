@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 /// Rich alert card with severity bar, type icon, title, meta, and badges.
@@ -26,9 +27,16 @@ class AlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isResolved = alert.stage != 'active';
-    final severityColor = _severityColor(alert.severity);
-    final iconBgColor = _iconBgColor(alert, isResolved);
-    final iconColor = _iconColor(alert, isResolved);
+    final isPhase = FencePhaseStyle.hasPhase(alert.phase);
+    final severityColor =
+        isPhase ? FencePhaseStyle.color(alert.phase) : _severityColor(alert.severity);
+    final iconBgColor =
+        isPhase ? FencePhaseStyle.softColor(alert.phase) : _iconBgColor(alert, isResolved);
+    final iconColor =
+        isPhase ? FencePhaseStyle.inkColor(alert.phase) : _iconColor(alert, isResolved);
+    final displayTitle = isPhase
+        ? FencePhaseStyle.title(l10n, alert.phase, alert.fenceName)
+        : alert.title;
 
     return GestureDetector(
       onTap: onTap,
@@ -104,7 +112,9 @@ class AlertCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(7),
                         ),
                         child: Icon(
-                          _typeIcon(alert.type),
+                          isPhase
+                              ? FencePhaseStyle.icon(alert.phase)
+                              : _typeIcon(alert.type),
                           size: 14,
                           color: iconColor,
                         ),
@@ -120,7 +130,7 @@ class AlertCard extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    alert.title,
+                                    displayTitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -149,7 +159,18 @@ class AlertCard extends StatelessWidget {
                               ],
                             ),
                             // Meta row
-                            if (alert.livestockCode != '-' ||
+                            if (isPhase && _phaseSubtitle(l10n).isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                _phaseSubtitle(l10n),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ] else if (alert.livestockCode != '-' ||
                                 alert.fenceName != null ||
                                 alert.occurredAt != null) ...[
                               const SizedBox(height: 2),
@@ -210,10 +231,40 @@ class AlertCard extends StatelessWidget {
                               spacing: 4,
                               runSpacing: 2,
                               children: [
-                                _TypeBadge(
-                                  type: alert.type,
-                                  isResolved: isResolved,
-                                ),
+                                if (isPhase) ...[
+                                  _MiniChip(
+                                    label: FencePhaseStyle.label(
+                                        l10n, alert.phase),
+                                    bg: AppColors.infoSoft,
+                                    fg: AppColors.infoStrong,
+                                  ),
+                                  if (FencePhaseStyle.confidenceLabel(
+                                          l10n, alert.alertConfidence)
+                                      .isNotEmpty)
+                                    _MiniChip(
+                                      label: FencePhaseStyle.confidenceLabel(
+                                          l10n, alert.alertConfidence),
+                                      bg: FencePhaseStyle.confidenceColors(
+                                              alert.alertConfidence)
+                                          .$1,
+                                      fg: FencePhaseStyle.confidenceColors(
+                                              alert.alertConfidence)
+                                          .$2,
+                                    ),
+                                  if (FencePhaseStyle.qualityLabel(
+                                          l10n, alert.qualitySource)
+                                      .isNotEmpty)
+                                    _MiniChip(
+                                      label: FencePhaseStyle.qualityLabel(
+                                          l10n, alert.qualitySource),
+                                      bg: AppColors.surfaceMuted,
+                                      fg: AppColors.textSecondary,
+                                    ),
+                                ] else
+                                  _TypeBadge(
+                                    type: alert.type,
+                                    isResolved: isResolved,
+                                  ),
                                 _StatusTag(stage: alert.stage),
                                 _SourceTag(source: alert.source),
                               ],
@@ -303,6 +354,19 @@ class AlertCard extends StatelessWidget {
     };
   }
 
+  /// 「木子1 · 已出界 12m」 — the prototype's phase subtitle.
+  String _phaseSubtitle(AppLocalizations l10n) {
+    final parts = <String>[
+      if (alert.livestockCode != '-') '#${alert.livestockCode}',
+      if (FencePhaseStyle.distanceLabel(l10n, alert.signedDistanceM) != null)
+        FencePhaseStyle.distanceLabel(l10n, alert.signedDistanceM)!,
+    ];
+    if (parts.isEmpty && alert.occurredAt != null) {
+      parts.add(_formatTime(l10n, alert.occurredAt!));
+    }
+    return parts.join(' · ');
+  }
+
   String _formatTime(AppLocalizations l10n, String iso) {
     try {
       final dt = DateTime.parse(iso).toLocal();
@@ -385,6 +449,29 @@ class _TypeBadge extends StatelessWidget {
             ),
           };
 
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: fg),
+      ),
+    );
+  }
+}
+
+class _MiniChip extends StatelessWidget {
+  const _MiniChip({required this.label, required this.bg, required this.fg});
+
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(

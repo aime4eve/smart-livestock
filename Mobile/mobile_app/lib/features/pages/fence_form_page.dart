@@ -623,6 +623,33 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
     _formMapController.move(preset.focusPoint, 15.0);
   }
 
+  /// Issue #78 §4.3: R = 2A/P; the default buffer D = 50 m makes a fence
+  /// "small" when D ≥ R, so the approaching warning cannot be computed.
+  bool _isSmallFence() {
+    final pts = _getPreviewPoints();
+    if (pts.length < 3) return false;
+    const metersPerDegLat = 111320.0;
+    const defaultBufferM = 50.0;
+    final n = pts.length;
+    double area = 0;
+    double perimeter = 0;
+    final avgLat = pts.fold(0.0, (s, p) => s + p.latitude) / n;
+    final metersPerDegLng = metersPerDegLat * cos(avgLat * pi / 180);
+    for (var i = 0; i < n; i++) {
+      final a = pts[i];
+      final b = pts[(i + 1) % n];
+      area += a.longitude * b.latitude;
+      area -= b.longitude * a.latitude;
+      final dx = (b.longitude - a.longitude) * metersPerDegLng;
+      final dy = (b.latitude - a.latitude) * metersPerDegLat;
+      perimeter += sqrt(dx * dx + dy * dy);
+    }
+    final areaM2 = (area.abs() / 2) * metersPerDegLat * metersPerDegLng;
+    if (perimeter <= 0 || !areaM2.isFinite) return false;
+    final radius = 2 * areaM2 / perimeter;
+    return defaultBufferM >= radius;
+  }
+
   double _calcAreaHectares() {
     final pts = _getPreviewPoints();
     if (pts.length < 3) return 1.0;
@@ -1298,6 +1325,36 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
                key: const Key('fence-form-area'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (complete && _isSmallFence()) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Container(
+                  key: const Key('fence-form-small-warning'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningSoft,
+                    borderRadius: BorderRadius.circular(AppSpacing.sm),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.info_outline,
+                          size: 14, color: AppColors.warningStrong),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          l10n.fenceSmallFenceApproachUnavailable,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            height: 1.45,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppSpacing.lg),

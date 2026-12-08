@@ -38,6 +38,36 @@ void main() {
       expect(alert.direction, 'NW');
     });
 
+    test('parses three-level phase, confidence and distance snapshot', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_APPROACH',
+        'severity': 'WARNING',
+        'status': 'ACTIVE',
+        'message': 'test',
+        'phase': 'JUST_LEFT',
+        'alertConfidence': 'MARGINAL',
+        'qualitySource': 'HISTORICAL',
+        'signedDistanceM': 12.4,
+      });
+      expect(alert.phase, 'JUST_LEFT');
+      expect(alert.alertConfidence, 'MARGINAL');
+      expect(alert.qualitySource, 'HISTORICAL');
+      expect(alert.signedDistanceM, 12.4);
+    });
+
+    test('legacy rows leave the phase fields null', () {
+      final alert = RanchAlertData.fromJson({
+        'id': '1',
+        'type': 'FENCE_BREACH',
+        'severity': 'CRITICAL',
+        'status': 'ACTIVE',
+        'message': 'test',
+      });
+      expect(alert.phase, isNull);
+      expect(alert.signedDistanceM, isNull);
+    });
+
     test('read defaults to false', () {
       final alert = RanchAlertData.fromJson({
         'id': '1',
