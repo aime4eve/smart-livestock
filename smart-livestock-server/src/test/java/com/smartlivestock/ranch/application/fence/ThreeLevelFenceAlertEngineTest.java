@@ -75,7 +75,7 @@ class ThreeLevelFenceAlertEngineTest {
                 new FenceEvaluationGate(),
                 new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
-                lifecycleService, qualityProvider);
+                lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper());
 
         livestock = new Livestock(FARM, "C001", "ANGUS", "FEMALE", null, null);
         livestock.setId(10L);
@@ -225,6 +225,40 @@ class ThreeLevelFenceAlertEngineTest {
         assertThat(specs.get(0).phase()).isEqualTo(FenceState.FAR);
         assertThat(specs.get(0).type()).isEqualTo(AlertType.FENCE_BREACH);
         assertThat(specs.get(0).severity()).isEqualTo(Severity.CRITICAL);
+    }
+
+    @Test
+    void farmWithoutBoundariesStillRunsZoneAlerts() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 30), Duration.ofMinutes(30)));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).fenceId()).isEqualTo(200L);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.zoneExit");
+    }
+
+    @Test
+    void unassignedSiteInsideBoundaryIsStateOnly() {
+        livestock.setSiteId(null);
+
+        engine.onFix(normal(at(0, 0), at(0, 10), Duration.ofMinutes(30)));
+
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
+    void unassignedAnimalIsEvaluatedAgainstTheContainingSitesZones() {
+        livestock.setSiteId(null);
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 30), Duration.ofMinutes(30)));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).fenceId()).isEqualTo(200L);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.zoneExit");
     }
 
     @Test

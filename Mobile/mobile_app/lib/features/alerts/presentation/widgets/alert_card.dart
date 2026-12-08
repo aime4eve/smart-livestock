@@ -28,12 +28,15 @@ class AlertCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final isResolved = alert.stage != 'active';
     final isPhase = FencePhaseStyle.hasPhase(alert.phase);
+    final phaseActive = isPhase && !isResolved;
     final severityColor =
         isPhase ? FencePhaseStyle.color(alert.phase) : _severityColor(alert.severity);
-    final iconBgColor =
-        isPhase ? FencePhaseStyle.softColor(alert.phase) : _iconBgColor(alert, isResolved);
-    final iconColor =
-        isPhase ? FencePhaseStyle.inkColor(alert.phase) : _iconColor(alert, isResolved);
+    final iconBgColor = phaseActive
+        ? FencePhaseStyle.softColor(alert.phase)
+        : _iconBgColor(alert, isResolved);
+    final iconColor = phaseActive
+        ? FencePhaseStyle.inkColor(alert.phase)
+        : _iconColor(alert, isResolved);
     final displayTitle = isPhase
         ? FencePhaseStyle.title(l10n, alert.phase, alert.fenceName)
         : alert.title;
@@ -112,7 +115,7 @@ class AlertCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(7),
                         ),
                         child: Icon(
-                          isPhase
+                          phaseActive
                               ? FencePhaseStyle.icon(alert.phase)
                               : _typeIcon(alert.type),
                           size: 14,

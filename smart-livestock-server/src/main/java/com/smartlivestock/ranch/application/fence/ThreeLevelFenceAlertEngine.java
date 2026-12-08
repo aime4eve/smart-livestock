@@ -1,5 +1,6 @@
 package com.smartlivestock.ranch.application.fence;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
 import com.smartlivestock.ranch.application.quality.QualityEstimate;
 import com.smartlivestock.ranch.domain.model.Alert;
@@ -71,6 +72,7 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     private final FenceAggregationService aggregationService;
     private final FenceAlertLifecycleService lifecycleService;
     private final DeviceQualityProvider qualityProvider;
+    private final ObjectMapper objectMapper;
 
     @Override
     public String mode() {
@@ -262,13 +264,27 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 .toList();
         Long homeSiteId = context.livestock().getSiteId();
         List<Fence> boundaries = scoped.stream().filter(this::isBoundary).toList();
+        // §4.5.5: an unassigned animal is evaluated against the zones of the
+        // site that contains the fix (smallest area wins).
+        Long zoneSiteId = homeSiteId != null
+                ? homeSiteId
+                : containingSiteId(context, boundaries);
         List<Fence> zones = scoped.stream()
                 .filter(fence -> !isBoundary(fence))
-                .filter(fence -> Objects.equals(homeSiteId, fence.getSiteId()))
+                .filter(fence -> Objects.equals(zoneSiteId, fence.getSiteId()))
                 .toList();
         List<Fence> evaluable = new ArrayList<>(zones);
         evaluable.addAll(boundaries);
         return new Fences(boundaries, zones, evaluable);
+    }
+
+    private Long containingSiteId(FenceAlertContext context, List<Fence> boundaries) {
+        Map<Long, Fence> bySite = boundaries.stream()
+                .filter(fence -> fence.getSiteId() != null)
+                .collect(Collectors.toMap(Fence::getSiteId, fence -> fence,
+                        (first, second) -> first));
+        return aggregationService.evaluate(null, bySite, Set.of(), context.position())
+                .targetSiteId();
     }
 
     private Set<Long> associate(FenceAlertContext context, Fences fences) {
@@ -335,29 +351,30 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
 
     /** First four args stay backward compatible; the fifth is the s snapshot. */
     private String messageArgs(FenceAlertContext context, Fence fence) {
-        String signed = signedDistance(fence, context.position());
-        return "[\"" + escape(context.livestock().getLivestockCode())
-                + "\",\"" + escape(fence.getName())
-                + "\",\"" + context.position().latitude().toPlainString()
-                + "\",\"" + context.position().longitude().toPlainString()
-                + "\"," + signed + "]";
+        Double signed = signedDistance(fence, context.position());
+        try {
+            List<Object> args = new ArrayList<>();
+            args.add(context.livestock().getLivestockCode());
+            args.add(fence.getName());
+            args.add(context.position().latitude().toPlainString());
+            args.add(context.position().longitude().toPlainString());
+            args.add(signed);
+            return objectMapper.writeValueAsString(args);
+        } catch (Exception e) {
+            log.warn("Failed to serialize fence alert args for fence {}: {}",
+                    fence.getId(), e.toString());
+            return "[]";
+        }
     }
 
-    private String signedDistance(Fence fence, GpsCoordinate point) {
+    private Double signedDistance(Fence fence, GpsCoordinate point) {
         SignedDistanceService.FenceDistance distance = signedDistanceService.evaluate(fence, point);
         if (!distance.valid()) {
-            return "null";
+            return null;
         }
         return BigDecimal.valueOf(distance.signedDistance())
                 .setScale(1, RoundingMode.HALF_UP)
-                .toPlainString();
-    }
-
-    private static String escape(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+                .doubleValue();
     }
 
     // ── confidence ───────────────────────────────────────────────────────
