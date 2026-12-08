@@ -77,10 +77,30 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
               ...data.items.map((key) => _ApiKeyCard(
                     keyItem: key,
                     onStatusChange: (id, status) async {
+                      if (status == 'disabled') {
+                        final l10n = AppLocalizations.of(context)!;
+                        final ok = await _confirmDestructive(
+                          context,
+                          title: l10n.adminApiAuthDisableConfirmTitle,
+                          body: l10n.adminApiAuthDisableConfirmBody(
+                              key.name ?? key.id),
+                          confirmLabel: l10n.adminApiAuthDisable,
+                        );
+                        if (!ok) return;
+                      }
                       await controller.updateStatus(id, status);
                       _loadDashboard();
                     },
                     onRevoke: (id) async {
+                      final l10n = AppLocalizations.of(context)!;
+                      final ok = await _confirmDestructive(
+                        context,
+                        title: l10n.adminApiAuthRevokeConfirmTitle,
+                        body: l10n.adminApiAuthRevokeConfirmBody(
+                            key.name ?? key.id),
+                        confirmLabel: l10n.commonDelete,
+                      );
+                      if (!ok) return;
                       await controller.revoke(id);
                       _loadDashboard();
                     },
@@ -92,6 +112,37 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
       error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
     ),
     );
+  }
+
+  /// Confirmation for the destructive API-key actions (GitLab #46): disabling
+  /// breaks every caller of that key immediately, and revoking is permanent.
+  Future<bool> _confirmDestructive(
+    BuildContext context, {
+    required String title,
+    required String body,
+    required String confirmLabel,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            key: const Key('apikey-confirm-destructive'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
   }
 
   Widget _buildHeader(BuildContext context, ApiAuthorizationController controller) {

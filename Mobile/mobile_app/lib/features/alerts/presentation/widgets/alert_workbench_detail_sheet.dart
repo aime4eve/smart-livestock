@@ -964,14 +964,10 @@ class _ActionBar extends StatelessWidget {
 
   (String, String?) _primaryAction(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (item.isResolved) {
-      return (
-        l10n.workbenchActionLivestock,
-        item.asset.kind == 'livestock'
-            ? '/livestock/${item.asset.id}?section=health'
-            : null,
-      );
-    }
+    // Resolved rows used to force the livestock label while their route was
+    // null for every other asset kind, leaving a disabled button whose text
+    // promised a page that never opened (GitLab #34). Label and route now
+    // always come from the same kind switch.
     return switch (item.asset.kind) {
       'fence' => (
         l10n.workbenchActionMap,

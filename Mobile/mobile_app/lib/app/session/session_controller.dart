@@ -23,7 +23,13 @@ class SessionController extends Notifier<AppSession> {
   FarmSwitcherState get _farmSwitcherState =>
       ref.container.read(farmSwitcherControllerProvider);
 
+  /// Message of the last failed credential login (backend-localized), so the
+  /// login page can show the real reason instead of a hardcoded guess
+  /// (GitLab #50). Cleared at the start of every attempt.
+  String? lastLoginError;
+
   Future<bool> login({required String identifier, required String password}) async {
+    lastLoginError = null;
     try {
       final user = await ApiClient.instance.login(identifier: identifier, password: password);
       final roleStr = user['role'] as String? ?? '';
@@ -51,7 +57,10 @@ class SessionController extends Notifier<AppSession> {
       }
 
       return true;
-    } on AuthException {
+    } on AuthException catch (e) {
+      // The server already localized this (Accept-Language); the page decides
+      // whether to show it verbatim or fall back to its own copy.
+      lastLoginError = e.message;
       return false;
     }
   }
