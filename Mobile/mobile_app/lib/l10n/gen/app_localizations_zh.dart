@@ -117,6 +117,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorLoginCheckInput => '登录失败，请检查手机号和密码';
 
   @override
+  String get errorLoginCheckPhone => '登录失败，请检查手机号和密码';
+
+  @override
+  String get errorLoginCheckEmail => '登录失败，请检查邮箱和密码';
+
+  @override
+  String get errorLoginCheckAccount => '登录失败，请检查账号和密码';
+
+  @override
+  String get adminApiAuthDisable => '禁用';
+
+  @override
+  String get adminApiAuthDisableConfirmTitle => '禁用这个 API Key？';
+
+  @override
+  String adminApiAuthDisableConfirmBody(Object name) {
+    return '禁用后，使用该 Key 的调用会立即失败。Key：$name';
+  }
+
+  @override
+  String get adminApiAuthRevokeConfirmTitle => '删除这个 API Key？';
+
+  @override
+  String adminApiAuthRevokeConfirmBody(Object name) {
+    return '删除后无法恢复，使用该 Key 的调用会立即失败。Key：$name';
+  }
+
+  @override
   String get navLogin => '登录';
 
   @override

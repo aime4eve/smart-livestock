@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -310,6 +313,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'登录失败，请检查手机号和密码'**
   String get errorLoginCheckInput;
+
+  /// No description provided for @errorLoginCheckPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录失败，请检查手机号和密码'**
+  String get errorLoginCheckPhone;
+
+  /// No description provided for @errorLoginCheckEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录失败，请检查邮箱和密码'**
+  String get errorLoginCheckEmail;
+
+  /// No description provided for @errorLoginCheckAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录失败，请检查账号和密码'**
+  String get errorLoginCheckAccount;
+
+  /// No description provided for @adminApiAuthDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用'**
+  String get adminApiAuthDisable;
+
+  /// No description provided for @adminApiAuthDisableConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用这个 API Key？'**
+  String get adminApiAuthDisableConfirmTitle;
+
+  /// No description provided for @adminApiAuthDisableConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用后，使用该 Key 的调用会立即失败。Key：{name}'**
+  String adminApiAuthDisableConfirmBody(Object name);
+
+  /// No description provided for @adminApiAuthRevokeConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这个 API Key？'**
+  String get adminApiAuthRevokeConfirmTitle;
+
+  /// No description provided for @adminApiAuthRevokeConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后无法恢复，使用该 Key 的调用会立即失败。Key：{name}'**
+  String adminApiAuthRevokeConfirmBody(Object name);
 
   /// No description provided for @navLogin.
   ///

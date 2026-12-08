@@ -258,7 +258,16 @@ class _DeviceProfileRuleFormSheetState
                         ),
                     ],
                     onChanged: (value) =>
-                        setState(() => _selectedTbName = value),
+                        setState(() {
+                      _selectedTbName = value;
+                      // The submit path reads _nameController, while this
+                      // dropdown only tracked the TB display name, so choosing
+                      // a TB profile always failed with "配置名称为空"
+                      // (GitLab #49). Mirror the selection into the name.
+                      if (value != null && value.isNotEmpty) {
+                        _nameController.text = value;
+                      }
+                    }),
                   ),
                   Align(
                     alignment: Alignment.centerRight,

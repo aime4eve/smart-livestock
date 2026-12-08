@@ -119,6 +119,37 @@ class AppLocalizationsEn extends AppLocalizations {
       'Login failed, please check your phone and password';
 
   @override
+  String get errorLoginCheckPhone =>
+      'Login failed — check the phone number and password';
+
+  @override
+  String get errorLoginCheckEmail =>
+      'Login failed — check the email and password';
+
+  @override
+  String get errorLoginCheckAccount =>
+      'Login failed — check the account and password';
+
+  @override
+  String get adminApiAuthDisable => 'Disable';
+
+  @override
+  String get adminApiAuthDisableConfirmTitle => 'Disable this API key?';
+
+  @override
+  String adminApiAuthDisableConfirmBody(Object name) {
+    return 'Calls using this key fail immediately after it is disabled. Key: $name';
+  }
+
+  @override
+  String get adminApiAuthRevokeConfirmTitle => 'Delete this API key?';
+
+  @override
+  String adminApiAuthRevokeConfirmBody(Object name) {
+    return 'Deleting is permanent and calls using this key fail immediately. Key: $name';
+  }
+
+  @override
   String get navLogin => 'Login';
 
   @override
