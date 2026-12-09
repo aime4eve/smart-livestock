@@ -31,7 +31,7 @@ MIN_INDEX_BYTES=10000
 MODE="remote"
 if [ -z "$REMOTE" ] || ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$REMOTE" true >/dev/null 2>&1; then
   MODE="local"
-  echo "ℹ️  SSH 不可达，改为本机执行检查（$ENV / :$PORT）" >&2
+  echo "ℹ️  SSH 不可达，改为本机执行检查（$ENV / :${PORT}）" >&2
 fi
 
 # 在目标环境执行一条命令（远端或本机）
@@ -44,7 +44,7 @@ run_target() {
 }
 
 fail() {
-  echo "❌ 前端入口检查失败（$ENV / :$PORT）" >&2
+  echo "❌ 前端入口检查失败（$ENV / :${PORT}）" >&2
   echo "   $*" >&2
   echo "   排查：docker exec $CONTAINER ls -la /usr/share/nginx/html" >&2
   echo "   修复：重新执行 build_web.sh（确认 build/web/index.html 存在）后" >&2
@@ -86,5 +86,5 @@ if [ -f "$LOCAL_BUNDLE" ]; then
   fi
 fi
 
-echo "✅ 前端入口正常（$ENV / :$PORT）：index ${INDEX_BYTES} 字节，bundle ${BUNDLE_BYTES} 字节"
+echo "✅ 前端入口正常（$ENV / :${PORT}）：index ${INDEX_BYTES} 字节，bundle ${BUNDLE_BYTES} 字节"
 exit 0
