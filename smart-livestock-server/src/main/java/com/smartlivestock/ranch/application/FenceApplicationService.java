@@ -186,7 +186,7 @@ public class FenceApplicationService {
                     .orElseThrow();
         }
         com.smartlivestock.ranch.domain.model.Site created = siteRepository.save(
-                new com.smartlivestock.ranch.domain.model.Site(farmId, "默认场区"));
+                new com.smartlivestock.ranch.domain.model.Site(farmId, "默认围栏预警区域"));
         if (created == null || created.getId() == null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.siteRequired");
         }
