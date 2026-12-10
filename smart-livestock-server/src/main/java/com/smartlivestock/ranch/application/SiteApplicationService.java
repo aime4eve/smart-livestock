@@ -19,6 +19,7 @@ import com.smartlivestock.ranch.domain.port.FenceQuotaPort;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
  * deletion are added by later P4 tasks; this class owns the list/detail shape
  * consumed by S2/S4.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SiteApplicationService {
@@ -73,6 +75,7 @@ public class SiteApplicationService {
         }
 
         Site site = siteRepository.save(new Site(farmId, name));
+        log.info("audit.site.create farmId={} siteId={} name={}", farmId, site.getId(), name);
         if (command.boundary() != null) {
             fenceApplicationService.createFence(new CreateFenceCommand(
                     farmId, name, command.boundary().vertices(), null,
@@ -104,6 +107,7 @@ public class SiteApplicationService {
             }
             site.setStatus(next);
             site = siteRepository.save(site);
+            log.info("audit.site.status farmId={} siteId={} status={}", farmId, siteId, next);
         }
         return detail(farmId, site);
     }
@@ -124,6 +128,7 @@ public class SiteApplicationService {
         }
         siteAdjacencyRepository.deleteBySiteId(siteId);
         siteRepository.deleteById(siteId);
+        log.info("audit.site.delete farmId={} siteId={}", farmId, siteId);
     }
 
     @Transactional(readOnly = true)
@@ -144,12 +149,14 @@ public class SiteApplicationService {
             throw new ApiException(ErrorCode.STATE_CONFLICT, "error.adjacency.exists");
         }
         siteAdjacencyRepository.add(farmId, siteId, otherSiteId);
+        log.info("audit.adjacency.add farmId={} siteId={} otherSiteId={}", farmId, siteId, otherSiteId);
     }
 
     @Transactional
     public void removeAdjacency(Long farmId, Long siteId, Long otherSiteId) {
         requireSite(farmId, siteId);
         siteAdjacencyRepository.remove(farmId, siteId, otherSiteId);
+        log.info("audit.adjacency.remove farmId={} siteId={} otherSiteId={}", farmId, siteId, otherSiteId);
     }
 
     @Transactional(readOnly = true)
@@ -172,6 +179,7 @@ public class SiteApplicationService {
                 });
         site.setName(trimmed);
         Site saved = siteRepository.save(site);
+        log.info("audit.site.rename farmId={} siteId={} name={}", farmId, siteId, trimmed);
         return detail(farmId, saved);
     }
 

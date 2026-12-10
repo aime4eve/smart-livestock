@@ -9,10 +9,12 @@ import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** P4 zone participation: ALERTS / STATUS_ONLY / OFF. Boundaries are site-scoped. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FenceParticipationService {
@@ -52,6 +54,7 @@ public class FenceParticipationService {
         }
         Fence saved = fenceRepository.save(fence);
         signalRevisionService.bumpStatus(farmId, SignalEventType.FENCE_SIGNAL_CHANGED, "FENCE", fenceId);
+        log.info("audit.zone.participation farmId={} fenceId={} mode={}", farmId, fenceId, next);
         return FenceDto.from(saved);
     }
 

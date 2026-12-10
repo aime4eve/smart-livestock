@@ -8,12 +8,14 @@ import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 /** P4: assign livestock to a site (batch, all-or-nothing, max 200). */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LivestockSiteService {
@@ -44,5 +46,6 @@ public class LivestockSiteService {
             livestockRepository.save(animal);
             fenceAlertInvalidationService.invalidateLivestockSiteChange(animal.getId());
         }
+        log.info("audit.livestock.siteBatch farmId={} siteId={} count={}", farmId, siteId, livestock.size());
     }
 }

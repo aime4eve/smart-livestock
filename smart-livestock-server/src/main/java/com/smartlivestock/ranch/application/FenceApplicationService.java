@@ -405,7 +405,9 @@ public class FenceApplicationService {
                 .findFirst()
                 .orElseThrow(() -> new ApiException(
                         ErrorCode.RESOURCE_NOT_FOUND, "error.fence.siteNotFound"));
-        return doDelete(boundary, false, "FENCE_DISABLED");
+        FenceDeletionResult result = doDelete(boundary, false, "FENCE_DISABLED");
+        log.info("audit.boundary.remove farmId={} siteId={} fenceId={}", farmId, siteId, boundary.getId());
+        return result;
     }
 
     private FenceDeletionResult doDelete(Fence fence, boolean deleteAlerts, String resolvedType) {
