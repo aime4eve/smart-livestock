@@ -285,8 +285,13 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          // The scope list makes the body taller than a short viewport. Without
+          // scrollable the action row is laid out below the screen edge and the
+          // tester could not see the create button at all (GitLab #45).
+          scrollable: true,
           title: Text(l10n.adminApiAuthCreateKey),
-          content: SingleChildScrollView(
+          content: SizedBox(
+            width: 380,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,6 +342,7 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonCancel)),
             ElevatedButton(
+              key: const Key('apikey-create-submit'),
               onPressed: () async {
                 if (nameCtl.text.trim().isEmpty) return;
                 if (isPlatformAdmin && selectedTenantId == null) {

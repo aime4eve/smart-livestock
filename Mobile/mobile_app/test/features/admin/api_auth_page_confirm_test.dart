@@ -134,4 +134,25 @@ void main() {
     expect(find.byKey(const Key('enable-k3')), findsNothing);
     expect(find.byKey(const Key('disable-k3')), findsNothing);
   });
+
+  // GitLab #45: on a short viewport the create dialog's body used to push the
+  // action row below the screen edge, so the create button was invisible.
+  testWidgets('create dialog keeps its action row on a short screen',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('apikey-create')));
+    await tester.pumpAndSettle();
+
+    final submit = find.byKey(const Key('apikey-create-submit'));
+    expect(submit, findsOneWidget);
+    final rect = tester.getRect(submit);
+    expect(rect.bottom, lessThanOrEqualTo(640),
+        reason: 'create button must stay inside the viewport');
+    expect(rect.top, greaterThanOrEqualTo(0));
+  });
 }
