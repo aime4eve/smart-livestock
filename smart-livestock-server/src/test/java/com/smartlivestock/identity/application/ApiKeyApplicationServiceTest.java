@@ -92,4 +92,60 @@ class ApiKeyApplicationServiceTest {
         ApiKeyApplicationService svc = new ApiKeyApplicationService(apiKeyRepository);
         assertThrows(ApiException.class, () -> svc.deleteApiKey(1L));
     }
+
+    // GitLab #45/#46: disabling must be reversible, revoking must be terminal.
+
+    @Test
+    void disableApiKey_setsDisabledNotRevoked() {
+        ApiKey apiKey = new ApiKey();
+        apiKey.setId(1L);
+        apiKey.setStatus("ACTIVE");
+        when(apiKeyRepository.findById(1L)).thenReturn(Optional.of(apiKey));
+        when(apiKeyRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ApiKeyApplicationService svc = new ApiKeyApplicationService(apiKeyRepository);
+        ApiKey updated = svc.disableApiKey(1L);
+
+        assertEquals("DISABLED", updated.getStatus());
+        verify(apiKeyRepository).save(argThat(k -> "DISABLED".equals(k.getStatus())));
+    }
+
+    @Test
+    void enableApiKey_reactivatesDisabledKey() {
+        ApiKey apiKey = new ApiKey();
+        apiKey.setId(1L);
+        apiKey.setStatus("DISABLED");
+        when(apiKeyRepository.findById(1L)).thenReturn(Optional.of(apiKey));
+        when(apiKeyRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ApiKeyApplicationService svc = new ApiKeyApplicationService(apiKeyRepository);
+        ApiKey updated = svc.enableApiKey(1L);
+
+        assertEquals("ACTIVE", updated.getStatus());
+    }
+
+    @Test
+    void enableApiKey_rejectsRevokedKey() {
+        ApiKey apiKey = new ApiKey();
+        apiKey.setId(1L);
+        apiKey.setStatus("REVOKED");
+        when(apiKeyRepository.findById(1L)).thenReturn(Optional.of(apiKey));
+
+        ApiKeyApplicationService svc = new ApiKeyApplicationService(apiKeyRepository);
+        ApiException error = assertThrows(ApiException.class, () -> svc.enableApiKey(1L));
+        assertEquals("error.apiKeyRevokedCannotEnable", error.getMessage());
+        verify(apiKeyRepository, never()).save(any());
+    }
+
+    @Test
+    void disableApiKey_rejectsRevokedKey() {
+        ApiKey apiKey = new ApiKey();
+        apiKey.setId(1L);
+        apiKey.setStatus("REVOKED");
+        when(apiKeyRepository.findById(1L)).thenReturn(Optional.of(apiKey));
+
+        ApiKeyApplicationService svc = new ApiKeyApplicationService(apiKeyRepository);
+        assertThrows(ApiException.class, () -> svc.disableApiKey(1L));
+        verify(apiKeyRepository, never()).save(any());
+    }
 }

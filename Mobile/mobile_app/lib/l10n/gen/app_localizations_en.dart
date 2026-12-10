@@ -134,6 +134,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminApiAuthDisable => 'Disable';
 
   @override
+  String get adminApiAuthEnable => 'Enable';
+
+  @override
+  String get adminApiAuthStatusDisabled => 'Disabled';
+
+  @override
+  String get adminApiAuthStatusRevoked => 'Revoked';
+
+  @override
+  String get adminApiAuthRevokedHint =>
+      'A revoked key cannot be restored — issue a new one';
+
+  @override
   String get adminApiAuthStatusUpdated => 'Key status updated';
 
   @override

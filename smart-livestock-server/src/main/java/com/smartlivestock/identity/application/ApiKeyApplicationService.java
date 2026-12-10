@@ -108,6 +108,36 @@ public class ApiKeyApplicationService {
         return apiKey;
     }
 
+    /**
+     * Reversible disable (GitLab #45/#46). A disabled key keeps its secret but
+     * stops authenticating; unlike revocation it can be enabled again.
+     */
+    @Transactional
+    public ApiKey disableApiKey(Long id) {
+        ApiKey apiKey = apiKeyRepository.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.apiKeyNotFound"));
+        if ("REVOKED".equals(apiKey.getStatus())) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.apiKeyRevokedCannotChange");
+        }
+        apiKey.setStatus("DISABLED");
+        return apiKeyRepository.save(apiKey);
+    }
+
+    /**
+     * Re-enables a disabled key. A revoked key is terminal: its secret may have
+     * leaked, so the caller has to issue a new one instead (GitLab #45 ruling).
+     */
+    @Transactional
+    public ApiKey enableApiKey(Long id) {
+        ApiKey apiKey = apiKeyRepository.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.apiKeyNotFound"));
+        if ("REVOKED".equals(apiKey.getStatus())) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.apiKeyRevokedCannotEnable");
+        }
+        apiKey.setStatus("ACTIVE");
+        return apiKeyRepository.save(apiKey);
+    }
+
     @Transactional
     public void revokeApiKey(Long id) {
         ApiKey apiKey = apiKeyRepository.findById(id)

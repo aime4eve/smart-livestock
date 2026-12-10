@@ -360,9 +360,22 @@ class _ApiKeyCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isActive = keyItem.status == 'ACTIVE' || keyItem.status == 'active';
-    final statusColor = isActive ? AppColors.success : AppColors.danger;
-    final statusLabel = isActive ? '启用' : (keyItem.status ?? '未知');
+    final l10n = AppLocalizations.of(context)!;
+    // GitLab #45/#46: DISABLED is reversible, REVOKED is terminal. Rendering
+    // both as "not active" put an 启用 button on revoked keys, which the backend
+    // then refused (or silently ignored).
+    final status = (keyItem.status ?? '').toUpperCase();
+    final isActive = status == 'ACTIVE';
+    final isDisabled = status == 'DISABLED';
+    final isRevoked = status == 'REVOKED';
+    final statusColor = isActive
+        ? AppColors.success
+        : (isDisabled ? AppColors.warning : AppColors.danger);
+    final statusLabel = isActive
+        ? l10n.adminContractActive
+        : (isDisabled
+            ? l10n.adminApiAuthStatusDisabled
+            : l10n.adminApiAuthStatusRevoked);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -426,25 +439,45 @@ class _ApiKeyCard extends ConsumerWidget {
                         ? null
                         : () => onStatusChange(keyItem.id, 'disabled'),
                     icon: const Icon(Icons.block, size: 16),
-                    label: const Text('禁用'),
+                    label: Text(l10n.adminApiAuthDisable),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   TextButton.icon(
                     key: Key('revoke-${keyItem.id}'),
                     onPressed: busy ? null : () => onRevoke(keyItem.id),
                     icon: const Icon(Icons.delete_outline, size: 16),
-                    label: const Text('删除'),
+                    label: Text(l10n.commonDelete),
                     style: TextButton.styleFrom(foregroundColor: AppColors.danger),
                   ),
                 ],
-                if (!isActive)
+                if (isDisabled) ...[
                   TextButton.icon(
                     key: Key('enable-${keyItem.id}'),
                     onPressed: busy
                         ? null
                         : () => onStatusChange(keyItem.id, 'active'),
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('启用'),
+                    label: Text(l10n.adminApiAuthEnable),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  TextButton.icon(
+                    key: Key('revoke-${keyItem.id}'),
+                    onPressed: busy ? null : () => onRevoke(keyItem.id),
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: Text(l10n.commonDelete),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                  ),
+                ],
+                if (isRevoked)
+                  Expanded(
+                    child: Text(
+                      l10n.adminApiAuthRevokedHint,
+                      key: Key('revoked-hint-${keyItem.id}'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.textSecondary),
+                    ),
                   ),
               ],
             ),

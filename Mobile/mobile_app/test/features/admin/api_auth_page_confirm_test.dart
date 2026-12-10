@@ -15,8 +15,10 @@ class _FakeApiAuthorizationRepository implements ApiAuthorizationRepository {
   Future<ApiKeyListResult> loadApiKeys() async => const ApiKeyListResult(
         items: [
           ApiKeyItem(id: 'k1', name: '演示 Key', status: 'ACTIVE'),
+          ApiKeyItem(id: 'k2', name: '已禁用 Key', status: 'DISABLED'),
+          ApiKeyItem(id: 'k3', name: '已吊销 Key', status: 'REVOKED'),
         ],
-        total: 1,
+        total: 3,
       );
 
   @override
@@ -118,5 +120,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.statusCalls, ['k1:disabled']);
+  });
+
+  // GitLab #45/#46: only DISABLED keys offer enable; a revoked key is terminal.
+  testWidgets('disabled key offers enable, revoked key offers nothing',
+      (tester) async {
+    await _pump(tester);
+
+    expect(find.byKey(const Key('enable-k2')), findsOneWidget);
+    expect(find.byKey(const Key('disable-k2')), findsNothing);
+
+    expect(find.byKey(const Key('revoked-hint-k3')), findsOneWidget);
+    expect(find.byKey(const Key('enable-k3')), findsNothing);
+    expect(find.byKey(const Key('disable-k3')), findsNothing);
   });
 }
