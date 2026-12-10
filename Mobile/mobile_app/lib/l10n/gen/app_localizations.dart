@@ -17232,6 +17232,1580 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{value} 米'**
   String deviceQualityMeters(String value);
+
+  /// No description provided for @sites.
+  ///
+  /// In zh, this message translates to:
+  /// **'`id, farm_id, name, status(ACTIVE/DISABLED), created_at, updated_at`'**
+  String get sites;
+
+  /// No description provided for @fences.
+  ///
+  /// In zh, this message translates to:
+  /// **'`id, farm_id, site_id, name, vertices(jsonb), fence_type(sub/boundary), shape, status(ACTIVE/DISABLED), alert_on_exit, buffer_distance, version`'**
+  String get fences;
+
+  /// No description provided for @livestock.
+  ///
+  /// In zh, this message translates to:
+  /// **'`site_id` nullable'**
+  String get livestock;
+
+  /// No description provided for @fenceSiteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏预警区域'**
+  String get fenceSiteTitle;
+
+  /// No description provided for @fenceSiteManage.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理 ›'**
+  String get fenceSiteManage;
+
+  /// No description provided for @fenceSiteAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'＋ 新建'**
+  String get fenceSiteAdd;
+
+  /// No description provided for @fenceSiteIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'每个预警区域 = 1 条安全边界（预警区域范围）+ 0..N 个区域。先建预警区域，再配置安全边界和区域。'**
+  String get fenceSiteIntro;
+
+  /// No description provided for @fenceSiteReadOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读监控'**
+  String get fenceSiteReadOnly;
+
+  /// No description provided for @fenceSiteEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有围栏预警区域'**
+  String get fenceSiteEmptyTitle;
+
+  /// No description provided for @fenceSiteEmptyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'点右上「＋ 新建」开始'**
+  String get fenceSiteEmptyBody;
+
+  /// No description provided for @fenceSiteEmptyForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有围栏预警区域，请联系牧场主配置'**
+  String get fenceSiteEmptyForbidden;
+
+  /// No description provided for @fenceSiteDeleteRule.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除约束：预警区域需无区域、无牲畜归属才可删除；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。'**
+  String get fenceSiteDeleteRule;
+
+  /// No description provided for @fenceSiteRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get fenceSiteRename;
+
+  /// No description provided for @fenceSiteName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get fenceSiteName;
+
+  /// No description provided for @fenceSiteNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：主放牧区'**
+  String get fenceSiteNameHint;
+
+  /// No description provided for @fenceSiteNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'备注（可选）'**
+  String get fenceSiteNotes;
+
+  /// No description provided for @fenceSiteNotesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：北侧草场，含饮水区'**
+  String get fenceSiteNotesHint;
+
+  /// No description provided for @fenceSiteActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get fenceSiteActive;
+
+  /// No description provided for @fenceSiteStatusDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用'**
+  String get fenceSiteStatusDisabled;
+
+  /// No description provided for @fenceSiteBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界'**
+  String get fenceSiteBoundary;
+
+  /// No description provided for @fenceSiteBoundaryScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界 · 预警区域范围'**
+  String get fenceSiteBoundaryScope;
+
+  /// No description provided for @fenceSiteNoBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置安全边界'**
+  String get fenceSiteNoBoundary;
+
+  /// No description provided for @fenceSiteZoneCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域（{n} 个）'**
+  String fenceSiteZoneCount(String n);
+
+  /// No description provided for @fenceSiteZoneSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 个 · 参与 {m}'**
+  String fenceSiteZoneSummary(String n, String m);
+
+  /// No description provided for @fenceSiteUnassigned.
+  ///
+  /// In zh, this message translates to:
+  /// **'未归属围栏：{n} 个 · 未分配预警区域牲畜：{m} 头'**
+  String fenceSiteUnassigned(String n, String m);
+
+  /// No description provided for @fenceSiteNoZones.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无区域'**
+  String get fenceSiteNoZones;
+
+  /// No description provided for @fenceSiteNoZonesSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅安全边界聚合'**
+  String get fenceSiteNoZonesSub;
+
+  /// No description provided for @fenceSiteBoundaryParticipation.
+  ///
+  /// In zh, this message translates to:
+  /// **'参与方式'**
+  String get fenceSiteBoundaryParticipation;
+
+  /// No description provided for @fenceSiteBoundaryParticipationValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'随预警区域启用'**
+  String get fenceSiteBoundaryParticipationValue;
+
+  /// No description provided for @fenceSiteDisableSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用后全部围栏退出评估，牲畜归属置空'**
+  String get fenceSiteDisableSub;
+
+  /// No description provided for @fenceSiteEnableSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用后恢复围栏评估'**
+  String get fenceSiteEnableSub;
+
+  /// No description provided for @fenceSiteAdjacencySub.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置相邻关系，跨入按预警区域转移'**
+  String get fenceSiteAdjacencySub;
+
+  /// No description provided for @fenceSiteAdjacencySubNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置相邻，跨入按异常'**
+  String get fenceSiteAdjacencySubNone;
+
+  /// No description provided for @fenceSiteBoundaryOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'边界重叠'**
+  String get fenceSiteBoundaryOverlap;
+
+  /// No description provided for @fenceSiteBoundaryOverlapNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'无'**
+  String get fenceSiteBoundaryOverlapNone;
+
+  /// No description provided for @fenceSiteDeleteBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {zones} 个区域、{livestock} 头牲畜，需先迁移或删除'**
+  String fenceSiteDeleteBlocked(String zones, String livestock);
+
+  /// No description provided for @fenceSiteDeleteAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无区域、无牲畜归属，可删除'**
+  String get fenceSiteDeleteAvailable;
+
+  /// No description provided for @fenceSiteZoneEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有区域。区域可选，先加安全边界也可以。'**
+  String get fenceSiteZoneEmpty;
+
+  /// No description provided for @fenceSiteParticipationNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域参与方式：参与预警 = 状态 + 区域告警；仅状态 = 只推进状态；不参与 = 退出评估，几何保留。点区域右侧徽标可快速调整。'**
+  String get fenceSiteParticipationNote;
+
+  /// No description provided for @fenceSiteDeleteNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。'**
+  String get fenceSiteDeleteNote;
+
+  /// No description provided for @fenceWizardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建预警区域'**
+  String get fenceWizardTitle;
+
+  /// No description provided for @fenceWizardStepBasic.
+  ///
+  /// In zh, this message translates to:
+  /// **'基本信息'**
+  String get fenceWizardStepBasic;
+
+  /// No description provided for @fenceWizardStepBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界'**
+  String get fenceWizardStepBoundary;
+
+  /// No description provided for @fenceWizardStepZones.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域'**
+  String get fenceWizardStepZones;
+
+  /// No description provided for @fenceWizardBasicNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'一个预警区域只有一条安全边界。下一步可配置边界，也可以先跳过、稍后配置。'**
+  String get fenceWizardBasicNote;
+
+  /// No description provided for @fenceWizardBoundaryNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'边界预览（虚线 = 预警区域范围）'**
+  String get fenceWizardBoundaryNote;
+
+  /// No description provided for @fenceWizardBoundaryGenerated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已生成安全边界预览（多边形，{n} 个顶点）。保存后仍可在管理详情里编辑。'**
+  String fenceWizardBoundaryGenerated(String n);
+
+  /// No description provided for @fenceWizardBoundaryMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未配置安全边界：创建后只运行区域三级，可稍后补配。'**
+  String get fenceWizardBoundaryMissing;
+
+  /// No description provided for @fenceWizardOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到与「{site}」安全边界重叠约 {percent}%。保存不阻断，但重叠区域归属可能产生歧义。'**
+  String fenceWizardOverlap(String site, String percent);
+
+  /// No description provided for @fenceWizardSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过'**
+  String get fenceWizardSkip;
+
+  /// No description provided for @fenceWizardZonesNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域可跳过，稍后在管理详情里新增。新增区域时必须完全位于安全边界内。'**
+  String get fenceWizardZonesNote;
+
+  /// No description provided for @fenceWizardZoneEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有区域，可跳过，创建后在管理详情里添加'**
+  String get fenceWizardZoneEmpty;
+
+  /// No description provided for @fenceWizardNoBoundaryWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前未配置安全边界，新增区域时不做包含校验，需要勾选确认。'**
+  String get fenceWizardNoBoundaryWarning;
+
+  /// No description provided for @fenceWizardAddZone.
+  ///
+  /// In zh, this message translates to:
+  /// **'＋ 添加区域'**
+  String get fenceWizardAddZone;
+
+  /// No description provided for @fenceWizardFinish.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成创建'**
+  String get fenceWizardFinish;
+
+  /// No description provided for @fenceWizardCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已创建「{name}」'**
+  String fenceWizardCreated(String name);
+
+  /// No description provided for @fenceWizardDiscardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃新建预警区域？'**
+  String get fenceWizardDiscardTitle;
+
+  /// No description provided for @fenceWizardDiscardBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'已填写的内容和已添加的区域将不会保存。'**
+  String get fenceWizardDiscardBody;
+
+  /// No description provided for @fenceWizardSourceNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'几何来源'**
+  String get fenceWizardSourceNote;
+
+  /// No description provided for @fenceZoneAddTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增区域'**
+  String get fenceZoneAddTitle;
+
+  /// No description provided for @fenceZoneEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑区域'**
+  String get fenceZoneEditTitle;
+
+  /// No description provided for @fenceZoneStepBasic.
+  ///
+  /// In zh, this message translates to:
+  /// **'基本信息'**
+  String get fenceZoneStepBasic;
+
+  /// No description provided for @fenceZoneStepGeometry.
+  ///
+  /// In zh, this message translates to:
+  /// **'几何与校验'**
+  String get fenceZoneStepGeometry;
+
+  /// No description provided for @fenceZoneSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'所属预警区域'**
+  String get fenceZoneSite;
+
+  /// No description provided for @fenceZoneSiteFromEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'入口已确定'**
+  String get fenceZoneSiteFromEntry;
+
+  /// No description provided for @fenceZoneSiteNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'从向导第 3 步进入时区域随预警区域一起提交；管理详情进入时直接归属当前预警区域。'**
+  String get fenceZoneSiteNote;
+
+  /// No description provided for @fenceZoneSiteCreating.
+  ///
+  /// In zh, this message translates to:
+  /// **'{site}（新建中）'**
+  String fenceZoneSiteCreating(String site);
+
+  /// No description provided for @fenceZoneChangeSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'更改 ›'**
+  String get fenceZoneChangeSite;
+
+  /// No description provided for @fenceZoneName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get fenceZoneName;
+
+  /// No description provided for @fenceZoneNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：3号放牧区'**
+  String get fenceZoneNameHint;
+
+  /// No description provided for @fenceZoneParticipation.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警参与方式'**
+  String get fenceZoneParticipation;
+
+  /// No description provided for @fenceZoneModeAlert.
+  ///
+  /// In zh, this message translates to:
+  /// **'参与预警'**
+  String get fenceZoneModeAlert;
+
+  /// No description provided for @fenceZoneModeStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅状态（默认）'**
+  String get fenceZoneModeStatus;
+
+  /// No description provided for @fenceZoneModeOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'不参与'**
+  String get fenceZoneModeOff;
+
+  /// No description provided for @fenceZoneModeAlertDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'推进接近/离开状态，并生成区域告警'**
+  String get fenceZoneModeAlertDesc;
+
+  /// No description provided for @fenceZoneModeStatusDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'只推进状态，不生成区域告警'**
+  String get fenceZoneModeStatusDesc;
+
+  /// No description provided for @fenceZoneModeOffDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出告警评估，几何保留，可随时重新启用'**
+  String get fenceZoneModeOffDesc;
+
+  /// No description provided for @fenceZoneModeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认「仅状态」。要接收区域告警请选「参与预警」；安全边界随预警区域启用/停用，不单独设置参与方式。'**
+  String get fenceZoneModeNote;
+
+  /// No description provided for @fenceZoneGeometryNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步选择几何来源并做包含校验：区域必须完全位于所属安全边界内，且不能与安全边界完全重合。'**
+  String get fenceZoneGeometryNote;
+
+  /// No description provided for @fenceZoneBoundaryPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'边界预览（虚线 = 所属安全边界，不可超出）'**
+  String get fenceZoneBoundaryPreview;
+
+  /// No description provided for @fenceZoneNeedVertices.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少需要 3 个顶点。选择轨迹来源后点「使用轨迹生成区域」，或用手动绘制点击地图。'**
+  String get fenceZoneNeedVertices;
+
+  /// No description provided for @fenceZoneInside.
+  ///
+  /// In zh, this message translates to:
+  /// **'包含关系校验通过：区域完全位于「{site}」安全边界内 · {area} ha。'**
+  String fenceZoneInside(String site, String area);
+
+  /// No description provided for @fenceZoneOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'包含关系校验：{n} 个顶点超出「{site}」安全边界，保存已禁用。'**
+  String fenceZoneOutside(String n, String site);
+
+  /// No description provided for @fenceZoneEqual.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域与安全边界完全重合，保存已禁用：区域离开预警会与预警区域聚合告警重复。请调整顶点或缩小区域。'**
+  String get fenceZoneEqual;
+
+  /// No description provided for @fenceZoneNoBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'所属预警区域未配置安全边界，本次不做包含校验。'**
+  String get fenceZoneNoBoundary;
+
+  /// No description provided for @fenceZoneAckNoBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已知晓并继续'**
+  String get fenceZoneAckNoBoundary;
+
+  /// No description provided for @fenceZoneClipPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'裁剪预览'**
+  String get fenceZoneClipPreview;
+
+  /// No description provided for @fenceZoneApplyClip.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用裁剪'**
+  String get fenceZoneApplyClip;
+
+  /// No description provided for @fenceZoneCancelClip.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get fenceZoneCancelClip;
+
+  /// No description provided for @fenceZoneClipResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'裁剪预览：裁剪后区域完全位于「{site}」安全边界内 · {area} ha。'**
+  String fenceZoneClipResult(String site, String area);
+
+  /// No description provided for @fenceZoneAdjustVertices.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整顶点'**
+  String get fenceZoneAdjustVertices;
+
+  /// No description provided for @fenceZoneChangeSiteButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'更改区域'**
+  String get fenceZoneChangeSiteButton;
+
+  /// No description provided for @fenceZoneSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存区域'**
+  String get fenceZoneSave;
+
+  /// No description provided for @fenceZoneSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域已保存'**
+  String get fenceZoneSaved;
+
+  /// No description provided for @fenceZoneAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域已添加'**
+  String get fenceZoneAdded;
+
+  /// No description provided for @fenceZoneStaged.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域已添加（随预警区域提交）'**
+  String get fenceZoneStaged;
+
+  /// No description provided for @fenceZoneDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域已删除，相关告警已自动恢复'**
+  String get fenceZoneDeleted;
+
+  /// No description provided for @fenceZoneDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除区域'**
+  String get fenceZoneDeleteTitle;
+
+  /// No description provided for @fenceZoneDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除「{name}」后，该区域未恢复的告警将自动恢复；此操作不可撤销。'**
+  String fenceZoneDeleteBody(String name);
+
+  /// No description provided for @fenceZoneUseTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用轨迹生成区域'**
+  String get fenceZoneUseTrack;
+
+  /// No description provided for @fenceZoneRegenerateTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新生成区域'**
+  String get fenceZoneRegenerateTrack;
+
+  /// No description provided for @fenceZoneDeviceTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备 154 · 近 24h'**
+  String get fenceZoneDeviceTrack;
+
+  /// No description provided for @fenceZoneDeviceTrackSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'128 个定位点 · 已抽稀'**
+  String get fenceZoneDeviceTrackSub;
+
+  /// No description provided for @fenceZonePhoneTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机轨迹 · 近 7 天'**
+  String get fenceZonePhoneTrack;
+
+  /// No description provided for @fenceZonePhoneTrackSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'86 个定位点 · 已抽稀'**
+  String get fenceZonePhoneTrackSub;
+
+  /// No description provided for @fenceZoneManualTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动绘制'**
+  String get fenceZoneManualTrack;
+
+  /// No description provided for @fenceZoneManualSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击地图加点，至少 3 个；可拖顶点微调'**
+  String get fenceZoneManualSub;
+
+  /// No description provided for @fenceZoneUndoPoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销上一个点'**
+  String get fenceZoneUndoPoint;
+
+  /// No description provided for @fenceZoneClearPoints.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空'**
+  String get fenceZoneClearPoints;
+
+  /// No description provided for @fenceZoneGpxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 GPX / XLSX'**
+  String get fenceZoneGpxTitle;
+
+  /// No description provided for @fenceZoneGpxSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 RTK 手簿 XLSX 与 GPX'**
+  String get fenceZoneGpxSub;
+
+  /// No description provided for @fenceZoneGpxChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择轨迹文件'**
+  String get fenceZoneGpxChoose;
+
+  /// No description provided for @fenceZoneGpxImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入示例轨迹'**
+  String get fenceZoneGpxImported;
+
+  /// No description provided for @fenceZoneGpxTitleDialog.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 GPX 轨迹'**
+  String get fenceZoneGpxTitleDialog;
+
+  /// No description provided for @fenceZoneGpxNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 RTK 手簿轨迹检验线路 XLSX（A 列名称、H 列坐标）与外部工具导出的 GPX 轨迹（trkpt/rtept），坐标为 WGS-84。'**
+  String get fenceZoneGpxNote;
+
+  /// No description provided for @fenceZoneGpxFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'demo-pasture.gpx'**
+  String get fenceZoneGpxFile;
+
+  /// No description provided for @fenceZoneGpxFileSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'24 个轨迹点 · 示例文件'**
+  String get fenceZoneGpxFileSub;
+
+  /// No description provided for @fenceZoneGpxSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择'**
+  String get fenceZoneGpxSelected;
+
+  /// No description provided for @fenceZoneGpxImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入'**
+  String get fenceZoneGpxImport;
+
+  /// No description provided for @fenceZoneChangeSiteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更改所属预警区域'**
+  String get fenceZoneChangeSiteTitle;
+
+  /// No description provided for @fenceZoneChangeSiteNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'迁移后会按新预警区域的安全边界重新做包含校验。'**
+  String get fenceZoneChangeSiteNote;
+
+  /// No description provided for @fenceZoneChangedSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'所属预警区域已更改，请重新校验'**
+  String get fenceZoneChangedSite;
+
+  /// No description provided for @fenceZoneSmallFence.
+  ///
+  /// In zh, this message translates to:
+  /// **'该围栏较小（D ≥ R，R≈{r}m），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。'**
+  String fenceZoneSmallFence(String r);
+
+  /// No description provided for @fenceZoneParticipationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域预警参与方式'**
+  String get fenceZoneParticipationTitle;
+
+  /// No description provided for @fenceZoneParticipationCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」当前：{mode}。'**
+  String fenceZoneParticipationCurrent(String name, String mode);
+
+  /// No description provided for @fenceZoneModeSwitchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为{mode}？'**
+  String fenceZoneModeSwitchTitle(String mode);
+
+  /// No description provided for @fenceZoneModeDowngradeStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭区域告警后，未恢复的区域告警将自动恢复；状态仍会继续推进。'**
+  String get fenceZoneModeDowngradeStatus;
+
+  /// No description provided for @fenceZoneModeDowngradeOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。'**
+  String get fenceZoneModeDowngradeOff;
+
+  /// No description provided for @fenceZoneModeSwitched.
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换为{mode}'**
+  String fenceZoneModeSwitched(String mode);
+
+  /// No description provided for @fenceZoneModeSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换'**
+  String get fenceZoneModeSwitch;
+
+  /// No description provided for @fenceBoundaryEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑安全边界'**
+  String get fenceBoundaryEditTitle;
+
+  /// No description provided for @fenceBoundaryConfigTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置安全边界'**
+  String get fenceBoundaryConfigTitle;
+
+  /// No description provided for @fenceBoundaryNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'本边界定义「{site}」的范围，一个预警区域仅一条安全边界。多边形边界可拖动任意顶点；保存后所有区域重新校验包含关系。'**
+  String fenceBoundaryNote(String site);
+
+  /// No description provided for @fenceBoundaryMapHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界 · 拖顶点调整'**
+  String get fenceBoundaryMapHint;
+
+  /// No description provided for @fenceBoundaryAddVertex.
+  ///
+  /// In zh, this message translates to:
+  /// **'＋ 添加顶点'**
+  String get fenceBoundaryAddVertex;
+
+  /// No description provided for @fenceBoundaryDeleteVertex.
+  ///
+  /// In zh, this message translates to:
+  /// **'－ 删除顶点'**
+  String get fenceBoundaryDeleteVertex;
+
+  /// No description provided for @fenceBoundaryReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置为默认'**
+  String get fenceBoundaryReset;
+
+  /// No description provided for @fenceBoundaryResetToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已重置为默认多边形'**
+  String get fenceBoundaryResetToast;
+
+  /// No description provided for @fenceBoundaryVertexCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {n} 个顶点。添加会在最长边插入中点；至少保留 3 个顶点。'**
+  String fenceBoundaryVertexCount(String n);
+
+  /// No description provided for @fenceBoundaryMinVertices.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少保留 3 个顶点'**
+  String get fenceBoundaryMinVertices;
+
+  /// No description provided for @fenceBoundaryMaxVertices.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 12 个顶点'**
+  String get fenceBoundaryMaxVertices;
+
+  /// No description provided for @fenceBoundaryAffected.
+  ///
+  /// In zh, this message translates to:
+  /// **'受影响区域'**
+  String get fenceBoundaryAffected;
+
+  /// No description provided for @fenceBoundaryInRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'范围内'**
+  String get fenceBoundaryInRange;
+
+  /// No description provided for @fenceBoundaryWillCross.
+  ///
+  /// In zh, this message translates to:
+  /// **'将越界'**
+  String get fenceBoundaryWillCross;
+
+  /// No description provided for @fenceBoundaryEqual.
+  ///
+  /// In zh, this message translates to:
+  /// **'与边界重合'**
+  String get fenceBoundaryEqual;
+
+  /// No description provided for @fenceBoundaryRevalidateOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部 {n} 个区域仍完全位于安全边界内，可保存。'**
+  String fenceBoundaryRevalidateOk(String n);
+
+  /// No description provided for @fenceBoundaryRevalidateBad.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存后：{inside} 个区域仍在范围内，{outside} 个区域将越界或与边界完全重合（{names}）。不允许保存，请先调整边界或区域。'**
+  String fenceBoundaryRevalidateBad(
+    String inside,
+    String outside,
+    String names,
+  );
+
+  /// No description provided for @fenceBoundaryNoZones.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有区域，可自由调整安全边界；保存后范围立即生效。'**
+  String get fenceBoundaryNoZones;
+
+  /// No description provided for @fenceBoundarySave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并重校验'**
+  String get fenceBoundarySave;
+
+  /// No description provided for @fenceBoundarySaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界已保存并完成重校验'**
+  String get fenceBoundarySaved;
+
+  /// No description provided for @fenceBoundaryRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除边界并降级'**
+  String get fenceBoundaryRemove;
+
+  /// No description provided for @fenceBoundaryDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除边界'**
+  String get fenceBoundaryDelete;
+
+  /// No description provided for @fenceBoundaryRemoveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除安全边界并降级？'**
+  String get fenceBoundaryRemoveTitle;
+
+  /// No description provided for @fenceBoundaryRemoveBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除后「{site}」降级为无边界预警区域，{n} 个区域保留，只运行区域三级。'**
+  String fenceBoundaryRemoveBody(String site, String n);
+
+  /// No description provided for @fenceBoundaryDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除安全边界？'**
+  String get fenceBoundaryDeleteTitle;
+
+  /// No description provided for @fenceBoundaryDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后该预警区域只运行区域三级，可稍后重新配置。'**
+  String get fenceBoundaryDeleteBody;
+
+  /// No description provided for @fenceBoundaryRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除边界，降级为无边界预警区域'**
+  String get fenceBoundaryRemoved;
+
+  /// No description provided for @fenceBoundaryDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界已删除'**
+  String get fenceBoundaryDeleted;
+
+  /// No description provided for @fenceBoundaryOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到与「{site}」安全边界重叠约 {percent}%。保存不阻断，但重叠区域归属可能产生歧义。'**
+  String fenceBoundaryOverlap(String site, String percent);
+
+  /// No description provided for @fenceBoundaryStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常 · {area} ha'**
+  String fenceBoundaryStatus(String area);
+
+  /// No description provided for @fenceBoundaryNoBoundaryStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置安全边界 · 只跑区域三级'**
+  String get fenceBoundaryNoBoundaryStatus;
+
+  /// No description provided for @fenceBoundaryD.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警带宽 D'**
+  String get fenceBoundaryD;
+
+  /// No description provided for @fenceBoundaryDValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'50 米'**
+  String get fenceBoundaryDValue;
+
+  /// No description provided for @fenceBoundaryZones.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域'**
+  String get fenceBoundaryZones;
+
+  /// No description provided for @fenceAdjacencyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域相邻关系'**
+  String get fenceAdjacencyTitle;
+
+  /// No description provided for @fenceAdjacencyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'相邻 = 牲畜在 home 预警区域外进入该预警区域时记为「预警区域转移」（WARNING）；未配置相邻按「跨预警区域异常」（CRITICAL）。'**
+  String get fenceAdjacencyNote;
+
+  /// No description provided for @fenceAdjacencyAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'＋ 新增相邻关系'**
+  String get fenceAdjacencyAdd;
+
+  /// No description provided for @fenceAdjacencyA.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域 A'**
+  String get fenceAdjacencyA;
+
+  /// No description provided for @fenceAdjacencyB.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域 B'**
+  String get fenceAdjacencyB;
+
+  /// No description provided for @fenceAdjacencySave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存相邻关系'**
+  String get fenceAdjacencySave;
+
+  /// No description provided for @fenceAdjacencyRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除'**
+  String get fenceAdjacencyRemove;
+
+  /// No description provided for @fenceAdjacencyEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有相邻关系。未配置相邻时，跨预警区域进入按 CRITICAL 异常处理。'**
+  String get fenceAdjacencyEmpty;
+
+  /// No description provided for @fenceAdjacencySaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'相邻关系已保存'**
+  String get fenceAdjacencySaved;
+
+  /// No description provided for @fenceAdjacencyRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'相邻关系已解除'**
+  String get fenceAdjacencyRemoved;
+
+  /// No description provided for @fenceAdjacencyDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'该相邻关系已存在'**
+  String get fenceAdjacencyDuplicate;
+
+  /// No description provided for @fenceAdjacencySelf.
+  ///
+  /// In zh, this message translates to:
+  /// **'不能选择同一个预警区域'**
+  String get fenceAdjacencySelf;
+
+  /// No description provided for @fenceAdjacencyNeedTwo.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少需要两个预警区域'**
+  String get fenceAdjacencyNeedTwo;
+
+  /// No description provided for @fenceAdjacencyDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除'**
+  String get fenceAdjacencyDeleted;
+
+  /// No description provided for @fenceSiteDisableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用预警区域？'**
+  String get fenceSiteDisableTitle;
+
+  /// No description provided for @fenceSiteDisableBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用后该预警区域下全部围栏退出评估，牲畜归属置空；可随时重新启用。'**
+  String get fenceSiteDisableBody;
+
+  /// No description provided for @fenceSiteEnableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用预警区域？'**
+  String get fenceSiteEnableTitle;
+
+  /// No description provided for @fenceSiteEnableBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用后恢复围栏评估，从下一帧定位开始计算。'**
+  String get fenceSiteEnableBody;
+
+  /// No description provided for @fenceSiteDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除预警区域？'**
+  String get fenceSiteDeleteTitle;
+
+  /// No description provided for @fenceSiteDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」无区域、无牲畜归属，删除后不可恢复。'**
+  String fenceSiteDeleteBody(String name);
+
+  /// No description provided for @fenceSiteDeleteBlockedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不能删除'**
+  String get fenceSiteDeleteBlockedTitle;
+
+  /// No description provided for @fenceSiteDeleteBlockedBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」有 {zones} 个区域、{livestock} 头牲畜归属。请先迁移或删除区域、转移牲畜；只想停用可返回详情操作。'**
+  String fenceSiteDeleteBlockedBody(
+    String name,
+    String zones,
+    String livestock,
+  );
+
+  /// No description provided for @fenceSiteDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域已删除'**
+  String get fenceSiteDeleted;
+
+  /// No description provided for @fenceSiteDisabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域已停用'**
+  String get fenceSiteDisabledToast;
+
+  /// No description provided for @fenceSiteEnabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域已启用'**
+  String get fenceSiteEnabledToast;
+
+  /// No description provided for @fenceSiteRenameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑预警区域'**
+  String get fenceSiteRenameTitle;
+
+  /// No description provided for @fenceSiteRenameNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改名称不影响安全边界、区域与告警历史。'**
+  String get fenceSiteRenameNote;
+
+  /// No description provided for @fenceSiteRenamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称已保存'**
+  String get fenceSiteRenamed;
+
+  /// No description provided for @fenceSiteNameEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称不能为空'**
+  String get fenceSiteNameEmpty;
+
+  /// No description provided for @fenceSiteCreateForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'请从围栏预警区域管理创建'**
+  String get fenceSiteCreateForbidden;
+
+  /// No description provided for @commonPrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一步'**
+  String get commonPrevious;
+
+  /// No description provided for @commonSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换'**
+  String get commonSwitch;
+
+  /// No description provided for @commonDiscard.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃'**
+  String get commonDiscard;
+
+  /// No description provided for @commonGotIt.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get commonGotIt;
+
+  /// No description provided for @fenceSiteTileSites.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警区域'**
+  String get fenceSiteTileSites;
+
+  /// No description provided for @fenceSiteTileSitesSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'含 {n} 个区域'**
+  String fenceSiteTileSitesSub(String n);
+
+  /// No description provided for @fenceSiteTileLivestock.
+  ///
+  /// In zh, this message translates to:
+  /// **'牲畜'**
+  String get fenceSiteTileLivestock;
+
+  /// No description provided for @fenceSiteTileLivestockSubGps.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 无定位'**
+  String fenceSiteTileLivestockSubGps(String n);
+
+  /// No description provided for @fenceSiteTileAlerts.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警'**
+  String get fenceSiteTileAlerts;
+
+  /// No description provided for @fenceSiteTileAlertsPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理'**
+  String get fenceSiteTileAlertsPending;
+
+  /// No description provided for @fenceSiteTileAlertsClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'无告警'**
+  String get fenceSiteTileAlertsClear;
+
+  /// No description provided for @commonRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get commonRename;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增'**
+  String get commonAdd;
+
+  /// No description provided for @fenceSiteQuotaUsage.
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {used}/{limit}'**
+  String fenceSiteQuotaUsage(String used, String limit);
+
+  /// No description provided for @fenceWizardNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入预警区域名称'**
+  String get fenceWizardNameRequired;
+
+  /// No description provided for @fenceZoneModeHintAlert.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域告警开'**
+  String get fenceZoneModeHintAlert;
+
+  /// No description provided for @fenceZoneModeHintStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'只推进状态'**
+  String get fenceZoneModeHintStatus;
+
+  /// No description provided for @fenceZoneModeHintOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出评估'**
+  String get fenceZoneModeHintOff;
+
+  /// No description provided for @fenceSiteLivestockCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'牲畜 {n} 头'**
+  String fenceSiteLivestockCount(String n);
+
+  /// No description provided for @fenceSiteBoundaryLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'{area} ha · D=50m · 正常'**
+  String fenceSiteBoundaryLine(String area);
+
+  /// No description provided for @fenceSiteNoBoundaryLineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置安全边界'**
+  String get fenceSiteNoBoundaryLineTitle;
+
+  /// No description provided for @fenceSiteNoBoundaryLineSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'只运行区域三级'**
+  String get fenceSiteNoBoundaryLineSub;
+
+  /// No description provided for @fenceSiteEmptyMonitor.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有围栏预警区域。点「管理 ›」进入配置。'**
+  String get fenceSiteEmptyMonitor;
+
+  /// No description provided for @fenceSiteBoundaryNormalPill.
+  ///
+  /// In zh, this message translates to:
+  /// **'边界正常'**
+  String get fenceSiteBoundaryNormalPill;
+
+  /// No description provided for @fenceSiteBoundaryMissingPill.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置边界'**
+  String get fenceSiteBoundaryMissingPill;
+
+  /// No description provided for @fenceSiteBoundaryScopeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'（本预警区域唯一，定义范围）'**
+  String get fenceSiteBoundaryScopeNote;
+
+  /// No description provided for @fenceBoundaryLegendEditing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在编辑的边界'**
+  String get fenceBoundaryLegendEditing;
+
+  /// No description provided for @fenceZoneNoOtherSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有其他预警区域可迁移'**
+  String get fenceZoneNoOtherSite;
+
+  /// No description provided for @fenceZoneClipEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'裁剪后没有有效区域，请调整顶点'**
+  String get fenceZoneClipEmpty;
+
+  /// No description provided for @fenceAdjacencyModalNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'相邻只影响跨预警区域告警的严重度：相邻记 WARNING，未配置按 CRITICAL。'**
+  String get fenceAdjacencyModalNote;
+
+  /// No description provided for @fenceZoneStagedDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除区域'**
+  String get fenceZoneStagedDeleteTitle;
+
+  /// No description provided for @fenceZoneStagedDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除「{name}」后将从本次新建中移除，不影响已保存数据。'**
+  String fenceZoneStagedDeleteBody(String name);
+
+  /// No description provided for @fenceZoneStagedDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域已从草稿移除'**
+  String get fenceZoneStagedDeleted;
+
+  /// No description provided for @fenceAdjacencySelectTwo.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择两个预警区域'**
+  String get fenceAdjacencySelectTwo;
+
+  /// No description provided for @fenceZoneClipNoBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置安全边界，无需裁剪'**
+  String get fenceZoneClipNoBoundary;
+
+  /// No description provided for @fenceZoneClipApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已应用裁剪'**
+  String get fenceZoneClipApplied;
+
+  /// No description provided for @fenceZoneAdjustHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖动红色顶点回到安全边界内'**
+  String get fenceZoneAdjustHint;
+
+  /// No description provided for @fenceBoundaryGpxImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入边界轨迹'**
+  String get fenceBoundaryGpxImported;
+
+  /// No description provided for @fenceBoundaryNoZonesShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有区域'**
+  String get fenceBoundaryNoZonesShort;
+
+  /// No description provided for @fenceSitePillZones.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域 {n}'**
+  String fenceSitePillZones(String n);
+
+  /// No description provided for @fenceSitePillZonesParticipating.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域 {n} · 参与 {m}'**
+  String fenceSitePillZonesParticipating(String n, String m);
+
+  /// No description provided for @fenceSitePillLivestock.
+  ///
+  /// In zh, this message translates to:
+  /// **'牲畜 {n}'**
+  String fenceSitePillLivestock(String n);
+
+  /// No description provided for @fenceSitePillAlerts.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警 {n}'**
+  String fenceSitePillAlerts(String n);
+
+  /// No description provided for @fenceSiteSubtitleBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界 · {area} ha'**
+  String fenceSiteSubtitleBoundary(String area);
+
+  /// No description provided for @fenceZoneModeBadgeStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅状态'**
+  String get fenceZoneModeBadgeStatus;
+
+  /// No description provided for @fenceZoneSourceSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选'**
+  String get fenceZoneSourceSelected;
+
+  /// No description provided for @fenceZoneSourceGenerated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已生成'**
+  String get fenceZoneSourceGenerated;
+
+  /// No description provided for @fenceZoneSourceImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入'**
+  String get fenceZoneSourceImported;
+
+  /// No description provided for @fenceZoneSourceUnselected.
+  ///
+  /// In zh, this message translates to:
+  /// **'未选择'**
+  String get fenceZoneSourceUnselected;
+
+  /// No description provided for @fenceZoneVertexCountShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 个顶点'**
+  String fenceZoneVertexCountShort(String n);
+
+  /// No description provided for @fenceBoundaryLegendOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'越界顶点'**
+  String get fenceBoundaryLegendOutside;
+
+  /// No description provided for @fenceSiteSettingDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用预警区域'**
+  String get fenceSiteSettingDisable;
+
+  /// No description provided for @fenceSiteSettingEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用预警区域'**
+  String get fenceSiteSettingEnable;
+
+  /// No description provided for @fenceSiteSettingDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除预警区域'**
+  String get fenceSiteSettingDelete;
+
+  /// No description provided for @fenceSiteBoundaryOverlapValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'与其他安全边界重叠约 {percent}%'**
+  String fenceSiteBoundaryOverlapValue(String percent);
+
+  /// No description provided for @fenceSiteZoneCountShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 个'**
+  String fenceSiteZoneCountShort(String n);
+
+  /// No description provided for @fenceBoundaryRemoveConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除并降级'**
+  String get fenceBoundaryRemoveConfirm;
+
+  /// No description provided for @fenceAdjacencyAddTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增相邻关系'**
+  String get fenceAdjacencyAddTitle;
+
+  /// No description provided for @fenceZoneChangeBasic.
+  ///
+  /// In zh, this message translates to:
+  /// **'更改 ›'**
+  String get fenceZoneChangeBasic;
+
+  /// No description provided for @fenceZoneCrossing.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域边线穿过「{Site}」安全边界（凹口），保存已禁用。'**
+  String fenceZoneCrossing(String Site);
+
+  /// No description provided for @fenceSiteQuotaExceeded.
+  ///
+  /// In zh, this message translates to:
+  /// **'配额不足，无法创建（已用 {used}/{limit}）'**
+  String fenceSiteQuotaExceeded(String used, String limit);
+
+  /// No description provided for @fenceZoneClipConcaveUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前安全边界为凹多边形，原型暂不支持裁剪预览；请调整顶点或更改预警区域。'**
+  String get fenceZoneClipConcaveUnsupported;
+
+  /// No description provided for @fenceZoneMigrationSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'区域已迁移到「{site}」'**
+  String fenceZoneMigrationSaved(String site);
+
+  /// No description provided for @fenceSourceDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备轨迹'**
+  String get fenceSourceDevice;
+
+  /// No description provided for @fenceSourcePhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机轨迹'**
+  String get fenceSourcePhone;
+
+  /// No description provided for @fenceSourceManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动绘制'**
+  String get fenceSourceManual;
+
+  /// No description provided for @fenceSourceGpx.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 GPX'**
+  String get fenceSourceGpx;
 }
 
 class _AppLocalizationsDelegate

@@ -83,11 +83,19 @@
   "adminApiAuthDisableConfirmTitle": "Disable this API key?",
   "@adminApiAuthDisableConfirmTitle": {},
   "adminApiAuthDisableConfirmBody": "Calls using this key fail immediately after it is disabled. Key: {name}",
-  "@adminApiAuthDisableConfirmBody": {"placeholders": {"name": {}}},
+  "@adminApiAuthDisableConfirmBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "adminApiAuthRevokeConfirmTitle": "Delete this API key?",
   "@adminApiAuthRevokeConfirmTitle": {},
   "adminApiAuthRevokeConfirmBody": "Deleting is permanent and calls using this key fail immediately. Key: {name}",
-  "@adminApiAuthRevokeConfirmBody": {"placeholders": {"name": {}}},
+  "@adminApiAuthRevokeConfirmBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "navLogin": "Login",
   "@navLogin": {},
   "navRanch": "Ranch",
@@ -7438,9 +7446,21 @@
   "livestockMovementStepsNote": "Estimated by the device accelerometer; trend reference only",
   "@livestockMovementStepsNote": {},
   "livestockMovementAboveBaseline": "{percent}% above its own 7-day average",
-  "@livestockMovementAboveBaseline": {"placeholders": {"percent": {"type": "int"}}},
+  "@livestockMovementAboveBaseline": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementBelowBaseline": "{percent}% below its own 7-day average",
-  "@livestockMovementBelowBaseline": {"placeholders": {"percent": {"type": "int"}}},
+  "@livestockMovementBelowBaseline": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementOnBaseline": "In line with its own 7-day average",
   "@livestockMovementOnBaseline": {},
   "livestockMovementNoBaseline": "No baseline yet",
@@ -7448,19 +7468,58 @@
   "livestockMovementStateSuspended": "Position under verification; fence alerts paused",
   "@livestockMovementStateSuspended": {},
   "livestockMovementSpeedValue": "{value} km/h",
-  "@livestockMovementSpeedValue": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementSpeedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "livestockMovementKm": "{value} km",
-  "@livestockMovementKm": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "livestockMovementMeters": "{value} m",
-  "@livestockMovementMeters": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementMeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "livestockMovementNoData": "No position records yet",
   "@livestockMovementNoData": {},
   "livestockMovementProfileLearned": "Judged against its own tracks ({days} days learned)",
-  "@livestockMovementProfileLearned": {"placeholders": {"days": {"type": "int"}}},
+  "@livestockMovementProfileLearned": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementProfileDefault": "Species default threshold ({days}/{required} qualified days; own profile after {required})",
-  "@livestockMovementProfileDefault": {"placeholders": {"days": {"type": "int"}, "required": {"type": "int"}}},
+  "@livestockMovementProfileDefault": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "required": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementThreshold": "Threshold {value} m/s",
-  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementThreshold": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "fencePhaseApproaching": "Approaching",
   "@fencePhaseApproaching": {},
   "fencePhaseJustLeft": "Just left",
@@ -7480,9 +7539,21 @@
   "fenceQualityDefault": "Uncalibrated",
   "@fenceQualityDefault": {},
   "alertFenceDistanceInside": "{meters} m inside the boundary",
-  "@alertFenceDistanceInside": {"placeholders": {"meters": {"type": "String"}}},
+  "@alertFenceDistanceInside": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
   "alertFenceDistanceOutside": "{meters} m outside",
-  "@alertFenceDistanceOutside": {"placeholders": {"meters": {"type": "String"}}},
+  "@alertFenceDistanceOutside": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
   "alertFenceRebasedTag": "Rebaselined",
   "@alertFenceRebasedTag": {},
   "fenceSmallFenceApproachUnavailable": "This fence is small (buffer D ≥ equivalent radius R): the approaching warning cannot be computed; just-left and far-away alerts are kept.",
@@ -7490,7 +7561,16 @@
   "alertDetailConfidenceBasis": "Confidence basis",
   "@alertDetailConfidenceBasis": {},
   "alertFencePhaseTitle": "{phase} · {fence}",
-  "@alertFencePhaseTitle": {"placeholders": {"phase": {"type": "String"}, "fence": {"type": "String"}}},
+  "@alertFencePhaseTitle": {
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      },
+      "fence": {
+        "type": "String"
+      }
+    }
+  },
   "deviceQualityTitle": "Positioning quality",
   "@deviceQualityTitle": {},
   "deviceQualityE": "Position error E (p95)",
@@ -7516,5 +7596,836 @@
   "deviceQualityUncalibrated": "Uncalibrated",
   "@deviceQualityUncalibrated": {},
   "deviceQualityMeters": "{value} m",
-  "@deviceQualityMeters": {"placeholders": {"value": {"type": "String"}}}
+  "@deviceQualityMeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sites": "ACTIVE 名称唯一；停用可同名新建",
+  "@sites": {},
+  "fences": "Boundary/Zone 共用；`status` 对应领域 `Fence.active`（ACTIVE=参与评估），`alert_on_exit`=是否发区域告警；唯一索引条件是 `fence_type='boundary' AND status='ACTIVE'`",
+  "@fences": {},
+  "livestock": "删除/停用约束使用",
+  "@livestock": {},
+  "fenceSiteTitle": "Fence alert areas",
+  "@fenceSiteTitle": {},
+  "fenceSiteManage": "Manage ›",
+  "@fenceSiteManage": {},
+  "fenceSiteAdd": "+ New",
+  "@fenceSiteAdd": {},
+  "fenceSiteIntro": "Each area = one safety boundary + 0..N zones. Create the area first, then its boundary and zones.",
+  "@fenceSiteIntro": {},
+  "fenceSiteReadOnly": "Read-only monitoring",
+  "@fenceSiteReadOnly": {},
+  "fenceSiteEmptyTitle": "No fence alert areas yet",
+  "@fenceSiteEmptyTitle": {},
+  "fenceSiteEmptyBody": "Tap \"+ New\" in the top right to start",
+  "@fenceSiteEmptyBody": {},
+  "fenceSiteEmptyForbidden": "No fence alert areas yet. Contact the farm owner.",
+  "@fenceSiteEmptyForbidden": {},
+  "fenceSiteDeleteRule": "Delete rule: an area needs zero zones and zero livestock. A boundary with zones cannot be deleted; remove it to downgrade to a boundary-less area.",
+  "@fenceSiteDeleteRule": {},
+  "fenceSiteRename": "Rename",
+  "@fenceSiteRename": {},
+  "fenceSiteName": "Name",
+  "@fenceSiteName": {},
+  "fenceSiteNameHint": "e.g. Main pasture",
+  "@fenceSiteNameHint": {},
+  "fenceSiteNotes": "Notes (optional)",
+  "@fenceSiteNotes": {},
+  "fenceSiteNotesHint": "e.g. North pasture, includes water zone",
+  "@fenceSiteNotesHint": {},
+  "fenceSiteActive": "Active",
+  "@fenceSiteActive": {},
+  "fenceSiteStatusDisabled": "Disabled",
+  "@fenceSiteStatusDisabled": {},
+  "fenceSiteBoundary": "Safety boundary",
+  "@fenceSiteBoundary": {},
+  "fenceSiteBoundaryScope": "Safety boundary · site extent",
+  "@fenceSiteBoundaryScope": {},
+  "fenceSiteNoBoundary": "No safety boundary",
+  "@fenceSiteNoBoundary": {},
+  "fenceSiteZoneCount": "Zones ({n})",
+  "@fenceSiteZoneCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteZoneSummary": "{n} zones · {m} alerting",
+  "@fenceSiteZoneSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteUnassigned": "Unassigned fences: {n} · Unassigned livestock: {m}",
+  "@fenceSiteUnassigned": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteNoZones": "No zones",
+  "@fenceSiteNoZones": {},
+  "fenceSiteNoZonesSub": "Boundary aggregation only",
+  "@fenceSiteNoZonesSub": {},
+  "fenceSiteBoundaryParticipation": "Participation",
+  "@fenceSiteBoundaryParticipation": {},
+  "fenceSiteBoundaryParticipationValue": "Follows the area status",
+  "@fenceSiteBoundaryParticipationValue": {},
+  "fenceSiteDisableSub": "Disabling removes all fences from evaluation and clears livestock assignment",
+  "@fenceSiteDisableSub": {},
+  "fenceSiteEnableSub": "Enabling restores fence evaluation",
+  "@fenceSiteEnableSub": {},
+  "fenceSiteAdjacencySub": "Adjacency configured; entries are SITE_TRANSFER",
+  "@fenceSiteAdjacencySub": {},
+  "fenceSiteAdjacencySubNone": "No adjacency; entries are cross-site anomalies",
+  "@fenceSiteAdjacencySubNone": {},
+  "fenceSiteBoundaryOverlap": "Boundary overlap",
+  "@fenceSiteBoundaryOverlap": {},
+  "fenceSiteBoundaryOverlapNone": "None",
+  "@fenceSiteBoundaryOverlapNone": {},
+  "fenceSiteDeleteBlocked": "Has {zones} zones and {livestock} livestock; migrate or delete first",
+  "@fenceSiteDeleteBlocked": {
+    "placeholders": {
+      "zones": {
+        "type": "String"
+      },
+      "livestock": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeleteAvailable": "No zones or livestock; safe to delete",
+  "@fenceSiteDeleteAvailable": {},
+  "fenceSiteZoneEmpty": "No zones yet. Zones are optional; you can add a boundary first.",
+  "@fenceSiteZoneEmpty": {},
+  "fenceSiteParticipationNote": "Zone participation: Alerting = state + zone alerts; Status only = state only; Off = removed from evaluation with geometry kept. Tap the badge to change.",
+  "@fenceSiteParticipationNote": {},
+  "fenceSiteDeleteNote": "Strict delete: the area needs zero zones and zero livestock; a boundary with zones can only be downgraded.",
+  "@fenceSiteDeleteNote": {},
+  "fenceWizardTitle": "New fence alert area",
+  "@fenceWizardTitle": {},
+  "fenceWizardStepBasic": "Basics",
+  "@fenceWizardStepBasic": {},
+  "fenceWizardStepBoundary": "Safety boundary",
+  "@fenceWizardStepBoundary": {},
+  "fenceWizardStepZones": "Zones",
+  "@fenceWizardStepZones": {},
+  "fenceWizardBasicNote": "An area has one safety boundary. Configure it next, or skip and add it later.",
+  "@fenceWizardBasicNote": {},
+  "fenceWizardBoundaryNote": "Boundary preview (dashed = area extent)",
+  "@fenceWizardBoundaryNote": {},
+  "fenceWizardBoundaryGenerated": "Boundary preview generated (polygon, {n} vertices). You can edit it later in the area detail.",
+  "@fenceWizardBoundaryGenerated": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardBoundaryMissing": "No safety boundary yet: only zone-level evaluation runs; you can add it later.",
+  "@fenceWizardBoundaryMissing": {},
+  "fenceWizardOverlap": "Overlaps the \"{site}\" boundary by about {percent}%. Saving is allowed, but overlapping ownership may be ambiguous.",
+  "@fenceWizardOverlap": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardSkip": "Skip",
+  "@fenceWizardSkip": {},
+  "fenceWizardZonesNote": "Zones are optional; add them later in the area detail. A zone must be fully inside the safety boundary.",
+  "@fenceWizardZonesNote": {},
+  "fenceWizardZoneEmpty": "No zones yet. Skip, or add them after creation.",
+  "@fenceWizardZoneEmpty": {},
+  "fenceWizardNoBoundaryWarning": "No safety boundary: zone containment is not checked; confirm before saving.",
+  "@fenceWizardNoBoundaryWarning": {},
+  "fenceWizardAddZone": "+ Add zone",
+  "@fenceWizardAddZone": {},
+  "fenceWizardFinish": "Create",
+  "@fenceWizardFinish": {},
+  "fenceWizardCreated": "Created \"{name}\"",
+  "@fenceWizardCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardDiscardTitle": "Discard the new area?",
+  "@fenceWizardDiscardTitle": {},
+  "fenceWizardDiscardBody": "Entered data and added zones will not be saved.",
+  "@fenceWizardDiscardBody": {},
+  "fenceWizardSourceNote": "Geometry source",
+  "@fenceWizardSourceNote": {},
+  "fenceZoneAddTitle": "New zone",
+  "@fenceZoneAddTitle": {},
+  "fenceZoneEditTitle": "Edit zone",
+  "@fenceZoneEditTitle": {},
+  "fenceZoneStepBasic": "Basics",
+  "@fenceZoneStepBasic": {},
+  "fenceZoneStepGeometry": "Geometry & checks",
+  "@fenceZoneStepGeometry": {},
+  "fenceZoneSite": "Parent area",
+  "@fenceZoneSite": {},
+  "fenceZoneSiteFromEntry": "Set by entry point",
+  "@fenceZoneSiteFromEntry": {},
+  "fenceZoneSiteNote": "From the wizard the zone is submitted with the area; from the detail it belongs to the current area.",
+  "@fenceZoneSiteNote": {},
+  "fenceZoneSiteCreating": "{site} (creating)",
+  "@fenceZoneSiteCreating": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneChangeSite": "Change ›",
+  "@fenceZoneChangeSite": {},
+  "fenceZoneName": "Name",
+  "@fenceZoneName": {},
+  "fenceZoneNameHint": "e.g. Pasture 3",
+  "@fenceZoneNameHint": {},
+  "fenceZoneParticipation": "Alert participation",
+  "@fenceZoneParticipation": {},
+  "fenceZoneModeAlert": "Alerting",
+  "@fenceZoneModeAlert": {},
+  "fenceZoneModeStatus": "Status only (default)",
+  "@fenceZoneModeStatus": {},
+  "fenceZoneModeOff": "Off",
+  "@fenceZoneModeOff": {},
+  "fenceZoneModeAlertDesc": "Advances approach/leave state and creates zone alerts",
+  "@fenceZoneModeAlertDesc": {},
+  "fenceZoneModeStatusDesc": "Advances state without zone alerts",
+  "@fenceZoneModeStatusDesc": {},
+  "fenceZoneModeOffDesc": "Removed from evaluation; geometry kept and can be re-enabled",
+  "@fenceZoneModeOffDesc": {},
+  "fenceZoneModeNote": "Defaults to Status only. Choose Alerting to receive zone alerts; the boundary follows the area status and has no separate setting.",
+  "@fenceZoneModeNote": {},
+  "fenceZoneGeometryNote": "Next choose a geometry source and run containment: the zone must be fully inside the boundary and must not equal it.",
+  "@fenceZoneGeometryNote": {},
+  "fenceZoneBoundaryPreview": "Boundary preview (dashed = parent boundary; must not exceed)",
+  "@fenceZoneBoundaryPreview": {},
+  "fenceZoneNeedVertices": "At least 3 vertices. Use a track and tap \"Use track\", or tap the map in manual mode.",
+  "@fenceZoneNeedVertices": {},
+  "fenceZoneInside": "Containment passed: fully inside the \"{site}\" boundary · {area} ha.",
+  "@fenceZoneInside": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneOutside": "Containment failed: {n} vertices are outside the \"{site}\" boundary; saving is disabled.",
+  "@fenceZoneOutside": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneEqual": "The zone exactly matches the boundary; saving is disabled because zone alerts would duplicate site aggregation. Adjust vertices or shrink the zone.",
+  "@fenceZoneEqual": {},
+  "fenceZoneNoBoundary": "The parent area has no safety boundary; containment is not checked this time.",
+  "@fenceZoneNoBoundary": {},
+  "fenceZoneAckNoBoundary": "I understand and want to continue",
+  "@fenceZoneAckNoBoundary": {},
+  "fenceZoneClipPreview": "Clip preview",
+  "@fenceZoneClipPreview": {},
+  "fenceZoneApplyClip": "Apply clip",
+  "@fenceZoneApplyClip": {},
+  "fenceZoneCancelClip": "Cancel",
+  "@fenceZoneCancelClip": {},
+  "fenceZoneClipResult": "Clip preview: the clipped zone is fully inside the \"{site}\" boundary · {area} ha.",
+  "@fenceZoneClipResult": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneAdjustVertices": "Adjust vertices",
+  "@fenceZoneAdjustVertices": {},
+  "fenceZoneChangeSiteButton": "Change area",
+  "@fenceZoneChangeSiteButton": {},
+  "fenceZoneSave": "Save zone",
+  "@fenceZoneSave": {},
+  "fenceZoneSaved": "Zone saved",
+  "@fenceZoneSaved": {},
+  "fenceZoneAdded": "Zone added",
+  "@fenceZoneAdded": {},
+  "fenceZoneStaged": "Zone added (submitted with the area)",
+  "@fenceZoneStaged": {},
+  "fenceZoneDeleted": "Zone deleted; related alerts were auto-resolved",
+  "@fenceZoneDeleted": {},
+  "fenceZoneDeleteTitle": "Delete zone",
+  "@fenceZoneDeleteTitle": {},
+  "fenceZoneDeleteBody": "Deleting \"{name}\" auto-resolves its unresolved alerts. This cannot be undone.",
+  "@fenceZoneDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneUseTrack": "Use track to generate zone",
+  "@fenceZoneUseTrack": {},
+  "fenceZoneRegenerateTrack": "Regenerate zone",
+  "@fenceZoneRegenerateTrack": {},
+  "fenceZoneDeviceTrack": "Device 154 · last 24h",
+  "@fenceZoneDeviceTrack": {},
+  "fenceZoneDeviceTrackSub": "128 fixes · simplified",
+  "@fenceZoneDeviceTrackSub": {},
+  "fenceZonePhoneTrack": "Phone track · last 7 days",
+  "@fenceZonePhoneTrack": {},
+  "fenceZonePhoneTrackSub": "86 fixes · simplified",
+  "@fenceZonePhoneTrackSub": {},
+  "fenceZoneManualTrack": "Manual drawing",
+  "@fenceZoneManualTrack": {},
+  "fenceZoneManualSub": "Tap the map to add at least 3 vertices; drag to adjust",
+  "@fenceZoneManualSub": {},
+  "fenceZoneUndoPoint": "Undo last point",
+  "@fenceZoneUndoPoint": {},
+  "fenceZoneClearPoints": "Clear",
+  "@fenceZoneClearPoints": {},
+  "fenceZoneGpxTitle": "Import GPX / XLSX",
+  "@fenceZoneGpxTitle": {},
+  "fenceZoneGpxSub": "Supports RTK handheld XLSX and GPX",
+  "@fenceZoneGpxSub": {},
+  "fenceZoneGpxChoose": "Choose track file",
+  "@fenceZoneGpxChoose": {},
+  "fenceZoneGpxImported": "Sample track imported",
+  "@fenceZoneGpxImported": {},
+  "fenceZoneGpxTitleDialog": "Import GPX track",
+  "@fenceZoneGpxTitleDialog": {},
+  "fenceZoneGpxNote": "Supports RTK XLSX (name in column A, coordinates in H) and GPX trkpt/rtept in WGS-84.",
+  "@fenceZoneGpxNote": {},
+  "fenceZoneGpxFile": "demo-pasture.gpx",
+  "@fenceZoneGpxFile": {},
+  "fenceZoneGpxFileSub": "24 points · sample file",
+  "@fenceZoneGpxFileSub": {},
+  "fenceZoneGpxSelected": "Selected",
+  "@fenceZoneGpxSelected": {},
+  "fenceZoneGpxImport": "Import",
+  "@fenceZoneGpxImport": {},
+  "fenceZoneChangeSiteTitle": "Change parent area",
+  "@fenceZoneChangeSiteTitle": {},
+  "fenceZoneChangeSiteNote": "After moving, containment is re-checked against the new boundary.",
+  "@fenceZoneChangeSiteNote": {},
+  "fenceZoneChangedSite": "Parent area changed; re-check containment",
+  "@fenceZoneChangedSite": {},
+  "fenceZoneSmallFence": "This fence is small (D ≥ R, R≈{r}m), so approach alerts are unavailable; only just-left and far remain.",
+  "@fenceZoneSmallFence": {
+    "placeholders": {
+      "r": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneParticipationTitle": "Zone alert participation",
+  "@fenceZoneParticipationTitle": {},
+  "fenceZoneParticipationCurrent": "\"{name}\" is currently: {mode}.",
+  "@fenceZoneParticipationCurrent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeSwitchTitle": "Switch to {mode}?",
+  "@fenceZoneModeSwitchTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeDowngradeStatus": "Turning off zone alerts auto-resolves unresolved ones; state still advances.",
+  "@fenceZoneModeDowngradeStatus": {},
+  "fenceZoneModeDowngradeOff": "Disabling removes the zone from evaluation and auto-resolves unresolved alerts; geometry and history are kept.",
+  "@fenceZoneModeDowngradeOff": {},
+  "fenceZoneModeSwitched": "Switched to {mode}",
+  "@fenceZoneModeSwitched": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeSwitch": "Switch",
+  "@fenceZoneModeSwitch": {},
+  "fenceBoundaryEditTitle": "Edit safety boundary",
+  "@fenceBoundaryEditTitle": {},
+  "fenceBoundaryConfigTitle": "Configure safety boundary",
+  "@fenceBoundaryConfigTitle": {},
+  "fenceBoundaryNote": "This boundary defines \"{site}\". An area has exactly one boundary. Drag any polygon vertex; saving re-checks every zone.",
+  "@fenceBoundaryNote": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryMapHint": "Safety boundary · drag vertices",
+  "@fenceBoundaryMapHint": {},
+  "fenceBoundaryAddVertex": "+ Add vertex",
+  "@fenceBoundaryAddVertex": {},
+  "fenceBoundaryDeleteVertex": "− Delete vertex",
+  "@fenceBoundaryDeleteVertex": {},
+  "fenceBoundaryReset": "Reset to default",
+  "@fenceBoundaryReset": {},
+  "fenceBoundaryResetToast": "Reset to the default polygon",
+  "@fenceBoundaryResetToast": {},
+  "fenceBoundaryVertexCount": "{n} vertices. Adding inserts the midpoint of the longest edge; keep at least 3.",
+  "@fenceBoundaryVertexCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryMinVertices": "Keep at least 3 vertices",
+  "@fenceBoundaryMinVertices": {},
+  "fenceBoundaryMaxVertices": "At most 12 vertices",
+  "@fenceBoundaryMaxVertices": {},
+  "fenceBoundaryAffected": "Affected zones",
+  "@fenceBoundaryAffected": {},
+  "fenceBoundaryInRange": "Inside",
+  "@fenceBoundaryInRange": {},
+  "fenceBoundaryWillCross": "Will be outside",
+  "@fenceBoundaryWillCross": {},
+  "fenceBoundaryEqual": "Matches boundary",
+  "@fenceBoundaryEqual": {},
+  "fenceBoundaryRevalidateOk": "All {n} zones remain fully inside; ready to save.",
+  "@fenceBoundaryRevalidateOk": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryRevalidateBad": "After saving: {inside} zones stay inside, {outside} will be outside or match the boundary ({names}). Saving is blocked; adjust the boundary or zones first.",
+  "@fenceBoundaryRevalidateBad": {
+    "placeholders": {
+      "inside": {
+        "type": "String"
+      },
+      "outside": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryNoZones": "No zones; adjust freely. The new extent applies immediately after saving.",
+  "@fenceBoundaryNoZones": {},
+  "fenceBoundarySave": "Save & re-check",
+  "@fenceBoundarySave": {},
+  "fenceBoundarySaved": "Safety boundary saved and re-checked",
+  "@fenceBoundarySaved": {},
+  "fenceBoundaryRemove": "Remove boundary & downgrade",
+  "@fenceBoundaryRemove": {},
+  "fenceBoundaryDelete": "Delete boundary",
+  "@fenceBoundaryDelete": {},
+  "fenceBoundaryRemoveTitle": "Remove the safety boundary and downgrade?",
+  "@fenceBoundaryRemoveTitle": {},
+  "fenceBoundaryRemoveBody": "\"{site}\" becomes a boundary-less area; its {n} zones remain and only zone-level evaluation runs.",
+  "@fenceBoundaryRemoveBody": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryDeleteTitle": "Delete the safety boundary?",
+  "@fenceBoundaryDeleteTitle": {},
+  "fenceBoundaryDeleteBody": "The area will run zone-level evaluation only; you can configure a boundary later.",
+  "@fenceBoundaryDeleteBody": {},
+  "fenceBoundaryRemoved": "Boundary removed; downgraded to a boundary-less area",
+  "@fenceBoundaryRemoved": {},
+  "fenceBoundaryDeleted": "Safety boundary deleted",
+  "@fenceBoundaryDeleted": {},
+  "fenceBoundaryOverlap": "Overlaps the \"{site}\" boundary by about {percent}%. Saving is allowed, but ownership may be ambiguous.",
+  "@fenceBoundaryOverlap": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryStatus": "OK · {area} ha",
+  "@fenceBoundaryStatus": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryNoBoundaryStatus": "No boundary · zone-level only",
+  "@fenceBoundaryNoBoundaryStatus": {},
+  "fenceBoundaryD": "Alert band D",
+  "@fenceBoundaryD": {},
+  "fenceBoundaryDValue": "50 m",
+  "@fenceBoundaryDValue": {},
+  "fenceBoundaryZones": "Zones",
+  "@fenceBoundaryZones": {},
+  "fenceAdjacencyTitle": "Area adjacency",
+  "@fenceAdjacencyTitle": {},
+  "fenceAdjacencyNote": "Adjacent = entering from outside home is SITE_TRANSFER (WARNING); without adjacency it is CROSS_SITE_ANOMALY (CRITICAL).",
+  "@fenceAdjacencyNote": {},
+  "fenceAdjacencyAdd": "+ Add adjacency",
+  "@fenceAdjacencyAdd": {},
+  "fenceAdjacencyA": "Area A",
+  "@fenceAdjacencyA": {},
+  "fenceAdjacencyB": "Area B",
+  "@fenceAdjacencyB": {},
+  "fenceAdjacencySave": "Save adjacency",
+  "@fenceAdjacencySave": {},
+  "fenceAdjacencyRemove": "Remove",
+  "@fenceAdjacencyRemove": {},
+  "fenceAdjacencyEmpty": "No adjacency yet. Without it, cross-area entries are CRITICAL anomalies.",
+  "@fenceAdjacencyEmpty": {},
+  "fenceAdjacencySaved": "Adjacency saved",
+  "@fenceAdjacencySaved": {},
+  "fenceAdjacencyRemoved": "Adjacency removed",
+  "@fenceAdjacencyRemoved": {},
+  "fenceAdjacencyDuplicate": "This adjacency already exists",
+  "@fenceAdjacencyDuplicate": {},
+  "fenceAdjacencySelf": "Cannot select the same area twice",
+  "@fenceAdjacencySelf": {},
+  "fenceAdjacencyNeedTwo": "At least two areas are required",
+  "@fenceAdjacencyNeedTwo": {},
+  "fenceAdjacencyDeleted": "Deleted",
+  "@fenceAdjacencyDeleted": {},
+  "fenceSiteDisableTitle": "Disable the area?",
+  "@fenceSiteDisableTitle": {},
+  "fenceSiteDisableBody": "Disabling removes every fence in the area from evaluation and clears livestock assignment; it can be re-enabled.",
+  "@fenceSiteDisableBody": {},
+  "fenceSiteEnableTitle": "Enable the area?",
+  "@fenceSiteEnableTitle": {},
+  "fenceSiteEnableBody": "Enabling restores evaluation from the next position fix.",
+  "@fenceSiteEnableBody": {},
+  "fenceSiteDeleteTitle": "Delete the area?",
+  "@fenceSiteDeleteTitle": {},
+  "fenceSiteDeleteBody": "\"{name}\" has no zones or livestock. Deletion cannot be undone.",
+  "@fenceSiteDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeleteBlockedTitle": "Cannot delete yet",
+  "@fenceSiteDeleteBlockedTitle": {},
+  "fenceSiteDeleteBlockedBody": "\"{name}\" has {zones} zones and {livestock} livestock. Migrate or delete zones, move livestock, or disable the area instead.",
+  "@fenceSiteDeleteBlockedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "zones": {
+        "type": "String"
+      },
+      "livestock": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeleted": "Area deleted",
+  "@fenceSiteDeleted": {},
+  "fenceSiteDisabledToast": "Area disabled",
+  "@fenceSiteDisabledToast": {},
+  "fenceSiteEnabledToast": "Area enabled",
+  "@fenceSiteEnabledToast": {},
+  "fenceSiteRenameTitle": "Edit fence alert area",
+  "@fenceSiteRenameTitle": {},
+  "fenceSiteRenameNote": "Renaming does not affect the boundary, zones, or alert history.",
+  "@fenceSiteRenameNote": {},
+  "fenceSiteRenamed": "Name saved",
+  "@fenceSiteRenamed": {},
+  "fenceSiteNameEmpty": "Name cannot be empty",
+  "@fenceSiteNameEmpty": {},
+  "fenceSiteCreateForbidden": "Create from Fence alert areas",
+  "@fenceSiteCreateForbidden": {},
+  "commonPrevious": "Back",
+  "@commonPrevious": {},
+  "commonSwitch": "Switch",
+  "@commonSwitch": {},
+  "commonDiscard": "Discard",
+  "@commonDiscard": {},
+  "commonGotIt": "Got it",
+  "@commonGotIt": {},
+  "fenceSiteTileSites": "Alert areas",
+  "@fenceSiteTileSites": {},
+  "fenceSiteTileSitesSub": "{n} zones",
+  "@fenceSiteTileSitesSub": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteTileLivestock": "Livestock",
+  "@fenceSiteTileLivestock": {},
+  "fenceSiteTileLivestockSubGps": "{n} without GPS",
+  "@fenceSiteTileLivestockSubGps": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteTileAlerts": "Alerts",
+  "@fenceSiteTileAlerts": {},
+  "fenceSiteTileAlertsPending": "Pending",
+  "@fenceSiteTileAlertsPending": {},
+  "fenceSiteTileAlertsClear": "No alerts",
+  "@fenceSiteTileAlertsClear": {},
+  "commonRename": "Rename",
+  "@commonRename": {},
+  "commonAdd": "Add",
+  "@commonAdd": {},
+  "fenceSiteQuotaUsage": "Used {used}/{limit}",
+  "@fenceSiteQuotaUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardNameRequired": "Enter an alert area name",
+  "@fenceWizardNameRequired": {},
+  "fenceZoneModeHintAlert": "Zone alerts on",
+  "@fenceZoneModeHintAlert": {},
+  "fenceZoneModeHintStatus": "Status only",
+  "@fenceZoneModeHintStatus": {},
+  "fenceZoneModeHintOff": "Removed from evaluation",
+  "@fenceZoneModeHintOff": {},
+  "fenceSiteLivestockCount": "{n} livestock",
+  "@fenceSiteLivestockCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteBoundaryLine": "{area} ha · D=50m · OK",
+  "@fenceSiteBoundaryLine": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteNoBoundaryLineTitle": "No safety boundary",
+  "@fenceSiteNoBoundaryLineTitle": {},
+  "fenceSiteNoBoundaryLineSub": "Zone-level only",
+  "@fenceSiteNoBoundaryLineSub": {},
+  "fenceSiteEmptyMonitor": "No alert areas yet. Tap \"Manage ›\" to configure.",
+  "@fenceSiteEmptyMonitor": {},
+  "fenceSiteBoundaryNormalPill": "Boundary OK",
+  "@fenceSiteBoundaryNormalPill": {},
+  "fenceSiteBoundaryMissingPill": "No boundary",
+  "@fenceSiteBoundaryMissingPill": {},
+  "fenceSiteBoundaryScopeNote": "(one per area; defines the extent)",
+  "@fenceSiteBoundaryScopeNote": {},
+  "fenceBoundaryLegendEditing": "Editing boundary",
+  "@fenceBoundaryLegendEditing": {},
+  "fenceZoneNoOtherSite": "No other area to move to",
+  "@fenceZoneNoOtherSite": {},
+  "fenceZoneClipEmpty": "Clipping left no valid area; adjust vertices",
+  "@fenceZoneClipEmpty": {},
+  "fenceAdjacencyModalNote": "Adjacency only changes cross-area severity: adjacent = WARNING, otherwise CRITICAL.",
+  "@fenceAdjacencyModalNote": {},
+  "fenceZoneStagedDeleteTitle": "Delete zone",
+  "@fenceZoneStagedDeleteTitle": {},
+  "fenceZoneStagedDeleteBody": "Deleting \"{name}\" removes it from this draft; saved data is unaffected.",
+  "@fenceZoneStagedDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneStagedDeleted": "Zone removed from the draft",
+  "@fenceZoneStagedDeleted": {},
+  "fenceAdjacencySelectTwo": "Choose two alert areas",
+  "@fenceAdjacencySelectTwo": {},
+  "fenceZoneClipNoBoundary": "No safety boundary; no clipping needed",
+  "@fenceZoneClipNoBoundary": {},
+  "fenceZoneClipApplied": "Clip applied",
+  "@fenceZoneClipApplied": {},
+  "fenceZoneAdjustHint": "Drag the red vertices back inside the boundary",
+  "@fenceZoneAdjustHint": {},
+  "fenceBoundaryGpxImported": "Boundary track imported",
+  "@fenceBoundaryGpxImported": {},
+  "fenceBoundaryNoZonesShort": "No zones currently",
+  "@fenceBoundaryNoZonesShort": {},
+  "fenceSitePillZones": "Zones {n}",
+  "@fenceSitePillZones": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillZonesParticipating": "Zones {n} · {m} alerting",
+  "@fenceSitePillZonesParticipating": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillLivestock": "Livestock {n}",
+  "@fenceSitePillLivestock": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillAlerts": "Alerts {n}",
+  "@fenceSitePillAlerts": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteSubtitleBoundary": "Safety boundary · {area} ha",
+  "@fenceSiteSubtitleBoundary": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeBadgeStatus": "Status only",
+  "@fenceZoneModeBadgeStatus": {},
+  "fenceZoneSourceSelected": "Selected",
+  "@fenceZoneSourceSelected": {},
+  "fenceZoneSourceGenerated": "Generated",
+  "@fenceZoneSourceGenerated": {},
+  "fenceZoneSourceImported": "Imported",
+  "@fenceZoneSourceImported": {},
+  "fenceZoneSourceUnselected": "Not selected",
+  "@fenceZoneSourceUnselected": {},
+  "fenceZoneVertexCountShort": "{n} vertices",
+  "@fenceZoneVertexCountShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryLegendOutside": "Outside vertices",
+  "@fenceBoundaryLegendOutside": {},
+  "fenceSiteSettingDisable": "Disable area",
+  "@fenceSiteSettingDisable": {},
+  "fenceSiteSettingEnable": "Enable area",
+  "@fenceSiteSettingEnable": {},
+  "fenceSiteSettingDelete": "Delete area",
+  "@fenceSiteSettingDelete": {},
+  "fenceSiteBoundaryOverlapValue": "Overlaps another boundary by about {percent}%",
+  "@fenceSiteBoundaryOverlapValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteZoneCountShort": "{n}",
+  "@fenceSiteZoneCountShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryRemoveConfirm": "Remove & downgrade",
+  "@fenceBoundaryRemoveConfirm": {},
+  "fenceAdjacencyAddTitle": "Add adjacency",
+  "@fenceAdjacencyAddTitle": {},
+  "fenceZoneChangeBasic": "Change ›",
+  "@fenceZoneChangeBasic": {},
+  "fenceZoneCrossing": "Zone edges cross the \"{Site}\" boundary (concave notch); saving is disabled.",
+  "@fenceZoneCrossing": {
+    "placeholders": {
+      "Site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteQuotaExceeded": "Quota exceeded; cannot create ({used}/{limit} used)",
+  "@fenceSiteQuotaExceeded": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneClipConcaveUnsupported": "Concave boundaries do not support clip preview in this prototype; adjust vertices or change the area.",
+  "@fenceZoneClipConcaveUnsupported": {},
+  "fenceZoneMigrationSaved": "Zone moved to \"{site}\"",
+  "@fenceZoneMigrationSaved": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSourceDevice": "Device track",
+  "@fenceSourceDevice": {},
+  "fenceSourcePhone": "Phone track",
+  "@fenceSourcePhone": {},
+  "fenceSourceManual": "Manual drawing",
+  "@fenceSourceManual": {},
+  "fenceSourceGpx": "Import GPX",
+  "@fenceSourceGpx": {}
 }
