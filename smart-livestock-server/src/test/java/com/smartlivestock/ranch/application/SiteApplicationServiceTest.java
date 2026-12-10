@@ -14,6 +14,7 @@ import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
 import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.port.FenceQuotaPort;
+import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +48,7 @@ class SiteApplicationServiceTest {
     @Mock private SiteAdjacencyRepository siteAdjacencyRepository;
     @Mock private FenceApplicationService fenceApplicationService;
     @Mock private FenceQuotaPort fenceQuotaPort;
+    @Mock private FenceAlertInvalidationService fenceAlertInvalidationService;
 
     private SiteApplicationService service;
 
@@ -54,7 +56,7 @@ class SiteApplicationServiceTest {
     void setUp() {
         service = new SiteApplicationService(siteRepository, fenceRepository,
                 livestockRepository, alertRepository, siteAdjacencyRepository,
-                fenceApplicationService, fenceQuotaPort);
+                fenceApplicationService, fenceQuotaPort, fenceAlertInvalidationService);
     }
 
     @Test
@@ -130,6 +132,55 @@ class SiteApplicationServiceTest {
 
         assertThat(service.adjacentSites(FARM_ID, SITE_ID)).extracting(SiteSummaryDto::id)
                 .containsExactly(8L);
+    }
+
+    @Test
+    void disableSiteResolvesAlertsClearsLivestockAndKeepsAdjacency() {
+        Site site = site(SITE_ID, "主放牧区");
+        Fence boundary = fence(100L, "boundary", true, true);
+        when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site));
+        when(fenceRepository.findByFarmId(FARM_ID)).thenReturn(List.of(boundary));
+        when(siteRepository.save(any(Site.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(fenceRepository.findByFarmId(FARM_ID)).thenReturn(List.of(boundary));
+        when(livestockRepository.countByFarmIdAndSiteId(FARM_ID, SITE_ID)).thenReturn(0L);
+        when(alertRepository.findByFarmId(FARM_ID)).thenReturn(List.of());
+        when(siteAdjacencyRepository.findAdjacentSiteIds(FARM_ID, SITE_ID)).thenReturn(Set.of(8L));
+
+        service.updateStatus(FARM_ID, SITE_ID, "DISABLED");
+
+        assertThat(site.getStatus()).isEqualTo("DISABLED");
+        org.mockito.Mockito.verify(fenceAlertInvalidationService)
+                .resolveAll(100L, "SITE_DISABLED");
+        org.mockito.Mockito.verify(livestockRepository).clearSiteId(SITE_ID);
+    }
+
+    @Test
+    void deleteSiteRejectsZones() {
+        Site site = site(SITE_ID, "主放牧区");
+        Fence zone = fence(101L, "sub", true, true);
+        when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site));
+        when(fenceRepository.findByFarmId(FARM_ID)).thenReturn(List.of(zone));
+        when(livestockRepository.countByFarmIdAndSiteId(FARM_ID, SITE_ID)).thenReturn(0L);
+
+        assertThatThrownBy(() -> service.deleteSite(FARM_ID, SITE_ID))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo(ErrorCode.STATE_CONFLICT));
+    }
+
+    @Test
+    void deleteEmptySiteRemovesBoundaryAndAdjacency() {
+        Site site = site(SITE_ID, "空区");
+        Fence boundary = fence(100L, "boundary", true, true);
+        when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site));
+        when(fenceRepository.findByFarmId(FARM_ID)).thenReturn(List.of(boundary));
+        when(livestockRepository.countByFarmIdAndSiteId(FARM_ID, SITE_ID)).thenReturn(0L);
+
+        service.deleteSite(FARM_ID, SITE_ID);
+
+        org.mockito.Mockito.verify(fenceApplicationService).deleteBoundary(100L);
+        org.mockito.Mockito.verify(siteAdjacencyRepository).deleteBySiteId(SITE_ID);
+        org.mockito.Mockito.verify(siteRepository).deleteById(SITE_ID);
     }
 
     @Test

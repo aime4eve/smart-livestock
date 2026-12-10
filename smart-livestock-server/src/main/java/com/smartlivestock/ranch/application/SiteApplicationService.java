@@ -5,6 +5,7 @@ import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
+import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.Fence;
@@ -42,6 +43,7 @@ public class SiteApplicationService {
     private final SiteAdjacencyRepository siteAdjacencyRepository;
     private final FenceApplicationService fenceApplicationService;
     private final FenceQuotaPort fenceQuotaPort;
+    private final FenceAlertInvalidationService fenceAlertInvalidationService;
 
     @Transactional(readOnly = true)
     public List<SiteSummaryDto> listSites(Long farmId) {
@@ -84,6 +86,44 @@ public class SiteApplicationService {
             }
         }
         return detail(farmId, site);
+    }
+
+    @Transactional
+    public SiteDetailDto updateStatus(Long farmId, Long siteId, String status) {
+        Site site = requireSite(farmId, siteId);
+        String next = status == null ? "" : status.trim().toUpperCase();
+        if (!"ACTIVE".equals(next) && !"DISABLED".equals(next)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+        }
+        if (!next.equals(site.getStatus())) {
+            if ("DISABLED".equals(next)) {
+                for (Fence fence : siteFences(farmId, siteId)) {
+                    fenceAlertInvalidationService.resolveAll(fence.getId(), "SITE_DISABLED");
+                }
+                livestockRepository.clearSiteId(siteId);
+            }
+            site.setStatus(next);
+            site = siteRepository.save(site);
+        }
+        return detail(farmId, site);
+    }
+
+    @Transactional
+    public void deleteSite(Long farmId, Long siteId) {
+        Site site = requireSite(farmId, siteId);
+        List<Fence> fences = siteFences(farmId, siteId);
+        long livestock = livestockRepository.countByFarmIdAndSiteId(farmId, siteId);
+        if (!zonesOf(fences).isEmpty() || livestock > 0) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.site.notEmpty");
+        }
+        Fence boundary = fences.stream()
+                .filter(fence -> "boundary".equals(fence.getFenceType()))
+                .findFirst().orElse(null);
+        if (boundary != null) {
+            fenceApplicationService.deleteBoundary(boundary.getId());
+        }
+        siteAdjacencyRepository.deleteBySiteId(siteId);
+        siteRepository.deleteById(siteId);
     }
 
     @Transactional(readOnly = true)

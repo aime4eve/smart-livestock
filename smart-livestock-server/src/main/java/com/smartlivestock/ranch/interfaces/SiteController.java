@@ -1,5 +1,6 @@
 package com.smartlivestock.ranch.interfaces;
 
+import com.smartlivestock.ranch.application.FenceApplicationService;
 import com.smartlivestock.ranch.application.SiteApplicationService;
 import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
@@ -27,6 +28,7 @@ import java.util.Map;
 public class SiteController {
 
     private final SiteApplicationService siteApplicationService;
+    private final FenceApplicationService fenceApplicationService;
     private final IdentityQueryPort identityQueryPort;
     private final AppOwnershipGuard appOwnershipGuard;
 
@@ -106,6 +108,37 @@ public class SiteController {
         verifyFarmOwnership(farmId);
         appOwnershipGuard.requireSiteInFarm(siteId, farmId);
         siteApplicationService.removeAdjacency(farmId, siteId, otherSiteId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
+    @PutMapping("/{siteId}/status")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<SiteDetailDto>> updateStatus(@PathVariable Long farmId,
+                                                                   @PathVariable Long siteId,
+                                                                   @RequestBody Map<String, Object> body) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        String status = body.get("status") instanceof String s ? s : null;
+        return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.updateStatus(farmId, siteId, status)));
+    }
+
+    @DeleteMapping("/{siteId}")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteSite(@PathVariable Long farmId,
+                                                        @PathVariable Long siteId) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        siteApplicationService.deleteSite(farmId, siteId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
+    @PostMapping("/{siteId}/remove-boundary")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> removeBoundary(@PathVariable Long farmId,
+                                                            @PathVariable Long siteId) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        fenceApplicationService.removeBoundary(farmId, siteId);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 

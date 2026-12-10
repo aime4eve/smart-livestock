@@ -109,8 +109,9 @@ class FenceApplicationServiceTest {
 
     @Test
     void deleteFence_withAlerts_deletesReadStatusAlertsZonesAndFence() {
-        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(new Fence(
-                1L, "test", java.util.List.of(), "#FF0000")));
+        Fence existing = new Fence(1L, "test", java.util.List.of(), "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
         when(alertRepository.deleteByFenceId(FENCE_ID)).thenReturn(664);
         when(fenceValidationApplicationService.abortSessionsForFenceDeletion(1L, FENCE_ID))
                 .thenReturn(2);
@@ -136,7 +137,9 @@ class FenceApplicationServiceTest {
 
     @Test
     void deleteFence_keepAlerts_detachesReferencesInsteadOfDeleting() {
-        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(new Fence()));
+        Fence existing = new Fence();
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
         when(alertRepository.clearFenceReference(FENCE_ID)).thenReturn(12);
 
         com.smartlivestock.ranch.application.dto.FenceDeletionResult result =
@@ -388,7 +391,7 @@ class FenceApplicationServiceTest {
 
         service.deleteFence(FENCE_ID, false);
 
-        verify(fenceAlertInvalidationService).resolveAll(FENCE_ID, "FENCE_DISABLED");
+        verify(fenceAlertInvalidationService).resolveAll(FENCE_ID, "ZONE_DELETED");
         verify(alertRepository).clearFenceReference(FENCE_ID);
     }
 

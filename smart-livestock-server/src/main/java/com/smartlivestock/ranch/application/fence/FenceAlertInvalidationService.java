@@ -54,6 +54,17 @@ public class FenceAlertInvalidationService {
         return resolved;
     }
 
+    /** P4: home-site change resolves the animal's ACTIVE fence rows as SITE_CHANGED. */
+    @Transactional
+    public int invalidateLivestockSiteChange(Long livestockId) {
+        int resolved = 0;
+        for (Alert alert : alertRepository.findActiveFenceAlerts(livestockId)) {
+            lifecycleService.resolveWithReason(alert, "SITE_CHANGED");
+            resolved++;
+        }
+        return resolved;
+    }
+
     /** Resolves every ACTIVE row of the fence with an explicit reason. */
     @Transactional
     public int resolveAll(Long fenceId, String resolvedType) {
