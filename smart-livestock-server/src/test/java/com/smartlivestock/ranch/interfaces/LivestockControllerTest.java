@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.LivestockApplicationService;
+import com.smartlivestock.ranch.application.LivestockSiteService;
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
@@ -78,6 +79,8 @@ class LivestockControllerTest {
     private AlertRepository alertRepository;
     @Mock
     private SiteRepository siteRepository;
+    @Mock
+    private LivestockSiteService livestockSiteService;
 
     private MockMvc mvc;
 
@@ -88,7 +91,7 @@ class LivestockControllerTest {
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
                 new MessageResolver(testMessageSource()));
         mvc = MockMvcBuilders.standaloneSetup(new LivestockController(
-                        livestockApplicationService, movementSummaryService, guard))
+                        livestockApplicationService, movementSummaryService, livestockSiteService, guard))
                 .setControllerAdvice(advice)
                 .build();
         TenantContext.setCurrentTenant(TENANT_ID);

@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.LivestockApplicationService;
+import com.smartlivestock.ranch.application.LivestockSiteService;
 import com.smartlivestock.ranch.application.command.CreateLivestockCommand;
 import com.smartlivestock.ranch.application.command.UpdateLivestockCommand;
 import com.smartlivestock.ranch.application.dto.LivestockDto;
@@ -27,6 +28,7 @@ public class LivestockController {
 
     private final LivestockApplicationService livestockApplicationService;
     private final LivestockMovementSummaryService movementSummaryService;
+    private final LivestockSiteService livestockSiteService;
     private final AppOwnershipGuard appOwnershipGuard;
 
     /**
@@ -105,6 +107,23 @@ public class LivestockController {
      * PUT /api/v1/farms/{farmId}/livestock/{livestockId}
      * Update livestock info.
      */
+    @PutMapping("/site")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> assignSite(@PathVariable Long farmId,
+                                                        @RequestBody Map<String, Object> body) {
+        Long siteId = body.get("siteId") instanceof Number n ? n.longValue() : null;
+        List<Long> ids = body.get("livestockIds") instanceof List<?> raw
+                ? raw.stream().filter(Number.class::isInstance).map(n -> ((Number) n).longValue()).toList()
+                : List.of();
+        if (siteId == null) {
+            throw new com.smartlivestock.shared.common.ApiException(
+                    com.smartlivestock.shared.common.ErrorCode.VALIDATION_ERROR, "error.site.notFound");
+        }
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        livestockSiteService.assign(farmId, ids, siteId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
     @PutMapping("/{livestockId}")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<LivestockDto>> updateLivestock(
