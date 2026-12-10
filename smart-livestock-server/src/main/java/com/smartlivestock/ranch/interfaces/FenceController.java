@@ -157,6 +157,7 @@ public class FenceController {
 
     @SuppressWarnings("unchecked")
     @PutMapping("/{fenceId}")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<? extends ApiResponse<?>> updateFence(
             @PathVariable Long farmId,
             @PathVariable Long fenceId,

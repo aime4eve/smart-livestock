@@ -10,6 +10,7 @@ import com.smartlivestock.ranch.application.dto.TrackDraftSourceDto;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
@@ -109,6 +110,8 @@ class FenceControllerTest {
 
     @Mock
     private AlertRepository alertRepository;
+    @Mock
+    private SiteRepository siteRepository;
 
     private AnnotationConfigApplicationContext context;
     private MockMvc mvc;
@@ -122,7 +125,7 @@ class FenceControllerTest {
         // Real guard wired to mocked repositories so fence-level ownership
         // assertions below exercise the production check, not a stub.
         AppOwnershipGuard ownershipGuard =
-                new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository);
+                new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         context.registerBean(FenceApplicationService.class, () -> fenceApplicationService);
         context.registerBean(FenceTrackParseService.class, () -> fenceTrackParseService);
         context.registerBean(FenceTrackDraftService.class, () -> fenceTrackDraftService);
@@ -326,6 +329,22 @@ class FenceControllerTest {
                                     {"name":"北围栏",
                                      "vertices":[{"lat":37.123,"lng":122.654}],
                                      "generationMetadata":{"source":"DEVICE_TRACK"}}"""))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+
+            verifyNoInteractions(fenceApplicationService, identityQueryPort);
+        }
+
+        @Test
+        void workerIsDeniedFenceUpdate() throws Exception {
+            loginAs(9L, "ROLE_WORKER");
+
+            mvc.perform(put(BASE + "/101")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name":"北围栏",
+                                     "vertices":[{"lat":37.123,"lng":122.654}],
+                                     "expectedVersion":1}"""))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
 

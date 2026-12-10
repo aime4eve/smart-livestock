@@ -4,6 +4,7 @@ import com.smartlivestock.health.application.dto.HealthDtos;
 import com.smartlivestock.health.application.service.EpidemicWorkbenchService;
 import com.smartlivestock.health.application.service.HealthApplicationService;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -71,14 +72,15 @@ class EpidemicControllerTest {
 
     @Mock
     private AlertRepository alertRepository;
+    @Mock
+    private SiteRepository siteRepository;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         LocaleContextHolder.setLocale(Locale.ENGLISH); // stable message assertions
-        AppOwnershipGuard guard = new AppOwnershipGuard(
-                livestockRepository, fenceRepository, alertRepository);
+        AppOwnershipGuard guard = new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
                 new MessageResolver(testMessageSource()));
         mvc = MockMvcBuilders.standaloneSetup(new EpidemicController(

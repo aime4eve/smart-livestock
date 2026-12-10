@@ -3,9 +3,11 @@ package com.smartlivestock.ranch.interfaces.support;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.Site;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.tenant.TenantContext;
@@ -34,6 +36,7 @@ public class AppOwnershipGuard {
     private final LivestockRepository livestockRepository;
     private final FenceRepository fenceRepository;
     private final AlertRepository alertRepository;
+    private final SiteRepository siteRepository;
 
     /**
      * Proves {@code livestockId} belongs to {@code farmId}; 404 otherwise.
@@ -49,6 +52,23 @@ public class AppOwnershipGuard {
         if (!farmId.equals(livestock.getFarmId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                     "牲畜不存在: " + livestockId);
+        }
+    }
+
+    /**
+     * Proves {@code siteId} belongs to {@code farmId}; 404 otherwise.
+     * Skipped entirely when the current tenant is empty (platform admin).
+     */
+    public void requireSiteInFarm(Long siteId, Long farmId) {
+        if (TenantContext.getCurrentTenant() == null) {
+            return;
+        }
+        Site site = siteRepository.findById(siteId)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "围栏预警区域不存在: " + siteId));
+        if (!farmId.equals(site.getFarmId())) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                    "围栏预警区域不存在: " + siteId);
         }
     }
 
