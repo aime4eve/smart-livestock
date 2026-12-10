@@ -68,6 +68,23 @@ public interface SpringDataDeviceTelemetryLogRepository extends JpaRepository<De
             @Param("to") Instant to,
             Pageable pageable);
 
+    /** Historical GPS-quality input (issue #78 D5-1): rest + valid fix + low motion. */
+    @Query("""
+            SELECT t FROM DeviceTelemetryLogJpaEntity t
+            WHERE t.deviceId = :deviceId
+              AND t.reportTime >= :from AND t.reportTime < :to
+              AND t.activityClass = 'rest'
+              AND t.motionIntensity IS NOT NULL AND t.motionIntensity <= :maxMotion
+              AND t.latitude IS NOT NULL AND t.longitude IS NOT NULL
+              AND t.latitude <> 0 AND t.longitude <> 0
+            ORDER BY t.reportTime ASC
+            """)
+    List<DeviceTelemetryLogJpaEntity> findRestFrames(
+            @Param("deviceId") Long deviceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("maxMotion") java.math.BigDecimal maxMotion);
+
     @Query("SELECT t.reportTime FROM DeviceTelemetryLogJpaEntity t WHERE t.deviceId = :deviceId AND t.reportTime BETWEEN :startTime AND :endTime")
     List<Instant> findReportTimesByDeviceIdAndReportTimeBetween(@Param("deviceId") Long deviceId,
                                                                 @Param("startTime") Instant startTime,

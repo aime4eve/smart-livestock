@@ -17154,6 +17154,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{phase} · {fence}'**
   String alertFencePhaseTitle(String phase, String fence);
+
+  /// No description provided for @deviceQualityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位质量'**
+  String get deviceQualityTitle;
+
+  /// No description provided for @deviceQualityE.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位误差 E（p95）'**
+  String get deviceQualityE;
+
+  /// No description provided for @deviceQualityEP50.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位误差 E（p50）'**
+  String get deviceQualityEP50;
+
+  /// No description provided for @deviceQualityConfidence.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备置信'**
+  String get deviceQualityConfidence;
+
+  /// No description provided for @deviceQualitySource.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来源'**
+  String get deviceQualitySource;
+
+  /// No description provided for @deviceQualitySamples.
+  ///
+  /// In zh, this message translates to:
+  /// **'静止样本'**
+  String get deviceQualitySamples;
+
+  /// No description provided for @deviceQualityUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近重算'**
+  String get deviceQualityUpdated;
+
+  /// No description provided for @deviceQualityMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无定位质量数据，将在每日重算后生成'**
+  String get deviceQualityMissing;
+
+  /// No description provided for @deviceQualityHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'高'**
+  String get deviceQualityHigh;
+
+  /// No description provided for @deviceQualityMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'中'**
+  String get deviceQualityMedium;
+
+  /// No description provided for @deviceQualityLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'低'**
+  String get deviceQualityLow;
+
+  /// No description provided for @deviceQualityUncalibrated.
+  ///
+  /// In zh, this message translates to:
+  /// **'未标定'**
+  String get deviceQualityUncalibrated;
+
+  /// No description provided for @deviceQualityMeters.
+  ///
+  /// In zh, this message translates to:
+  /// **'{value} 米'**
+  String deviceQualityMeters(String value);
 }
 
 class _AppLocalizationsDelegate

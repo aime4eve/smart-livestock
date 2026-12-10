@@ -44,6 +44,51 @@ class Installation {
   final bool active;
 }
 
+/// Issue #78 P3: persisted per-device GPS error estimate.
+class DeviceGpsQuality {
+  const DeviceGpsQuality({
+    required this.deviceId,
+    this.eP50M,
+    this.eP95M,
+    this.deviceQualityConfidence,
+    this.source,
+    this.sampleCount = 0,
+    this.restSampleCount = 0,
+    this.snrMedian,
+    this.windowStart,
+    this.windowEnd,
+    this.updatedAt,
+  });
+
+  final String deviceId;
+  final double? eP50M;
+  final double? eP95M;
+  final String? deviceQualityConfidence;
+  final String? source;
+  final int sampleCount;
+  final int restSampleCount;
+  final double? snrMedian;
+  final String? windowStart;
+  final String? windowEnd;
+  final String? updatedAt;
+
+  factory DeviceGpsQuality.fromJson(Map<String, dynamic> m) {
+    return DeviceGpsQuality(
+      deviceId: (m['deviceId'] ?? '').toString(),
+      eP50M: (m['eP50M'] as num?)?.toDouble(),
+      eP95M: (m['eP95M'] as num?)?.toDouble(),
+      deviceQualityConfidence: m['deviceQualityConfidence'] as String?,
+      source: m['source'] as String?,
+      sampleCount: (m['sampleCount'] as num?)?.toInt() ?? 0,
+      restSampleCount: (m['restSampleCount'] as num?)?.toInt() ?? 0,
+      snrMedian: (m['snrMedian'] as num?)?.toDouble(),
+      windowStart: m['windowStart'] as String?,
+      windowEnd: m['windowEnd'] as String?,
+      updatedAt: m['updatedAt'] as String?,
+    );
+  }
+}
+
 class GpsPoint {
   const GpsPoint({
     required this.lat,
@@ -143,6 +188,10 @@ abstract class DevicesRepository {
   });
 
   Future<DeviceItem> loadDetail(String id);
+
+  /// Persisted GPS quality; null when the device has no row yet. Default null
+  /// keeps test doubles source-compatible.
+  Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
 
   Future<DeviceItem> create(Map<String, dynamic> body);
 

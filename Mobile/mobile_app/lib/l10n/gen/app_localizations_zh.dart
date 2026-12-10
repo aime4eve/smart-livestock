@@ -9369,4 +9369,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String alertFencePhaseTitle(String phase, String fence) {
     return '$phase · $fence';
   }
+
+  @override
+  String get deviceQualityTitle => '定位质量';
+
+  @override
+  String get deviceQualityE => '定位误差 E（p95）';
+
+  @override
+  String get deviceQualityEP50 => '定位误差 E（p50）';
+
+  @override
+  String get deviceQualityConfidence => '设备置信';
+
+  @override
+  String get deviceQualitySource => '数据来源';
+
+  @override
+  String get deviceQualitySamples => '静止样本';
+
+  @override
+  String get deviceQualityUpdated => '最近重算';
+
+  @override
+  String get deviceQualityMissing => '暂无定位质量数据，将在每日重算后生成';
+
+  @override
+  String get deviceQualityHigh => '高';
+
+  @override
+  String get deviceQualityMedium => '中';
+
+  @override
+  String get deviceQualityLow => '低';
+
+  @override
+  String get deviceQualityUncalibrated => '未标定';
+
+  @override
+  String deviceQualityMeters(String value) {
+    return '$value 米';
+  }
 }

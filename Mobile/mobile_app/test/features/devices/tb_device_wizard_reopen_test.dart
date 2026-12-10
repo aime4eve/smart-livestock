@@ -198,6 +198,9 @@ class _FakeLivestockRepository implements LivestockRepository {
 }
 
 class _FakeDevicesRepository implements DevicesRepository {
+  @override
+  Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
+
   static const _candidate = TbDeviceCandidate(
     tbDeviceId: 'f80c52a0-a295-11f1-8ac2-9b57e1be74c1',
     tbDeviceName: _eui,

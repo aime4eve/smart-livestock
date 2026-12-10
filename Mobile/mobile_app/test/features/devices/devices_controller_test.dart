@@ -11,6 +11,9 @@ import 'package:hkt_livestock_agentic/features/devices/presentation/devices_cont
 
 /// Fake repo that returns configurable device lists for testing controller state.
 class _FakeDevicesRepository implements DevicesRepository {
+  @override
+  Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
+
   _FakeDevicesRepository({this.total = 0});
 
   final int total;

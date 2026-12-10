@@ -33,6 +33,14 @@ public class JpaDeviceTelemetryLogRepositoryImpl implements DeviceTelemetryLogRe
     }
 
     @Override
+    public List<DeviceTelemetryLog> findRestFrames(Long deviceId, Instant from, Instant to,
+                                                   java.math.BigDecimal maxMotion) {
+        return springDataRepo.findRestFrames(deviceId, from, to, maxMotion).stream()
+                .map(DeviceTelemetryLogMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public Optional<DeviceTelemetryLog> findLatestByDeviceId(Long deviceId) {
         return springDataRepo.findLatestByDeviceId(deviceId, PageRequest.of(0, 1))
                 .stream().findFirst()

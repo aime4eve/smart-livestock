@@ -13,6 +13,14 @@ public interface DeviceTelemetryLogRepository {
     /** Paged raw telemetry frames of a device for the Open API (NIX-323). */
     TelemetryPage<DeviceTelemetryLog> findPageByDevice(Long deviceId, Instant from, Instant to, int page, int pageSize);
 
+    /**
+     * Rest-classified frames with a valid GPS fix in {@code [from, to)} and
+     * motion at or below {@code maxMotion} — the historical GPS-quality
+     * estimator input (issue #78 D5-1).
+     */
+    List<DeviceTelemetryLog> findRestFrames(Long deviceId, Instant from, Instant to,
+                                            java.math.BigDecimal maxMotion);
+
     /** Find the most recent telemetry log for a device (used for stepNumber delta calculation). */
     Optional<DeviceTelemetryLog> findLatestByDeviceId(Long deviceId);
 

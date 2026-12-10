@@ -41,6 +41,7 @@ class AlertDetail {
     this.read = false,
     this.fenceId,
     this.deviceCode,
+    this.deviceId,
     this.phase,
     this.alertConfidence,
     this.qualitySource,
@@ -68,6 +69,9 @@ class AlertDetail {
 
   /// Device serial for device-originated alerts.
   final String? deviceCode;
+
+  /// Device row id for loading the persisted GPS quality.
+  final String? deviceId;
 
   /// Issue #78: three-level fence phase + confidence, null for legacy rows.
   final String? phase;

@@ -204,6 +204,9 @@ class _FakeSubscriptionRepository implements SubscriptionRepository {
 
 class _FakeDevicesRepository implements DevicesRepository {
   @override
+  Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
+
+  @override
   Future<List<Installation>> loadInstallations({
     int? pageSize,
     String? livestockId,
