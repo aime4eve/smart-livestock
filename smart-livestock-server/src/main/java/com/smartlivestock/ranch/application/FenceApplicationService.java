@@ -264,11 +264,13 @@ public class FenceApplicationService {
         Fence fence = fenceRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
         if (isBoundary(fence)) {
-            fenceRepository.findByFarmId(fence.getFarmId()).stream()
-                    .filter(zone -> !isBoundary(zone) && fence.getSiteId() != null
-                            && fence.getSiteId().equals(zone.getSiteId()))
-                    .forEach(zone -> fenceGeometryValidator
-                            .requireZoneInsideBoundary(command.vertices(), zone.getVertices()));
+            java.util.List<java.util.List<GpsCoordinate>> childZones =
+                    fenceRepository.findByFarmId(fence.getFarmId()).stream()
+                            .filter(zone -> !isBoundary(zone) && fence.getSiteId() != null
+                                    && fence.getSiteId().equals(zone.getSiteId()))
+                            .map(Fence::getVertices)
+                            .toList();
+            fenceGeometryValidator.requireZonesInsideBoundary(command.vertices(), childZones);
         } else {
             fenceRepository.findByFarmId(fence.getFarmId()).stream()
                     .filter(existing -> existing.isActive()

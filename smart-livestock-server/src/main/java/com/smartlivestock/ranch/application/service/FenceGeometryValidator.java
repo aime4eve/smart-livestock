@@ -31,6 +31,19 @@ public class FenceGeometryValidator {
         }
     }
 
+    public void requireZonesInsideBoundary(List<GpsCoordinate> boundaryVertices,
+                                           List<List<GpsCoordinate>> zones) {
+        if (boundaryVertices == null || boundaryVertices.size() < 3) {
+            return;
+        }
+        Polygon boundary = polygon(boundaryVertices);
+        for (List<GpsCoordinate> zone : zones) {
+            if (!boundary.covers(polygon(zone))) {
+                throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.boundary.zonesOutside");
+            }
+        }
+    }
+
     public void requireZoneInsideBoundary(List<GpsCoordinate> boundaryVertices,
                                           List<GpsCoordinate> zoneVertices) {
         if (boundaryVertices == null || boundaryVertices.size() < 3) {
