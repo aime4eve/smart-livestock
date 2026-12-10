@@ -1,5 +1,7 @@
 package com.smartlivestock.ranch.application;
 
+import com.smartlivestock.ranch.application.command.CreateFenceCommand;
+import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
@@ -12,6 +14,7 @@ import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
 import com.smartlivestock.ranch.domain.repository.SiteRepository;
+import com.smartlivestock.ranch.domain.port.FenceQuotaPort;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +40,8 @@ public class SiteApplicationService {
     private final LivestockRepository livestockRepository;
     private final AlertRepository alertRepository;
     private final SiteAdjacencyRepository siteAdjacencyRepository;
+    private final FenceApplicationService fenceApplicationService;
+    private final FenceQuotaPort fenceQuotaPort;
 
     @Transactional(readOnly = true)
     public List<SiteSummaryDto> listSites(Long farmId) {
@@ -44,6 +49,41 @@ public class SiteApplicationService {
                 .sorted(Comparator.comparing(Site::getId))
                 .map(site -> summary(farmId, site))
                 .toList();
+    }
+
+    @Transactional
+    public SiteDetailDto createSite(CreateSiteCommand command) {
+        Long farmId = command.farmId();
+        String name = command.name() == null ? "" : command.name().trim();
+        if (name.isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.nameRequired");
+        }
+        siteRepository.findByFarmIdAndNameAndStatus(farmId, name, "ACTIVE")
+                .ifPresent(existing -> {
+                    throw new ApiException(ErrorCode.STATE_CONFLICT, "error.site.nameExists");
+                });
+        int additions = (command.boundary() == null ? 0 : 1)
+                + (command.zones() == null ? 0 : command.zones().size());
+        Integer limit = fenceQuotaPort.resolveFenceManagementLimitForCurrentTenant();
+        long current = fenceRepository.countByFarmId(farmId);
+        if (limit != null && current + additions > limit) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.site.quotaExceeded");
+        }
+
+        Site site = siteRepository.save(new Site(farmId, name));
+        if (command.boundary() != null) {
+            fenceApplicationService.createFence(new CreateFenceCommand(
+                    farmId, name, command.boundary().vertices(), null,
+                    "boundary", "polygon", null, site.getId(), false));
+        }
+        if (command.zones() != null) {
+            for (CreateSiteCommand.ZoneInput zone : command.zones()) {
+                fenceApplicationService.createFence(new CreateFenceCommand(
+                        farmId, zone.name(), zone.vertices(), null,
+                        "sub", "polygon", null, site.getId(), "ALERTS".equals(zone.mode())));
+            }
+        }
+        return detail(farmId, site);
     }
 
     @Transactional(readOnly = true)

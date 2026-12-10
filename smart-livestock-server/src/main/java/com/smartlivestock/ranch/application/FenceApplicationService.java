@@ -20,6 +20,7 @@ import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.BufferPolygonCalculator;
 import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
 import com.smartlivestock.ranch.domain.service.SignedDistanceService;
+import com.smartlivestock.ranch.application.service.FenceGeometryValidator;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -52,6 +53,7 @@ public class FenceApplicationService {
     private final FenceValidationApplicationService fenceValidationApplicationService;
     private final SignedDistanceService signedDistanceService;
     private final FenceAlertInvalidationService fenceAlertInvalidationService;
+    private final FenceGeometryValidator fenceGeometryValidator;
     private final com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
@@ -62,6 +64,7 @@ public class FenceApplicationService {
     @Transactional
     public FenceDto createFence(CreateFenceCommand command) {
         validateVertices(command.vertices());
+        fenceGeometryValidator.validateFence(command.vertices());
         Fence fence = new Fence(command.farmId(), command.name(), command.vertices(), command.color());
         if (command.fenceType() != null) {
             validateFenceRole(command.fenceType());
@@ -69,12 +72,25 @@ public class FenceApplicationService {
         }
         fence.setShape(command.shape() == null ? "polygon" : validateShape(command.shape()));
         fence.setGenerationMetadata(serializeGenerationMetadata(command.generationMetadata()));
+        fence.setAlertOnExit(command.alertOnExit());
         // Issue #78: fences.site_id is NOT NULL; the create path used to leave
         // it null, so every POST /fences failed with a 409 (found on dev during
         // the P2 walkthrough).
         com.smartlivestock.ranch.domain.model.Site site =
                 resolveSite(command.farmId(), command.siteId());
         fence.setSiteId(site.getId());
+        if ("boundary".equals(fence.getFenceType()) && command.alertOnExit()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+        }
+        if (!"boundary".equals(fence.getFenceType())) {
+            fenceRepository.findByFarmId(command.farmId()).stream()
+                    .filter(existing -> existing.isActive()
+                            && "boundary".equals(existing.getFenceType())
+                            && site.getId().equals(existing.getSiteId()))
+                    .findFirst()
+                    .ifPresent(boundary -> fenceGeometryValidator
+                            .requireZoneInsideBoundary(boundary.getVertices(), command.vertices()));
+        }
         if ("boundary".equals(fence.getFenceType())) {
             boolean boundaryExists = fenceRepository.findByFarmId(command.farmId()).stream()
                     .anyMatch(existing -> existing.isActive()

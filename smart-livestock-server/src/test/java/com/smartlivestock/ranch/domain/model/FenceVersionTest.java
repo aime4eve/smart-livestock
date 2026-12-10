@@ -50,6 +50,7 @@ class FenceVersionTest {
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService.class),
+                new com.smartlivestock.ranch.application.service.FenceGeometryValidator(),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
         FenceDto result = svc.updateFence(1L, new UpdateFenceCommand("up", TRIANGLE, "#00F", null, 2));
@@ -75,6 +76,7 @@ class FenceVersionTest {
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService.class),
+                new com.smartlivestock.ranch.application.service.FenceGeometryValidator(),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
         assertThrows(ApiException.class,
@@ -101,6 +103,7 @@ class FenceVersionTest {
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService.class),
+                new com.smartlivestock.ranch.application.service.FenceGeometryValidator(),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
         FenceDto result = svc.updateFence(1L, new UpdateFenceCommand("up", TRIANGLE, "#00F", null, null));

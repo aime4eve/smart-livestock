@@ -17,11 +17,18 @@ import java.util.Map;
  */
 public record CreateFenceCommand(Long farmId, String name, List<GpsCoordinate> vertices, String color,
                                  String fenceType, String shape, Map<String, Object> generationMetadata,
-                                 Long siteId) {
+                                 Long siteId, boolean alertOnExit) {
+
+    /** Compatibility constructor for callers that do not set participation. */
+    public CreateFenceCommand(Long farmId, String name, List<GpsCoordinate> vertices, String color,
+                              String fenceType, String shape, Map<String, Object> generationMetadata,
+                              Long siteId) {
+        this(farmId, name, vertices, color, fenceType, shape, generationMetadata, siteId, false);
+    }
 
     /** Compatibility constructor for callers that do not pick a site. */
     public CreateFenceCommand(Long farmId, String name, List<GpsCoordinate> vertices, String color,
                               String fenceType, String shape, Map<String, Object> generationMetadata) {
-        this(farmId, name, vertices, color, fenceType, shape, generationMetadata, null);
+        this(farmId, name, vertices, color, fenceType, shape, generationMetadata, null, false);
     }
 }

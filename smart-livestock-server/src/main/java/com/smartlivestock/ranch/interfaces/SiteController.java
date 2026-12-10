@@ -1,8 +1,10 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.SiteApplicationService;
+import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
+import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.shared.common.ApiException;
@@ -14,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +47,23 @@ public class SiteController {
         return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.listSites(farmId)));
     }
 
+    @PostMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<SiteDetailDto>> createSite(@PathVariable Long farmId,
+                                                                 @RequestBody Map<String, Object> body) {
+        verifyFarmOwnership(farmId);
+        CreateSiteCommand.BoundaryInput boundary = parseBoundary(body.get("boundary"));
+        List<CreateSiteCommand.ZoneInput> zones = parseZones(body.get("zones"));
+        CreateSiteCommand command = new CreateSiteCommand(
+                farmId,
+                body.get("name") instanceof String s ? s : null,
+                body.get("notes") instanceof String s ? s : null,
+                boundary,
+                zones);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.ok(siteApplicationService.createSite(command)));
+    }
+
     @GetMapping("/{siteId}")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<SiteDetailDto>> getSite(@PathVariable Long farmId,
@@ -63,5 +83,60 @@ public class SiteController {
         String name = body.get("name") instanceof String s ? s : null;
         return ResponseEntity.ok(ApiResponse.ok(
                 siteApplicationService.renameSite(farmId, siteId, name)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private CreateSiteCommand.BoundaryInput parseBoundary(Object raw) {
+        if (!(raw instanceof Map<?, ?> map)) {
+            return null;
+        }
+        Object vertices = map.get("vertices");
+        if (!(vertices instanceof List<?>)) {
+            return null;
+        }
+        return new CreateSiteCommand.BoundaryInput(
+                parseVertices(vertices),
+                map.get("source") instanceof String s ? s : null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<CreateSiteCommand.ZoneInput> parseZones(Object raw) {
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream()
+                .filter(item -> item instanceof Map<?, ?>)
+                .map(item -> {
+                    Map<String, Object> map = (Map<String, Object>) item;
+                    return new CreateSiteCommand.ZoneInput(
+                            map.get("name") instanceof String s ? s : null,
+                            parseVertices(map.get("vertices")),
+                            map.get("source") instanceof String s ? s : null,
+                            map.get("mode") instanceof String s ? s : "STATUS_ONLY");
+                })
+                .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<GpsCoordinate> parseVertices(Object raw) {
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream()
+                .filter(item -> item instanceof Map<?, ?>)
+                .map(item -> {
+                    Map<String, Object> map = (Map<String, Object>) item;
+                    return new GpsCoordinate(
+                            toBigDecimal(map.getOrDefault("lat", map.get("latitude"))),
+                            toBigDecimal(map.getOrDefault("lng", map.get("longitude"))));
+                })
+                .toList();
+    }
+
+    private BigDecimal toBigDecimal(Object value) {
+        if (value == null) return null;
+        if (value instanceof BigDecimal bd) return bd;
+        if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
+        return new BigDecimal(value.toString());
     }
 }

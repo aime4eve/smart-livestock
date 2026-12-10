@@ -89,7 +89,8 @@ public class FenceController {
                 (String) body.get("fenceType"),
                 (String) body.get("shape"),
                 parseGenerationMetadata(body.get("generationMetadata")),
-                body.get("siteId") instanceof Number n ? n.longValue() : null
+                body.get("siteId") instanceof Number n ? n.longValue() : null,
+                Boolean.TRUE.equals(body.get("alertOnExit"))
         );
         FenceDto fence = fenceApplicationService.createFence(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(fence));

@@ -1,5 +1,6 @@
 package com.smartlivestock.ranch.application;
 
+import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
 import com.smartlivestock.ranch.domain.model.Alert;
@@ -12,6 +13,7 @@ import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
 import com.smartlivestock.ranch.domain.repository.SiteRepository;
+import com.smartlivestock.ranch.domain.port.FenceQuotaPort;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +30,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,13 +45,16 @@ class SiteApplicationServiceTest {
     @Mock private LivestockRepository livestockRepository;
     @Mock private AlertRepository alertRepository;
     @Mock private SiteAdjacencyRepository siteAdjacencyRepository;
+    @Mock private FenceApplicationService fenceApplicationService;
+    @Mock private FenceQuotaPort fenceQuotaPort;
 
     private SiteApplicationService service;
 
     @BeforeEach
     void setUp() {
         service = new SiteApplicationService(siteRepository, fenceRepository,
-                livestockRepository, alertRepository, siteAdjacencyRepository);
+                livestockRepository, alertRepository, siteAdjacencyRepository,
+                fenceApplicationService, fenceQuotaPort);
     }
 
     @Test
@@ -78,6 +85,55 @@ class SiteApplicationServiceTest {
         assertThat(dto.activeAlertCount()).isEqualTo(1);
         assertThat(dto.hasAdjacency()).isTrue();
         assertThat(dto.boundaryAreaHectares()).isGreaterThan(0);
+    }
+
+    @Test
+    void createSiteCreatesBoundaryAndZonesAtomically() {
+        Site saved = site(SITE_ID, "新区域");
+        when(siteRepository.findByFarmIdAndNameAndStatus(FARM_ID, "新区域", "ACTIVE"))
+                .thenReturn(Optional.empty());
+        when(fenceQuotaPort.resolveFenceManagementLimitForCurrentTenant()).thenReturn(10);
+        when(fenceRepository.countByFarmId(FARM_ID)).thenReturn(2L);
+        when(siteRepository.save(any(Site.class))).thenReturn(saved);
+        when(fenceRepository.findByFarmId(FARM_ID)).thenReturn(List.of());
+        when(livestockRepository.countByFarmIdAndSiteId(FARM_ID, SITE_ID)).thenReturn(0L);
+        when(siteAdjacencyRepository.findAdjacentSiteIds(FARM_ID, SITE_ID)).thenReturn(Set.of());
+
+        service.createSite(new CreateSiteCommand(FARM_ID, " 新区域 ", null,
+                new CreateSiteCommand.BoundaryInput(List.of(
+                        new GpsCoordinate("37.000", "122.000"),
+                        new GpsCoordinate("37.000", "122.010"),
+                        new GpsCoordinate("37.010", "122.010"),
+                        new GpsCoordinate("37.010", "122.000")), "device"),
+                List.of(new CreateSiteCommand.ZoneInput("3号", List.of(
+                        new GpsCoordinate("37.001", "122.001"),
+                        new GpsCoordinate("37.001", "122.005"),
+                        new GpsCoordinate("37.005", "122.005"),
+                        new GpsCoordinate("37.005", "122.001")), "manual", "ALERTS"))));
+
+        org.mockito.ArgumentCaptor<com.smartlivestock.ranch.application.command.CreateFenceCommand> captor =
+                org.mockito.ArgumentCaptor.forClass(com.smartlivestock.ranch.application.command.CreateFenceCommand.class);
+        verify(fenceApplicationService, org.mockito.Mockito.times(2)).createFence(captor.capture());
+        assertThat(captor.getAllValues().get(0).fenceType()).isEqualTo("boundary");
+        assertThat(captor.getAllValues().get(0).alertOnExit()).isFalse();
+        assertThat(captor.getAllValues().get(1).fenceType()).isEqualTo("sub");
+        assertThat(captor.getAllValues().get(1).alertOnExit()).isTrue();
+        assertThat(captor.getAllValues().get(1).siteId()).isEqualTo(SITE_ID);
+    }
+
+    @Test
+    void createSiteRejectsQuotaOverflowBeforeSaving() {
+        when(siteRepository.findByFarmIdAndNameAndStatus(FARM_ID, "新区域", "ACTIVE"))
+                .thenReturn(Optional.empty());
+        when(fenceQuotaPort.resolveFenceManagementLimitForCurrentTenant()).thenReturn(2);
+        when(fenceRepository.countByFarmId(FARM_ID)).thenReturn(2L);
+
+        assertThatThrownBy(() -> service.createSite(new CreateSiteCommand(FARM_ID, "新区域", null,
+                new CreateSiteCommand.BoundaryInput(List.of(), "device"), List.of())))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo(ErrorCode.STATE_CONFLICT));
+        verify(siteRepository, org.mockito.Mockito.never()).save(any(Site.class));
     }
 
     @Test

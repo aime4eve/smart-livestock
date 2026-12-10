@@ -67,7 +67,7 @@ class FenceApplicationServiceTest {
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService, fenceValidationApplicationService,
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
-                fenceAlertInvalidationService, identityQueryPort);
+                fenceAlertInvalidationService, new com.smartlivestock.ranch.application.service.FenceGeometryValidator(), identityQueryPort);
         com.smartlivestock.ranch.domain.model.Site defaultSite =
                 new com.smartlivestock.ranch.domain.model.Site(1L, "Main Ranch");
         defaultSite.setId(1L);
@@ -281,6 +281,37 @@ class FenceApplicationServiceTest {
         // Regression: fences.site_id is NOT NULL since the #78 migration; the
         // create path used to leave it null and every POST /fences returned 409.
         assertEquals(1L, captor.getValue().getSiteId());
+    }
+
+    @Test
+    void createFence_rejectsAlertOnExitForBoundary() {
+        assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "边界", TRIANGLE, "#123456", "boundary", "polygon", null, 1L, true)));
+    }
+
+    @Test
+    void createFence_rejectsZoneOutsideSiteBoundary() {
+        com.smartlivestock.ranch.domain.model.Fence boundary =
+                new com.smartlivestock.ranch.domain.model.Fence(1L, "边界",
+                        List.of(new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.0", "122.0"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.0", "122.001"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.001", "122.001"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.001", "122.0")),
+                        "#123456");
+        boundary.setId(9L);
+        boundary.setFarmId(1L);
+        boundary.setSiteId(1L);
+        boundary.setFenceType("boundary");
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(boundary));
+
+        assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "区域", List.of(
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("38.0", "123.0"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("38.0", "123.001"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("38.001", "123.001")),
+                        "#123456", "sub", "polygon", null, 1L, true)));
     }
 
     @Test
