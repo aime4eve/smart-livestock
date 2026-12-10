@@ -3268,6 +3268,18 @@ abstract class AppLocalizations {
   /// **'创建 Key'**
   String get adminApiAuthCreateKey;
 
+  /// No description provided for @adminApiAuthTenant.
+  ///
+  /// In zh, this message translates to:
+  /// **'租户'**
+  String get adminApiAuthTenant;
+
+  /// No description provided for @adminApiAuthTenantRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择该 Key 归属的租户'**
+  String get adminApiAuthTenantRequired;
+
   /// No description provided for @adminApiAuthNoKeys.
   ///
   /// In zh, this message translates to:

@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/api_authorization/domain/api_authorization_repository.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/features/admin/domain/admin_repository.dart'
+    show TenantSummary;
+import 'package:hkt_livestock_agentic/features/admin/presentation/admin_controller.dart';
 import 'package:hkt_livestock_agentic/features/api_authorization/presentation/api_authorization_controller.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
@@ -251,13 +255,31 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
     );
   }
 
-  void _showCreateDialog(BuildContext context, ApiAuthorizationController controller) {
+  Future<void> _showCreateDialog(
+      BuildContext context, ApiAuthorizationController controller) async {
     final l10n = AppLocalizations.of(context)!;
     final nameCtl = TextEditingController();
     final descCtl = TextEditingController();
     final selectedScopes = <String>{
       'livestock:read', 'fence:read', 'alert:read', 'device:read', 'gps:read'
     };
+
+    // GitLab #45: a platform admin carries no tenant claim, so the tenant has to
+    // be chosen explicitly; tenant-scoped admins keep the implicit tenant.
+    final isPlatformAdmin =
+        ref.read(sessionControllerProvider).role?.isPlatformAdmin ?? false;
+    var tenants = const <TenantSummary>[];
+    String? selectedTenantId;
+    if (isPlatformAdmin) {
+      try {
+        final result =
+            await ref.read(adminRepositoryProvider).loadTenants(pageSize: 100);
+        tenants = result.items;
+      } catch (_) {
+        tenants = const <TenantSummary>[];
+      }
+      if (!context.mounted) return;
+    }
 
     showDialog(
       context: context,
@@ -269,6 +291,28 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (isPlatformAdmin) ...[
+                  DropdownButtonFormField<String>(
+                    key: const Key('apikey-create-tenant'),
+                    initialValue: selectedTenantId,
+                    isExpanded: true,
+                    decoration:
+                        InputDecoration(labelText: l10n.adminApiAuthTenant),
+                    items: [
+                      for (final tenant in tenants)
+                        DropdownMenuItem(
+                          value: tenant.id,
+                          child: Text(
+                            '${tenant.name} (#${tenant.id})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => selectedTenantId = value),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 TextField(controller: nameCtl, decoration: InputDecoration(labelText: l10n.adminApiAuthName)),
                 const SizedBox(height: 8),
                 TextField(controller: descCtl, decoration: InputDecoration(labelText: l10n.adminApiAuthDescriptionOptional)),
@@ -295,10 +339,20 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
             ElevatedButton(
               onPressed: () async {
                 if (nameCtl.text.trim().isEmpty) return;
+                if (isPlatformAdmin && selectedTenantId == null) {
+                  ScaffoldMessenger.of(ctx)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(content: Text(l10n.adminApiAuthTenantRequired)),
+                    );
+                  return;
+                }
                 final result = await controller.createApiKey({
                   'name': nameCtl.text.trim(),
                   'description': descCtl.text.trim(),
                   'scopes': selectedScopes.join(','),
+                  if (selectedTenantId != null)
+                    'tenantId': int.tryParse(selectedTenantId!),
                 });
                 if (ctx.mounted) {
                   Navigator.pop(ctx);
