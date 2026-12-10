@@ -87,6 +87,32 @@ public class SiteApplicationService {
     }
 
     @Transactional(readOnly = true)
+    public List<SiteSummaryDto> adjacentSites(Long farmId, Long siteId) {
+        requireSite(farmId, siteId);
+        Set<Long> ids = siteAdjacencyRepository.findAdjacentSiteIds(farmId, siteId);
+        return listSites(farmId).stream().filter(site -> ids.contains(site.id())).toList();
+    }
+
+    @Transactional
+    public void addAdjacency(Long farmId, Long siteId, Long otherSiteId) {
+        requireSite(farmId, siteId);
+        if (siteId.equals(otherSiteId)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.adjacency.self");
+        }
+        requireSite(farmId, otherSiteId);
+        if (siteAdjacencyRepository.findAdjacentSiteIds(farmId, siteId).contains(otherSiteId)) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.adjacency.exists");
+        }
+        siteAdjacencyRepository.add(farmId, siteId, otherSiteId);
+    }
+
+    @Transactional
+    public void removeAdjacency(Long farmId, Long siteId, Long otherSiteId) {
+        requireSite(farmId, siteId);
+        siteAdjacencyRepository.remove(farmId, siteId, otherSiteId);
+    }
+
+    @Transactional(readOnly = true)
     public SiteDetailDto getSite(Long farmId, Long siteId) {
         Site site = requireSite(farmId, siteId);
         return detail(farmId, site);

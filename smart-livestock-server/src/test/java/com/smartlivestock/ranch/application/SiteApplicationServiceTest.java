@@ -88,6 +88,51 @@ class SiteApplicationServiceTest {
     }
 
     @Test
+    void addAdjacencyRejectsSelfAndDuplicate() {
+        when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site(SITE_ID, "A")));
+        assertThatThrownBy(() -> service.addAdjacency(FARM_ID, SITE_ID, SITE_ID))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo(ErrorCode.VALIDATION_ERROR));
+
+        when(siteRepository.findById(8L)).thenReturn(Optional.of(site(8L, "B")));
+        when(siteAdjacencyRepository.findAdjacentSiteIds(FARM_ID, SITE_ID)).thenReturn(Set.of(8L));
+        assertThatThrownBy(() -> service.addAdjacency(FARM_ID, SITE_ID, 8L))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo(ErrorCode.STATE_CONFLICT));
+    }
+
+    @Test
+    void addAndRemoveAdjacencyDelegateToRepository() {
+        when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site(SITE_ID, "A")));
+        when(siteRepository.findById(8L)).thenReturn(Optional.of(site(8L, "B")));
+        when(siteAdjacencyRepository.findAdjacentSiteIds(FARM_ID, SITE_ID)).thenReturn(Set.of());
+
+        service.addAdjacency(FARM_ID, SITE_ID, 8L);
+        service.removeAdjacency(FARM_ID, SITE_ID, 8L);
+
+        org.mockito.Mockito.verify(siteAdjacencyRepository)
+                .add(FARM_ID, SITE_ID, 8L);
+        org.mockito.Mockito.verify(siteAdjacencyRepository)
+                .remove(FARM_ID, SITE_ID, 8L);
+    }
+
+    @Test
+    void adjacentSitesReturnsOnlyListedSites() {
+        when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site(SITE_ID, "A")));
+        when(siteRepository.findByFarmId(FARM_ID)).thenReturn(List.of(
+                site(SITE_ID, "A"), site(8L, "B"), site(9L, "C")));
+        when(fenceRepository.findByFarmId(FARM_ID)).thenReturn(List.of());
+        when(livestockRepository.countByFarmIdAndSiteId(any(), any())).thenReturn(0L);
+        org.mockito.Mockito.lenient().when(siteAdjacencyRepository.findAdjacentSiteIds(any(), any()))
+                .thenReturn(Set.of(8L));
+
+        assertThat(service.adjacentSites(FARM_ID, SITE_ID)).extracting(SiteSummaryDto::id)
+                .containsExactly(8L);
+    }
+
+    @Test
     void createSiteCreatesBoundaryAndZonesAtomically() {
         Site saved = site(SITE_ID, "新区域");
         when(siteRepository.findByFarmIdAndNameAndStatus(FARM_ID, "新区域", "ACTIVE"))

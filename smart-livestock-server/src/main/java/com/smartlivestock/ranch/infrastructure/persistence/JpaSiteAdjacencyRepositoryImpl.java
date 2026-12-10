@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Repository
@@ -27,5 +28,36 @@ public class JpaSiteAdjacencyRepositoryImpl implements SiteAdjacencyRepository {
             }
         }
         return adjacent;
+    }
+
+    @Override
+    public List<SiteAdjacency> findPairs(Long farmId) {
+        return springDataRepo.findByFarm(farmId).stream()
+                .map(row -> new SiteAdjacency(row.getSiteAId(), row.getSiteBId()))
+                .toList();
+    }
+
+    @Override
+    public void add(Long farmId, Long siteAId, Long siteBId) {
+        long a = Math.min(siteAId, siteBId);
+        long b = Math.max(siteAId, siteBId);
+        if (springDataRepo.existsByFarmIdAndSiteAIdAndSiteBId(farmId, a, b)) {
+            return;
+        }
+        SiteAdjacencyJpaEntity row = new SiteAdjacencyJpaEntity();
+        row.setFarmId(farmId);
+        row.setSiteAId(a);
+        row.setSiteBId(b);
+        springDataRepo.save(row);
+    }
+
+    @Override
+    public void remove(Long farmId, Long siteAId, Long siteBId) {
+        springDataRepo.deletePair(farmId, siteAId, siteBId);
+    }
+
+    @Override
+    public void deleteBySiteId(Long siteId) {
+        springDataRepo.deleteBySiteId(siteId);
     }
 }

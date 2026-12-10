@@ -73,6 +73,42 @@ public class SiteController {
         return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.getSite(farmId, siteId)));
     }
 
+    @GetMapping("/{siteId}/adjacency")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<List<SiteSummaryDto>>> listAdjacency(@PathVariable Long farmId,
+                                                                           @PathVariable Long siteId) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.adjacentSites(farmId, siteId)));
+    }
+
+    @PostMapping("/{siteId}/adjacency")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> addAdjacency(@PathVariable Long farmId,
+                                                           @PathVariable Long siteId,
+                                                           @RequestBody Map<String, Object> body) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        Long otherSiteId = body.get("otherSiteId") instanceof Number n ? n.longValue() : null;
+        if (otherSiteId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.adjacency.self");
+        }
+        appOwnershipGuard.requireSiteInFarm(otherSiteId, farmId);
+        siteApplicationService.addAdjacency(farmId, siteId, otherSiteId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
+    @DeleteMapping("/{siteId}/adjacency/{otherSiteId}")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> removeAdjacency(@PathVariable Long farmId,
+                                                              @PathVariable Long siteId,
+                                                              @PathVariable Long otherSiteId) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        siteApplicationService.removeAdjacency(farmId, siteId, otherSiteId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
     @PutMapping("/{siteId}")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<SiteDetailDto>> renameSite(@PathVariable Long farmId,
