@@ -338,6 +338,18 @@ abstract class AppLocalizations {
   /// **'禁用'**
   String get adminApiAuthDisable;
 
+  /// No description provided for @adminApiAuthStatusUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 Key 状态'**
+  String get adminApiAuthStatusUpdated;
+
+  /// No description provided for @adminApiAuthKeyDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除 Key'**
+  String get adminApiAuthKeyDeleted;
+
   /// No description provided for @adminApiAuthDisableConfirmTitle.
   ///
   /// In zh, this message translates to:

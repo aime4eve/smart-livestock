@@ -21,6 +21,15 @@ class ApiAuthPage extends ConsumerStatefulWidget {
 class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
   UsageOverview? _dashboard;
 
+  /// A confirmation is on screen. Guards against a second tap (or a double
+  /// click on web) opening another dialog and applying the action twice
+  /// (GitLab #46 follow-up: "cancel appeared to take effect").
+  bool _confirming = false;
+
+  /// A status request is in flight. Buttons lock while it runs so the tap has
+  /// a visible effect (testers reported "启用/禁用 点了没反应" — GitLab #45/#46).
+  bool _updating = false;
+
   @override
   void initState() {
     super.initState();
@@ -76,9 +85,12 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
             else
               ...data.items.map((key) => _ApiKeyCard(
                     keyItem: key,
+                    busy: _updating,
                     onStatusChange: (id, status) async {
+                      if (_confirming || _updating) return;
+                      final l10n = AppLocalizations.of(context)!;
                       if (status == 'disabled') {
-                        final l10n = AppLocalizations.of(context)!;
+                        _confirming = true;
                         final ok = await _confirmDestructive(
                           context,
                           title: l10n.adminApiAuthDisableConfirmTitle,
@@ -86,13 +98,18 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
                               key.name ?? key.id),
                           confirmLabel: l10n.adminApiAuthDisable,
                         );
-                        if (!ok) return;
+                        _confirming = false;
+                        if (!ok || !mounted) return;
                       }
-                      await controller.updateStatus(id, status);
-                      _loadDashboard();
+                      await _runStatusAction(
+                        () => controller.updateStatus(id, status),
+                        successCopy: l10n.adminApiAuthStatusUpdated,
+                      );
                     },
                     onRevoke: (id) async {
+                      if (_confirming || _updating) return;
                       final l10n = AppLocalizations.of(context)!;
+                      _confirming = true;
                       final ok = await _confirmDestructive(
                         context,
                         title: l10n.adminApiAuthRevokeConfirmTitle,
@@ -100,9 +117,12 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
                             key.name ?? key.id),
                         confirmLabel: l10n.commonDelete,
                       );
-                      if (!ok) return;
-                      await controller.revoke(id);
-                      _loadDashboard();
+                      _confirming = false;
+                      if (!ok || !mounted) return;
+                      await _runStatusAction(
+                        () => controller.revoke(id),
+                        successCopy: l10n.adminApiAuthKeyDeleted,
+                      );
                     },
                   )),
           ],
@@ -112,6 +132,36 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
       error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
     ),
     );
+  }
+
+  /// Runs a status mutation with visible feedback: buttons lock, success and
+  /// failure both surface a message. A silently swallowed failure looked like
+  /// "the button does nothing" (GitLab #45/#46).
+  Future<void> _runStatusAction(
+    Future<void> Function() action, {
+    required String successCopy,
+  }) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _updating = true);
+    try {
+      await action();
+      await _loadDashboard();
+      _toast(successCopy);
+    } catch (error) {
+      _toast(userFacingErrorMessage(error, l10n));
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
+  /// Positive feedback after a destructive action actually applied, so the
+  /// operator can tell "it took effect" from "the dialog was dismissed".
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Confirmation for the destructive API-key actions (GitLab #46): disabling
@@ -298,11 +348,15 @@ class _ApiKeyCard extends ConsumerWidget {
     required this.keyItem,
     required this.onStatusChange,
     required this.onRevoke,
+    this.busy = false,
   });
 
   final ApiKeyItem keyItem;
   final Future<void> Function(String id, String status) onStatusChange;
   final Future<void> Function(String id) onRevoke;
+
+  /// Status request in flight — buttons are disabled so the tap registers.
+  final bool busy;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -368,14 +422,16 @@ class _ApiKeyCard extends ConsumerWidget {
                 if (isActive) ...[
                   TextButton.icon(
                     key: Key('disable-${keyItem.id}'),
-                    onPressed: () => onStatusChange(keyItem.id, 'disabled'),
+                    onPressed: busy
+                        ? null
+                        : () => onStatusChange(keyItem.id, 'disabled'),
                     icon: const Icon(Icons.block, size: 16),
                     label: const Text('禁用'),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   TextButton.icon(
                     key: Key('revoke-${keyItem.id}'),
-                    onPressed: () => onRevoke(keyItem.id),
+                    onPressed: busy ? null : () => onRevoke(keyItem.id),
                     icon: const Icon(Icons.delete_outline, size: 16),
                     label: const Text('删除'),
                     style: TextButton.styleFrom(foregroundColor: AppColors.danger),
@@ -384,7 +440,9 @@ class _ApiKeyCard extends ConsumerWidget {
                 if (!isActive)
                   TextButton.icon(
                     key: Key('enable-${keyItem.id}'),
-                    onPressed: () => onStatusChange(keyItem.id, 'active'),
+                    onPressed: busy
+                        ? null
+                        : () => onStatusChange(keyItem.id, 'active'),
                     icon: const Icon(Icons.refresh, size: 16),
                     label: const Text('启用'),
                   ),

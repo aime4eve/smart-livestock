@@ -129,6 +129,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminApiAuthDisable => '禁用';
 
   @override
+  String get adminApiAuthStatusUpdated => '已更新 Key 状态';
+
+  @override
+  String get adminApiAuthKeyDeleted => '已删除 Key';
+
+  @override
   String get adminApiAuthDisableConfirmTitle => '禁用这个 API Key？';
 
   @override

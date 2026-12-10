@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hkt_livestock_agentic/features/admin/presentation/api_auth_page.dart';
+import 'package:hkt_livestock_agentic/features/api_authorization/domain/api_authorization_repository.dart';
+import 'package:hkt_livestock_agentic/features/api_authorization/presentation/api_authorization_controller.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+
+/// Records destructive calls so the test can assert what actually reached the API.
+class _FakeApiAuthorizationRepository implements ApiAuthorizationRepository {
+  final List<String> statusCalls = [];
+  final List<String> revokeCalls = [];
+
+  @override
+  Future<ApiKeyListResult> loadApiKeys() async => const ApiKeyListResult(
+        items: [
+          ApiKeyItem(id: 'k1', name: '演示 Key', status: 'ACTIVE'),
+        ],
+        total: 1,
+      );
+
+  @override
+  Future<ApiKeyCreateResult> createApiKey(Map<String, dynamic> body) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> updateApiKeyStatus(String keyId, String status) async {
+    statusCalls.add('$keyId:$status');
+  }
+
+  @override
+  Future<void> revokeApiKey(String keyId) async {
+    revokeCalls.add(keyId);
+  }
+
+  @override
+  Future<UsageOverview> loadDashboard(String from, String to) async =>
+      const UsageOverview(
+        totalCalls: 0,
+        successCalls: 0,
+        errorCalls: 0,
+        avgResponseMs: 0,
+      );
+}
+
+Future<_FakeApiAuthorizationRepository> _pump(WidgetTester tester) async {
+  final repo = _FakeApiAuthorizationRepository();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        apiAuthorizationRepositoryProvider.overrideWithValue(repo),
+      ],
+      child: const MaterialApp(
+        locale: Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ApiAuthPage(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return repo;
+}
+
+void main() {
+  // GitLab #46: disabling an API key must ask first and must do nothing when
+  // the operator backs out.
+  testWidgets('cancelling the disable confirmation leaves the key untouched',
+      (tester) async {
+    final repo = await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('disable-k1')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('禁用这个 API Key？'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(repo.statusCalls, isEmpty);
+  });
+
+  testWidgets('confirming the disable dialog performs the disable',
+      (tester) async {
+    final repo = await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('disable-k1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('apikey-confirm-destructive')));
+    await tester.pumpAndSettle();
+
+    expect(repo.statusCalls, ['k1:disabled']);
+  });
+
+  testWidgets('cancelling the delete confirmation leaves the key untouched',
+      (tester) async {
+    final repo = await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('revoke-k1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.pumpAndSettle();
+
+    expect(repo.revokeCalls, isEmpty);
+  });
+
+  // A second tap while the dialog is up must not queue another action
+  // (GitLab #46 follow-up).
+  testWidgets('a second tap while confirming does not apply the action twice',
+      (tester) async {
+    final repo = await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('disable-k1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('apikey-confirm-destructive')));
+    await tester.pumpAndSettle();
+
+    expect(repo.statusCalls, ['k1:disabled']);
+  });
+}
