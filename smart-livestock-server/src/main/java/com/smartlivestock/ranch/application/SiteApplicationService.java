@@ -1,0 +1,143 @@
+package com.smartlivestock.ranch.application;
+
+import com.smartlivestock.ranch.application.dto.FenceDto;
+import com.smartlivestock.ranch.application.dto.SiteDetailDto;
+import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
+import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.AlertStatus;
+import com.smartlivestock.ranch.domain.model.Fence;
+import com.smartlivestock.ranch.domain.model.Site;
+import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.FenceRepository;
+import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
+import com.smartlivestock.shared.common.ApiException;
+import com.smartlivestock.shared.common.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * P4 site (fence alert area) read/rename service. Atomic creation and cascade
+ * deletion are added by later P4 tasks; this class owns the list/detail shape
+ * consumed by S2/S4.
+ */
+@Service
+@RequiredArgsConstructor
+public class SiteApplicationService {
+
+    private final SiteRepository siteRepository;
+    private final FenceRepository fenceRepository;
+    private final LivestockRepository livestockRepository;
+    private final AlertRepository alertRepository;
+    private final SiteAdjacencyRepository siteAdjacencyRepository;
+
+    @Transactional(readOnly = true)
+    public List<SiteSummaryDto> listSites(Long farmId) {
+        return siteRepository.findByFarmId(farmId).stream()
+                .sorted(Comparator.comparing(Site::getId))
+                .map(site -> summary(farmId, site))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SiteDetailDto getSite(Long farmId, Long siteId) {
+        Site site = requireSite(farmId, siteId);
+        return detail(farmId, site);
+    }
+
+    @Transactional
+    public SiteDetailDto renameSite(Long farmId, Long siteId, String name) {
+        Site site = requireSite(farmId, siteId);
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.nameRequired");
+        }
+        siteRepository.findByFarmIdAndNameAndStatus(farmId, trimmed, "ACTIVE")
+                .filter(existing -> !existing.getId().equals(siteId))
+                .ifPresent(existing -> {
+                    throw new ApiException(ErrorCode.STATE_CONFLICT, "error.site.nameExists");
+                });
+        site.setName(trimmed);
+        Site saved = siteRepository.save(site);
+        return detail(farmId, saved);
+    }
+
+    private Site requireSite(Long farmId, Long siteId) {
+        return siteRepository.findById(siteId)
+                .filter(site -> farmId.equals(site.getFarmId()))
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "error.site.notFound"));
+    }
+
+    private SiteSummaryDto summary(Long farmId, Site site) {
+        List<Fence> fences = siteFences(farmId, site.getId());
+        Fence boundary = boundaryOf(fences);
+        List<Fence> zones = zonesOf(fences);
+        return new SiteSummaryDto(
+                site.getId(),
+                site.getName(),
+                site.getStatus(),
+                boundary == null ? 0.0 : FenceDto.from(boundary).areaHectares(),
+                zones.size(),
+                (int) zones.stream().filter(f -> f.isActive() && f.isAlertOnExit()).count(),
+                livestockRepository.countByFarmIdAndSiteId(farmId, site.getId()),
+                activeAlertCount(farmId, fences),
+                !siteAdjacencyRepository.findAdjacentSiteIds(farmId, site.getId()).isEmpty());
+    }
+
+    private SiteDetailDto detail(Long farmId, Site site) {
+        List<Fence> fences = siteFences(farmId, site.getId());
+        Fence boundary = boundaryOf(fences);
+        List<FenceDto> zones = zonesOf(fences).stream()
+                .map(fence -> FenceDto.from(fence))
+                .toList();
+        return new SiteDetailDto(
+                site.getId(),
+                site.getName(),
+                site.getStatus(),
+                boundary == null ? null : FenceDto.from(boundary),
+                zones,
+                livestockRepository.countByFarmIdAndSiteId(farmId, site.getId()),
+                activeAlertCount(farmId, fences),
+                !siteAdjacencyRepository.findAdjacentSiteIds(farmId, site.getId()).isEmpty());
+    }
+
+    private List<Fence> siteFences(Long farmId, Long siteId) {
+        return fenceRepository.findByFarmId(farmId).stream()
+                .filter(fence -> siteId.equals(fence.getSiteId()))
+                .toList();
+    }
+
+    private Fence boundaryOf(List<Fence> fences) {
+        return fences.stream()
+                .filter(fence -> "boundary".equals(fence.getFenceType()))
+                .filter(Fence::isActive)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<Fence> zonesOf(List<Fence> fences) {
+        return fences.stream()
+                .filter(fence -> !"boundary".equals(fence.getFenceType()))
+                .toList();
+    }
+
+    private long activeAlertCount(Long farmId, List<Fence> fences) {
+        Set<Long> fenceIds = fences.stream().map(Fence::getId).collect(Collectors.toSet());
+        if (fenceIds.isEmpty()) {
+            return 0;
+        }
+        return alertRepository.findByFarmId(farmId).stream()
+                .filter(alert -> alert.getStatus() == AlertStatus.ACTIVE)
+                .map(Alert::getFenceId)
+                .filter(fenceIds::contains)
+                .count();
+    }
+}

@@ -119,4 +119,21 @@ public class JpaLivestockRepositoryImpl implements LivestockRepository {
     public List<Long> findDistinctFarmIds() {
         return springDataRepo.findDistinctFarmIds();
     }
+
+    @Override
+    public List<Livestock> findByFarmIdAndSiteId(Long farmId, Long siteId) {
+        return springDataRepo.findByFarmIdAndSiteId(farmId, siteId).stream()
+                .map(LivestockMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public long countByFarmIdAndSiteId(Long farmId, Long siteId) {
+        return springDataRepo.countByFarmIdAndSiteId(farmId, siteId);
+    }
+
+    @Override
+    public int clearSiteId(Long siteId) {
+        return springDataRepo.clearSiteId(siteId);
+    }
 }
