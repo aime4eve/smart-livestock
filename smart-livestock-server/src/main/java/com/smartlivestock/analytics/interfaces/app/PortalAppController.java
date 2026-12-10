@@ -97,16 +97,21 @@ public class PortalAppController {
         if (key == null) return ResponseEntity.status(404).body(ApiResponse.error(com.smartlivestock.shared.common.ErrorCode.RESOURCE_NOT_FOUND, "API Key not found"));
         ensureOwnership(key.tenantId(), tenantId, key.id());
 
-        if ("disabled".equals(status)) {
-            identityQueryPort.revokeApiKey(keyId);
-        } else {
-            ApiKeyInfo updated = new ApiKeyInfo(key.id(), key.tenantId(), key.keyValue(), key.keyName(), key.keyPrefix(),
-                    "ACTIVE", key.scopes(), key.requestsPerMinute(), key.dailyQuota(), key.description(), key.createdAt(), key.lastUsedAt());
-            identityQueryPort.saveApiKey(updated);
+        // GitLab #45/#46: keep this entry point consistent with /admin/api-keys.
+        // Disabling is reversible (DISABLED); enabling is refused for a revoked
+        // key because its secret may have leaked.
+        if ("REVOKED".equals(key.status())) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                    "disabled".equals(status)
+                            ? "error.apiKeyRevokedCannotChange"
+                            : "error.apiKeyRevokedCannotEnable");
         }
+        String nextStatus = "disabled".equals(status) ? "DISABLED" : "ACTIVE";
+        ApiKeyInfo updated = new ApiKeyInfo(key.id(), key.tenantId(), key.keyValue(), key.keyName(), key.keyPrefix(),
+                nextStatus, key.scopes(), key.requestsPerMinute(), key.dailyQuota(), key.description(), key.createdAt(), key.lastUsedAt());
+        identityQueryPort.saveApiKey(updated);
 
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("id", keyId, "status",
-                "disabled".equals(status) ? "REVOKED" : "ACTIVE")));
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("id", keyId, "status", nextStatus)));
     }
 
     @DeleteMapping("/{keyId}")

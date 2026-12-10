@@ -126,11 +126,14 @@ public class ApiKeyAdminController {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "status 必须为 active 或 disabled");
         }
 
-        if ("disabled".equals(status)) {
-            apiKeyApplicationService.revokeApiKey(keyId);
-        }
+        // GitLab #45/#46: "disabled" used to revoke permanently and "active" was
+        // a no-op that still answered 200 with a hardcoded REVOKED status, so
+        // the UI toasted success while nothing changed.
+        var updated = "disabled".equals(status)
+                ? apiKeyApplicationService.disableApiKey(keyId)
+                : apiKeyApplicationService.enableApiKey(keyId);
 
-        Map<String, Object> data = Map.of("id", keyId, "status", "REVOKED");
+        Map<String, Object> data = Map.of("id", keyId, "status", updated.getStatus());
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 
