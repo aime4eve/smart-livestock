@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.FenceApplicationService;
+import com.smartlivestock.ranch.application.FenceParticipationService;
 import com.smartlivestock.ranch.application.FenceTrackDraftService;
 import com.smartlivestock.ranch.application.FenceTrackParseService;
 import com.smartlivestock.ranch.application.command.CreateFenceCommand;
@@ -94,6 +95,9 @@ class FenceControllerTest {
     private FenceApplicationService fenceApplicationService;
 
     @Mock
+    private FenceParticipationService fenceParticipationService;
+
+    @Mock
     private FenceTrackParseService fenceTrackParseService;
 
     @Mock
@@ -132,7 +136,7 @@ class FenceControllerTest {
         context.registerBean(IdentityQueryPort.class, () -> identityQueryPort);
         context.registerBean(AppOwnershipGuard.class, () -> ownershipGuard);
         context.registerBean(FenceController.class, () -> new FenceController(
-                fenceApplicationService, fenceTrackParseService,
+                fenceApplicationService, fenceParticipationService, fenceTrackParseService,
                 fenceTrackDraftService, identityQueryPort, ownershipGuard));
         context.refresh();
 
@@ -247,7 +251,7 @@ class FenceControllerTest {
                     .thenReturn(new FenceDto(101L, FARM_ID, "北围栏",
                             List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
                             "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, metadata,
-                            null, null, false, false, true, null));
+                            null, null, false, false, true, null, "STATUS_ONLY"));
 
             mvc.perform(post(BASE)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -477,7 +481,7 @@ class FenceControllerTest {
                     .thenReturn(new FenceDto(FENCE_ID, OTHER_FARM_ID, "他牧场围栏",
                             List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
                             "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, null,
-                            null, null, false, false, true, null));
+                            null, null, false, false, true, null, "STATUS_ONLY"));
 
             mvc.perform(get(BASE + "/" + FENCE_ID))
                     .andExpect(status().isOk())

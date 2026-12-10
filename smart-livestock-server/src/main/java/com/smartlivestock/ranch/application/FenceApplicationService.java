@@ -227,14 +227,62 @@ public class FenceApplicationService {
     }
 
     @Transactional
+    public FenceDto updateSite(Long farmId, Long fenceId, Long siteId, Integer expectedVersion) {
+        Fence fence = fenceRepository.findById(fenceId)
+                .filter(f -> farmId.equals(f.getFarmId()))
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + fenceId));
+        if (isBoundary(fence)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+        }
+        if (expectedVersion != null && fence.getVersion() != expectedVersion) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.versionConflict");
+        }
+        com.smartlivestock.ranch.domain.model.Site target = siteRepository.findById(siteId)
+                .filter(site -> farmId.equals(site.getFarmId()) && site.isActive())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.siteNotFound"));
+        fenceRepository.findByFarmId(farmId).stream()
+                .filter(existing -> existing.isActive()
+                        && "boundary".equals(existing.getFenceType())
+                        && target.getId().equals(existing.getSiteId()))
+                .findFirst()
+                .ifPresent(boundary -> fenceGeometryValidator
+                        .requireZoneInsideBoundary(boundary.getVertices(), fence.getVertices()));
+        fence.setSiteId(target.getId());
+        Fence saved = fenceRepository.save(fence);
+        if (isThreeLevel(farmId)) {
+            fenceAlertInvalidationService.invalidateGeometry(saved);
+        }
+        signalRevisionService.bumpStatus(farmId, SignalEventType.FENCE_SIGNAL_CHANGED, "FENCE", fenceId);
+        signalRevisionService.bumpFenceGeometry(farmId, SignalEventType.FENCE_GEOMETRY_CHANGED, "FENCE", fenceId);
+        return FenceDto.from(saved);
+    }
+
+    @Transactional
     public FenceDto updateFence(Long id, UpdateFenceCommand command) {
         validateVertices(command.vertices());
+        fenceGeometryValidator.validateFence(command.vertices());
         Fence fence = fenceRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+        if (isBoundary(fence)) {
+            fenceRepository.findByFarmId(fence.getFarmId()).stream()
+                    .filter(zone -> !isBoundary(zone) && fence.getSiteId() != null
+                            && fence.getSiteId().equals(zone.getSiteId()))
+                    .forEach(zone -> fenceGeometryValidator
+                            .requireZoneInsideBoundary(command.vertices(), zone.getVertices()));
+        } else {
+            fenceRepository.findByFarmId(fence.getFarmId()).stream()
+                    .filter(existing -> existing.isActive()
+                            && "boundary".equals(existing.getFenceType())
+                            && fence.getSiteId() != null
+                            && fence.getSiteId().equals(existing.getSiteId()))
+                    .findFirst()
+                    .ifPresent(boundary -> fenceGeometryValidator
+                            .requireZoneInsideBoundary(boundary.getVertices(), command.vertices()));
+        }
 
         if (command.expectedVersion() != null && fence.getVersion() != command.expectedVersion()) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
-                    String.format("版本冲突: 期望 %d, 实际 %d", command.expectedVersion(), fence.getVersion()));
+                    "error.fence.versionConflict");
         }
 
         fence.setName(command.name());
@@ -261,7 +309,7 @@ public class FenceApplicationService {
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
-                    String.format("版本冲突: 围栏已被其他人修改，请刷新后重试"));
+                    "error.fence.versionConflict");
         }
     }
 
@@ -295,7 +343,7 @@ public class FenceApplicationService {
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
-                    String.format("版本冲突: 围栏已被其他人修改，请刷新后重试"));
+                    "error.fence.versionConflict");
         }
     }
 

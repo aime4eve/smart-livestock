@@ -36,7 +36,9 @@ public record FenceDto(
          * this fence (negative inside); null when no position was supplied
          * (issue #78 §10.2). Never persisted.
          */
-        Double realtimeSignedDistanceM
+        Double realtimeSignedDistanceM,
+        /** P4 participation projection: ALERTS | STATUS_ONLY | OFF. */
+        String mode
 ) {
     private static final Logger log = LoggerFactory.getLogger(FenceDto.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -81,10 +83,18 @@ public record FenceDto(
                 fence.isAlertOnExit(),
                 small,
                 !small,
-                realtimeSignedDistanceM
+                realtimeSignedDistanceM,
+                mode(fence)
         );
     }
 
+
+    private static String mode(Fence fence) {
+        if (!fence.isActive()) {
+            return "OFF";
+        }
+        return fence.isAlertOnExit() ? "ALERTS" : "STATUS_ONLY";
+    }
 
     /**
      * Echo the stored JSON metadata as a Map; degrade to null (never throw)
