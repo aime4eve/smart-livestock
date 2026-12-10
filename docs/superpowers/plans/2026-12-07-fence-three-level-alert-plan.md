@@ -277,56 +277,161 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 ### P4 · 围栏空间层次管理
 
 #### P4-T0 HTML 高保真原型（≤30min 初稿，P-L3；新增页面必做）
-- `docs/prototypes/fence-site-hierarchy-prototype.html`：site 列表/详情、围栏编辑、相邻关系、地图分层。
-- **验证**：用户确认原型。
+- 正本规格：`docs/superpowers/specs/2026-12-09-fence-site-management-p4-design.md`（2026-12-09，已按两套原型固化）。
+- 静态分屏：`docs/prototypes/fence-site-hierarchy-prototype.html`（11 屏）。
+- 可交互：`docs/prototypes/fence-site-hierarchy-interactive.html`（同一套流程的真实状态机）。
+- **视觉保真准备**：确认 390×844 截图基线、浏览器走查工具、C1–C21 对照表；本 Task 不写业务代码。
+- **验证**：用户已确认两套原型；dsh 三轮 + 终审均为 PASS_WITH_FIXES，终审 F-01～F-07 已修，复跑 **PASS（135/135，无编码前阻塞）**；规格/原型基线已冻结。实现与截图必须逐屏逐流程一致（见规格 §12 核对表）。
 
-#### P4-T1 共享归属校验（≤30min，P-M5）
-- `FarmResourceAccessGuard`：加载资源 → farm → 权限；后续端点统一使用。
-- **验证**：单测；未授权 403。
+#### P4 前置条件（2026-12-10 用户裁决）
 
-#### P4-T2 Site CRUD（≤30min）
-- `SiteApplicationService` / `SiteController`；名称唯一；farm 归属。
-- **验证**：curl；单测。
+- **分支**：P3 MR 先合并 master；P4 从 master 拉 `feat/fence-site-management-p4`，不得堆在 `feat/fence-gps-quality-p3`。
+- **执行**：子智能体串行逐 Task；每 Task 完成由主智能体评审；子智能体先评估评审意见再修（AGENTS §3）。
+- **粒度**：每个 Task 的 ≤30min 子步见 `docs/superpowers/plans/2026-12-10-P4-plan-substeps.md`；计划块只保留 Task 级验收。
+- **环境**（2026-12-10 dsh 探测）：123 dev 200、GitLab 302、testbed ssh+Docker 可用；223 ssh 超时，且无 JDK/Flutter/Gradle/git，只能做发布验收；本机有 Java/Flutter/Node、无 Docker。若 123 不可达，T3/T11/T12 中标 BLOCKED 的验证不得标记通过。
+- **裁决**：边界缩小导致子区域越界 → 后端 400 `error.boundary.zonesOutside`；zoneCount/配额统计全部未删除行；旧 l10n 本次全部清理；审计用结构化日志。
 
-#### P4-T3 Site 状态 + 级联（≤30min，N9）
-- `PUT /sites/{id}/status`；停用 AUTO_RESOLVED（SITE_DISABLED）、牲畜置空、adjacency 忽略。
-- **验证**：断言告警/归属/相邻判定。
+#### P4 验证命令速查
 
-#### P4-T4 Adjacency API（≤30min，H4）
-- GET/POST/DELETE；复合外键 + 同 farm 校验。
-- **验证**：跨 farm 400；相邻/非相邻单测。
+| Task | 命令 |
+| --- | --- |
+| T1 | `./gradlew test --tests '...AppOwnershipGuardTest' --tests '...FenceControllerTest'` |
+| T2a | `./gradlew test --tests '...SiteApplicationServiceTest' --tests '...LivestockRepositoryTest'` |
+| T2b | `./gradlew test --tests '...FenceApplicationServiceTest' --tests '...SiteApplicationServiceTest'` |
+| T2c | `rg -n "场区\|安全区域" smart-livestock-server/src/main/resources/messages*.properties`（0 处） |
+| T3 | `./gradlew test --tests '...SiteApplicationServiceTest' --tests '...FenceApplicationServiceTest'`；`./scripts/remote-integration-test.sh --target <IT>`（123 不可达→BLOCKED） |
+| T4 | `./gradlew test --tests '...SiteControllerTest'` |
+| T5 | `./gradlew test --tests '...FenceParticipationServiceTest' --tests '...FenceControllerTest'` |
+| T6 | `./gradlew test --tests '...LivestockSiteServiceTest'` |
+| T7 | `rg -n "audit\.(site|boundary|zone)" <日志路径>` |
+| T8i18n | `cd Mobile/mobile_app && flutter gen-l10n && flutter analyze` |
+| T8a/T8b/T8c | `cd Mobile/mobile_app && flutter test test/features/ranch test/features/fence` |
+| T9a1/T9a2 | `cd Mobile/mobile_app && flutter test test/features/fence test/features/ranch test/features/pages/fence_form_locate_test.dart` |
+| T9b/T9c | `cd Mobile/mobile_app && flutter test test/features/fence test/features/ranch` |
+| T10 | 截图对照 S1/S3b/S5b/S6/S7（C13） |
+| T11 | `./gradlew test --tests '...FenceControllerTest'`（参数化） |
+| T12 | `./gradlew test` + `./scripts/remote-integration-test.sh --target <IT>`（123 不可达→BLOCKED） |
+| T13 | `cd Mobile/mobile_app && flutter test test/app`；路由/向导用例 |
 
-#### P4-T5 Fence site / alert_on_exit API（≤30min）
-- `PUT /fences/{id}/site`、`/alert-on-exit`；校验同 farm、类型合法。
-- **验证**：curl；单测；P2-T11 完成后回填联调。
+#### P4-T1 共享归属校验（≤45min，P-M5）
+- 文件：`AppOwnershipGuard`、`FenceController`。
+- 步骤：`requireSiteInFarm(siteId,farmId)`；`PUT /fences/{fenceId}` 补 OWNER/B2B_ADMIN；依赖方向 `SiteApplicationService → FenceApplicationService → SiteRepository`。
+- 验证：`./gradlew test --tests '...AppOwnershipGuardTest' --tests '...FenceControllerTest'`；WORKER 403、OWNER/B2B_ADMIN 200。
+- 依赖：无。
 
-#### P4-T6 Livestock site 归属（≤30min，P-M5）
-- `PUT /livestock/{id}/site`；**批量分配必做**；归属变更触发 P2-T11 重基线。
-- **验证**：curl；批量；联调。
+#### P4-T2a Site CRUD / DTO + livestock site 查询（≤1.5h）
+- 文件：`CreateSiteCommand`、`SiteApplicationService`、`SiteController`、`SiteSummaryDto`、`SiteDetailDto`、`LivestockRepository`。
+- 内容：list/get/rename；Livestock 三方法前移；§11.9 的 `nameRequired/nameExists/notFound` 在本 Task 落库；ACTIVE 名称唯一、farm 归属。
+- 验证：`./gradlew test --tests '...SiteApplicationServiceTest' --tests '...LivestockRepositoryTest'`；GET/PUT curl；重名 409、跨 farm 404、按 site 计数。
+- 依赖：T1。
+
+#### P4-T2b 原子创建 Site + 单条 Fence（≤2h）
+- 文件：`FenceApplicationService`、`CreateFenceCommand`、`SiteApplicationService`、几何领域服务、properties。
+- 内容：几何合法性（<3→tooFew；自相交/面积 0→invalidGeometry）；`createBoundary/createZone`；`CreateFenceCommand.alertOnExit`；Boundary 拒绝 alertOnExit；`POST /sites` 原子创建 + `POST /fences` 单条；配额按全部未删除 fence 行 1+N，超额 409 `error.site.quotaExceeded`，无部分创建。
+- 验证：`./gradlew test --tests '...FenceApplicationServiceTest' --tests '...SiteApplicationServiceTest'`；curl 单条/原子创建；配额/包含/几何反例。
+- 依赖：T2a。
+
+#### P4-T2c 术语清理（≤30min）
+- 文件：`messages_zh.properties`、`messages_en.properties`、`messages.properties`（默认 bundle）、`FenceApplicationService.java:173`。
+- 内容：§11.0 的 10 个 key 三文件同步；默认站点名改「默认围栏预警区域」；存量站点名不改。
+- 验证：三文件 grep 禁用词 0 处；T11 加断言。
+- 依赖：无。
+
+#### P4-T4 Adjacency API（≤1h，H4）——**排在 T3 之前**
+- 文件：`SiteAdjacencyRepository`、`JpaSiteAdjacencyRepositoryImpl`、`SiteController`。
+- 内容：save/delete/findPairs/deleteBySiteId；GET/POST/DELETE；自连 400、重复 409、跨 farm **404**。
+- 验证：仓储单测 + `SiteControllerTest`；跨 farm 404；自连/重复反例。
+- 依赖：T1。
+
+#### P4-T3 Site 状态 + 级联 + 删除约束（≤2h，N9）
+- 文件：`SiteApplicationService`、`FenceApplicationService`、`FenceAlertInvalidationService`、`LivestockRepository`。
+- 内容：`SITE_CHANGED` 归属变更入口（AUTO_RESOLVED + 重基线）；停用置空并触发；deleteSite 校验**全部 Zone 行**（含 OFF）与牲畜，先删 boundary/adjacency，FK 冲突 409 `error.site.notEmpty`；deleteZone/deleteBoundary/removeBoundary；三级农场拒绝 deleteAlerts=true；边界 PUT 子区域越界 400。
+- 验证：`SiteApplicationServiceTest`、`FenceApplicationServiceTest`；`./scripts/remote-integration-test.sh --target <IT>`（123 不可达→BLOCKED）；只剩 OFF 区域、FK 无级联用例。
+- 依赖：T2a、T2b、T4（SITE_CHANGED 入口由本 Task 交付，T6 复用）。
+
+#### P4-T5 参与方式 + 迁移 + 更新几何（≤2.5h）
+- 文件：`FenceParticipationService`、`FenceApplicationService`、`UpdateFenceCommand`、`FenceController`、`FenceDto`。
+- 内容：三态；Boundary 拒绝；降级 ZONE_ALERT_OFF/ZONE_DISABLED；`PUT /fences/{id}/site` 迁移；`updateGeometry`/`updateSite`；边界缩小导致子区域越界→400 `error.boundary.zonesOutside`；PUT 带 siteId/alertOnExit→400 `error.fence.invalidField`，旧 status 忽略；三处硬编码冲突文案换 `error.fence.versionConflict`；FenceDto 增 mode。
+- 验证：`FenceParticipationServiceTest`、`FenceControllerTest`；升级不回溯反例；版本冲突 409；curl。
+- 依赖：T3。
+
+#### P4-T6 Livestock site 归属（≤1h，P-M5）
+- 文件：`LivestockSiteService`/Controller、`LivestockRepository`（方法已在 T2a）。
+- 契约：`PUT /livestock/site` body `{livestockIds:[...], siteId}`，最多 200，全有或全无；任一条 404 整体回滚；调用 T3 的 SITE_CHANGED 入口。
+- 验证：`LivestockSiteServiceTest`；curl 批量；`SITE_CHANGED` 写入断言。
+- 依赖：T3。
 
 #### P4-T7 审计（≤20min，P-M5）
-- 仓库无通用审计设施；采用结构化应用日志（`audit.site.disable` 等）；如要独立 `audit_log` 表需用户确认。
-- **验证**：日志字段可检索。
+- 事件：`audit.site.create/rename/disable/enable/delete`、`audit.boundary.remove`、`audit.zone.participation`、`audit.zone.siteTransfer`。
+- 结构化应用日志；不建 audit_log 表。
+- 验证：日志字段可检索。
 
-#### P4-T8 前端 Site 列表/详情（≤30min）
-- 场区卡片、详情、boundary/zone 列表、牲畜归属入口；i18n 同 Task。
-- **验证**：`flutter analyze`；可达性；截图。
+#### P4-T8i18n i18n 基线（≤2h，新增）
+- 文件：`app_zh.arb`、`app_en.arb`、`app_localizations*.dart`。
+- 内容：§11.1–11.8 的 268 个 ARB key 分四批落 zh/en；不硬编码中文。
+- 验证：`flutter gen-l10n`、`flutter analyze` 无未定义引用；键表无缺失。
+- 依赖：T2c 之后、T8a 之前。
 
-#### P4-T9 前端围栏创建/编辑（≤30min）
-- site 选择、boundary/zone、`alert_on_exit`、小围栏/重叠/无 boundary 提示；i18n 同 Task。
-- **验证**：表单校验；截图。
+#### P4-T8a 前端 Site 列表（≤1.5h）
+- 文件：Site repository/controller（FarmScoped 基类 + `watchActiveFarmId()`）、S2 页面、重命名/删除阻塞/配额、i18n 引用。
+- 内容：S1 的 tiles『预警区域』/空态/只读标签也在此 Task 落（避免 T10 漏项）。
+- 验证：`flutter analyze`；Widget 测试按 Key；截图 C3；可达性。
+- 依赖：T2a、T5、T8i18n。
 
-#### P4-T10 地图分层（≤30min）
-- site boundary、zone 分层；颜色/线型；与 `fence_buffer_layer` 协调。
-- **验证**：地图走查截图。
+#### P4-T8b 前端 Site 详情（≤1h）
+- 内容：S4 边界卡/区域区/设置卡；O1/O2 弹层本体；O8 toast 组件；S5–S8 路由壳（可达性最终在 T13 倒查）。
+- 验证：截图 C5；入口可达（路由壳）。
+- 依赖：T8a。
 
-#### P4-T11 鉴权/角色测试（≤30min，N10）
-- 每个端点正反用例；角色矩阵；高风险操作审计/二次确认。
-- **验证**：403/200 用例。
+#### P4-T8c S8 相邻关系页（≤1h，新增）
+- 内容：S8 页面、路由、解除、O7 弹层（自连/重复/未选满）。
+- 验证：Widget 测试；C9；§12.1 流程 10。
+- 依赖：T4、T8i18n。
 
-#### P4-T12 层次测试（≤20min）
-- CRUD/级联/相邻/归属单测与集成。
-- **验证**：目标测试通过。
+#### P4-T9a1 几何编辑器抽取（绘制/轨迹/导入）（≤2h）
+- 内容：记录基线后抽取来源卡、手动坐标、GPX/XLSX、设备/手机轨迹。
+- 验证：`flutter test test/features/fence test/features/ranch test/features/pages/fence_form_locate_test.dart` 基线不回退；`flutter analyze`。
+- 依赖：T8i18n。
+
+#### P4-T9a2 几何编辑器抽取（顶点/版本/未保存）（≤1.5h）
+- 内容：顶点拖拽/增删/平移、版本冲突、未保存确认；与 T9a1 合并。
+- 验证：同基线命令 + `flutter analyze`。
+- 依赖：T9a1。
+
+#### P4-T9pre 多边形图层（≤1h，前移）
+- 内容：编辑态/越界态/裁剪预览图层，样式按 §10.5；与 `fence_buffer_layer` 协调。
+- 验证：Widget 测试；地图走查截图。
+- 依赖：T9a2。
+
+#### P4-T9b 向导 + 区域表单（≤2h）
+- 内容：S3 三步向导；S5/S6 两步表单；Dart 几何（点在多边形/面级包含/重合/凹口穿越）；裁剪/面积；无边界确认；接 T2b API。
+- 验证：Dart 几何单测；截图 C4/C6/C7；`flutter analyze`。
+- 依赖：T9pre、T8b、T8i18n。
+
+#### P4-T9c 边界编辑（≤1h）
+- 内容：S7 顶点拖拽/加删/重置；子区域重校验；AppBar/底部同步禁用；保存走 updateGeometry。
+- 验证：Widget/单测；截图 C8。
+- 依赖：T9pre。
+
+#### P4-T10 地图分层（≤1h）
+- 内容：S1/S3b/S5b/S6/S7 多边形分层；颜色/线型 §10.5；不再默认矩形。
+- 验证：地图走查截图；C13。
+- 依赖：T9b、T9c、T9pre。
+
+#### P4-T11 鉴权/角色测试（≤1.5h，N10）
+- 内容：复用 `FenceControllerTest` 的 Mockito+standalone MockMvc+方法安全代理；3 角色 × 端点矩阵；术语断言；二次确认归 UI Task。
+- 验证：`./gradlew test --tests '...FenceControllerTest'` 参数化；BLOCKED 若改为集成测试且 123 不可达。
+- 依赖：T2–T6。
+
+#### P4-T12 层次测试（≤2h）
+- 内容：Java 几何单测（JTS 求交/包含/重合）；服务层 CRUD/级联/相邻/归属/三态；Testcontainers 集成类（FK/唯一/级联/删除约束）；与 19 个既有失败对比。
+- 验证：本地单测；`./scripts/remote-integration-test.sh --target <IT>`；123 不可达→BLOCKED。
+- 依赖：T2–T6。
+
+#### P4-T13 入口切换/旧路由/旧 l10n 清理（≤1h）
+- 内容：五个调用方（tab:334、tab:834、fpage:405、form:210、wizard:192）逐个处置；移除 `_AddFenceButton` 与行内编辑/删除；旧 `/fence/form`、`/fence` 及旧 l10n **本次全部清理**（用户裁决）；新路由登记（rdr、shell 特判）；向导用例。
+- 验证：路由测试；无 404 深链；向导用例；可达性倒查。
+- 依赖：T8–T10。
 
 ---
 

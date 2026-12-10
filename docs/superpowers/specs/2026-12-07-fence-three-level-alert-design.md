@@ -471,6 +471,8 @@ s      = inside ? -dist : dist
 
 ## 5. 围栏空间层次管理（D3-0）
 
+> P4 的界面、交互与 API 正本已拆到 `docs/superpowers/specs/2026-12-09-fence-site-management-p4-design.md`（2026-12-09，按两套已评审原型固化）。本节保留领域规则；P4 UI/交互如有冲突，以 P4 规格 + `docs/prototypes/fence-site-hierarchy-prototype.html` + `docs/prototypes/fence-site-hierarchy-interactive.html` 为准。
+
 ### 5.1 功能
 
 - **Site 管理**：创建/编辑/停用场区；名称、状态。
