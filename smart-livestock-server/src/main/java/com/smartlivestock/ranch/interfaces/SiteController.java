@@ -107,6 +107,7 @@ public class SiteController {
                                                               @PathVariable Long otherSiteId) {
         verifyFarmOwnership(farmId);
         appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        appOwnershipGuard.requireSiteInFarm(otherSiteId, farmId);
         siteApplicationService.removeAdjacency(farmId, siteId, otherSiteId);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }

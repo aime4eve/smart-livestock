@@ -140,7 +140,28 @@ class ResourceOwnershipGateTest {
                     "AppOwnershipGuard.requireLivestockInFarm (Task 4)"),
             // Task 4 — gateway marking (discovery-window visibility, ruled 2026-12-03)
             Map.entry("PUT /api/v1/farms/{farmId}/gateways/{gatewayId}/position",
-                    "GatewayRegistryService.isGatewayVisibleFromFarm (Task 4)")
+                    "GatewayRegistryService.isGatewayVisibleFromFarm (Task 4)"),
+            // P4 — sites (AppOwnershipGuard.requireSiteInFarm, after verifyFarmOwnership)
+            Map.entry("GET /api/v1/farms/{farmId}/sites/{siteId}",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("PUT /api/v1/farms/{farmId}/sites/{siteId}",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("DELETE /api/v1/farms/{farmId}/sites/{siteId}",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("PUT /api/v1/farms/{farmId}/sites/{siteId}/status",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("GET /api/v1/farms/{farmId}/sites/{siteId}/adjacency",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("POST /api/v1/farms/{farmId}/sites/{siteId}/adjacency",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("DELETE /api/v1/farms/{farmId}/sites/{siteId}/adjacency/{otherSiteId}",
+                    "AppOwnershipGuard.requireSiteInFarm for both sites (P4)"),
+            Map.entry("POST /api/v1/farms/{farmId}/sites/{siteId}/remove-boundary",
+                    "AppOwnershipGuard.requireSiteInFarm (P4)"),
+            Map.entry("PUT /api/v1/farms/{farmId}/fences/{fenceId}/participation",
+                    "AppOwnershipGuard.requireFenceInFarm (P4)"),
+            Map.entry("PUT /api/v1/farms/{farmId}/fences/{fenceId}/site",
+                    "AppOwnershipGuard.requireFenceInFarm + requireSiteInFarm (P4)")
     );
 
     /** Safe without a #60 ownership check — each with the concrete reason. */
