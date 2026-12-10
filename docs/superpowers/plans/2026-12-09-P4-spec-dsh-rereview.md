@@ -10,7 +10,6 @@
 - 工作区 `.worktrees/fence-three-level-alert-p2`，分支 feat/fence-gps-quality-p3，HEAD 94d6ecee。全程只读：未改任何被评审文件、未部署、未连库、未提交；本会话在仓库内的唯一写入是本报告。
 - 方法：提示词 §4 的五组命令全部实际执行；交互原型用 Playwright（headless Chromium，390×844）实际点走 22 条流程 87 项断言，上轮 12 条流程全部包含在内。脚本与日志在仓库外的临时目录：`/tmp/p4flows/run_v2.py`、`/tmp/p4rr/flows_v2.final.log`、`/tmp/p4rr/clip_metrics.log`、`/tmp/p4rr/cmd.log`。
 - **引用约定**：『』内 = 规格或原型用语，**尚未实现，非界面文案**；`反引号` 内 = key 名、代码符号或路径。本文不给操作指引，不引用任何现有界面文案。
-- **修复记录**：`docs/superpowers/plans/2026-12-09-P4-spec-dsh-rereview-response.md`（第二轮处置 + 92 条交互断言复验）。
 - 独立性：所有判定来自本会话自己定位到的行和自己跑出的结果；作者修复记录里的“已处置”“76 条断言 PASS”只作为被核对的说法，不作为证据。
 
 ## 1. 结论

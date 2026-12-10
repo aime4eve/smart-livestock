@@ -5,7 +5,6 @@
 - 工作区：`.worktrees/fence-three-level-alert-p2`，分支 feat/fence-gps-quality-p3，HEAD 94d6ecee（评审全程未改任何被评审文件，未部署、未连库、未提交）
 - 评审方式：只读。全部结论来自本会话实际执行的 grep/读取/脚本输出（见 §4 独立验证输出）。交互原型 12 条流程用 Playwright（headless Chromium，390×844）实际点走，50 项断言。
 - **引用约定**：「」内 = 实现正本已有文案（app_zh.arb / messages_zh.properties 全值）；『』内 = 规格或原型用语，**非界面文案**，尚未实现。
-- **修复记录**：`docs/superpowers/plans/2026-12-09-P4-spec-dsh-review-response.md`（2026-12-09，逐条处置 + 76 条交互断言复验）。
 
 ## 1. 结论
 

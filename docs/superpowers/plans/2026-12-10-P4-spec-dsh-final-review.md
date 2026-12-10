@@ -2,7 +2,6 @@
 
 > 提示词：`docs/superpowers/plans/2026-12-10-P4-spec-dsh-final-review-prompt.md`。
 > 工作区 `.worktrees/fence-three-level-alert-p2`，分支 feat/fence-gps-quality-p3 @ 94d6ecee。只读评审：除本报告外未新增或修改任何文件，评审前后 `git status --porcelain` 输出一致。
-> 修复记录：`docs/superpowers/plans/2026-12-10-P4-spec-dsh-final-review-response.md`（F-01～F-07 处置 + 96 条断言复验）。
 > 引用约定：『』内是规格或原型用语，**尚未实现，非界面文案**。文中 key 名是规格 §11 的目标 key，尚未进入 arb 与 properties，因此不加反引号。`反引号` 内只放路径、命令和已存在的代码标识符。
 > 行号缩写：spec:N = `docs/superpowers/specs/2026-12-09-fence-site-management-p4-design.md`；static:N = `docs/prototypes/fence-site-hierarchy-prototype.html`；int:N = `docs/prototypes/fence-site-hierarchy-interactive.html`；plan:N = `docs/superpowers/plans/2026-12-07-fence-three-level-alert-plan.md`。
 

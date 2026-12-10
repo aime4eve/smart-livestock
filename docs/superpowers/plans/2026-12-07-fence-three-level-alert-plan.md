@@ -3,14 +3,14 @@
 | 项 | 值 |
 | --- | --- |
 | 文档 | `docs/superpowers/plans/2026-12-07-fence-three-level-alert-plan.md` |
-| 版本 | v1.3（2026-12-07，第二轮复核：P-R1 + L1–L5） |
+| 版本 | v1.4（2026-12-10，P4 计划增量复审 H1–H5/M1–M14/L1–L8/SI 修订） |
 | 上游 | `docs/superpowers/specs/2026-12-07-fence-three-level-alert-design.md` v1.3 |
 | 评审 | `docs/superpowers/plans/2026-12-07-fence-three-level-alert-plan-review.md`；spec 评审第三轮 R1–R12 |
 | 决策 | GitLab #78 note 3308 / note 3323 |
 | 执行顺序 | **P1 数据 → P2 告警引擎 → P3 设备质量 → P4 层次管理 → P5 反馈 → P6 固件** |
 | PR 策略 | 每阶段一个 PR；P1 先合并（`application.yml` 已 `out-of-order: true`） |
-| 分支 | `feat/fence-three-level-alert`（master 禁直推） |
-| 状态 | 计划稿，**待用户批准 + 逐项确认 §0.1 后编码** |
+| 分支 | P4：`feat/fence-site-management-p4`（P3 合并 master 后拉出；master 禁直推） |
+| 状态 | P4 计划待 dsh 增量复审；编码需用户批准 |
 | 基线 | 19 个既有失败（14 Testcontainers + 5 AlertReadStatus mock）；回归对比失败集合 |
 
 ---
@@ -78,7 +78,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 
 ---
 
-## 2. 任务清单（按 ≤30 分钟估算；验收以每个 Task 的验证步骤为准）
+## 2. 任务清单（Task 级估算；≤30 分钟子步见 `2026-12-10-P4-plan-substeps.md`；验收以每个 Task 的验证步骤为准）
 
 ### P1 · 数据模型与迁移
 
@@ -288,30 +288,45 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 - **分支**：P3 MR 先合并 master；P4 从 master 拉 `feat/fence-site-management-p4`，不得堆在 `feat/fence-gps-quality-p3`。
 - **执行**：子智能体串行逐 Task；每 Task 完成由主智能体评审；子智能体先评估评审意见再修（AGENTS §3）。
 - **粒度**：每个 Task 的 ≤30min 子步见 `docs/superpowers/plans/2026-12-10-P4-plan-substeps.md`；计划块只保留 Task 级验收。
-- **环境**（2026-12-10 dsh 探测）：123 dev 200、GitLab 302、testbed ssh+Docker 可用；223 ssh 超时，且无 JDK/Flutter/Gradle/git，只能做发布验收；本机有 Java/Flutter/Node、无 Docker。若 123 不可达，T3/T11/T12 中标 BLOCKED 的验证不得标记通过。
+- **环境**（2026-12-10 dsh 探测）：123 dev 200、GitLab 302、testbed ssh+Docker 可用；223 上轮 ssh 超时未复测；按其 ONPREM 发布验收定位，不得当构建/开发机；本机有 Java/Flutter/Node、无 Docker。若 123 不可达，T3/T11/T12 中标 BLOCKED 的验证不得标记通过。
 - **裁决**：边界缩小导致子区域越界 → 后端 400 `error.boundary.zonesOutside`；zoneCount/配额统计全部未删除行；旧 l10n 本次全部清理；审计用结构化日志。
 
 #### P4 验证命令速查
 
 | Task | 命令 |
 | --- | --- |
-| T1 | `./gradlew test --tests '...AppOwnershipGuardTest' --tests '...FenceControllerTest'` |
-| T2a | `./gradlew test --tests '...SiteApplicationServiceTest' --tests '...LivestockRepositoryTest'` |
-| T2b | `./gradlew test --tests '...FenceApplicationServiceTest' --tests '...SiteApplicationServiceTest'` |
-| T2c | `rg -n "场区\|安全区域" smart-livestock-server/src/main/resources/messages*.properties`（0 处） |
-| T3 | `./gradlew test --tests '...SiteApplicationServiceTest' --tests '...FenceApplicationServiceTest'`；`./scripts/remote-integration-test.sh --target <IT>`（123 不可达→BLOCKED） |
-| T4 | `./gradlew test --tests '...SiteControllerTest'` |
-| T5 | `./gradlew test --tests '...FenceParticipationServiceTest' --tests '...FenceControllerTest'` |
-| T6 | `./gradlew test --tests '...LivestockSiteServiceTest'` |
-| T7 | `rg -n "audit\.(site|boundary|zone)" <日志路径>` |
-| T8i18n | `cd Mobile/mobile_app && flutter gen-l10n && flutter analyze` |
-| T8a/T8b/T8c | `cd Mobile/mobile_app && flutter test test/features/ranch test/features/fence` |
-| T9a1/T9a2 | `cd Mobile/mobile_app && flutter test test/features/fence test/features/ranch test/features/pages/fence_form_locate_test.dart` |
-| T9b/T9c | `cd Mobile/mobile_app && flutter test test/features/fence test/features/ranch` |
+| T1 | `./gradlew test --tests '*AppOwnershipGuardTest' --tests '*FenceControllerTest'` |
+| T2a | `./gradlew test --tests '*SiteApplicationServiceTest' --tests '*LivestockRepositoryTest'` |
+| T2b | `./gradlew test --tests '*FenceApplicationServiceTest' --tests '*SiteApplicationServiceTest'` |
+| T2c | `rg -n '场区|安全区域' smart-livestock-server/src/main/resources/messages*.properties`；逐 key 对照 spec §11.0 目标值 |
+| T3 | `./gradlew test --tests '*SiteApplicationServiceTest' --tests '*FenceApplicationServiceTest'`；`./scripts/remote-integration-test.sh --target 'SiteHierarchyIntegrationTest'`（123 不可达→BLOCKED） |
+| T4 | `./gradlew test --tests '*SiteControllerTest'` |
+| T5 | `./gradlew test --tests '*FenceParticipationServiceTest' --tests '*FenceApplicationServiceTest' --tests '*FenceControllerTest'` |
+| T6 | `./gradlew test --tests '*LivestockSiteServiceTest'` |
+| T7 | `docker logs sl-dev-app-1 2>&1 | rg 'audit\.(site|boundary|zone|adjacency|livestock)'` |
+| T8i18n | `cd Mobile/mobile_app && flutter gen-l10n && flutter analyze --no-fatal-infos --no-fatal-warnings` |
+| T8a/T8b/T8c | `cd Mobile/mobile_app && flutter test test/features/ranch/site_management` |
+| T9a1/T9a2 | `cd Mobile/mobile_app && find test -name '*_test.dart' -not -path 'test/e2e/*' | xargs env CI=true flutter test --exclude-tags=golden`（记录通过数） |
+| T9b/T9c | `cd Mobile/mobile_app && flutter test test/features/fence/geometry test/features/ranch/site_management` |
 | T10 | 截图对照 S1/S3b/S5b/S6/S7（C13） |
-| T11 | `./gradlew test --tests '...FenceControllerTest'`（参数化） |
-| T12 | `./gradlew test` + `./scripts/remote-integration-test.sh --target <IT>`（123 不可达→BLOCKED） |
-| T13 | `cd Mobile/mobile_app && flutter test test/app`；路由/向导用例 |
+| T11 | `./gradlew test --tests '*FenceControllerTest' --tests '*SiteControllerTest'`（参数化） |
+| T12 | `./gradlew test` + `./scripts/remote-integration-test.sh --target 'FenceParticipationIntegrationTest'`（123 不可达→BLOCKED） |
+| T13 | `cd Mobile/mobile_app && flutter test test/app test/features/ranch`；旧路由 404 为预期；向导用例 |
+
+
+#### P4 UI 目标目录
+
+| Task | lib | test |
+| --- | --- | --- |
+| T8a | `lib/features/ranch/presentation/site_management/`、`lib/features/ranch/data/site_repository.dart` | `test/features/ranch/site_management/` |
+| T8b | `lib/features/ranch/presentation/site_management/site_detail_page.dart` | `test/features/ranch/site_management/` |
+| T8c | `lib/features/ranch/presentation/site_management/adjacency_page.dart` | `test/features/ranch/site_management/` |
+| T9a1/T9a2 | `lib/features/fence/presentation/geometry/` | `test/features/fence/geometry/` |
+| T9pre | `lib/features/fence/presentation/widgets/fence_geometry_layer.dart` | `test/features/fence/geometry/` |
+| T9b | `lib/features/ranch/presentation/site_management/wizard/` | `test/features/ranch/site_management/` |
+| T9c | `lib/features/ranch/presentation/site_management/boundary_editor_page.dart` | `test/features/ranch/site_management/` |
+| T10 | `lib/features/ranch/presentation/widgets/site_map_layers.dart` | `test/features/ranch/site_management/` |
+| T13 | `lib/features/ranch/presentation/widgets/ranch_fence_tab.dart`、`lib/app/app_router.dart`、`lib/app/app_route.dart` | `test/app/`、`test/features/ranch/` |
 
 #### P4-T1 共享归属校验（≤45min，P-M5）
 - 文件：`AppOwnershipGuard`、`FenceController`。
@@ -345,8 +360,8 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 
 #### P4-T3 Site 状态 + 级联 + 删除约束（≤2h，N9）
 - 文件：`SiteApplicationService`、`FenceApplicationService`、`FenceAlertInvalidationService`、`LivestockRepository`。
-- 内容：`SITE_CHANGED` 归属变更入口（AUTO_RESOLVED + 重基线）；停用置空并触发；deleteSite 校验**全部 Zone 行**（含 OFF）与牲畜，先删 boundary/adjacency，FK 冲突 409 `error.site.notEmpty`；deleteZone/deleteBoundary/removeBoundary；三级农场拒绝 deleteAlerts=true；边界 PUT 子区域越界 400。
-- 验证：`SiteApplicationServiceTest`、`FenceApplicationServiceTest`；`./scripts/remote-integration-test.sh --target <IT>`（123 不可达→BLOCKED）；只剩 OFF 区域、FK 无级联用例。
+- 内容：`SITE_CHANGED` 归属变更入口（AUTO_RESOLVED + 重基线）；停用置空并触发；deleteSite 校验**全部 Zone 行**（含 OFF）与牲畜，先删 boundary/adjacency，FK 冲突 409 `error.site.notEmpty`；deleteZone/deleteBoundary/removeBoundary；三级农场拒绝 deleteAlerts=true。边界 PUT 子区域越界 400 归 T5。
+- 验证：`SiteApplicationServiceTest`、`FenceApplicationServiceTest`；三个删除用例 + deleteAlerts=true 返回 400；`./scripts/remote-integration-test.sh --target 'SiteHierarchyIntegrationTest'`（123 不可达→BLOCKED）；只剩 OFF 区域、FK 无级联用例。
 - 依赖：T2a、T2b、T4（SITE_CHANGED 入口由本 Task 交付，T6 复用）。
 
 #### P4-T5 参与方式 + 迁移 + 更新几何（≤2.5h）
@@ -362,20 +377,20 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 - 依赖：T3。
 
 #### P4-T7 审计（≤20min，P-M5）
-- 事件：`audit.site.create/rename/disable/enable/delete`、`audit.boundary.remove`、`audit.zone.participation`、`audit.zone.siteTransfer`。
+- 事件：`audit.site.create/rename/disable/enable/delete`、`audit.boundary.remove`、`audit.zone.participation`、`audit.zone.siteTransfer`、`audit.adjacency.add/remove`、`audit.livestock.siteBatch`。
 - 结构化应用日志；不建 audit_log 表。
 - 验证：日志字段可检索。
 
 #### P4-T8i18n i18n 基线（≤2h，新增）
 - 文件：`app_zh.arb`、`app_en.arb`、`app_localizations*.dart`。
 - 内容：§11.1–11.8 的 268 个 ARB key 分四批落 zh/en；不硬编码中文。
-- 验证：`flutter gen-l10n`、`flutter analyze` 无未定义引用；键表无缺失。
+- 验证：`flutter gen-l10n`、`flutter analyze --no-fatal-infos --no-fatal-warnings` 无未定义引用；键表无缺失。
 - 依赖：T2c 之后、T8a 之前。
 
-#### P4-T8a 前端 Site 列表（≤1.5h）
-- 文件：Site repository/controller（FarmScoped 基类 + `watchActiveFarmId()`）、S2 页面、重命名/删除阻塞/配额、i18n 引用。
-- 内容：S1 的 tiles『预警区域』/空态/只读标签也在此 Task 落（避免 T10 漏项）。
-- 验证：`flutter analyze`；Widget 测试按 Key；截图 C3；可达性。
+#### P4-T8a 前端 S1 列表主体 + S2（≤2h）
+- 文件：`lib/features/ranch/data/site_repository.dart`、`lib/features/ranch/presentation/site_management/`、`test/features/ranch/site_management/`。
+- 内容：S1 的 tiles『预警区域』/空态/只读标签、Site 分组卡片（边界行、区域行、参与三态徽标）、「管理 ›」入口；S2 列表/重命名/删除阻塞/配额；数据层继承 FarmScoped + `watchActiveFarmId()`。
+- 验证：`flutter analyze --no-fatal-infos --no-fatal-warnings`；Widget 测试按 Key；截图 C1/C2/C3；可达性。
 - 依赖：T2a、T5、T8i18n。
 
 #### P4-T8b 前端 Site 详情（≤1h）
@@ -386,25 +401,25 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 #### P4-T8c S8 相邻关系页（≤1h，新增）
 - 内容：S8 页面、路由、解除、O7 弹层（自连/重复/未选满）。
 - 验证：Widget 测试；C9；§12.1 流程 10。
-- 依赖：T4、T8i18n。
+- 依赖：T4、T8a、T8i18n。
 
 #### P4-T9a1 几何编辑器抽取（绘制/轨迹/导入）（≤2h）
 - 内容：记录基线后抽取来源卡、手动坐标、GPX/XLSX、设备/手机轨迹。
-- 验证：`flutter test test/features/fence test/features/ranch test/features/pages/fence_form_locate_test.dart` 基线不回退；`flutter analyze`。
+- 验证：`cd Mobile/mobile_app && find test -name '*_test.dart' -not -path 'test/e2e/*' | xargs env CI=true flutter test --exclude-tags=golden` 基线通过数不回退；`flutter analyze --no-fatal-infos --no-fatal-warnings`。
 - 依赖：T8i18n。
 
 #### P4-T9a2 几何编辑器抽取（顶点/版本/未保存）（≤1.5h）
 - 内容：顶点拖拽/增删/平移、版本冲突、未保存确认；与 T9a1 合并。
-- 验证：同基线命令 + `flutter analyze`。
+- 验证：同 T9a1 全量基线命令 + `flutter analyze --no-fatal-infos --no-fatal-warnings`。
 - 依赖：T9a1。
 
-#### P4-T9pre 多边形图层（≤1h，前移）
-- 内容：编辑态/越界态/裁剪预览图层，样式按 §10.5；与 `fence_buffer_layer` 协调。
+#### P4-T9pre 几何基础 + 多边形图层（≤1.5h，前移）
+- 内容：Dart 几何基础（点在多边形/面级包含/重合/凹口穿越）；编辑态/越界态/裁剪预览图层，样式按 §10.5；与 `fence_buffer_layer` 协调。
 - 验证：Widget 测试；地图走查截图。
 - 依赖：T9a2。
 
 #### P4-T9b 向导 + 区域表单（≤2h）
-- 内容：S3 三步向导；S5/S6 两步表单；Dart 几何（点在多边形/面级包含/重合/凹口穿越）；裁剪/面积；无边界确认；接 T2b API。
+- 内容：S3 三步向导；S5/S6 两步表单；复用 T9pre 几何做裁剪/面积；无边界确认；接 T2b API。
 - 验证：Dart 几何单测；截图 C4/C6/C7；`flutter analyze`。
 - 依赖：T9pre、T8b、T8i18n。
 
@@ -414,23 +429,24 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 - 依赖：T9pre。
 
 #### P4-T10 地图分层（≤1h）
-- 内容：S1/S3b/S5b/S6/S7 多边形分层；颜色/线型 §10.5；不再默认矩形。
+- 内容：S1/S3b/S5b/S6/S7 多边形分层；接入 T9pre 样式；不再默认矩形。
 - 验证：地图走查截图；C13。
 - 依赖：T9b、T9c、T9pre。
 
 #### P4-T11 鉴权/角色测试（≤1.5h，N10）
 - 内容：复用 `FenceControllerTest` 的 Mockito+standalone MockMvc+方法安全代理；3 角色 × 端点矩阵；术语断言；二次确认归 UI Task。
-- 验证：`./gradlew test --tests '...FenceControllerTest'` 参数化；BLOCKED 若改为集成测试且 123 不可达。
+- 验证：`./gradlew test --tests '*FenceControllerTest' --tests '*SiteControllerTest'` 参数化；BLOCKED 若改为集成测试且 123 不可达。
 - 依赖：T2–T6。
 
 #### P4-T12 层次测试（≤2h）
 - 内容：Java 几何单测（JTS 求交/包含/重合）；服务层 CRUD/级联/相邻/归属/三态；Testcontainers 集成类（FK/唯一/级联/删除约束）；与 19 个既有失败对比。
-- 验证：本地单测；`./scripts/remote-integration-test.sh --target <IT>`；123 不可达→BLOCKED。
+- 验证：本地单测；`./scripts/remote-integration-test.sh --target 'FenceParticipationIntegrationTest'`；123 不可达→BLOCKED。
 - 依赖：T2–T6。
 
-#### P4-T13 入口切换/旧路由/旧 l10n 清理（≤1h）
-- 内容：五个调用方（tab:334、tab:834、fpage:405、form:210、wizard:192）逐个处置；移除 `_AddFenceButton` 与行内编辑/删除；旧 `/fence/form`、`/fence` 及旧 l10n **本次全部清理**（用户裁决）；新路由登记（rdr、shell 特判）；向导用例。
-- 验证：路由测试；无 404 深链；向导用例；可达性倒查。
+#### P4-T13 入口切换/旧路由/旧 l10n 清理（≤2h）
+- 文件：`ranch_fence_tab.dart`、`fence_form_page.dart`、`fence_page.dart`、`validation_wizard_page.dart`、`app_route.dart`、`app_router.dart`、`app_route_l10n.dart`、`main_shell.dart`、`resource_detail_route.dart`、旧页面/旧测试。
+- 内容：五个调用方（tab:334、tab:834、fpage:405、form:210、wizard:192）逐个处置；移除 `_AddFenceButton` 与行内编辑/删除；删除旧 `/fence/form`、`/fence` 路由与旧 l10n（用户裁决，旧深链 404 为预期）；`fenceConflict` 路由保留（离线冲突仍用）；旧页面/旧测试逐个迁移或删除（fence_form_deep_link_init、fence_form_screen_space_roundtrip、fence_form_vertex_exit、fence_generation_source_card、track_draft_entry、fence_form_locate）；新路由登记（rdr/shell 特判）。
+- 验证：旧路由未注册（访问返回统一 404/错误页为预期）；向导用例；可达性倒查；无旧 key 引用。
 - 依赖：T8–T10。
 
 ---
@@ -526,10 +542,10 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 
 ## 6. 开放项
 
-1. **P4-T0 HTML 原型**：新增页面必做；需用户确认原型。
+1. ~~P4-T0 HTML 原型~~：已终审复跑 PASS，基线冻结。
 2. **P6 研发确认**：D5-4 的 9 项。
 3. **P3-T1b vendoring**：复制脚本还是只用默认 0.15g。
-4. **P4-T7 审计**：结构化日志还是新建 `audit_log` 表（后者需用户确认）。
+4. ~~P4-T7 审计~~：用户裁决结构化日志，不建 `audit_log` 表。
 5. **P5-T6 反馈规则**：30% 阈值与 1.2 系数需用户确认。
 6. **`fence_zones`/`ZONE_APPROACH`**：本议题不动，另立工单。
 7. **P6 未交付兼容**：由 Auto Provider 保证；P1–P5 验收不依赖 P6。

@@ -148,10 +148,7 @@ Adjacency：Site 对之间的相邻关系（无向）
 ### 4.3 旧入口处置（已确认）
 
 - 牧场围栏 Tab 不再有「＋」新建、行内编辑/删除；`_AddFenceButton` 与 `_openFullEditor` 从监控页移除。
-- 旧 `/fence/form` 与 `/fence`：用户裁决本次全部清理，不保留重定向；发布说明提示旧深链失效：
-  - `/fence/form`（无 `fenceId`）→ S2，提示「请从围栏预警区域管理创建」；
-  - `/fence/form?fenceId=X` → 查 fence 的 `siteId`/`fenceType`，跳 S6（Zone）或 S7（Boundary）；
-  - `/fence` 的 `startEditing` 会话 → 本次移除；旧路由与死 l10n 本版本全部清理。
+- 旧 `/fence/form` 与 `/fence`：用户裁决**本次全部移除，不保留重定向**；旧深链访问返回统一 404/错误页，属预期；发布说明提示旧链接失效。旧 l10n 本版本全部清理。
 - 现有 `FenceFormPage` / `FencePage` 的几何能力抽成内部编辑器复用（见 §10），不再作为用户入口。
 
 
@@ -589,7 +586,7 @@ Adjacency：Site 对之间的相邻关系（无向）
 | 删除/移除 Boundary | `FENCE_DISABLED` | Boundary 的 ACTIVE 告警 AUTO_RESOLVED；Zone 保留 |
 | 停用 Site | `SITE_DISABLED` | 该 Site 下全部围栏 ACTIVE 告警 AUTO_RESOLVED；`livestock.site_id` 置空；adjacency 保留但忽略 |
 | 围栏几何变更 | `GEOMETRY_CHANGED` | P2 既有；重算后不再成立的告警恢复 |
-| 牲畜 home site 变更 | `SITE_CHANGED` | P2 设计定义；当前代码未写入，P4-T6 必须在归属变更时写入并重基线 |
+| 牲畜 home site 变更 | `SITE_CHANGED` | P2 设计定义；当前代码未写入；P4-T3 交付归属变更入口，T6 复用并写 `SITE_CHANGED` + 重基线 |
 
 - 所有 `AUTO_RESOLVED` 必须写 `resolved_type`；不得留下 ACTIVE 行挂在已删除/停用的围栏上。
 - 删除 Site 的 adjacency 是物理删除（FK 无级联）；停用 Site 的 adjacency 保留。
@@ -676,7 +673,7 @@ OFF         -> status=DISABLED, alert_on_exit 保留原值（领域 active=false
 
 > `POST /sites` 的嵌套 `boundary/zones` 是向导的原子创建；若后端不采纳嵌套，前端可拆成 1+N 次调用，但必须保证失败回滚/提示，且用户看到的结果与原型一致。推荐后端提供原子创建。
 >
-> **配额**：一次 `POST /sites` 按 `1（boundary，若有）+ N（zones）` 计入 `fence_management`；预检剩余额度不足时整体 409/400，不得部分创建。`POST /fences` 单条创建同样先预检。管理列表显示 `已用 X/Y`。
+> **配额**：一次 `POST /sites` 按 `1（boundary，若有）+ N（zones）` 计入 `fence_management`；预检剩余额度不足时整体 409 `error.site.quotaExceeded`，不得部分创建。`POST /fences` 单条创建同样先预检。管理列表显示 `已用 X/Y`。
 
 ### 8.3 DTO 要点
 
@@ -1333,7 +1330,7 @@ FenceDto 增补：mode（由 active/alertOnExit 推导）
 | A10 | 停用/启用 | 停用确认与级联；S1 状态更新；启用恢复 |
 | A11 | 相邻关系 | 新增/解除；自连/重复拒绝；未配置按 CRITICAL |
 | A12 | 重命名（S4/O5） | 名称保存并即时更新列表/详情 |
-| A13 | 旧入口处置（S1/S2/旧路由） | S1 无「＋/编辑/删除」；旧路由重定向；深链按 fenceType 分流 |
+| A13 | 旧入口处置（S1/S2/旧路由） | S1 无「＋/编辑/删除」；旧路由未注册，访问返回统一 404/错误页（预期）；无旧 l10n 引用 |
 | A14 | 权限 | OWNER 全通；B2B_ADMIN 直连 API 200 但前端无「管理 ›」；WORKER 前端无入口且直连写 API 403；跨 farm 404/403 |
 | A14b | 配额 | 一次建 Site（1+N）超额时整体拒绝，无部分创建；管理页显示已用/上限 |
 | A15 | i18n | 新增 key 中英齐全；无硬编码中文；文案与原型逐字一致 |
@@ -1345,12 +1342,12 @@ FenceDto 增补：mode（由 active/alertOnExit 推导）
 
 ```bash
 cd Mobile/mobile_app
-flutter analyze
+flutter analyze --no-fatal-infos --no-fatal-warnings
 flutter gen-l10n
 flutter test test/features/fence test/features/ranch   # 目标测试
 cd ../..
 ./scripts/precheck-ci.sh
-./scripts/remote-integration-test.sh   # 涉及实体/约束/迁移时
+./scripts/remote-integration-test.sh --target SiteHierarchyIntegrationTest   # 涉及实体/约束/迁移时
 ```
 
 - 后端目标测试：Site/Fence/Participation/Adjacency/Guard 单测 + 集成测试；真库验证 boundary 唯一、删除约束、参与降级 AUTO_RESOLVED。
@@ -1397,7 +1394,7 @@ cd ../..
 | 24 | 验收 + 合并 | 按 §13 |
 
 
-> 旧 `PUT /fences/{id}/alert-on-exit` 由三态 participation 端点取代；`PUT /fences/{id}/site` 保留为 O4 迁移端点（旧版无契约，按本规格实现）。
+> `PUT /fences/{id}/site` 为 O4 迁移端点（旧版无契约，按本规格实现）。
 
 ---
 

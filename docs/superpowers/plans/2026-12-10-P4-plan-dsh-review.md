@@ -1,7 +1,6 @@
 # P4 实施计划 · dsh 独立评审（2026-12-10）
 
 > 提示词：`docs/superpowers/plans/2026-12-10-P4-plan-dsh-review-prompt.md`。只读评审：除本报告外未新增或修改任何文件，未部署、未连库、未提交、未推送。
-> 修复记录：`docs/superpowers/plans/2026-12-10-P4-plan-dsh-review-response.md`（计划重写 + 子步 annex + SI 裁决）。
 > 工作区 `.worktrees/fence-three-level-alert-p2`，分支 `feat/fence-gps-quality-p3` @ 94d6ecee。
 > 引用约定：『』内是规格或计划用语，尚未实现，非界面文案。规格 §11 的目标 key 尚未进入 arb 与 properties，不加反引号；反引号内只放已存在的 key、路径、命令和代码标识符。
 > 行号缩写（冒号后为行号）：
