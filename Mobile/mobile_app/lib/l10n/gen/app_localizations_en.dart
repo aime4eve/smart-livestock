@@ -1788,6 +1788,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminApiAuthCreateKey => 'Create Key';
 
   @override
+  String get adminApiAuthTenant => 'Tenant';
+
+  @override
+  String get adminApiAuthTenantRequired =>
+      'Choose the tenant this key belongs to';
+
+  @override
   String get adminApiAuthNoKeys => 'No API Keys';
 
   @override
