@@ -659,17 +659,17 @@ OFF         -> status=DISABLED, alert_on_exit 保留原值（领域 active=false
 | GET | `/sites/{siteId}` | 管理详情 | - | `SiteDetailDto`（含 boundary/zone 列表/adjacency） |
 | PUT | `/sites/{siteId}` | 重命名 | `{name}` | `SiteDetailDto` |
 | PUT | `/sites/{siteId}/status` | 停用/启用 | `{status: ACTIVE|DISABLED}` | `SiteDetailDto` |
-| DELETE | `/sites/{siteId}` | 删除 Site | - | 204；有区域/牲畜 → 409；先删 boundary/adjacency |
+| DELETE | `/sites/{siteId}` | 删除 Site | - | 200（统一 `ApiResponse` 信封，data=null）；有区域/牲畜 → 409；先删 boundary/adjacency |
 | POST | `/fences` | 新建 Boundary/Zone | `{name, siteId, fenceType: boundary|sub, vertices, shape:"polygon", alertOnExit?}` | `FenceDto` |
 | PUT | `/fences/{fenceId}` | 编辑几何/名称 | `{name, vertices, shape, expectedVersion}` | `FenceDto` |
 | PUT | `/fences/{fenceId}/site` | 迁移 Zone 到另一 Site（O4） | `{siteId, expectedVersion}` | `FenceDto`；跨 farm 404；Zone 未完全落入新边界 400 `error.zone.outsideBoundary`；版本冲突 409 |
 | PUT | `/fences/{fenceId}/participation` | 参与三态 | `{mode: ALERTS|STATUS_ONLY|OFF}` | `FenceDto` |
-| DELETE | `/fences/{fenceId}` | 删除 Zone；Boundary 需先满足约束 | `deleteAlerts=false` 固定；三级农场拒绝 true | 204；Boundary 有 Zone → 409；告警按 §7.5 恢复 |
+| DELETE | `/fences/{fenceId}` | 删除 Zone；Boundary 需先满足约束 | `deleteAlerts=false` 固定；三级农场拒绝 true | 200（统一 `ApiResponse` 信封，data=null）；Boundary 有 Zone → 409；告警按 §7.5 恢复 |
 | POST | `/fences/{fenceId}/remove-boundary` | 移除边界并降级 | - | `SiteDetailDto`；有 Zone 时允许 |
 | GET | `/sites/{siteId}/adjacency` | 相邻列表 | - | `SiteSummaryDto[]` |
 | POST | `/sites/{siteId}/adjacency` | 新增相邻 | `{otherSiteId}` | 204/200 |
-| DELETE | `/sites/{siteId}/adjacency/{otherSiteId}` | 解除 | - | 204 |
-| PUT | `/livestock/site` | 批量分配/转移牲畜归属 | `{livestockIds:[...], siteId}`；最多 200 条 | 全成功 204；任一条不在 farm/不存在 404；部分失败整体回滚 |
+| DELETE | `/sites/{siteId}/adjacency/{otherSiteId}` | 解除 | - | 200（统一 `ApiResponse` 信封，data=null） |
+| PUT | `/livestock/site` | 批量分配/转移牲畜归属 | `{livestockIds:[...], siteId}`；最多 200 条 | 全成功 200（统一 `ApiResponse` 信封，data=null）；任一条不在 farm/不存在 404；部分失败整体回滚 |
 
 > `POST /sites` 的嵌套 `boundary/zones` 是向导的原子创建；若后端不采纳嵌套，前端可拆成 1+N 次调用，但必须保证失败回滚/提示，且用户看到的结果与原型一致。推荐后端提供原子创建。
 >
@@ -758,7 +758,7 @@ FenceDto 增补：mode（由 active/alertOnExit 推导）
 | 扩展 | `AppOwnershipGuard.requireSiteInFarm(siteId, farmId)` | 注入 `SiteRepository`；跨 farm/未知 id 统一 404 | 供 Site/Adjacency/参与端点复用 |
 | 新建 | `CreateSiteCommand` record | `farmId,name,notes?,boundary?,zones?` | notes 不落库；zones 含 name/vertices/source/mode |
 | 新建 | `SiteApplicationService` | `createSite`, `listSites`, `getSite`, `renameSite`, `updateStatus`, `deleteSite` | `createSite` 事务内校验 quota（1+N）、boundary 唯一、zone 包含；`deleteSite` 校验 zones/livestock、先删 boundary/adjacency 再删 site |
-| 新建 | `SiteController` | `GET/POST /sites`, `GET/PUT/DELETE /sites/{id}`, `PUT /sites/{id}/status`, adjacency 子资源 | 全部 `@PreAuthorize("hasAnyRole('OWNER','B2B_ADMIN')")`；用 `requireSiteInFarm` |
+| 新建 | `SiteController` | `GET/POST /sites`, `GET/PUT/DELETE /sites/{id}`, `PUT /sites/{id}/status`, adjacency 子资源 | 全部 `@PreAuthorize("hasAnyRole('OWNER','B2B_ADMIN')")`；用 `requireSiteInFarm`；remove-boundary 在 `FenceController`（`POST /fences/{fenceId}/remove-boundary`，返回 `SiteDetailDto`） |
 | 扩展 | `SiteAdjacencyRepository` + `JpaSiteAdjacencyRepositoryImpl` | `save(farmId,a,b)`（内部保证 a<b）、`delete(farmId,a,b)`、`findPairs(farmId)`、`deleteBySiteId(siteId)` | 无向、同 farm、幂等；删 Site 先清 |
 | 新建 | `FenceParticipationService` | `changeMode(farmId,fenceId,ParticipationMode)` | 校验 fence 属于 farm；Boundary 拒绝；写 status/alert_on_exit；降级时 `resolveAll(fenceId, ZONE_ALERT_OFF/ZONE_DISABLED)` |
 | 扩展 | `FenceApplicationService` | `createBoundary`, `createZone`, `updateGeometry`, `updateSite`, `deleteZone`, `deleteBoundary`, `removeBoundary` | 复用现有 `createFence/updateFence/deleteFence`；Boundary 拒绝 alertOnExit；Zone 校验包含；`updateSite` 校验 Zone 完全落入新边界、更新 site_id、触发几何失效/重基线 |

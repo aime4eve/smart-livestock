@@ -65,10 +65,10 @@ public class AppOwnershipGuard {
         }
         Site site = siteRepository.findById(siteId)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                        "围栏预警区域不存在: " + siteId));
+                        "error.site.notFound"));
         if (!farmId.equals(site.getFarmId())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "围栏预警区域不存在: " + siteId);
+                    "error.site.notFound");
         }
     }
 

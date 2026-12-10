@@ -1,6 +1,5 @@
 package com.smartlivestock.ranch.interfaces;
 
-import com.smartlivestock.ranch.application.FenceApplicationService;
 import com.smartlivestock.ranch.application.SiteApplicationService;
 import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
@@ -28,7 +27,6 @@ import java.util.Map;
 public class SiteController {
 
     private final SiteApplicationService siteApplicationService;
-    private final FenceApplicationService fenceApplicationService;
     private final IdentityQueryPort identityQueryPort;
     private final AppOwnershipGuard appOwnershipGuard;
 
@@ -54,8 +52,10 @@ public class SiteController {
     public ResponseEntity<ApiResponse<SiteDetailDto>> createSite(@PathVariable Long farmId,
                                                                  @RequestBody Map<String, Object> body) {
         verifyFarmOwnership(farmId);
-        CreateSiteCommand.BoundaryInput boundary = parseBoundary(body.get("boundary"));
-        List<CreateSiteCommand.ZoneInput> zones = parseZones(body.get("zones"));
+        CreateSiteCommand.BoundaryInput boundary = body.get("boundary") == null
+                ? null : parseBoundary(body.get("boundary"));
+        List<CreateSiteCommand.ZoneInput> zones = body.get("zones") == null
+                ? List.of() : parseZones(body.get("zones"));
         CreateSiteCommand command = new CreateSiteCommand(
                 farmId,
                 body.get("name") instanceof String s ? s : null,
@@ -133,16 +133,6 @@ public class SiteController {
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 
-    @PostMapping("/{siteId}/remove-boundary")
-    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> removeBoundary(@PathVariable Long farmId,
-                                                            @PathVariable Long siteId) {
-        verifyFarmOwnership(farmId);
-        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
-        fenceApplicationService.removeBoundary(farmId, siteId);
-        return ResponseEntity.ok(ApiResponse.ok(null));
-    }
-
     @PutMapping("/{siteId}")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<SiteDetailDto>> renameSite(@PathVariable Long farmId,
@@ -158,55 +148,84 @@ public class SiteController {
     @SuppressWarnings("unchecked")
     private CreateSiteCommand.BoundaryInput parseBoundary(Object raw) {
         if (!(raw instanceof Map<?, ?> map)) {
-            return null;
+            throw invalidField();
         }
         Object vertices = map.get("vertices");
-        if (!(vertices instanceof List<?>)) {
-            return null;
+        if (!(vertices instanceof List<?> list)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fenceTooFewVertices");
         }
         return new CreateSiteCommand.BoundaryInput(
-                parseVertices(vertices),
+                parseVertices(list),
                 map.get("source") instanceof String s ? s : null);
     }
 
     @SuppressWarnings("unchecked")
     private List<CreateSiteCommand.ZoneInput> parseZones(Object raw) {
         if (!(raw instanceof List<?> list)) {
-            return List.of();
+            throw invalidField();
         }
         return list.stream()
-                .filter(item -> item instanceof Map<?, ?>)
                 .map(item -> {
+                    if (!(item instanceof Map<?, ?>)) {
+                        throw invalidField();
+                    }
                     Map<String, Object> map = (Map<String, Object>) item;
+                    Object vertices = map.get("vertices");
+                    if (!(vertices instanceof List<?> vertexList)) {
+                        throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fenceTooFewVertices");
+                    }
                     return new CreateSiteCommand.ZoneInput(
                             map.get("name") instanceof String s ? s : null,
-                            parseVertices(map.get("vertices")),
+                            parseVertices(vertexList),
                             map.get("source") instanceof String s ? s : null,
-                            map.get("mode") instanceof String s ? s : "STATUS_ONLY");
+                            parseZoneMode(map.get("mode")));
                 })
                 .toList();
     }
 
-    @SuppressWarnings("unchecked")
-    private List<GpsCoordinate> parseVertices(Object raw) {
-        if (!(raw instanceof List<?> list)) {
-            return List.of();
+    /** Nested zone modes are the same closed set as PUT /participation. */
+    private String parseZoneMode(Object raw) {
+        String mode = raw == null ? "STATUS_ONLY"
+                : raw instanceof String s ? s.trim().toUpperCase() : "";
+        if (!mode.equals("ALERTS") && !mode.equals("STATUS_ONLY") && !mode.equals("OFF")) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidParticipation");
         }
+        return mode;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<GpsCoordinate> parseVertices(List<?> list) {
         return list.stream()
-                .filter(item -> item instanceof Map<?, ?>)
                 .map(item -> {
+                    if (!(item instanceof Map<?, ?>)) {
+                        throw invalidGeometry();
+                    }
                     Map<String, Object> map = (Map<String, Object>) item;
-                    return new GpsCoordinate(
-                            toBigDecimal(map.getOrDefault("lat", map.get("latitude"))),
-                            toBigDecimal(map.getOrDefault("lng", map.get("longitude"))));
+                    Object lat = map.containsKey("lat") ? map.get("lat") : map.get("latitude");
+                    Object lng = map.containsKey("lng") ? map.get("lng") : map.get("longitude");
+                    if (lat == null || lng == null) {
+                        throw invalidGeometry();
+                    }
+                    return new GpsCoordinate(toBigDecimal(lat), toBigDecimal(lng));
                 })
                 .toList();
     }
 
     private BigDecimal toBigDecimal(Object value) {
-        if (value == null) return null;
-        if (value instanceof BigDecimal bd) return bd;
-        if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
-        return new BigDecimal(value.toString());
+        try {
+            if (value instanceof BigDecimal bd) return bd;
+            if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
+            return new BigDecimal(value.toString());
+        } catch (NumberFormatException ex) {
+            throw invalidGeometry();
+        }
+    }
+
+    private static ApiException invalidField() {
+        return new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+    }
+
+    private static ApiException invalidGeometry() {
+        return new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidGeometry");
     }
 }

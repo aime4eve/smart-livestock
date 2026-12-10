@@ -4,11 +4,13 @@ import com.smartlivestock.ranch.application.FenceApplicationService;
 import com.smartlivestock.ranch.application.FenceParticipationService;
 import com.smartlivestock.ranch.application.FenceTrackDraftService;
 import com.smartlivestock.ranch.application.FenceTrackParseService;
+import com.smartlivestock.ranch.application.SiteApplicationService;
 import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.command.UpdateFenceCommand;
 import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.FenceTrackParseResultDto;
+import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftCandidatesDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftSourceDto;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -47,6 +49,7 @@ public class FenceController {
     private final FenceParticipationService fenceParticipationService;
     private final FenceTrackParseService fenceTrackParseService;
     private final FenceTrackDraftService fenceTrackDraftService;
+    private final SiteApplicationService siteApplicationService;
     private final IdentityQueryPort identityQueryPort;
     private final AppOwnershipGuard appOwnershipGuard;
 
@@ -180,11 +183,21 @@ public class FenceController {
         Long siteId = body.get("siteId") instanceof Number n ? n.longValue() : null;
         Integer expectedVersion = body.get("expectedVersion") instanceof Number n ? n.intValue() : null;
         if (siteId == null) {
-            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.notFound");
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.idRequired");
         }
         appOwnershipGuard.requireSiteInFarm(siteId, farmId);
         return ResponseEntity.ok(ApiResponse.ok(
                 fenceApplicationService.updateSite(farmId, fenceId, siteId, expectedVersion)));
+    }
+
+    @PostMapping("/{fenceId}/remove-boundary")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<SiteDetailDto>> removeBoundary(@PathVariable Long farmId,
+                                                                      @PathVariable Long fenceId) {
+        verifyFarmOwnership(farmId);
+        appOwnershipGuard.requireFenceInFarm(fenceId, farmId);
+        Long siteId = fenceApplicationService.removeBoundary(farmId, fenceId);
+        return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.getSite(farmId, siteId)));
     }
 
     @SuppressWarnings("unchecked")

@@ -47,6 +47,7 @@ class SiteApplicationServiceTest {
     @Mock private AlertRepository alertRepository;
     @Mock private SiteAdjacencyRepository siteAdjacencyRepository;
     @Mock private FenceApplicationService fenceApplicationService;
+    @Mock private FenceParticipationService fenceParticipationService;
     @Mock private FenceQuotaPort fenceQuotaPort;
     @Mock private FenceAlertInvalidationService fenceAlertInvalidationService;
 
@@ -56,7 +57,8 @@ class SiteApplicationServiceTest {
     void setUp() {
         service = new SiteApplicationService(siteRepository, fenceRepository,
                 livestockRepository, alertRepository, siteAdjacencyRepository,
-                fenceApplicationService, fenceQuotaPort, fenceAlertInvalidationService);
+                fenceApplicationService, fenceParticipationService, fenceQuotaPort,
+                fenceAlertInvalidationService);
     }
 
     @Test

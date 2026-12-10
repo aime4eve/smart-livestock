@@ -10961,6 +10961,30 @@ abstract class AppLocalizations {
   /// **'新密码至少 8 位，且须包含大写字母、小写字母、数字和特殊符号'**
   String get errorPasswordWeak;
 
+  /// No description provided for @errorSiteQuotaExceeded.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏配额不足，无法创建'**
+  String get errorSiteQuotaExceeded;
+
+  /// No description provided for @errorFenceInvalidField.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求包含不允许的字段'**
+  String get errorFenceInvalidField;
+
+  /// No description provided for @errorBoundaryZonesOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全边界缩小后仍有区域越界，保存已拒绝'**
+  String get errorBoundaryZonesOutside;
+
+  /// No description provided for @errorFenceDeleteAlertsNotAllowed.
+  ///
+  /// In zh, this message translates to:
+  /// **'三级农场不允许物理删除告警历史'**
+  String get errorFenceDeleteAlertsNotAllowed;
+
   /// No description provided for @loginCopyEnrollmentInfo.
   ///
   /// In zh, this message translates to:

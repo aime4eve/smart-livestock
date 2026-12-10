@@ -5886,6 +5886,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorPasswordWeak => '新密码至少 8 位，且须包含大写字母、小写字母、数字和特殊符号';
 
   @override
+  String get errorSiteQuotaExceeded => '围栏配额不足，无法创建';
+
+  @override
+  String get errorFenceInvalidField => '请求包含不允许的字段';
+
+  @override
+  String get errorBoundaryZonesOutside => '安全边界缩小后仍有区域越界，保存已拒绝';
+
+  @override
+  String get errorFenceDeleteAlertsNotAllowed => '三级农场不允许物理删除告警历史';
+
+  @override
   String get loginCopyEnrollmentInfo => '复制登记信息（发给厂商）';
 
   @override

@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -44,6 +45,7 @@ public class SiteApplicationService {
     private final AlertRepository alertRepository;
     private final SiteAdjacencyRepository siteAdjacencyRepository;
     private final FenceApplicationService fenceApplicationService;
+    private final FenceParticipationService fenceParticipationService;
     private final FenceQuotaPort fenceQuotaPort;
     private final FenceAlertInvalidationService fenceAlertInvalidationService;
 
@@ -53,6 +55,11 @@ public class SiteApplicationService {
                 .sorted(Comparator.comparing(Site::getId))
                 .map(site -> summary(farmId, site))
                 .toList();
+    }
+
+    /** Persist the wizard geometry source for later edit-time echo. */
+    private static Map<String, Object> sourceMetadata(String source) {
+        return source == null || source.isBlank() ? null : Map.of("source", source);
     }
 
     @Transactional
@@ -79,13 +86,18 @@ public class SiteApplicationService {
         if (command.boundary() != null) {
             fenceApplicationService.createFence(new CreateFenceCommand(
                     farmId, name, command.boundary().vertices(), null,
-                    "boundary", "polygon", null, site.getId(), false));
+                    "boundary", "polygon", sourceMetadata(command.boundary().source()),
+                    site.getId(), false));
         }
         if (command.zones() != null) {
             for (CreateSiteCommand.ZoneInput zone : command.zones()) {
-                fenceApplicationService.createFence(new CreateFenceCommand(
+                FenceDto created = fenceApplicationService.createFence(new CreateFenceCommand(
                         farmId, zone.name(), zone.vertices(), null,
-                        "sub", "polygon", null, site.getId(), "ALERTS".equals(zone.mode())));
+                        "sub", "polygon", sourceMetadata(zone.source()),
+                        site.getId(), "ALERTS".equals(zone.mode())));
+                if ("OFF".equals(zone.mode())) {
+                    fenceParticipationService.changeMode(farmId, created.id(), "OFF");
+                }
             }
         }
         return detail(farmId, site);
@@ -107,7 +119,8 @@ public class SiteApplicationService {
             }
             site.setStatus(next);
             site = siteRepository.save(site);
-            log.info("audit.site.status farmId={} siteId={} status={}", farmId, siteId, next);
+            log.info("audit.site.{} farmId={} siteId={}", "DISABLED".equals(next) ? "disable" : "enable",
+                    farmId, siteId);
         }
         return detail(farmId, site);
     }
@@ -127,6 +140,9 @@ public class SiteApplicationService {
             fenceApplicationService.deleteBoundary(boundary.getId());
         }
         siteAdjacencyRepository.deleteBySiteId(siteId);
+        // Soft-deleted livestock keep their historical row; clear the site FK
+        // so the physical site delete cannot trip fk_livestock_site_farm.
+        livestockRepository.clearSiteId(siteId);
         siteRepository.deleteById(siteId);
         log.info("audit.site.delete farmId={} siteId={}", farmId, siteId);
     }

@@ -34,13 +34,13 @@ public class LivestockSiteService {
         Site site = siteRepository.findById(siteId)
                 .filter(s -> farmId.equals(s.getFarmId()) && s.isActive())
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.site.notFound"));
-        List<Livestock> livestock = livestockIds.stream()
-                .distinct()
-                .map(id -> livestockRepository.findById(id)
-                        .filter(l -> farmId.equals(l.getFarmId()))
-                        .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                                "牲畜不存在: " + id)))
+        List<Long> distinctIds = livestockIds.stream().distinct().toList();
+        List<Livestock> livestock = livestockRepository.findAllByIdIn(distinctIds).stream()
+                .filter(l -> farmId.equals(l.getFarmId()))
                 .toList();
+        if (livestock.size() != distinctIds.size()) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.livestock.notFound");
+        }
         for (Livestock animal : livestock) {
             animal.setSiteId(site.getId());
             livestockRepository.save(animal);

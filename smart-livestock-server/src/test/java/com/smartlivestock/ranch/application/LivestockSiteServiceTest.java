@@ -46,7 +46,7 @@ class LivestockSiteServiceTest {
         cow.setId(10L);
         cow.setFarmId(FARM_ID);
         when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site));
-        when(livestockRepository.findById(10L)).thenReturn(Optional.of(cow));
+        when(livestockRepository.findAllByIdIn(List.of(10L))).thenReturn(List.of(cow));
         when(livestockRepository.save(any(Livestock.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.assign(FARM_ID, List.of(10L), SITE_ID);
@@ -67,7 +67,7 @@ class LivestockSiteServiceTest {
         Site site = new Site(FARM_ID, "A");
         site.setId(SITE_ID);
         when(siteRepository.findById(SITE_ID)).thenReturn(Optional.of(site));
-        when(livestockRepository.findById(99L)).thenReturn(Optional.empty());
+        when(livestockRepository.findAllByIdIn(List.of(99L))).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.assign(FARM_ID, List.of(99L), SITE_ID))
                 .isInstanceOf(ApiException.class);

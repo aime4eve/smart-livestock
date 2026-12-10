@@ -6034,6 +6034,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'New password must be at least 8 characters and include upper-case, lower-case, digits and special characters';
 
   @override
+  String get errorSiteQuotaExceeded => 'Fence quota exceeded; cannot create';
+
+  @override
+  String get errorFenceInvalidField =>
+      'Request contains a field that is not allowed';
+
+  @override
+  String get errorBoundaryZonesOutside =>
+      'Shrinking the boundary would leave zones outside; rejected';
+
+  @override
+  String get errorFenceDeleteAlertsNotAllowed =>
+      'Physical alert deletion is not allowed on three-level farms';
+
+  @override
   String get loginCopyEnrollmentInfo =>
       'Copy registration info (send to vendor)';
 

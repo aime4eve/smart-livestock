@@ -4,6 +4,7 @@ import com.smartlivestock.ranch.application.FenceApplicationService;
 import com.smartlivestock.ranch.application.FenceParticipationService;
 import com.smartlivestock.ranch.application.FenceTrackDraftService;
 import com.smartlivestock.ranch.application.FenceTrackParseService;
+import com.smartlivestock.ranch.application.SiteApplicationService;
 import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftCandidatesDto;
@@ -104,6 +105,9 @@ class FenceControllerTest {
     private FenceTrackDraftService fenceTrackDraftService;
 
     @Mock
+    private SiteApplicationService siteApplicationService;
+
+    @Mock
     private IdentityQueryPort identityQueryPort;
 
     @Mock
@@ -133,11 +137,12 @@ class FenceControllerTest {
         context.registerBean(FenceApplicationService.class, () -> fenceApplicationService);
         context.registerBean(FenceTrackParseService.class, () -> fenceTrackParseService);
         context.registerBean(FenceTrackDraftService.class, () -> fenceTrackDraftService);
+        context.registerBean(SiteApplicationService.class, () -> siteApplicationService);
         context.registerBean(IdentityQueryPort.class, () -> identityQueryPort);
         context.registerBean(AppOwnershipGuard.class, () -> ownershipGuard);
         context.registerBean(FenceController.class, () -> new FenceController(
                 fenceApplicationService, fenceParticipationService, fenceTrackParseService,
-                fenceTrackDraftService, identityQueryPort, ownershipGuard));
+                fenceTrackDraftService, siteApplicationService, identityQueryPort, ownershipGuard));
         context.refresh();
 
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
@@ -521,6 +526,23 @@ class FenceControllerTest {
 
             verifyNoInteractions(fenceTrackDraftService);
         }
+    }
+
+    @Test
+    void ownerRemovesBoundaryAndGetsUpdatedSiteDetail() throws Exception {
+        loginAs(9L, "ROLE_OWNER");
+        givenFarmOwned();
+        when(fenceApplicationService.removeBoundary(FARM_ID, 55L)).thenReturn(3L);
+        when(siteApplicationService.getSite(FARM_ID, 3L)).thenReturn(
+                new com.smartlivestock.ranch.application.dto.SiteDetailDto(
+                        3L, "Area", "ACTIVE", null, List.of(), 0L, 0L, false));
+
+        mvc.perform(post(BASE + "/55/remove-boundary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(3))
+                .andExpect(jsonPath("$.data.name").value("Area"));
+
+        verify(fenceApplicationService).removeBoundary(FARM_ID, 55L);
     }
 
     // ── Test assembly ────────────────────────────────────────────────

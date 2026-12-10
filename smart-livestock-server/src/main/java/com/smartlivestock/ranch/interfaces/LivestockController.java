@@ -9,7 +9,9 @@ import com.smartlivestock.ranch.application.service.LivestockMovementSummaryServ
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService.MovementSummary;
 import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.platform.web.QuotaCheck;
+import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
+import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -112,12 +114,9 @@ public class LivestockController {
     public ResponseEntity<ApiResponse<Void>> assignSite(@PathVariable Long farmId,
                                                         @RequestBody Map<String, Object> body) {
         Long siteId = body.get("siteId") instanceof Number n ? n.longValue() : null;
-        List<Long> ids = body.get("livestockIds") instanceof List<?> raw
-                ? raw.stream().filter(Number.class::isInstance).map(n -> ((Number) n).longValue()).toList()
-                : List.of();
+        List<Long> ids = parseLivestockIds(body.get("livestockIds"));
         if (siteId == null) {
-            throw new com.smartlivestock.shared.common.ApiException(
-                    com.smartlivestock.shared.common.ErrorCode.VALIDATION_ERROR, "error.site.notFound");
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.idRequired");
         }
         appOwnershipGuard.requireSiteInFarm(siteId, farmId);
         livestockSiteService.assign(farmId, ids, siteId);
@@ -156,5 +155,23 @@ public class LivestockController {
         appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         livestockApplicationService.deleteLivestock(livestockId);
         return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
+    /** Reject silent dropping: every id must be a JSON number. */
+    private static List<Long> parseLivestockIds(Object raw) {
+        if (raw == null) {
+            return List.of();
+        }
+        if (!(raw instanceof List<?> list)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.livestock.invalidBatch");
+        }
+        return list.stream()
+                .map(item -> {
+                    if (!(item instanceof Number n)) {
+                        throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.livestock.invalidBatch");
+                    }
+                    return n.longValue();
+                })
+                .toList();
     }
 }

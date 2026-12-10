@@ -89,11 +89,14 @@ class AppOwnershipGuardTest {
         // The echoed id naturally differs between the two calls; the MESSAGE
         // TEMPLATE before it must not — a suffix like "不存在于该牧场" would
         // let a caller enumerate which ids exist in someone else's scope.
-        String unknownTemplate = unknown.getMessage()
-                .substring(0, unknown.getMessage().lastIndexOf(": "));
-        String foreignTemplate = foreign.getMessage()
-                .substring(0, foreign.getMessage().lastIndexOf(": "));
+        String unknownTemplate = templateOf(unknown.getMessage());
+        String foreignTemplate = templateOf(foreign.getMessage());
         assertThat(foreignTemplate).as("message template").isEqualTo(unknownTemplate);
+    }
+
+    private static String templateOf(String message) {
+        int suffix = message.lastIndexOf(": ");
+        return suffix < 0 ? message : message.substring(0, suffix);
     }
 
     @Nested

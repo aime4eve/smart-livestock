@@ -130,7 +130,7 @@ public class FenceApplicationService {
     @Transactional(readOnly = true)
     public FenceDto getFence(Long id, Long livestockId) {
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         Livestock livestock = loadLivestock(fence.getFarmId(), livestockId);
         return FenceDto.from(fence, 0, realtimeDistance(fence, livestock));
     }
@@ -230,7 +230,7 @@ public class FenceApplicationService {
     public FenceDto updateSite(Long farmId, Long fenceId, Long siteId, Integer expectedVersion) {
         Fence fence = fenceRepository.findById(fenceId)
                 .filter(f -> farmId.equals(f.getFarmId()))
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + fenceId));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         if (isBoundary(fence)) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
         }
@@ -254,6 +254,7 @@ public class FenceApplicationService {
         }
         signalRevisionService.bumpStatus(farmId, SignalEventType.FENCE_SIGNAL_CHANGED, "FENCE", fenceId);
         signalRevisionService.bumpFenceGeometry(farmId, SignalEventType.FENCE_GEOMETRY_CHANGED, "FENCE", fenceId);
+        log.info("audit.zone.siteTransfer farmId={} fenceId={} siteId={}", farmId, fenceId, siteId);
         return FenceDto.from(saved);
     }
 
@@ -262,7 +263,7 @@ public class FenceApplicationService {
         validateVertices(command.vertices());
         fenceGeometryValidator.validateFence(command.vertices());
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         if (isBoundary(fence)) {
             java.util.List<java.util.List<GpsCoordinate>> childZones =
                     fenceRepository.findByFarmId(fence.getFarmId()).stream()
@@ -320,7 +321,7 @@ public class FenceApplicationService {
                                       String name, String color, String shape, int version) {
         validateVertices(vertices);
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         fence.setName(name);
         fence.setVertices(vertices);
         fence.setColor(color);
@@ -367,7 +368,10 @@ public class FenceApplicationService {
     @Transactional
     public FenceDeletionResult deleteFence(Long id, boolean deleteAlerts) {
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        if (deleteAlerts && isThreeLevel(fence.getFarmId())) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.deleteAlertsNotAllowed");
+        }
         String resolvedType = isBoundary(fence) ? "FENCE_DISABLED" : "ZONE_DELETED";
         if (isBoundary(fence)) {
             requireNoZones(fence);
@@ -379,7 +383,7 @@ public class FenceApplicationService {
     @Transactional
     public FenceDeletionResult deleteZone(Long id) {
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         if (isBoundary(fence)) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.boundary.hasZones");
         }
@@ -390,7 +394,7 @@ public class FenceApplicationService {
     @Transactional
     public FenceDeletionResult deleteBoundary(Long id) {
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         if (!isBoundary(fence)) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
         }
@@ -398,18 +402,22 @@ public class FenceApplicationService {
         return doDelete(fence, false, "FENCE_DISABLED");
     }
 
-    /** P4: remove a boundary and downgrade the site; zones stay. */
+    /**
+     * P4: remove a boundary and downgrade the site; zones stay.
+     *
+     * @return the site id the removed boundary belonged to
+     */
     @Transactional
-    public FenceDeletionResult removeBoundary(Long farmId, Long siteId) {
-        Fence boundary = fenceRepository.findByFarmId(farmId).stream()
+    public Long removeBoundary(Long farmId, Long fenceId) {
+        Fence boundary = fenceRepository.findById(fenceId)
+                .filter(f -> farmId.equals(f.getFarmId()))
                 .filter(this::isBoundary)
-                .filter(f -> siteId.equals(f.getSiteId()))
-                .findFirst()
                 .orElseThrow(() -> new ApiException(
-                        ErrorCode.RESOURCE_NOT_FOUND, "error.fence.siteNotFound"));
-        FenceDeletionResult result = doDelete(boundary, false, "FENCE_DISABLED");
-        log.info("audit.boundary.remove farmId={} siteId={} fenceId={}", farmId, siteId, boundary.getId());
-        return result;
+                        ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        Long siteId = boundary.getSiteId();
+        doDelete(boundary, false, "FENCE_DISABLED");
+        log.info("audit.boundary.remove farmId={} siteId={} fenceId={}", farmId, siteId, fenceId);
+        return siteId;
     }
 
     private FenceDeletionResult doDelete(Fence fence, boolean deleteAlerts, String resolvedType) {
