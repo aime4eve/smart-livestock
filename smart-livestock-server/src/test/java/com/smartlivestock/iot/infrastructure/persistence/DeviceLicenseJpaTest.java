@@ -40,6 +40,12 @@ class DeviceLicenseJpaTest {
 
     @Test
     void activateThenRevokeKeepsCreatedAtAndEndsRevoked() {
+        // The remote testbed DB persists across runs; purge any leftovers for
+        // the fixed deviceId so the test is idempotent (issue #69).
+        springDataLicenseRepository.deleteAll(
+                springDataLicenseRepository.findByDeviceId(42L));
+        springDataLicenseRepository.flush();
+
         Instant expiresAt = Instant.now().plus(365, ChronoUnit.DAYS);
         DeviceLicense license = new DeviceLicense(42L, 7L, "license-key-#69", expiresAt);
         DeviceLicense saved = licenseRepository.save(license);
