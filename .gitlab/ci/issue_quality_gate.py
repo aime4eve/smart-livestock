@@ -15,6 +15,7 @@ Environment:
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -36,6 +37,9 @@ REQUIRED = [
     "实际结果",
     "截图或录屏",
 ]
+
+PLACEHOLDER_LINE = re.compile(r"^\s*[-*]?\s*[^：:]{1,40}[：:]\s*$")
+ORDER_ONLY = re.compile(r"^\s*\d+[.、)]\s*$")
 
 
 def api(method, path, data=None):
@@ -79,8 +83,13 @@ def is_filled(text):
     for line in cleaned.splitlines():
         value = line.strip().lstrip("-*").strip()
         value = value.replace("[ ]", "").replace("[x]", "").strip()
-        if value and value not in {"-", "无", "N/A", "n/a"}:
-            return True
+        if not value or value in {"-", "无", "N/A", "n/a"}:
+            continue
+        if ORDER_ONLY.match(value):
+            continue
+        if PLACEHOLDER_LINE.match(value):
+            continue
+        return True
     return False
 
 
