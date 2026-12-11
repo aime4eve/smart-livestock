@@ -214,7 +214,7 @@ public class SiteApplicationService {
                 site.getId(),
                 site.getName(),
                 site.getStatus(),
-                boundary == null ? 0.0 : FenceDto.from(boundary).areaHectares(),
+                boundary == null ? null : FenceDto.from(boundary).areaHectares(),
                 zones.size(),
                 (int) zones.stream().filter(f -> f.isActive() && f.isAlertOnExit()).count(),
                 livestockRepository.countByFarmIdAndSiteId(farmId, site.getId()),

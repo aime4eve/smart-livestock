@@ -5,7 +5,7 @@ public record SiteSummaryDto(
         Long id,
         String name,
         String status,
-        double boundaryAreaHectares,
+        Double boundaryAreaHectares,
         int zoneCount,
         int participatingZoneCount,
         long livestockCount,
