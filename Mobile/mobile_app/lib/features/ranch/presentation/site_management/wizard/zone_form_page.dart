@@ -24,6 +24,7 @@ class ZoneFormPage extends ConsumerStatefulWidget {
     this.boundary,
     this.siteId,
     this.editing,
+    this.draft,
     this.onMoveSite,
   });
 
@@ -32,6 +33,7 @@ class ZoneFormPage extends ConsumerStatefulWidget {
   final List<LatLng>? boundary;
   final String? siteId;
   final SiteGeometry? editing;
+  final ZoneDraft? draft;
   final void Function(SiteGeometry zone)? onMoveSite;
 
   @override
@@ -43,8 +45,13 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
   late List<LatLng> _points;
   String _mode = 'STATUS_ONLY';
   String? _source;
+  late String? _siteId;
+  late String _siteName;
+  late List<LatLng>? _boundary;
   bool _ackNoBoundary = false;
   bool _saving = false;
+  bool _clipping = false;
+  List<LatLng>? _clipOriginal;
 
   bool get _wizardMode => widget.siteId == null;
 
@@ -52,12 +59,20 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
   void initState() {
     super.initState();
     _points = [...widget.initialPoints];
+    _siteId = widget.siteId;
+    _siteName = widget.siteName;
+    _boundary = widget.boundary;
     final editing = widget.editing;
     if (editing != null) {
       _nameController.text = editing.name;
       _mode = editing.mode;
       _points = [...editing.points];
       _source = editing.source;
+    } else if (widget.draft != null) {
+      _nameController.text = widget.draft!.name;
+      _mode = widget.draft!.mode;
+      _points = [...widget.draft!.points];
+      _source = widget.draft!.source;
     }
   }
 
@@ -89,6 +104,50 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
         key: const ValueKey('zone-form-page'),
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
+          if (_siteId != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceAlt,
+                borderRadius: AppRadius.mdAll,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.fenceZoneSite,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Text(
+                          _siteName,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.editing != null)
+                    TextButton(
+                      key: const ValueKey('zone-form-change-site'),
+                      onPressed: _changeSite,
+                      child: Text(l10n.fenceZoneChangeSite),
+                    )
+                  else
+                    Text(
+                      l10n.fenceZoneSiteFromEntry,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           TextField(
             key: const ValueKey('zone-form-name'),
             controller: _nameController,
@@ -157,7 +216,71 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
                   color: validation.ok ? AppColors.successStrong : AppColors.danger,
                 ),
           ),
-          if (widget.boundary == null)
+          if (_boundary != null && _clipOriginal != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.fenceZoneClipResult(
+                _siteName,
+                SiteGeo.areaHectares(_points).toStringAsFixed(1),
+              ),
+              key: const ValueKey('zone-form-clip-result'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.infoStrong,
+                  ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('zone-form-apply-clip'),
+                    onPressed: () {
+                      setState(() => _clipOriginal = null);
+                      SiteToast.show(context, l10n.fenceZoneClipApplied);
+                    },
+                    child: Text(l10n.fenceZoneApplyClip),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const ValueKey('zone-form-cancel-clip'),
+                    onPressed: () => setState(() {
+                      _points = [..._clipOriginal!];
+                      _clipOriginal = null;
+                    }),
+                    child: Text(l10n.fenceZoneCancelClip),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (_boundary != null &&
+              !validation.ok &&
+              _points.length >= 3) ...[
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              key: const ValueKey('zone-form-clip-preview'),
+              onPressed: _clipping ? null : _clip,
+              child: Text(l10n.fenceZoneClipPreview),
+            ),
+          ],
+          if (_points.length >= 3 &&
+              SiteGeo.equivalentRadiusMeters(_points) <= 50) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.warningSoft,
+                borderRadius: AppRadius.mdAll,
+              ),
+              child: Text(
+                l10n.fenceSmallFenceApproachUnavailable,
+                key: const ValueKey('zone-form-small-fence'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+          if (_boundary == null)
             CheckboxListTile(
               key: const ValueKey('zone-form-ack-no-boundary'),
               contentPadding: EdgeInsets.zero,
@@ -180,7 +303,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     if (source == 'MANUAL') {
       setState(() {
         _source = source;
-        final boundary = widget.boundary;
+        final boundary = _boundary;
         _points = boundary == null
             ? samplePolygonForSource(source)
             : insetPolygon(boundary, factor: 0.5);
@@ -191,12 +314,79 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     if (picked == null || !mounted) return;
     setState(() {
       _source = picked.source;
+      _clipOriginal = null;
       _points = picked.points;
     });
   }
 
+  Future<void> _changeSite() async {
+    final l10n = AppLocalizations.of(context)!;
+    final data = ref.read(siteManagementControllerProvider).value;
+    if (data == null) return;
+    final candidates = data.sites
+        .where((site) => site.active && site.id != _siteId)
+        .toList();
+    if (candidates.isEmpty) {
+      SiteToast.show(context, l10n.fenceZoneNoOtherSite);
+      return;
+    }
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.fenceZoneChangeSiteTitle,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.fenceZoneChangeSiteNote,
+              style: Theme.of(sheetContext).textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final site in candidates)
+              ListTile(
+                key: ValueKey('zone-change-site-${site.id}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(site.name),
+                subtitle: Text(
+                  site.boundaryAreaHectares == null
+                      ? l10n.fenceSiteNoBoundary
+                      : l10n.fenceSiteSubtitleBoundary(
+                          site.boundaryAreaHectares!.toStringAsFixed(1),
+                        ),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(site.id),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    final target = data.sites.where((site) => site.id == selected).firstOrNull;
+    final targetDetail = data.detailOf(selected);
+    if (target == null) return;
+    setState(() {
+      _siteId = selected;
+      _siteName = target.name;
+      _boundary = targetDetail?.boundary?.points;
+    });
+    SiteToast.show(context, l10n.fenceZoneChangedSite);
+  }
+
   _Validation _validation(AppLocalizations l10n) {
-    final boundary = widget.boundary;
+    final boundary = _boundary;
     if (_points.length < 3) {
       return _Validation(false, l10n.fenceZoneNeedVertices);
     }
@@ -220,6 +410,37 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
       true,
       l10n.fenceZoneInside(widget.siteName, area),
     );
+  }
+
+  Future<void> _clip() async {
+    final l10n = AppLocalizations.of(context)!;
+    final boundary = _boundary;
+    if (boundary == null) {
+      SiteToast.show(context, l10n.fenceZoneClipNoBoundary);
+      return;
+    }
+    setState(() => _clipping = true);
+    try {
+      final clipped = await ref.read(siteRepositoryProvider).clipZone(
+            boundary: boundary,
+            zone: _points,
+          );
+      if (!mounted) return;
+      if (clipped.length < 3) {
+        SiteToast.show(context, l10n.fenceZoneClipEmpty);
+        return;
+      }
+      setState(() {
+        _clipOriginal = [..._points];
+        _points = clipped;
+      });
+    } catch (error) {
+      if (mounted) {
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    } finally {
+      if (mounted) setState(() => _clipping = false);
+    }
   }
 
   Future<void> _save(BuildContext context) async {
@@ -256,9 +477,15 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
             );
         if (_mode != editing.mode) {
           await ref.read(siteRepositoryProvider).changeZoneMode(
-                widget.siteId!,
+                _siteId!,
                 editing.fenceId,
                 _mode,
+              );
+        }
+        if (_siteId != widget.siteId) {
+          await ref.read(siteRepositoryProvider).moveZoneToSite(
+                fenceId: editing.fenceId,
+                siteId: _siteId!,
               );
         }
       }

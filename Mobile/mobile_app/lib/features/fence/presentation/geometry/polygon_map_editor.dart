@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_toast.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -24,6 +25,8 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
     this.boundary,
     this.height = 240,
     this.minVertices = 3,
+    this.maxVertices = 12,
+    this.allowMapTap = false,
   });
 
   final List<LatLng> points;
@@ -31,6 +34,8 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
   final ValueChanged<List<LatLng>> onChanged;
   final double height;
   final int minVertices;
+  final int maxVertices;
+  final bool allowMapTap;
 
   @override
   ConsumerState<PolygonMapEditor> createState() => _PolygonMapEditorState();
@@ -135,27 +140,48 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
   }
 
   void _addVertex() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_screenPoints.length >= widget.maxVertices) {
+      SiteToast.show(context, l10n.fenceBoundaryMaxVertices);
+      return;
+    }
     setState(() {
       if (_screenPoints.length >= 2) {
-        final last = _screenPoints.last;
-        final first = _screenPoints.first;
-        _screenPoints.add(
+        var bestIndex = 0;
+        var bestDistance = 0.0;
+        for (var i = 0; i < _screenPoints.length; i++) {
+          final a = _screenPoints[i];
+          final b = _screenPoints[(i + 1) % _screenPoints.length];
+          final d = (a.latitude - b.latitude).abs() +
+              (a.longitude - b.longitude).abs();
+          if (d > bestDistance) {
+            bestDistance = d;
+            bestIndex = i;
+          }
+        }
+        final a = _screenPoints[bestIndex];
+        final b = _screenPoints[(bestIndex + 1) % _screenPoints.length];
+        _screenPoints.insert(
+          bestIndex + 1,
           LatLng(
-            (last.latitude + first.latitude) / 2,
-            (last.longitude + first.longitude) / 2,
+            (a.latitude + b.latitude) / 2,
+            (a.longitude + b.longitude) / 2,
           ),
         );
+        _selectedIndex = bestIndex + 1;
       } else {
         _screenPoints.add(_mapController.camera.center);
+        _selectedIndex = _screenPoints.length - 1;
       }
-      _selectedIndex = _screenPoints.length - 1;
     });
     _emit();
   }
 
   void _deleteSelected() {
-    if (_selectedIndex == null ||
-        _screenPoints.length <= widget.minVertices) {
+    final l10n = AppLocalizations.of(context)!;
+    if (_selectedIndex == null) return;
+    if (_screenPoints.length <= widget.minVertices) {
+      SiteToast.show(context, l10n.fenceBoundaryMinVertices);
       return;
     }
     setState(() {
@@ -206,6 +232,23 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                       ? _center
                       : _screenPoints.first,
                   initialZoom: 15,
+                  onTap: widget.allowMapTap
+                      ? (_, point) {
+                          if (_screenPoints.length >= widget.maxVertices) {
+                            SiteToast.show(
+                              context,
+                              AppLocalizations.of(context)!
+                                  .fenceBoundaryMaxVertices,
+                            );
+                            return;
+                          }
+                          setState(() {
+                            _screenPoints.add(point);
+                            _selectedIndex = _screenPoints.length - 1;
+                          });
+                          _emit();
+                        }
+                      : null,
                   interactionOptions: const InteractionOptions(
                     flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                   ),

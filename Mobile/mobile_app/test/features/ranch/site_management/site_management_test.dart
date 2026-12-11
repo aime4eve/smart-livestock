@@ -33,6 +33,10 @@ class _FakeSiteRepository implements SiteRepository {
   Future<List<SiteSummary>> loadSites() async => sites;
 
   @override
+  Future<SiteQuota> loadQuota() async =>
+      const SiteQuota(used: 3, limit: 10);
+
+  @override
   Future<SiteDetail> loadSite(String siteId) async => details[siteId]!;
 
   @override
@@ -91,6 +95,14 @@ class _FakeSiteRepository implements SiteRepository {
   }
 
   @override
+  Future<void> createBoundary({
+    required String siteId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    String? source,
+  }) async {}
+
+  @override
   Future<void> createZone({
     required String siteId,
     required String name,
@@ -117,6 +129,12 @@ class _FakeSiteRepository implements SiteRepository {
     required String siteId,
     int? expectedVersion,
   }) async {}
+
+  @override
+  Future<List<LatLng>> clipZone({
+    required List<LatLng> boundary,
+    required List<LatLng> zone,
+  }) async => zone;
 }
 
 const _points = [

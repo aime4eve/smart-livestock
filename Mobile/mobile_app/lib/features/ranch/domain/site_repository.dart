@@ -1,9 +1,12 @@
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:latlong2/latlong.dart';
 
 /// P4 site management data source. Farm-scoped: every call goes through
 /// [ApiClient.farmGet] and rebuilds on farm switch via the controller.
 abstract class SiteRepository {
   Future<List<SiteSummary>> loadSites();
+
+  Future<SiteQuota> loadQuota();
 
   Future<SiteDetail> loadSite(String siteId);
 
@@ -31,6 +34,13 @@ abstract class SiteRepository {
     List<Map<String, dynamic>> zones,
   });
 
+  Future<void> createBoundary({
+    required String siteId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    String? source,
+  });
+
   Future<void> createZone({
     required String siteId,
     required String name,
@@ -50,5 +60,10 @@ abstract class SiteRepository {
     required String fenceId,
     required String siteId,
     int? expectedVersion,
+  });
+
+  Future<List<LatLng>> clipZone({
+    required List<LatLng> boundary,
+    required List<LatLng> zone,
   });
 }

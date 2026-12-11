@@ -167,12 +167,16 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
           PolygonMapEditor(
             points: _draft.boundary!,
             height: 220,
+            allowMapTap: _draft.boundarySource == 'MANUAL',
             onChanged: (points) => setState(() => _draft.boundary = points),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             l10n.fenceWizardBoundaryGenerated('${_draft.boundary!.length}'),
             style: Theme.of(context).textTheme.bodySmall,
+          ),
+          _OverlapWarning(
+            overlap: _maxOverlap(),
           ),
         ],
         const SizedBox(height: AppSpacing.sm),
@@ -251,6 +255,11 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
                     ),
                   ),
                   IconButton(
+                    key: ValueKey('site-wizard-zone-edit-${zone.name}'),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    onPressed: () => _editZone(zone),
+                  ),
+                  IconButton(
                     key: ValueKey('site-wizard-zone-delete-${zone.name}'),
                     icon: const Icon(Icons.delete_outline, size: 18),
                     onPressed: () => setState(() => _draft.zones.remove(zone)),
@@ -277,6 +286,45 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
         _ => l10n.fenceZoneModeHintOff,
       };
 
+  Future<void> _editZone(ZoneDraft zone) async {
+    final edited = await Navigator.of(context).push<ZoneDraft>(
+      MaterialPageRoute(
+        builder: (_) => ZoneFormPage(
+          siteName: _draft.name,
+          initialPoints: zone.points,
+          boundary: _draft.boundary,
+          draft: zone,
+        ),
+      ),
+    );
+    if (edited == null || !mounted) return;
+    setState(() {
+      final index = _draft.zones.indexOf(zone);
+      if (index >= 0) _draft.zones[index] = edited;
+    });
+    if (mounted) {
+      SiteToast.show(context, AppLocalizations.of(context)!.fenceZoneSaved);
+    }
+  }
+
+  ({String site, double percent})? _maxOverlap() {
+    final boundary = _draft.boundary;
+    if (boundary == null || boundary.length < 3) return null;
+    final data = ref.read(siteManagementControllerProvider).value;
+    if (data == null) return null;
+    ({String site, double percent})? best;
+    for (final site in data.sites) {
+      final other = data.detailOf(site.id)?.boundary;
+      if (other == null || other.points.length < 3) continue;
+      final percent = SiteGeo.overlapPercent(boundary, other.points);
+      if (best == null || percent > best.percent) {
+        best = (site: site.name, percent: percent);
+      }
+    }
+    if (best == null || best.percent < 0.5) return null;
+    return best;
+  }
+
   Future<void> _addZone() async {
     final boundary = _draft.boundary;
     final points = boundary == null
@@ -291,7 +339,15 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
         ),
       ),
     );
-    if (zone != null) setState(() => _draft.zones.add(zone));
+    if (zone != null) {
+      setState(() => _draft.zones.add(zone));
+      if (mounted) {
+        SiteToast.show(
+          context,
+          AppLocalizations.of(context)!.fenceZoneStaged,
+        );
+      }
+    }
   }
 
   Future<void> _next(BuildContext context) async {
@@ -388,6 +444,29 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
       ),
     );
     if (discard == true && context.mounted) Navigator.of(context).pop();
+  }
+}
+
+class _OverlapWarning extends StatelessWidget {
+  const _OverlapWarning({required this.overlap});
+
+  final ({String site, double percent})? overlap;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = overlap;
+    if (value == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: _HintCard(
+        text: l10n.fenceWizardOverlap(
+          value.site,
+          value.percent.toStringAsFixed(0),
+        ),
+        warning: true,
+      ),
+    );
   }
 }
 

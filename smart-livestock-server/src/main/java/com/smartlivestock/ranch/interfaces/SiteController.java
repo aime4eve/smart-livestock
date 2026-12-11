@@ -1,8 +1,10 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.SiteApplicationService;
+import com.smartlivestock.ranch.application.service.ZoneClipService;
 import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
+import com.smartlivestock.ranch.application.dto.SiteQuotaDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
@@ -27,6 +29,7 @@ import java.util.Map;
 public class SiteController {
 
     private final SiteApplicationService siteApplicationService;
+    private final ZoneClipService zoneClipService;
     private final IdentityQueryPort identityQueryPort;
     private final AppOwnershipGuard appOwnershipGuard;
 
@@ -45,6 +48,24 @@ public class SiteController {
     public ResponseEntity<ApiResponse<List<SiteSummaryDto>>> listSites(@PathVariable Long farmId) {
         verifyFarmOwnership(farmId);
         return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.listSites(farmId)));
+    }
+
+    @PostMapping("/clip-zone")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> clipZone(
+            @PathVariable Long farmId, @RequestBody Map<String, Object> body) {
+        verifyFarmOwnership(farmId);
+        List<GpsCoordinate> boundary = parseVertexList(body.get("boundaryVertices"));
+        List<GpsCoordinate> zone = parseVertexList(body.get("zoneVertices"));
+        List<GpsCoordinate> clipped = zoneClipService.clip(boundary, zone);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("vertices", clipped)));
+    }
+
+    @GetMapping("/quota")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<SiteQuotaDto>> quota(@PathVariable Long farmId) {
+        verifyFarmOwnership(farmId);
+        return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.quota(farmId)));
     }
 
     @PostMapping
@@ -191,6 +212,13 @@ public class SiteController {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidParticipation");
         }
         return mode;
+    }
+
+    private List<GpsCoordinate> parseVertexList(Object raw) {
+        if (!(raw instanceof List<?> list)) {
+            throw invalidGeometry();
+        }
+        return parseVertices(list);
     }
 
     @SuppressWarnings("unchecked")

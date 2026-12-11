@@ -18,14 +18,17 @@ class SiteManagementData {
   const SiteManagementData({
     required this.sites,
     required this.details,
+    this.quota,
   });
 
   const SiteManagementData.empty()
       : sites = const [],
-        details = const {};
+        details = const {},
+        quota = null;
 
   final List<SiteSummary> sites;
   final Map<String, SiteDetail> details;
+  final SiteQuota? quota;
 
   SiteDetail? detailOf(String siteId) => details[siteId];
 }
@@ -85,13 +88,18 @@ class SiteManagementController extends FarmScopedAsyncNotifier<SiteManagementDat
 
   Future<SiteManagementData> _load() async {
     final repository = ref.read(siteRepositoryProvider);
-    final sites = await repository.loadSites();
+    final results = await Future.wait([
+      repository.loadSites(),
+      repository.loadQuota(),
+    ]);
+    final sites = results[0] as List<SiteSummary>;
     final details = await Future.wait(
       sites.map((site) => repository.loadSite(site.id)),
     );
     return SiteManagementData(
       sites: sites,
       details: {for (final detail in details) detail.id: detail},
+      quota: results[1] as SiteQuota,
     );
   }
 }

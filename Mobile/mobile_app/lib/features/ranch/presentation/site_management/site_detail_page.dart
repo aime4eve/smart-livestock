@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/boundary_editor_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
@@ -76,10 +77,8 @@ class SiteDetailPage extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               _BoundaryCard(
                 detail: current,
-                onEdit: onEditBoundary ??
-                    (current.boundary == null
-                        ? null
-                        : () => _editBoundary(context, current)),
+                overlap: _maxOverlap(data, current),
+                onEdit: onEditBoundary ?? () => _editBoundary(context, current),
                 onRemove: () => _removeBoundary(context, ref, current),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -112,15 +111,33 @@ class SiteDetailPage extends ConsumerWidget {
     );
   }
 
+  ({String site, double percent})? _maxOverlap(
+    SiteManagementData data,
+    SiteDetail current,
+  ) {
+    final boundary = current.boundary;
+    if (boundary == null || boundary.points.length < 3) return null;
+    ({String site, double percent})? best;
+    for (final site in data.sites) {
+      if (site.id == current.id) continue;
+      final other = data.detailOf(site.id)?.boundary;
+      if (other == null || other.points.length < 3) continue;
+      final percent = SiteGeo.overlapPercent(boundary.points, other.points);
+      if (best == null || percent > best.percent) {
+        best = (site: site.name, percent: percent);
+      }
+    }
+    if (best == null || best.percent < 0.5) return null;
+    return best;
+  }
+
   Future<void> _editBoundary(BuildContext context, SiteDetail detail) async {
-    final boundary = detail.boundary;
-    if (boundary == null) return;
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => BoundaryEditorPage(
           siteId: detail.id,
           siteName: detail.name,
-          boundary: boundary,
+          boundary: detail.boundary,
           zones: detail.zones,
         ),
       ),
@@ -136,7 +153,7 @@ class SiteDetailPage extends ConsumerWidget {
     final points = boundary == null
         ? samplePolygonForSource('MANUAL')
         : insetPolygon(boundary, factor: 0.5);
-    await Navigator.of(context).push<bool>(
+    final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => ZoneFormPage(
           siteName: detail.name,
@@ -146,6 +163,9 @@ class SiteDetailPage extends ConsumerWidget {
         ),
       ),
     );
+    if (created == true && context.mounted) {
+      SiteToast.show(context, AppLocalizations.of(context)!.fenceZoneAdded);
+    }
   }
 
   Future<void> _editZone(
@@ -154,7 +174,7 @@ class SiteDetailPage extends ConsumerWidget {
     SiteDetail detail,
     SiteGeometry zone,
   ) async {
-    await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => ZoneFormPage(
           siteName: detail.name,
@@ -165,6 +185,9 @@ class SiteDetailPage extends ConsumerWidget {
         ),
       ),
     );
+    if (saved == true && context.mounted) {
+      SiteToast.show(context, AppLocalizations.of(context)!.fenceZoneSaved);
+    }
   }
 
   Future<void> _rename(
@@ -398,6 +421,9 @@ class SiteDetailPage extends ConsumerWidget {
       await ref
           .read(siteManagementControllerProvider.notifier)
           .deleteZone(detail.id, zone.fenceId);
+      if (context.mounted) {
+        SiteToast.show(context, l10n.fenceZoneDeleted);
+      }
     } catch (error) {
       if (context.mounted) {
         SiteToast.show(context, userFacingErrorMessage(error, l10n));
@@ -515,11 +541,13 @@ Future<bool?> _confirm(
 class _BoundaryCard extends StatelessWidget {
   const _BoundaryCard({
     required this.detail,
+    required this.overlap,
     required this.onEdit,
     required this.onRemove,
   });
 
   final SiteDetail detail;
+  final ({String site, double percent})? overlap;
   final VoidCallback? onEdit;
   final VoidCallback onRemove;
 
@@ -574,7 +602,12 @@ class _BoundaryCard extends StatelessWidget {
           ),
           _InfoRow(
             label: l10n.fenceSiteBoundaryOverlap,
-            value: l10n.fenceSiteBoundaryOverlapNone,
+            value: overlap == null
+                ? l10n.fenceSiteBoundaryOverlapNone
+                : l10n.fenceSiteBoundaryOverlapValue(
+                    overlap!.percent.toStringAsFixed(0),
+                  ),
+            warning: overlap != null,
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -833,10 +866,15 @@ class _SettingRow extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.warning = false,
+  });
 
   final String label;
   final String value;
+  final bool warning;
 
   @override
   Widget build(BuildContext context) {
@@ -846,7 +884,12 @@ class _InfoRow extends StatelessWidget {
         children: [
           Text(label, style: Theme.of(context).textTheme.bodySmall),
           const Spacer(),
-          Text(value, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: warning ? AppColors.warningStrong : null,
+                ),
+          ),
         ],
       ),
     );

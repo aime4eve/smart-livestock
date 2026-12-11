@@ -52,9 +52,17 @@ class SiteManagementListPage extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             _IntroCard(text: l10n.fenceSiteIntro),
-            if (quotaText != null) ...[
+            if (quotaText != null ||
+                async.value?.quota?.limit != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(quotaText!, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                quotaText ??
+                    l10n.fenceSiteQuotaUsage(
+                      '${async.value!.quota!.used}',
+                      '${async.value!.quota!.limit}',
+                    ),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
             const SizedBox(height: AppSpacing.md),
             async.when(

@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.SiteApplicationService;
+import com.smartlivestock.ranch.application.service.ZoneClipService;
 import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
@@ -58,6 +59,7 @@ class SiteControllerTest {
     private static final String BASE = "/api/v1/farms/" + FARM_ID + "/sites";
 
     @Mock private SiteApplicationService siteApplicationService;
+    @Mock private ZoneClipService zoneClipService;
     @Mock private IdentityQueryPort identityQueryPort;
     @Mock private LivestockRepository livestockRepository;
     @Mock private FenceRepository fenceRepository;
@@ -72,7 +74,7 @@ class SiteControllerTest {
         AppOwnershipGuard guard = new AppOwnershipGuard(
                 livestockRepository, fenceRepository, alertRepository, siteRepository);
         SiteController controller = new SiteController(
-                siteApplicationService, identityQueryPort, guard);
+                siteApplicationService, zoneClipService, identityQueryPort, guard);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(
                         new P4RequestBodyAdvice(new MessageResolver(testMessageSource())),

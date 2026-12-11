@@ -93,6 +93,20 @@ class SiteGeometry {
   bool get participatesInAlerts => active && mode == 'ALERTS';
 }
 
+class SiteQuota {
+  const SiteQuota({required this.used, this.limit});
+
+  factory SiteQuota.fromJson(Map<String, dynamic> raw) {
+    return SiteQuota(
+      used: (raw['used'] as num?)?.toInt() ?? 0,
+      limit: (raw['limit'] as num?)?.toInt(),
+    );
+  }
+
+  final int used;
+  final int? limit;
+}
+
 class SiteDetail {
   const SiteDetail({
     required this.id,

@@ -75,6 +75,68 @@ abstract final class SiteGeo {
     return sum.abs() / 2 / 10000;
   }
 
+  /// Approximate overlap percentage of the smaller polygon, using a
+  /// deterministic grid sample. Used only for the non-blocking warning.
+  /// R = 2A/P in metres; D=50 >= R means APPROACHING is not computable.
+  static double equivalentRadiusMeters(List<LatLng> ring) {
+    if (ring.length < 3) return 0;
+    final perimeter = perimeterMeters(ring);
+    if (perimeter <= 0) return 0;
+    return 2 * areaHectares(ring) * 10000 / perimeter;
+  }
+
+  static double perimeterMeters(List<LatLng> ring) {
+    if (ring.length < 2) return 0;
+    var total = 0.0;
+    for (var i = 0; i < ring.length; i++) {
+      final a = ring[i];
+      final b = ring[(i + 1) % ring.length];
+      const metersPerDegree = 111320.0;
+      final meanLat = (a.latitude + b.latitude) / 2;
+      final dy = (a.latitude - b.latitude) * metersPerDegree;
+      final dx = (a.longitude - b.longitude) *
+          metersPerDegree *
+          math.cos(meanLat * math.pi / 180);
+      total += math.sqrt(dx * dx + dy * dy);
+    }
+    return total;
+  }
+
+  static double overlapPercent(List<LatLng> a, List<LatLng> b) {
+    if (a.length < 3 || b.length < 3) return 0;
+    final areaA = areaHectares(a);
+    final areaB = areaHectares(b);
+    final small = areaA <= areaB ? a : b;
+    final other = areaA <= areaB ? b : a;
+    final box = _bbox(small);
+    const steps = 80;
+    var smallHits = 0;
+    var bothHits = 0;
+    for (var i = 0; i < steps; i++) {
+      final lat = box.$1 + (box.$2 - box.$1) * (i + 0.5) / steps;
+      for (var j = 0; j < steps; j++) {
+        final lng = box.$3 + (box.$4 - box.$3) * (j + 0.5) / steps;
+        final point = LatLng(lat, lng);
+        if (!pointInPolygon(point, small)) continue;
+        smallHits++;
+        if (pointInPolygon(point, other)) bothHits++;
+      }
+    }
+    if (smallHits == 0) return 0;
+    return (bothHits / smallHits * 100).clamp(0, 100).toDouble();
+  }
+
+  static (double, double, double, double) _bbox(List<LatLng> points) {
+    final lats = points.map((p) => p.latitude);
+    final lngs = points.map((p) => p.longitude);
+    return (
+      lats.reduce(math.min),
+      lats.reduce(math.max),
+      lngs.reduce(math.min),
+      lngs.reduce(math.max),
+    );
+  }
+
   static bool _sameCycle(
     List<LatLng> a,
     List<LatLng> b, {

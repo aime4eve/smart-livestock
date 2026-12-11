@@ -1,6 +1,7 @@
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
+import 'package:latlong2/latlong.dart';
 
 class SiteApiRepository implements SiteRepository {
   const SiteApiRepository();
@@ -14,6 +15,12 @@ class SiteApiRepository implements SiteRepository {
         .whereType<Map<String, dynamic>>()
         .map(SiteSummary.fromJson)
         .toList();
+  }
+
+  @override
+  Future<SiteQuota> loadQuota() async {
+    final data = await ApiClient.instance.farmGet('/sites/quota');
+    return SiteQuota.fromJson(data);
   }
 
   @override
@@ -103,6 +110,23 @@ class SiteApiRepository implements SiteRepository {
   }
 
   @override
+  Future<void> createBoundary({
+    required String siteId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    String? source,
+  }) async {
+    await ApiClient.instance.farmPost('/fences', body: {
+      'name': name,
+      'siteId': int.tryParse(siteId) ?? siteId,
+      'fenceType': 'boundary',
+      'shape': 'polygon',
+      'vertices': vertices,
+      if (source != null) 'generationMetadata': {'source': source},
+    });
+  }
+
+  @override
   Future<void> createZone({
     required String siteId,
     required String name,
@@ -139,6 +163,31 @@ class SiteApiRepository implements SiteRepository {
       if (expectedVersion != null) 'expectedVersion': expectedVersion,
     });
   }
+
+  @override
+  Future<List<LatLng>> clipZone({
+    required List<LatLng> boundary,
+    required List<LatLng> zone,
+  }) async {
+    final data = await ApiClient.instance.farmPost('/sites/clip-zone', body: {
+      'boundaryVertices': _vertexPayload(boundary),
+      'zoneVertices': _vertexPayload(zone),
+    });
+    final rows = data['vertices'];
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows.whereType<Map<String, dynamic>>())
+        LatLng(
+          (row['lat'] as num).toDouble(),
+          (row['lng'] as num).toDouble(),
+        ),
+    ];
+  }
+
+  List<Map<String, num>> _vertexPayload(List<LatLng> points) => [
+        for (final point in points)
+          {'lat': point.latitude, 'lng': point.longitude},
+      ];
 
   @override
   Future<void> moveZoneToSite({

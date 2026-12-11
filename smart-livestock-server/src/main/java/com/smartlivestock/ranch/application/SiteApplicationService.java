@@ -4,6 +4,7 @@ import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
+import com.smartlivestock.ranch.application.dto.SiteQuotaDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
 import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.ranch.domain.model.Alert;
@@ -60,6 +61,13 @@ public class SiteApplicationService {
     /** Persist the wizard geometry source for later edit-time echo. */
     private static Map<String, Object> sourceMetadata(String source) {
         return source == null || source.isBlank() ? null : Map.of("source", source);
+    }
+
+    @Transactional(readOnly = true)
+    public SiteQuotaDto quota(Long farmId) {
+        return new SiteQuotaDto(
+                fenceRepository.countByFarmId(farmId),
+                fenceQuotaPort.resolveFenceManagementLimitForCurrentTenant());
     }
 
     @Transactional
