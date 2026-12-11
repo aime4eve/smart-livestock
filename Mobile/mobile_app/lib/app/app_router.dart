@@ -36,6 +36,7 @@ import 'package:hkt_livestock_agentic/features/pages/calving_page.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/scene_locked_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/adjacency_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_compare_page.dart';
@@ -366,7 +367,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoute.fenceSiteDetail.path,
             name: AppRoute.fenceSiteDetail.routeName,
-            builder: (context, state) => SiteDetailPage(
+            builder: (context, state) {
+              final siteId = state.pathParameters['siteId']!;
+              return SiteDetailPage(
+                siteId: siteId,
+                onAdjacency: () =>
+                    context.push('/fence/sites/$siteId/adjacency'),
+              );
+            },
+          ),
+          GoRoute(
+            path: AppRoute.fenceSiteAdjacency.path,
+            name: AppRoute.fenceSiteAdjacency.routeName,
+            builder: (context, state) => AdjacencyPage(
               siteId: state.pathParameters['siteId']!,
             ),
           ),

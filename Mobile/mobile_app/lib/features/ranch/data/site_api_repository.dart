@@ -62,4 +62,29 @@ class SiteApiRepository implements SiteRepository {
   Future<void> deleteZone(String siteId, String fenceId) async {
     await ApiClient.instance.farmDeleteJson('/fences/$fenceId');
   }
+
+  @override
+  Future<List<SiteSummary>> loadAdjacency(String siteId) async {
+    final data = await ApiClient.instance.farmGet('/sites/$siteId/adjacency');
+    final rows = data['value'] ?? data['items'];
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(SiteSummary.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<void> addAdjacency(String siteId, String otherSiteId) async {
+    await ApiClient.instance.farmPost(
+      '/sites/$siteId/adjacency',
+      body: {'otherSiteId': int.tryParse(otherSiteId) ?? otherSiteId},
+    );
+  }
+
+  @override
+  Future<void> removeAdjacency(String siteId, String otherSiteId) async {
+    await ApiClient.instance
+        .farmDeleteJson('/sites/$siteId/adjacency/$otherSiteId');
+  }
 }

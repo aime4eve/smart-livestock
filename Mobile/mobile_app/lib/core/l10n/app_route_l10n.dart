@@ -40,6 +40,7 @@ extension AppRouteL10n on AppRoute {
       case AppRoute.fenceForm:
       case AppRoute.fenceSites:
       case AppRoute.fenceSiteDetail:
+      case AppRoute.fenceSiteAdjacency:
       case AppRoute.fenceConflict:
         return l10n.navFence;
       case AppRoute.fenceValidation:

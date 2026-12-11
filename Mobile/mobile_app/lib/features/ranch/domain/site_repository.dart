@@ -18,4 +18,10 @@ abstract class SiteRepository {
   Future<void> changeZoneMode(String siteId, String fenceId, String mode);
 
   Future<void> deleteZone(String siteId, String fenceId);
+
+  Future<List<SiteSummary>> loadAdjacency(String siteId);
+
+  Future<void> addAdjacency(String siteId, String otherSiteId);
+
+  Future<void> removeAdjacency(String siteId, String otherSiteId);
 }

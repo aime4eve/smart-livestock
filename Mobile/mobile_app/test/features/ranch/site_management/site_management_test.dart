@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/adjacency_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_monitor_list.dart';
@@ -14,10 +15,15 @@ import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
 
 class _FakeSiteRepository implements SiteRepository {
-  _FakeSiteRepository({required this.sites, required this.details});
+  _FakeSiteRepository({
+    required this.sites,
+    required this.details,
+    List<SiteSummary>? adjacency,
+  }) : adjacency = [...?adjacency];
 
   final List<SiteSummary> sites;
   final Map<String, SiteDetail> details;
+  List<SiteSummary> adjacency;
 
   @override
   Future<List<SiteSummary>> loadSites() async => sites;
@@ -45,6 +51,20 @@ class _FakeSiteRepository implements SiteRepository {
 
   @override
   Future<void> deleteZone(String siteId, String fenceId) async {}
+
+  @override
+  Future<List<SiteSummary>> loadAdjacency(String siteId) async => adjacency;
+
+  @override
+  Future<void> addAdjacency(String siteId, String otherSiteId) async {
+    final other = sites.where((site) => site.id == otherSiteId).firstOrNull;
+    if (other != null) adjacency = [...adjacency, other];
+  }
+
+  @override
+  Future<void> removeAdjacency(String siteId, String otherSiteId) async {
+    adjacency = adjacency.where((site) => site.id != otherSiteId).toList();
+  }
 }
 
 const _points = [
@@ -274,6 +294,47 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('site-rename-save')));
     await tester.pumpAndSettle();
     expect(find.text('名称不能为空'), findsOneWidget);
+  });
+
+  testWidgets('S8 lists, removes and adds adjacency', (tester) async {
+    tester.view.physicalSize = const Size(430, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final second = _summary(id: '2', name: '北区');
+    final repository = _FakeSiteRepository(
+      sites: [_summary(), second],
+      details: {
+        '1': _detail(),
+        '2': const SiteDetail(
+          id: '2',
+          name: '北区',
+          active: true,
+          zones: [],
+        ),
+      },
+      adjacency: [second],
+    );
+    await tester.pumpWidget(_app(
+      AdjacencyPage(siteId: '1'),
+      repository,
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('adjacency-page')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adjacency-2')), findsOneWidget);
+    expect(find.text('主放牧区 ↔ 北区'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('adjacency-remove-2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adjacency-empty')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('adjacency-add')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adjacency-dropdown-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adjacency-dropdown-b')), findsOneWidget);
   });
 
   test('SiteSummary and SiteDetail parse API maps', () {
