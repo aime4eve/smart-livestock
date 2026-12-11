@@ -1740,6 +1740,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminApiAuthCreateKey => '创建 Key';
 
   @override
+  String get apiAuthRefresh => '刷新';
+
+  @override
   String get adminApiAuthTenant => '租户';
 
   @override

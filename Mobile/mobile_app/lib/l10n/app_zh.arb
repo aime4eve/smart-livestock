@@ -1438,6 +1438,8 @@
   "@adminSubscriptionsRenew": {},
   "adminApiAuthCreateKey": "创建 Key",
   "@adminApiAuthCreateKey": {},
+  "apiAuthRefresh": "刷新",
+  "@apiAuthRefresh": {},
   "adminApiAuthTenant": "租户",
   "@adminApiAuthTenant": {},
   "adminApiAuthTenantRequired": "请选择该 Key 归属的租户",

@@ -3268,6 +3268,12 @@ abstract class AppLocalizations {
   /// **'创建 Key'**
   String get adminApiAuthCreateKey;
 
+  /// No description provided for @apiAuthRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get apiAuthRefresh;
+
   /// No description provided for @adminApiAuthTenant.
   ///
   /// In zh, this message translates to:
