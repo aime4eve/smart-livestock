@@ -22,3 +22,11 @@ mr-gates:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - python .gitlab/ci/mr_gates.py
+
+issue-quality-gate:
+  stage: test
+  image: python:3.12-alpine
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - python .gitlab/ci/issue_quality_gate.py
