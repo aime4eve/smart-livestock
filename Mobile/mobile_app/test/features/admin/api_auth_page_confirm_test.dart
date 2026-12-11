@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/features/admin/presentation/api_auth_page.dart';
 import 'package:hkt_livestock_agentic/features/api_authorization/domain/api_authorization_repository.dart';
 import 'package:hkt_livestock_agentic/features/api_authorization/presentation/api_authorization_controller.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_theme.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 /// Records destructive calls so the test can assert what actually reached the API.
@@ -52,11 +53,12 @@ Future<_FakeApiAuthorizationRepository> _pump(WidgetTester tester) async {
       overrides: [
         apiAuthorizationRepositoryProvider.overrideWithValue(repo),
       ],
-      child: const MaterialApp(
-        locale: Locale('zh'),
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ApiAuthPage(),
+        home: const ApiAuthPage(),
       ),
     ),
   );
@@ -154,5 +156,44 @@ void main() {
     expect(rect.bottom, lessThanOrEqualTo(640),
         reason: 'create button must stay inside the viewport');
     expect(rect.top, greaterThanOrEqualTo(0));
+  });
+
+  // GitLab #45: the global ElevatedButton theme sets an infinite minimum width,
+  // which collapses the create button when it sits in a Row — the page rendered
+  // no visible "创建 Key" at all on a 1912x956 desktop window.
+  testWidgets('create button is visible on a desktop-width page',
+      (tester) async {
+    tester.view.physicalSize = const Size(1912, 956);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pump(tester);
+
+    final create = find.byKey(const Key('apikey-create'));
+    expect(create, findsOneWidget);
+    final rect = tester.getRect(create);
+    expect(rect.width.isFinite && rect.width > 0, isTrue,
+        reason: 'button must have a finite width');
+    expect(rect.right, lessThanOrEqualTo(1912));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(956));
+  });
+
+  // GitLab #45: create and refresh must sit on the same line (both AppBar
+  // actions); the refresh icon used to live in the body header below it.
+  testWidgets('create and refresh share the AppBar line', (tester) async {
+    tester.view.physicalSize = const Size(1912, 956);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pump(tester);
+
+    final create = tester.getRect(find.byKey(const Key('apikey-create')));
+    final refresh = tester.getRect(find.byKey(const Key('apikey-refresh')));
+    expect((create.center.dy - refresh.center.dy).abs(), lessThan(8),
+        reason: 'both controls must share the same horizontal band');
+    expect(refresh.right, lessThanOrEqualTo(create.left));
   });
 }

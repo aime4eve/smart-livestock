@@ -60,7 +60,44 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
     final controller = ref.read(apiAuthorizationControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppRoute.platformApiAuth.localizedLabel(l10n))),
+      appBar: AppBar(
+        title: Text(AppRoute.platformApiAuth.localizedLabel(l10n)),
+        // The in-body row never rendered reliably (GitLab #45 follow-ups):
+        // an AppBar action is always laid out, so the entry cannot vanish.
+        actions: [
+          // Refresh lives next to create so both sit on the same line: the
+          // header used to own it, which stacked the two controls vertically
+          // (GitLab #45).
+          IconButton(
+            key: const Key('apikey-refresh'),
+            tooltip: l10n.apiAuthRefresh,
+            onPressed: () {
+              controller.refresh();
+              _loadDashboard();
+            },
+            icon: const Icon(Icons.refresh),
+          ),
+          // Solid primary pill on the light AppBar: the first attempt used
+          // white-on-transparent, which rendered as a washed-out ghost and read
+          // as "no button" (GitLab #45).
+          FilledButton.icon(
+            key: const Key('apikey-create'),
+            onPressed: () => _showCreateDialog(context, controller),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.adminApiAuthCreateKey),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: asyncData.when(
       data: (data) => SingleChildScrollView(
         key: const Key('page-api-auth'),
@@ -71,18 +108,6 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
             _buildHeader(context, controller),
             const SizedBox(height: AppSpacing.md),
             if (_dashboard != null) _buildDashboard(context),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                ElevatedButton.icon(
-                  key: const Key('apikey-create'),
-                  onPressed: () => _showCreateDialog(context, controller),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.adminApiAuthCreateKey),
-                ),
-              ],
-            ),
             const SizedBox(height: AppSpacing.md),
             if (data.isEmpty)
               SizedBox(height: 200, child: Center(child: Text(l10n.adminApiAuthNoKeys)))
@@ -213,14 +238,6 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
               Text(l10n.adminApiAuthDescription, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
-        ),
-        IconButton(
-          key: const Key('apikey-refresh'),
-          onPressed: () {
-            controller.refresh();
-            _loadDashboard();
-          },
-          icon: const Icon(Icons.refresh),
         ),
       ],
     );
