@@ -5844,6 +5844,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get tbWizardErrorDuplicate =>
+      'Device already exists. Do not add it again.';
+
+  @override
+  String get tbWizardErrorStateConflict =>
+      'Device state conflict: if this device was deleted before, try again later or contact an administrator.';
+
+  @override
   String get tbWizardSortCode => 'Code';
 
   @override
