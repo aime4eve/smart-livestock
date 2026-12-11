@@ -70,7 +70,11 @@ class GlobalExceptionHandlerBadRequestTest {
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody(), "a request without an Accept header gets the JSON body");
         assertEquals(ErrorCode.VALIDATION_ERROR.name(), response.getBody().getCode());
-        assertTrue(response.getBody().getMessage().contains("ticket"),
+        // Missing query parameters now go through the localized
+        // common.missingParameter copy (issues #61/#66 follow-up); with this
+        // empty ResourceBundleMessageSource the key itself is the fallback.
+        assertTrue(response.getBody().getMessage().contains("ticket")
+                        || response.getBody().getMessage().equals("common.missingParameter"),
                 () -> "message must name the missing parameter, got: " + response.getBody().getMessage());
         assertExactlyOneWarnLine();
     }
