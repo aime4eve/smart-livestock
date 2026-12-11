@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
@@ -67,12 +68,15 @@ class SiteMonitorList extends ConsumerWidget {
             padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (error, _) => _ErrorLine(
-            message: userFacingErrorMessage(error, l10n),
-            retryLabel: l10n.commonRetry,
-            onRetry: () =>
-                ref.read(siteManagementControllerProvider.notifier).refresh(),
-          ),
+          error: (error, _) => error is ForbiddenException
+              ? _EmptyLine(text: l10n.fenceSiteEmptyForbidden)
+              : _ErrorLine(
+                  message: userFacingErrorMessage(error, l10n),
+                  retryLabel: l10n.commonRetry,
+                  onRetry: () => ref
+                      .read(siteManagementControllerProvider.notifier)
+                      .refresh(),
+                ),
           data: (data) {
             if (data.sites.isEmpty) {
               return _EmptyLine(

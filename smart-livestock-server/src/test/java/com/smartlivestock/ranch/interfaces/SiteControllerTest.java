@@ -23,7 +23,12 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +36,8 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -76,6 +83,21 @@ class SiteControllerTest {
     @AfterEach
     void tearDown() {
         LocaleContextHolder.setLocale(null);
+    }
+
+    @Test
+    void everySiteEndpointRequiresOwnerOrB2bAdmin() {
+        for (var method : SiteController.class.getDeclaredMethods()) {
+            boolean mapped = method.isAnnotationPresent(GetMapping.class)
+                    || method.isAnnotationPresent(PostMapping.class)
+                    || method.isAnnotationPresent(PutMapping.class)
+                    || method.isAnnotationPresent(DeleteMapping.class);
+            if (!mapped) continue;
+            PreAuthorize guard = method.getAnnotation(PreAuthorize.class);
+            assertNotNull(guard, () -> method.getName() + " is missing @PreAuthorize");
+            assertTrue(guard.value().contains("OWNER"));
+            assertTrue(guard.value().contains("B2B_ADMIN"));
+        }
     }
 
     @Test
