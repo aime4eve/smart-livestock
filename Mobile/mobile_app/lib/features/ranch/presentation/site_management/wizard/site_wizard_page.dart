@@ -160,6 +160,11 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
             warning: true,
           )
         else ...[
+          Text(
+            l10n.fenceWizardBoundaryNote,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: AppSpacing.xs),
           _PolygonPreview(points: _draft.boundary!),
           const SizedBox(height: AppSpacing.sm),
           Text(

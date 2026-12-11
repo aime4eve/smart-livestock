@@ -329,7 +329,7 @@ class SiteDetailPage extends ConsumerWidget {
               alignment: Alignment.centerRight,
               child: FilledButton(
                 onPressed: () => Navigator.of(sheetContext).pop(),
-                child: Text(l10n.commonConfirm),
+                child: Text(l10n.commonGotIt),
               ),
             ),
           ],
