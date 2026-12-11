@@ -105,7 +105,7 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(context, controller),
+            _buildHeader(context),
             const SizedBox(height: AppSpacing.md),
             if (_dashboard != null) _buildDashboard(context),
             const SizedBox(height: AppSpacing.md),
@@ -224,22 +224,17 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
     return confirmed == true;
   }
 
-  Widget _buildHeader(BuildContext context, ApiAuthorizationController controller) {
+  /// The AppBar already carries the page title, so the body only keeps the
+  /// one-line explanation — rendering it twice showed "API授权管理" twice
+  /// (GitLab #45).
+  Widget _buildHeader(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.mineApiAuthTitle, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text(l10n.adminApiAuthDescription, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        l10n.adminApiAuthDescription,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     );
   }
 

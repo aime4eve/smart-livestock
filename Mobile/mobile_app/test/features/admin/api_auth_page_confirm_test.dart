@@ -196,4 +196,10 @@ void main() {
         reason: 'both controls must share the same horizontal band');
     expect(refresh.right, lessThanOrEqualTo(create.left));
   });
+
+  // GitLab #45: the title was rendered twice (AppBar + body header).
+  testWidgets('page title appears once', (tester) async {
+    await _pump(tester);
+    expect(find.text('API授权管理'), findsOneWidget);
+  });
 }
