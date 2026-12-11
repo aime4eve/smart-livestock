@@ -23,26 +23,26 @@ public class SiteDeviceQualityService {
     @Transactional(readOnly = true)
     public List<DeviceQualityItem> forSite(Long farmId, Long siteId) {
         return livestockRepository.findByFarmIdAndSiteId(farmId, siteId).stream()
-                .map(this::item)
-                .flatMap(java.util.Optional::stream)
+                .flatMap(livestock -> installationRepository
+                        .findAllActiveByLivestockId(livestock.getId()).stream()
+                        .map(installation -> item(livestock, installation)))
                 .toList();
     }
 
-    private java.util.Optional<DeviceQualityItem> item(Livestock livestock) {
-        return installationRepository.findActiveByLivestockId(livestock.getId())
-                .map(installation -> {
-                    var quality = deviceGpsQualityRepository
-                            .findById(installation.getDeviceId())
-                            .orElse(null);
-                    String confidence = quality == null ? "UNCALIBRATED" : quality.getConfidence();
-                    return new DeviceQualityItem(
-                            installation.getDeviceId(),
-                            livestock.getId(),
-                            livestock.getLivestockCode(),
-                            quality == null ? null : quality.getEP95M(),
-                            confidence,
-                            quality == null ? "DEFAULT" : quality.getSource(),
-                            "LOW".equals(confidence) || "UNCALIBRATED".equals(confidence));
-                });
+    private DeviceQualityItem item(
+            Livestock livestock,
+            com.smartlivestock.iot.domain.model.Installation installation) {
+        var quality = deviceGpsQualityRepository
+                .findById(installation.getDeviceId())
+                .orElse(null);
+        String confidence = quality == null ? "UNCALIBRATED" : quality.getConfidence();
+        return new DeviceQualityItem(
+                installation.getDeviceId(),
+                livestock.getId(),
+                livestock.getLivestockCode(),
+                quality == null ? null : quality.getEP95M(),
+                confidence,
+                quality == null ? "DEFAULT" : quality.getSource(),
+                "LOW".equals(confidence) || "UNCALIBRATED".equals(confidence));
     }
 }
