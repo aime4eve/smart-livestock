@@ -69,7 +69,7 @@ class MainShell extends ConsumerWidget {
       body = const _FarmEmptyGuidance();
     }
     final showShellAppBar =
-        showFarmContext && location != AppRoute.fence.path && location != AppRoute.ranch.path;
+        showFarmContext && location != AppRoute.ranch.path;
     final navItems = _buildBusinessNavItems(role, context);
     final currentIndex = navItems.indexWhere((item) {
       if (item.route == AppRoute.ranch) {
@@ -77,8 +77,8 @@ class MainShell extends ConsumerWidget {
             location.startsWith('${AppRoute.ranch.path}/') ||
             location == AppRoute.twin.path ||
             location.startsWith('${AppRoute.twin.path}/') ||
-            location == AppRoute.fence.path ||
-            location.startsWith('${AppRoute.fence.path}/') ||
+            location == AppRoute.fenceSites.path ||
+            location.startsWith('${AppRoute.fenceSites.path}/') ||
             location == AppRoute.alerts.path;
       }
       return location == item.route.path;

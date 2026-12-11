@@ -17,6 +17,7 @@ import 'package:hkt_livestock_agentic/features/fence_validation/presentation/wid
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/ranch_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/fence_sandbox_painter.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_monitor_list.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/ranch_summary_tile.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
@@ -195,97 +196,14 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
             ),
           ),
           const SizedBox(height: 13),
-          if (selectedFence == null) ...[
-            _SecHead(
-              dotColor: AppColors.danger,
-              title: l10n.alertFenceListTitle,
-              sub: widget.canManage ? l10n.fenceListHint : null,
-              trailing: widget.canManage
-                  ? _AddFenceButton(
-                      onCreated: () {
-                        ref.read(ranchControllerProvider.notifier).refresh();
-                      },
-                    )
-                  : null,
-            ),
-            const SizedBox(height: 7),
-          ],
-          if (selectedFence != null) ...[
-            _SecHead(
-              title: selectedFence.name,
-              trailing: _CollapseFenceButton(
-                onTap: () => widget.onFenceSelected(''),
-              ),
-            ),
-            const SizedBox(height: 7),
-            _FenceDetailCard(
-              fence: selectedFence,
-              alerts: widget.alerts,
-              livestockMarkers: widget.livestockMarkers,
-              fenceStatusMap: widget.fenceStatusMap,
-              progress: _sandboxClock,
-              canManage: widget.canManage,
-              onDelete: () => _deleteFence(selectedFence),
-              onEdit: () => _openFullEditor(selectedFence.id),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          // Fence items
-          for (final fence in widget.fences)
-            _FenceListItem(
-              fence: fence,
-              activeValidation:
-                  activeValidation != null &&
-                      activeValidation.siteFenceId?.toString() == fence.id
-                  ? activeValidation
-                  : null,
-              isSelected: fence.id == selectedId,
-              isDimmed: selectedId != null && fence.id != selectedId,
-              activeAlerts: activeByFence[fence.id] ?? 0,
-              livestockMarkers: widget.livestockMarkers,
-              fenceStatusMap: widget.fenceStatusMap,
-              progress: _sandboxClock,
-              canManage: widget.canManage,
-              onTap: () {
-                if (selectedId == fence.id) {
-                  widget.onFenceSelected('');
-                } else {
-                  widget.onFenceSelected(fence.id);
-                }
-              },
-              onEdit: () => _openFullEditor(fence.id),
-              onDelete: () => _deleteFence(fence),
-            ),
-          // Reconciliation line: explains why per-fence counts may be lower
-          // than the overview "livestock total" (animals with no GPS fix or
-          // outside every active fence belong to no fence).
-          if (widget.noGpsCount + widget.outsideFenceCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: AppColors.warning.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Text(
-                  l10n.ranchFenceLocationGap(
-                    widget.noGpsCount,
-                    widget.outsideFenceCount,
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.warning.withValues(alpha: 0.95),
-                  ),
-                ),
-              ),
-            ),
+          SiteMonitorList(
+            canManage: widget.canManage,
+            onManage: widget.canManage
+                ? () => context.push(AppRoute.fenceSites.path)
+                : null,
+            unassignedFences: widget.outsideFenceCount,
+            unassignedLivestock: widget.noGpsCount,
+          ),
           if (widget.noPositionCodes.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -331,7 +249,7 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
     if (!mounted) return;
     ref.read(fenceControllerProvider.notifier).startEditing(fenceId);
     if (!mounted) return;
-    await context.push(AppRoute.fence.path);
+    await context.push(AppRoute.fenceSites.path);
     // 编辑（或放弃）返回后同步牧场概览数据
     if (mounted) ref.read(ranchControllerProvider.notifier).refresh();
   }
@@ -831,7 +749,7 @@ class _AddFenceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return GestureDetector(
-      onTap: () => context.push(AppRoute.fenceForm.path).then((saved) {
+      onTap: () => context.push(AppRoute.fenceSites.path).then((saved) {
         if (saved == true) {
           onCreated();
         }

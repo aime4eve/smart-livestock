@@ -402,7 +402,7 @@ class _FencePageState extends ConsumerState<FencePage>
                                 IconButton(
                                   key: const Key('fence-add'),
                                   onPressed: () => context
-                                      .push(AppRoute.fenceForm.path)
+                                      .push(AppRoute.fenceSites.path)
                                       .then((_) {
                                     if (true) {
                                       ref

@@ -34,8 +34,6 @@ import 'package:hkt_livestock_agentic/features/pages/estrus_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/estrus_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/calving_page.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/scene_locked_page.dart';
-import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
-import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/adjacency_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/site_wizard_page.dart';
@@ -343,19 +341,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoute.workerManagement.path,
             name: AppRoute.workerManagement.routeName,
             builder: (context, state) => const WorkerListPage(),
-          ),
-          GoRoute(
-            path: AppRoute.fence.path,
-            name: AppRoute.fence.routeName,
-            builder: (context, state) => const FencePage(),
-          ),
-          GoRoute(
-            path: AppRoute.fenceForm.path,
-            name: AppRoute.fenceForm.routeName,
-            builder: (context, state) {
-              final id = state.uri.queryParameters['fenceId'];
-              return FenceFormPage(fenceId: id);
-            },
           ),
           GoRoute(
             path: AppRoute.fenceSites.path,

@@ -40,12 +40,13 @@ void main() {
       );
     });
 
-    test('fence form (create)', () {
-      expect(isResourceDetailRoute('/fence/form'), isTrue);
+    test('fence site detail', () {
+      expect(isResourceDetailRoute('/fence/sites/42'), isTrue);
     });
 
-    test('fence form edit carries a query parameter', () {
-      expect(isResourceDetailRoute('/fence/form?fenceId=42'), isTrue);
+    test('removed fence form routes are not detail routes', () {
+      expect(isResourceDetailRoute('/fence/form'), isFalse);
+      expect(isResourceDetailRoute('/fence/form?fenceId=42'), isFalse);
     });
 
     test('fence validation new', () {

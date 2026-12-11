@@ -26,8 +26,7 @@ bool isResourceDetailRoute(String location) {
   if (path.isEmpty) return false;
 
   // Whole-path literals.
-  if (path == AppRoute.fenceForm.path ||
-      path == AppRoute.fenceValidationNew.path ||
+  if (path == AppRoute.fenceValidationNew.path ||
       path == AppRoute.fenceValidationCompare.path) {
     return true;
   }
@@ -40,6 +39,7 @@ bool isResourceDetailRoute(String location) {
     AppRoute.twinDigestiveDetail.path,
     AppRoute.twinEstrusDetail.path,
     AppRoute.gatewayMark.path,
+    AppRoute.fenceSiteDetail.path,
   ];
   for (final route in singleIdRoutes) {
     if (_isIdDetailUnder(path, route)) return true;
