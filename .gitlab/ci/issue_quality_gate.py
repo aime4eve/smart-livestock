@@ -13,10 +13,12 @@ Environment:
   ISSUE_GATE_CLOSE              "1" to close flagged issues (default "1")
 """
 
+import http.client
 import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -45,17 +47,23 @@ ORDER_ONLY = re.compile(r"^\s*\d+[.、)]\s*$")
 def api(method, path, data=None):
     url = API + "/projects/" + PROJECT + path
     body = json.dumps(data).encode("utf-8") if data is not None else None
-    req = urllib.request.Request(url, data=body, method=method)
-    req.add_header("PRIVATE-TOKEN", TOKEN)
-    if body is not None:
-        req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read()
-            return json.loads(raw) if raw else None
-    except urllib.error.HTTPError as exc:
-        print("API error {} {}: {}".format(exc.code, path, exc.read().decode("utf-8", "replace")[:300]), file=sys.stderr)
-        raise
+    last_error = None
+    for attempt in range(3):
+        req = urllib.request.Request(url, data=body, method=method)
+        req.add_header("PRIVATE-TOKEN", TOKEN)
+        if body is not None:
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError:
+            raise
+        except (http.client.IncompleteRead, ConnectionError, TimeoutError, OSError) as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(2)
+    raise last_error
 
 
 def sections(description):
@@ -108,7 +116,7 @@ def main():
     page = 1
     flagged = 0
     while True:
-        query = urllib.parse.urlencode({"state": "opened", "per_page": 100, "page": page})
+        query = urllib.parse.urlencode({"state": "opened", "per_page": 20, "page": page})
         issues = api("GET", "/issues?" + query)
         if not issues:
             break
