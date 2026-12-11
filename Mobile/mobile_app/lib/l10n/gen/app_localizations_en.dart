@@ -134,6 +134,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminApiAuthDisable => 'Disable';
 
   @override
+  String get adminApiAuthEnable => 'Enable';
+
+  @override
+  String get adminApiAuthStatusDisabled => 'Disabled';
+
+  @override
+  String get adminApiAuthStatusRevoked => 'Revoked';
+
+  @override
+  String get adminApiAuthRevokedHint =>
+      'A revoked key cannot be restored — issue a new one';
+
+  @override
+  String get adminApiAuthStatusUpdated => 'Key status updated';
+
+  @override
+  String get adminApiAuthKeyDeleted => 'Key deleted';
+
+  @override
   String get adminApiAuthDisableConfirmTitle => 'Disable this API key?';
 
   @override
@@ -226,6 +245,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String authLoginFailed(String error) {
     return 'Login failed: $error';
   }
+
+  @override
+  String commonLoadFailedWith(Object message) {
+    return 'Load failed: $message';
+  }
+
+  @override
+  String commonUpdateFailedWith(Object message) {
+    return 'Update failed: $message';
+  }
+
+  @override
+  String commonOperationFailedWith(Object message) {
+    return 'Operation failed: $message';
+  }
+
+  @override
+  String commonRemoveFailedWith(Object message) {
+    return 'Remove failed: $message';
+  }
+
+  @override
+  String commonCreateFailedWith(Object message) {
+    return 'Create failed: $message';
+  }
+
+  @override
+  String commonSaveFailedWith(Object message) {
+    return 'Save failed: $message';
+  }
+
+  @override
+  String get highfiStateNormal => 'Normal';
+
+  @override
+  String get highfiStateLoading => 'Loading';
+
+  @override
+  String get highfiStateEmpty => 'Empty';
+
+  @override
+  String get highfiStateError => 'Error';
+
+  @override
+  String get highfiStateForbidden => 'No permission';
+
+  @override
+  String get highfiStateOffline => 'Offline';
+
+  @override
+  String get secHealthAllTapHint => 'View all health alerts';
 
   @override
   String get deviceStatusOnline => 'Online';
@@ -1091,7 +1161,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesStatTotal => 'Total';
 
   @override
-  String get devicesSearchHint => 'Search ear tag / breed';
+  String get devicesSearchHint => 'Search device code or EUI';
+
+  @override
+  String get devicesNoMatching => 'No matching devices';
 
   @override
   String get adminAnalytics => 'Analytics';
@@ -1767,6 +1840,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminApiAuthCreateKey => 'Create Key';
+
+  @override
+  String get apiAuthRefresh => 'Refresh';
+
+  @override
+  String get adminApiAuthTenant => 'Tenant';
+
+  @override
+  String get adminApiAuthTenantRequired =>
+      'Choose the tenant this key belongs to';
 
   @override
   String get adminApiAuthNoKeys => 'No API Keys';
@@ -5762,6 +5845,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String tbWizardLocationTitle(String name) {
     return 'Locate: $name';
   }
+
+  @override
+  String get tbWizardErrorDuplicate =>
+      'Device already exists. Do not add it again.';
+
+  @override
+  String get tbWizardErrorStateConflict =>
+      'Device state conflict: if this device was deleted before, try again later or contact an administrator.';
 
   @override
   String get tbWizardSortCode => 'Code';

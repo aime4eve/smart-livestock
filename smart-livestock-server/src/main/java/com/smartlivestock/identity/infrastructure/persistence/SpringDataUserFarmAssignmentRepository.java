@@ -30,4 +30,6 @@ public interface SpringDataUserFarmAssignmentRepository extends JpaRepository<Us
     long countByFarmIdAndStatus(Long farmId, String status);
 
     Optional<UserFarmAssignmentJpaEntity> findByFarmIdAndRoleAndStatus(Long farmId, String role, String status);
+
+    List<UserFarmAssignmentJpaEntity> findByUserIdAndStatus(Long userId, String status);
 }

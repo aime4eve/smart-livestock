@@ -295,7 +295,7 @@ class _WorkerCard extends ConsumerWidget {
                   );
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isActive ? '已停用' : '已启用')));
                 } catch (e) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('操作失败: ${userFacingErrorMessage(e, L10n.instance)}')));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.instance.commonOperationFailedWith(userFacingErrorMessage(e, L10n.instance)))));
                 }
               },
             ),
@@ -329,7 +329,7 @@ class _WorkerCard extends ConsumerWidget {
                     await ref.read(workerControllerProvider.notifier).removeWorker(farmId, assignment.userId);
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已移除')));
                   } catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('移除失败: ${userFacingErrorMessage(e, L10n.instance)}')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.instance.commonRemoveFailedWith(userFacingErrorMessage(e, L10n.instance)))));
                   }
                 }
               },
@@ -382,7 +382,7 @@ class _WorkerCard extends ConsumerWidget {
                 );
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已更新')));
               } catch (e) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance)))));
               }
             },
             child: const Text('保存'),

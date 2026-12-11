@@ -129,6 +129,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminApiAuthDisable => '禁用';
 
   @override
+  String get adminApiAuthEnable => '启用';
+
+  @override
+  String get adminApiAuthStatusDisabled => '已禁用';
+
+  @override
+  String get adminApiAuthStatusRevoked => '已吊销';
+
+  @override
+  String get adminApiAuthRevokedHint => '已吊销的 Key 不可恢复，请重新生成';
+
+  @override
+  String get adminApiAuthStatusUpdated => '已更新 Key 状态';
+
+  @override
+  String get adminApiAuthKeyDeleted => '已删除 Key';
+
+  @override
   String get adminApiAuthDisableConfirmTitle => '禁用这个 API Key？';
 
   @override
@@ -220,6 +238,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String authLoginFailed(String error) {
     return '登录失败: $error';
   }
+
+  @override
+  String commonLoadFailedWith(Object message) {
+    return '加载失败: $message';
+  }
+
+  @override
+  String commonUpdateFailedWith(Object message) {
+    return '更新失败: $message';
+  }
+
+  @override
+  String commonOperationFailedWith(Object message) {
+    return '操作失败: $message';
+  }
+
+  @override
+  String commonRemoveFailedWith(Object message) {
+    return '移除失败: $message';
+  }
+
+  @override
+  String commonCreateFailedWith(Object message) {
+    return '创建失败: $message';
+  }
+
+  @override
+  String commonSaveFailedWith(Object message) {
+    return '保存失败: $message';
+  }
+
+  @override
+  String get highfiStateNormal => '正常';
+
+  @override
+  String get highfiStateLoading => '加载中';
+
+  @override
+  String get highfiStateEmpty => '空状态';
+
+  @override
+  String get highfiStateError => '错误';
+
+  @override
+  String get highfiStateForbidden => '无权限';
+
+  @override
+  String get highfiStateOffline => '离线';
+
+  @override
+  String get secHealthAllTapHint => '查看全部健康告警';
 
   @override
   String get deviceStatusOnline => '在线';
@@ -1063,7 +1132,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesStatTotal => '总数';
 
   @override
-  String get devicesSearchHint => '搜索耳标/品种';
+  String get devicesSearchHint => '搜索设备编号或 EUI';
+
+  @override
+  String get devicesNoMatching => '未找到匹配的设备';
 
   @override
   String get adminAnalytics => '用量分析';
@@ -1720,6 +1792,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get adminApiAuthCreateKey => '创建 Key';
+
+  @override
+  String get apiAuthRefresh => '刷新';
+
+  @override
+  String get adminApiAuthTenant => '租户';
+
+  @override
+  String get adminApiAuthTenantRequired => '请选择该 Key 归属的租户';
 
   @override
   String get adminApiAuthNoKeys => '暂无 API Key';
@@ -5619,6 +5700,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String tbWizardLocationTitle(String name) {
     return '定位：$name';
   }
+
+  @override
+  String get tbWizardErrorDuplicate => '设备已存在，请勿重复添加。';
+
+  @override
+  String get tbWizardErrorStateConflict => '设备状态冲突：若该设备曾被删除，请稍后重试或联系管理员。';
 
   @override
   String get tbWizardSortCode => '编号';

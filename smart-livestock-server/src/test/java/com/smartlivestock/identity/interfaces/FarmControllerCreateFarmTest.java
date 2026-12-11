@@ -1,6 +1,7 @@
 package com.smartlivestock.identity.interfaces;
 
 import com.smartlivestock.identity.application.FarmApplicationService;
+import com.smartlivestock.identity.application.FarmRoleGate;
 import com.smartlivestock.identity.application.dto.FarmDto;
 import com.smartlivestock.identity.domain.repository.UserFarmAssignmentRepository;
 import com.smartlivestock.identity.domain.repository.UserRepository;
@@ -38,9 +39,10 @@ class FarmControllerCreateFarmTest {
     private final FarmApplicationService farmApplicationService = mock(FarmApplicationService.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final UserFarmAssignmentRepository assignmentRepository = mock(UserFarmAssignmentRepository.class);
+    private final FarmRoleGate farmRoleGate = mock(FarmRoleGate.class);
 
     private final FarmController controller =
-            new FarmController(farmApplicationService, userRepository, assignmentRepository);
+            new FarmController(farmApplicationService, userRepository, assignmentRepository, farmRoleGate);
 
     @AfterEach
     void tearDown() {

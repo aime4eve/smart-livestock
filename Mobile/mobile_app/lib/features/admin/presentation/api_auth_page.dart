@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/api_authorization/domain/api_authorization_repository.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/features/admin/domain/admin_repository.dart'
+    show TenantSummary;
+import 'package:hkt_livestock_agentic/features/admin/presentation/admin_controller.dart';
 import 'package:hkt_livestock_agentic/features/api_authorization/presentation/api_authorization_controller.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
@@ -20,6 +24,15 @@ class ApiAuthPage extends ConsumerStatefulWidget {
 
 class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
   UsageOverview? _dashboard;
+
+  /// A confirmation is on screen. Guards against a second tap (or a double
+  /// click on web) opening another dialog and applying the action twice
+  /// (GitLab #46 follow-up: "cancel appeared to take effect").
+  bool _confirming = false;
+
+  /// A status request is in flight. Buttons lock while it runs so the tap has
+  /// a visible effect (testers reported "启用/禁用 点了没反应" — GitLab #45/#46).
+  bool _updating = false;
 
   @override
   void initState() {
@@ -47,7 +60,44 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
     final controller = ref.read(apiAuthorizationControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppRoute.platformApiAuth.localizedLabel(l10n))),
+      appBar: AppBar(
+        title: Text(AppRoute.platformApiAuth.localizedLabel(l10n)),
+        // The in-body row never rendered reliably (GitLab #45 follow-ups):
+        // an AppBar action is always laid out, so the entry cannot vanish.
+        actions: [
+          // Refresh lives next to create so both sit on the same line: the
+          // header used to own it, which stacked the two controls vertically
+          // (GitLab #45).
+          IconButton(
+            key: const Key('apikey-refresh'),
+            tooltip: l10n.apiAuthRefresh,
+            onPressed: () {
+              controller.refresh();
+              _loadDashboard();
+            },
+            icon: const Icon(Icons.refresh),
+          ),
+          // Solid primary pill on the light AppBar: the first attempt used
+          // white-on-transparent, which rendered as a washed-out ghost and read
+          // as "no button" (GitLab #45).
+          FilledButton.icon(
+            key: const Key('apikey-create'),
+            onPressed: () => _showCreateDialog(context, controller),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.adminApiAuthCreateKey),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: asyncData.when(
       data: (data) => SingleChildScrollView(
         key: const Key('page-api-auth'),
@@ -55,30 +105,21 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(context, controller),
+            _buildHeader(context),
             const SizedBox(height: AppSpacing.md),
             if (_dashboard != null) _buildDashboard(context),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                ElevatedButton.icon(
-                  key: const Key('apikey-create'),
-                  onPressed: () => _showCreateDialog(context, controller),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.adminApiAuthCreateKey),
-                ),
-              ],
-            ),
             const SizedBox(height: AppSpacing.md),
             if (data.isEmpty)
               SizedBox(height: 200, child: Center(child: Text(l10n.adminApiAuthNoKeys)))
             else
               ...data.items.map((key) => _ApiKeyCard(
                     keyItem: key,
+                    busy: _updating,
                     onStatusChange: (id, status) async {
+                      if (_confirming || _updating) return;
+                      final l10n = AppLocalizations.of(context)!;
                       if (status == 'disabled') {
-                        final l10n = AppLocalizations.of(context)!;
+                        _confirming = true;
                         final ok = await _confirmDestructive(
                           context,
                           title: l10n.adminApiAuthDisableConfirmTitle,
@@ -86,13 +127,18 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
                               key.name ?? key.id),
                           confirmLabel: l10n.adminApiAuthDisable,
                         );
-                        if (!ok) return;
+                        _confirming = false;
+                        if (!ok || !mounted) return;
                       }
-                      await controller.updateStatus(id, status);
-                      _loadDashboard();
+                      await _runStatusAction(
+                        () => controller.updateStatus(id, status),
+                        successCopy: l10n.adminApiAuthStatusUpdated,
+                      );
                     },
                     onRevoke: (id) async {
+                      if (_confirming || _updating) return;
                       final l10n = AppLocalizations.of(context)!;
+                      _confirming = true;
                       final ok = await _confirmDestructive(
                         context,
                         title: l10n.adminApiAuthRevokeConfirmTitle,
@@ -100,9 +146,12 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
                             key.name ?? key.id),
                         confirmLabel: l10n.commonDelete,
                       );
-                      if (!ok) return;
-                      await controller.revoke(id);
-                      _loadDashboard();
+                      _confirming = false;
+                      if (!ok || !mounted) return;
+                      await _runStatusAction(
+                        () => controller.revoke(id),
+                        successCopy: l10n.adminApiAuthKeyDeleted,
+                      );
                     },
                   )),
           ],
@@ -112,6 +161,36 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
       error: (e, _) => Center(child: Text(userFacingErrorMessage(e, l10n))),
     ),
     );
+  }
+
+  /// Runs a status mutation with visible feedback: buttons lock, success and
+  /// failure both surface a message. A silently swallowed failure looked like
+  /// "the button does nothing" (GitLab #45/#46).
+  Future<void> _runStatusAction(
+    Future<void> Function() action, {
+    required String successCopy,
+  }) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _updating = true);
+    try {
+      await action();
+      await _loadDashboard();
+      _toast(successCopy);
+    } catch (error) {
+      _toast(userFacingErrorMessage(error, l10n));
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
+  /// Positive feedback after a destructive action actually applied, so the
+  /// operator can tell "it took effect" from "the dialog was dismissed".
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Confirmation for the destructive API-key actions (GitLab #46): disabling
@@ -145,30 +224,17 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
     return confirmed == true;
   }
 
-  Widget _buildHeader(BuildContext context, ApiAuthorizationController controller) {
+  /// The AppBar already carries the page title, so the body only keeps the
+  /// one-line explanation — rendering it twice showed "API授权管理" twice
+  /// (GitLab #45).
+  Widget _buildHeader(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.mineApiAuthTitle, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text(l10n.adminApiAuthDescription, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-        IconButton(
-          key: const Key('apikey-refresh'),
-          onPressed: () {
-            controller.refresh();
-            _loadDashboard();
-          },
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        l10n.adminApiAuthDescription,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     );
   }
 
@@ -201,7 +267,8 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
     );
   }
 
-  void _showCreateDialog(BuildContext context, ApiAuthorizationController controller) {
+  Future<void> _showCreateDialog(
+      BuildContext context, ApiAuthorizationController controller) async {
     final l10n = AppLocalizations.of(context)!;
     final nameCtl = TextEditingController();
     final descCtl = TextEditingController();
@@ -209,16 +276,60 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
       'livestock:read', 'fence:read', 'alert:read', 'device:read', 'gps:read'
     };
 
+    // GitLab #45: a platform admin carries no tenant claim, so the tenant has to
+    // be chosen explicitly; tenant-scoped admins keep the implicit tenant.
+    final isPlatformAdmin =
+        ref.read(sessionControllerProvider).role?.isPlatformAdmin ?? false;
+    var tenants = const <TenantSummary>[];
+    String? selectedTenantId;
+    if (isPlatformAdmin) {
+      try {
+        final result =
+            await ref.read(adminRepositoryProvider).loadTenants(pageSize: 100);
+        tenants = result.items;
+      } catch (_) {
+        tenants = const <TenantSummary>[];
+      }
+      if (!context.mounted) return;
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          // The scope list makes the body taller than a short viewport. Without
+          // scrollable the action row is laid out below the screen edge and the
+          // tester could not see the create button at all (GitLab #45).
+          scrollable: true,
           title: Text(l10n.adminApiAuthCreateKey),
-          content: SingleChildScrollView(
+          content: SizedBox(
+            width: 380,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (isPlatformAdmin) ...[
+                  DropdownButtonFormField<String>(
+                    key: const Key('apikey-create-tenant'),
+                    initialValue: selectedTenantId,
+                    isExpanded: true,
+                    decoration:
+                        InputDecoration(labelText: l10n.adminApiAuthTenant),
+                    items: [
+                      for (final tenant in tenants)
+                        DropdownMenuItem(
+                          value: tenant.id,
+                          child: Text(
+                            '${tenant.name} (#${tenant.id})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => selectedTenantId = value),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 TextField(controller: nameCtl, decoration: InputDecoration(labelText: l10n.adminApiAuthName)),
                 const SizedBox(height: 8),
                 TextField(controller: descCtl, decoration: InputDecoration(labelText: l10n.adminApiAuthDescriptionOptional)),
@@ -243,12 +354,23 @@ class _ApiAuthPageState extends ConsumerState<ApiAuthPage> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonCancel)),
             ElevatedButton(
+              key: const Key('apikey-create-submit'),
               onPressed: () async {
                 if (nameCtl.text.trim().isEmpty) return;
+                if (isPlatformAdmin && selectedTenantId == null) {
+                  ScaffoldMessenger.of(ctx)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(content: Text(l10n.adminApiAuthTenantRequired)),
+                    );
+                  return;
+                }
                 final result = await controller.createApiKey({
                   'name': nameCtl.text.trim(),
                   'description': descCtl.text.trim(),
                   'scopes': selectedScopes.join(','),
+                  if (selectedTenantId != null)
+                    'tenantId': int.tryParse(selectedTenantId!),
                 });
                 if (ctx.mounted) {
                   Navigator.pop(ctx);
@@ -298,17 +420,34 @@ class _ApiKeyCard extends ConsumerWidget {
     required this.keyItem,
     required this.onStatusChange,
     required this.onRevoke,
+    this.busy = false,
   });
 
   final ApiKeyItem keyItem;
   final Future<void> Function(String id, String status) onStatusChange;
   final Future<void> Function(String id) onRevoke;
 
+  /// Status request in flight — buttons are disabled so the tap registers.
+  final bool busy;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isActive = keyItem.status == 'ACTIVE' || keyItem.status == 'active';
-    final statusColor = isActive ? AppColors.success : AppColors.danger;
-    final statusLabel = isActive ? '启用' : (keyItem.status ?? '未知');
+    final l10n = AppLocalizations.of(context)!;
+    // GitLab #45/#46: DISABLED is reversible, REVOKED is terminal. Rendering
+    // both as "not active" put an 启用 button on revoked keys, which the backend
+    // then refused (or silently ignored).
+    final status = (keyItem.status ?? '').toUpperCase();
+    final isActive = status == 'ACTIVE';
+    final isDisabled = status == 'DISABLED';
+    final isRevoked = status == 'REVOKED';
+    final statusColor = isActive
+        ? AppColors.success
+        : (isDisabled ? AppColors.warning : AppColors.danger);
+    final statusLabel = isActive
+        ? l10n.adminContractActive
+        : (isDisabled
+            ? l10n.adminApiAuthStatusDisabled
+            : l10n.adminApiAuthStatusRevoked);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -368,25 +507,49 @@ class _ApiKeyCard extends ConsumerWidget {
                 if (isActive) ...[
                   TextButton.icon(
                     key: Key('disable-${keyItem.id}'),
-                    onPressed: () => onStatusChange(keyItem.id, 'disabled'),
+                    onPressed: busy
+                        ? null
+                        : () => onStatusChange(keyItem.id, 'disabled'),
                     icon: const Icon(Icons.block, size: 16),
-                    label: const Text('禁用'),
+                    label: Text(l10n.adminApiAuthDisable),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   TextButton.icon(
                     key: Key('revoke-${keyItem.id}'),
-                    onPressed: () => onRevoke(keyItem.id),
+                    onPressed: busy ? null : () => onRevoke(keyItem.id),
                     icon: const Icon(Icons.delete_outline, size: 16),
-                    label: const Text('删除'),
+                    label: Text(l10n.commonDelete),
                     style: TextButton.styleFrom(foregroundColor: AppColors.danger),
                   ),
                 ],
-                if (!isActive)
+                if (isDisabled) ...[
                   TextButton.icon(
                     key: Key('enable-${keyItem.id}'),
-                    onPressed: () => onStatusChange(keyItem.id, 'active'),
+                    onPressed: busy
+                        ? null
+                        : () => onStatusChange(keyItem.id, 'active'),
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('启用'),
+                    label: Text(l10n.adminApiAuthEnable),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  TextButton.icon(
+                    key: Key('revoke-${keyItem.id}'),
+                    onPressed: busy ? null : () => onRevoke(keyItem.id),
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: Text(l10n.commonDelete),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                  ),
+                ],
+                if (isRevoked)
+                  Expanded(
+                    child: Text(
+                      l10n.adminApiAuthRevokedHint,
+                      key: Key('revoked-hint-${keyItem.id}'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.textSecondary),
+                    ),
                   ),
               ],
             ),

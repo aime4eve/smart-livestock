@@ -83,7 +83,9 @@ public class DeviceHubChannelConsumer implements RocketMQListener<String> {
         process(frame);
     }
 
-    void process(JsonNode frame) {
+    // Public so journey tests can drive a frame through the full pipeline
+    // without an MQ broker (issue #64).
+    public void process(JsonNode frame) {
         String frameId = frame.path("frameId").asText(null);
         String devEui = frame.path("devEui").asText(null);
         String tbDeviceId = frame.path("tbDeviceId").asText(null);
@@ -100,8 +102,27 @@ public class DeviceHubChannelConsumer implements RocketMQListener<String> {
                 .orElseGet(() -> bindingRepository
                         .findByProviderAndDeviceEui(TbDeviceBinding.PROVIDER_THINGSBOARD, devEui)
                         .orElse(null));
-        if (binding == null || binding.getStatus() != TbDeviceBinding.Status.RESOLVED) {
-            log.warn("[DeviceHub] no RESOLVED binding for eui={} tbDeviceId={} frameId={} (total {})",
+        if (binding == null) {
+            log.warn("[DeviceHub] no binding for eui={} tbDeviceId={} frameId={} (total {})",
+                    devEui, tbDeviceId, frameId, unknownDeviceCount.incrementAndGet());
+            return;
+        }
+        if (binding.getStatus() == TbDeviceBinding.Status.PENDING) {
+            // Issue #64: a device added through the plain register flow leaves a
+            // PENDING placeholder (external_device_id = devEui). The first frame
+            // carries the real tbDeviceId — promote the row to RESOLVED so the
+            // (provider, external_device_id) lookup hits directly from now on.
+            // external_device_id is already free for tbDeviceId here: the lookup
+            // above would have returned that row instead of this placeholder.
+            binding.setExternalDeviceId(tbDeviceId);
+            binding.setExternalDeviceName(devEui);
+            binding.setStatus(TbDeviceBinding.Status.RESOLVED);
+            binding.setLastVerifiedAt(Instant.now());
+            binding = bindingRepository.save(binding);
+            log.info("[DeviceHub] PENDING binding upgraded to RESOLVED for eui={} tbDeviceId={} (device {})",
+                    devEui, tbDeviceId, binding.getDeviceId());
+        } else if (binding.getStatus() != TbDeviceBinding.Status.RESOLVED) {
+            log.warn("[DeviceHub] non-RESOLVED binding for eui={} tbDeviceId={} frameId={} (total {})",
                     devEui, tbDeviceId, frameId, unknownDeviceCount.incrementAndGet());
             return;
         }

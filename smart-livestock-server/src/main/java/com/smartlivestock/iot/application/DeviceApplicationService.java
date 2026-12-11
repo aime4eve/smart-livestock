@@ -20,7 +20,9 @@ import com.smartlivestock.identity.domain.repository.AuditLogRepository;
 import com.smartlivestock.iot.domain.model.Device;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.model.DeviceStatus;
+import com.smartlivestock.iot.domain.model.TbDeviceBinding;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
+import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.tenant.TenantContext;
@@ -50,6 +52,7 @@ public class DeviceApplicationService {
     private final com.smartlivestock.identity.application.TenantZoneResolver tenantZoneResolver;
     private final com.smartlivestock.identity.domain.repository.TenantRepository tenantRepository;
     private final AuditLogRepository auditLogRepository;
+    private final TbDeviceBindingRepository tbDeviceBindingRepository;
 
     /** Platform device type code mapping (local DeviceType → platform code). */
     private static final Map<DeviceType, String> PLATFORM_TYPE_CODES = Map.of(
@@ -211,6 +214,12 @@ public class DeviceApplicationService {
                 } catch (Exception e) {
                     log.warn("Platform registration failed for device {}: {}", restored.getId(), e.getMessage());
                 }
+                // Issue #64: the add-device flow must leave a THINGSBOARD binding
+                // behind, otherwise DeviceHubChannelConsumer silently drops every
+                // frame for the device (no (provider, external_device_id) or EUI
+                // match). PENDING with the EUI as placeholder; the consumer
+                // upgrades it to RESOLVED once the tbDeviceId arrives.
+                ensurePendingTbBinding(restored);
                 return DeviceDto.from(restored);
             }
         }
@@ -236,7 +245,61 @@ public class DeviceApplicationService {
         } catch (Exception e) {
             log.warn("Platform registration failed for device {}: {}", saved.getId(), e.getMessage());
         }
+        // Issue #64: same PENDING binding creation as the revive branch.
+        ensurePendingTbBinding(saved);
         return DeviceDto.from(saved);
+    }
+
+    /**
+     * Issue #64: make sure a THINGSBOARD binding row exists for a freshly
+     * registered (new or revived) device that carries a devEui, so the
+     * DeviceHub telemetry channel can resolve frames for it. The row starts
+     * PENDING with the EUI as the external_device_id placeholder; when the
+     * first frame arrives, DeviceHubChannelConsumer matches it by EUI, fills
+     * in the real tbDeviceId and promotes the row to RESOLVED.
+     *
+     * <p>Failure policy mirrors activateOnPlatform: binding creation must
+     * never block the add-device flow (worst case the device stays
+     * unbound and frames are dropped, exactly as before this fix).</p>
+     */
+    private void ensurePendingTbBinding(Device device) {
+        String eui = device.getDevEui();
+        if (eui == null || eui.isBlank()) {
+            return;
+        }
+        try {
+            TbDeviceBinding binding = tbDeviceBindingRepository
+                    .findByDeviceIdAndProvider(device.getId(), TbDeviceBinding.PROVIDER_THINGSBOARD)
+                    .orElseGet(() -> tbDeviceBindingRepository
+                            // Reuse an existing PENDING placeholder row keyed by
+                            // EUI (unique (provider, external_device_id)) instead
+                            // of colliding with it.
+                            .findByProviderAndExternalDeviceId(
+                                    TbDeviceBinding.PROVIDER_THINGSBOARD, eui)
+                            .filter(candidate -> candidate.getStatus() == TbDeviceBinding.Status.PENDING)
+                            .orElse(null));
+            if (binding != null && binding.getId() != null) {
+                if (binding.getStatus() == TbDeviceBinding.Status.RESOLVED
+                        || !binding.getDeviceId().equals(device.getId())) {
+                    // Already fully bound, or the placeholder belongs to another
+                    // device — either way do not touch it.
+                    return;
+                }
+            }
+            if (binding == null) {
+                binding = new TbDeviceBinding();
+            }
+            binding.setTenantId(device.getTenantId());
+            binding.setDeviceId(device.getId());
+            binding.setProvider(TbDeviceBinding.PROVIDER_THINGSBOARD);
+            binding.setDeviceEui(eui);
+            binding.setExternalDeviceId(eui);
+            binding.setStatus(TbDeviceBinding.Status.PENDING);
+            tbDeviceBindingRepository.save(binding);
+        } catch (Exception e) {
+            log.warn("TB binding creation skipped for device {}: {}",
+                    device.getId(), e.getMessage());
+        }
     }
 
     /**

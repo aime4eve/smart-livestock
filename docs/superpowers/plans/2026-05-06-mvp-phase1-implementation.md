@@ -2370,7 +2370,7 @@ python3 scripts/gitlab_manager.py --phase P6 --execute
 或直接用 API 一次性创建：
 ```bash
 curl --request POST "http://172.22.1.123/api/v4/projects" \
-  --header "PRIVATE-TOKEN: glpat-pVIUWLG6CNj4rOZHuUBmq286MQp1OmEH.01.0w0hcplhu" \
+  --header "PRIVATE-TOKEN: <your-personal-access-token>" \
   --data "name=smart-livestock-server&namespace_id=238&visibility=private"
 ```
 

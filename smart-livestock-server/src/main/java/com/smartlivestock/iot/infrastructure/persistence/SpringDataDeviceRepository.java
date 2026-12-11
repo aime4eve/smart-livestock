@@ -74,6 +74,25 @@ public interface SpringDataDeviceRepository extends JpaRepository<DeviceJpaEntit
     @Query("SELECT d.id FROM DeviceJpaEntity d WHERE d.status = 'ACTIVE' AND d.platformDeviceId IS NOT NULL ORDER BY d.id")
     List<Long> findActivePlatformDeviceIds(Pageable pageable);
 
+    /**
+     * ACTIVE devices for runtime-status reconciliation. Ordered by id so
+     * offset paging stays stable while rows are updated in place.
+     */
+    @Query("SELECT d FROM DeviceJpaEntity d WHERE d.status = 'ACTIVE' ORDER BY d.id")
+    Page<DeviceJpaEntity> findActivePaged(Pageable pageable);
+
+    /**
+     * Targeted runtime-status update (see DeviceRepository.updateRuntimeStatus).
+     * updated_at is written explicitly because a bulk JPQL update bypasses
+     * {@code @PreUpdate}.
+     */
+    @Modifying(clearAutomatically = false, flushAutomatically = true)
+    @Query("UPDATE DeviceJpaEntity d SET d.runtimeStatus = :runtimeStatus, d.updatedAt = :updatedAt " +
+           "WHERE d.id = :id")
+    int updateRuntimeStatus(@Param("id") Long id,
+                            @Param("runtimeStatus") String runtimeStatus,
+                            @Param("updatedAt") java.time.Instant updatedAt);
+
     List<DeviceJpaEntity> findByDeviceTypeOrderById(@Param("deviceType") String deviceType);
 
     /**

@@ -24,6 +24,7 @@ import java.util.Map;
 public class ApiKeyAdminController {
 
     private final ApiKeyApplicationService apiKeyApplicationService;
+    private final com.smartlivestock.identity.domain.repository.TenantRepository tenantRepository;
 
     @GetMapping
     public ResponseEntity<ApiResponse<Map<String, Object>>> listApiKeys(
@@ -66,9 +67,23 @@ public class ApiKeyAdminController {
 
         String name = (String) body.get("name");
         String role = (String) body.get("role");
-        Long tenantId = body.get("tenantId") != null
-                ? ((Number) body.get("tenantId")).longValue()
-                : TenantContext.getCurrentTenant();
+        // Keep both assignments boxed: a ternary mixing long and Long unboxes the
+        // null tenant and throws an NPE before the validation below can answer.
+        Long tenantId;
+        if (body.get("tenantId") != null) {
+            tenantId = ((Number) body.get("tenantId")).longValue();
+        } else {
+            tenantId = TenantContext.getCurrentTenant();
+        }
+        // GitLab #45: a platform admin has no tenant claim, so an implicit tenant
+        // used to stay null and the insert failed with an opaque 500. The owner
+        // now picks the tenant explicitly (approved option 1).
+        if (tenantId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.apiKeyTenantRequired");
+        }
+        if (tenantRepository.findById(tenantId).isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.apiKeyTenantNotFound");
+        }
         String scopes = normalizeScopes(body.get("scopes"));
 
         Map<String, Object> result = apiKeyApplicationService.createApiKey(tenantId, name, role, scopes);
@@ -126,11 +141,14 @@ public class ApiKeyAdminController {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "status 必须为 active 或 disabled");
         }
 
-        if ("disabled".equals(status)) {
-            apiKeyApplicationService.revokeApiKey(keyId);
-        }
+        // GitLab #45/#46: "disabled" used to revoke permanently and "active" was
+        // a no-op that still answered 200 with a hardcoded REVOKED status, so
+        // the UI toasted success while nothing changed.
+        var updated = "disabled".equals(status)
+                ? apiKeyApplicationService.disableApiKey(keyId)
+                : apiKeyApplicationService.enableApiKey(keyId);
 
-        Map<String, Object> data = Map.of("id", keyId, "status", "REVOKED");
+        Map<String, Object> data = Map.of("id", keyId, "status", updated.getStatus());
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 

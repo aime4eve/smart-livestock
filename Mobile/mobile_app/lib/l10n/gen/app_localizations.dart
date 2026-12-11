@@ -338,6 +338,42 @@ abstract class AppLocalizations {
   /// **'禁用'**
   String get adminApiAuthDisable;
 
+  /// No description provided for @adminApiAuthEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get adminApiAuthEnable;
+
+  /// No description provided for @adminApiAuthStatusDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已禁用'**
+  String get adminApiAuthStatusDisabled;
+
+  /// No description provided for @adminApiAuthStatusRevoked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已吊销'**
+  String get adminApiAuthStatusRevoked;
+
+  /// No description provided for @adminApiAuthRevokedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已吊销的 Key 不可恢复，请重新生成'**
+  String get adminApiAuthRevokedHint;
+
+  /// No description provided for @adminApiAuthStatusUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 Key 状态'**
+  String get adminApiAuthStatusUpdated;
+
+  /// No description provided for @adminApiAuthKeyDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除 Key'**
+  String get adminApiAuthKeyDeleted;
+
   /// No description provided for @adminApiAuthDisableConfirmTitle.
   ///
   /// In zh, this message translates to:
@@ -511,6 +547,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'登录失败: {error}'**
   String authLoginFailed(String error);
+
+  /// No description provided for @commonLoadFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败: {message}'**
+  String commonLoadFailedWith(Object message);
+
+  /// No description provided for @commonUpdateFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新失败: {message}'**
+  String commonUpdateFailedWith(Object message);
+
+  /// No description provided for @commonOperationFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败: {message}'**
+  String commonOperationFailedWith(Object message);
+
+  /// No description provided for @commonRemoveFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除失败: {message}'**
+  String commonRemoveFailedWith(Object message);
+
+  /// No description provided for @commonCreateFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建失败: {message}'**
+  String commonCreateFailedWith(Object message);
+
+  /// No description provided for @commonSaveFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败: {message}'**
+  String commonSaveFailedWith(Object message);
+
+  /// No description provided for @highfiStateNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常'**
+  String get highfiStateNormal;
+
+  /// No description provided for @highfiStateLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载中'**
+  String get highfiStateLoading;
+
+  /// No description provided for @highfiStateEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'空状态'**
+  String get highfiStateEmpty;
+
+  /// No description provided for @highfiStateError.
+  ///
+  /// In zh, this message translates to:
+  /// **'错误'**
+  String get highfiStateError;
+
+  /// No description provided for @highfiStateForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'无权限'**
+  String get highfiStateForbidden;
+
+  /// No description provided for @highfiStateOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get highfiStateOffline;
+
+  /// No description provided for @secHealthAllTapHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部健康告警'**
+  String get secHealthAllTapHint;
 
   /// No description provided for @deviceStatusOnline.
   ///
@@ -2035,8 +2149,14 @@ abstract class AppLocalizations {
   /// No description provided for @devicesSearchHint.
   ///
   /// In zh, this message translates to:
-  /// **'搜索耳标/品种'**
+  /// **'搜索设备编号或 EUI'**
   String get devicesSearchHint;
+
+  /// No description provided for @devicesNoMatching.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到匹配的设备'**
+  String get devicesNoMatching;
 
   /// No description provided for @adminAnalytics.
   ///
@@ -3231,6 +3351,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'创建 Key'**
   String get adminApiAuthCreateKey;
+
+  /// No description provided for @apiAuthRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get apiAuthRefresh;
+
+  /// No description provided for @adminApiAuthTenant.
+  ///
+  /// In zh, this message translates to:
+  /// **'租户'**
+  String get adminApiAuthTenant;
+
+  /// No description provided for @adminApiAuthTenantRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择该 Key 归属的租户'**
+  String get adminApiAuthTenantRequired;
 
   /// No description provided for @adminApiAuthNoKeys.
   ///
@@ -10492,6 +10630,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'定位：{name}'**
   String tbWizardLocationTitle(String name);
+
+  /// No description provided for @tbWizardErrorDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备已存在，请勿重复添加。'**
+  String get tbWizardErrorDuplicate;
+
+  /// No description provided for @tbWizardErrorStateConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备状态冲突：若该设备曾被删除，请稍后重试或联系管理员。'**
+  String get tbWizardErrorStateConflict;
 
   /// No description provided for @tbWizardSortCode.
   ///

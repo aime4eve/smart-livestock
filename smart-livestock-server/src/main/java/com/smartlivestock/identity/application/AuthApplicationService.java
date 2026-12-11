@@ -132,7 +132,13 @@ public class AuthApplicationService {
         if (claims.get("act") != null) {
             return new AuthTokenDto(newToken, effectiveContextUser(user, claims), true);
         }
-        return new AuthTokenDto(newToken, UserDto.from(user), false);
+        // Plain token: re-read the role from the stored row instead of copying
+        // the old claim (ruling 2026-12 #62), so a role change (e.g. an owner
+        // demoted by changeOwner) takes effect at the next refresh. Token
+        // structure is unchanged.
+        String freshToken = jwtTokenProvider.generateToken(
+                user.getId(), user.getTenantId(), user.getRole().name());
+        return new AuthTokenDto(freshToken, UserDto.from(user), false);
     }
 
     /**

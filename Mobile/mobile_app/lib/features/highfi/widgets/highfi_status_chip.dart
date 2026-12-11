@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 import 'package:hkt_livestock_agentic/core/models/view_state.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
@@ -23,42 +24,42 @@ class HighfiStatusChip extends StatelessWidget {
       case ViewState.normal:
         return HighfiStatusChip(
           key: key,
-          label: '正常',
+          label: L10n.instance.highfiStateNormal,
           color: AppColors.success,
           icon: Icons.check_circle_outline,
         );
       case ViewState.loading:
         return HighfiStatusChip(
           key: key,
-          label: '加载中',
+          label: L10n.instance.highfiStateLoading,
           color: AppColors.info,
           icon: Icons.sync,
         );
       case ViewState.empty:
         return HighfiStatusChip(
           key: key,
-          label: '空状态',
+          label: L10n.instance.highfiStateEmpty,
           color: AppColors.accent,
           icon: Icons.inbox_outlined,
         );
       case ViewState.error:
         return HighfiStatusChip(
           key: key,
-          label: '错误',
+          label: L10n.instance.highfiStateError,
           color: AppColors.danger,
           icon: Icons.error_outline,
         );
       case ViewState.forbidden:
         return HighfiStatusChip(
           key: key,
-          label: '无权限',
+          label: L10n.instance.highfiStateForbidden,
           color: AppColors.warning,
           icon: Icons.lock_outline_rounded,
         );
       case ViewState.offline:
         return HighfiStatusChip(
           key: key,
-          label: '离线',
+          label: L10n.instance.highfiStateOffline,
           color: AppColors.textSecondary,
           icon: Icons.cloud_off_rounded,
         );

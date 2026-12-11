@@ -93,7 +93,7 @@ class MinePage extends ConsumerWidget {
 
           if (role == UserRole.platformAdmin || role == UserRole.b2bAdmin) ...[
             // 高级管理功能
-            _buildAdvancedManagement(context),
+            _buildAdvancedManagement(context, ref),
           ],
           
           const SizedBox(height: AppSpacing.xl),
@@ -204,7 +204,7 @@ class MinePage extends ConsumerWidget {
                       } catch (e) {
                         if (!context.mounted) return;
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+                          content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance))),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -283,7 +283,7 @@ class MinePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildAdvancedManagement(BuildContext context) {
+  Widget _buildAdvancedManagement(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,7 +308,10 @@ class MinePage extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
 
-        // API Authorization
+        // API Authorization. Platform admins manage every tenant's keys, so send
+        // them to the management page instead of the read-only tenant view —
+        // two identically named entries made the create action unfindable
+        // (GitLab #45).
         HighfiCard(
           child: ListTile(
             key: const Key('mine-api-auth'),
@@ -317,7 +320,11 @@ class MinePage extends ConsumerWidget {
             title: Text(l10n.mineApiAuthTitle),
             subtitle: Text(l10n.mineApiAuthManagementDesc),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoute.mineApiAuth.path),
+            onTap: () => context.push(
+              ref.read(sessionControllerProvider).role?.isPlatformAdmin == true
+                  ? AppRoute.platformApiAuth.path
+                  : AppRoute.mineApiAuth.path,
+            ),
           ),
         ),
       ],

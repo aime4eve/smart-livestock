@@ -13,6 +13,7 @@ import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,12 @@ import java.util.List;
 @Slf4j
 public class DeviceOfflineAlertScheduler {
 
-    private static final Duration OFFLINE_THRESHOLD = Duration.ofHours(2);
+    /**
+     * Silence window shared with DeviceRuntimeStatusReconciler, so the alert
+     * and the cached runtime status can never disagree on the threshold.
+     */
+    @Value("${alerts.device-offline.silence-hours:2}")
+    private long silenceHours = 2;
 
     private final DeviceSignalPort deviceSignalPort;
     private final ApplicationEventPublisher eventPublisher;
@@ -77,7 +83,7 @@ public class DeviceOfflineAlertScheduler {
 
     private boolean isOffline(DeviceSignalPort.DeviceSignal signal) {
         return signal.lastSeenAt() == null
-                || signal.lastSeenAt().isBefore(Instant.now().minus(OFFLINE_THRESHOLD));
+                || signal.lastSeenAt().isBefore(Instant.now().minus(Duration.ofHours(silenceHours)));
     }
 
     private void open(DeviceSignalPort.DeviceSignal signal) {

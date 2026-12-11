@@ -1053,7 +1053,7 @@ class _FencePageState extends ConsumerState<FencePage>
         fenceId: fenceId,
       );
       if (restored && context.mounted) {
-        _showSnackBar(context, '保存失败: ${userFacingErrorMessage(e, L10n.instance)}');
+        _showSnackBar(context, L10n.instance.commonSaveFailedWith(userFacingErrorMessage(e, L10n.instance)));
       }
       return;
     }

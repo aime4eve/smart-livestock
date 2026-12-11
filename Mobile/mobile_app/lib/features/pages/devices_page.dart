@@ -197,7 +197,16 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
             child: asyncData.when(
               data: (data) {
                 if (data.items.isEmpty) {
-                  return Center(child: Text(l10n.devicesNoDevices));
+                  // Searching a term the device index cannot match (e.g. a
+                  // livestock breed) used to look like an empty inventory.
+                  // Say it was the search that found nothing (GitLab #83).
+                  return Center(
+                    child: Text(
+                      _hasSearch ? l10n.devicesNoMatching : l10n.devicesNoDevices,
+                      key: const Key('devices-empty-state'),
+                      textAlign: TextAlign.center,
+                    ),
+                  );
                 }
                 return Column(
                   children: [

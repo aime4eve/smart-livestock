@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/api/farm_scoped_controller.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/devices_controller.dart';
@@ -11,12 +12,17 @@ class TbDeviceWizardState {
     this.result,
     this.loading = false,
     this.error,
+    this.errorCode,
   });
 
   final TbDevicePreflight? preflight;
   final TbDeviceProvisionResult? result;
   final bool loading;
   final String? error;
+  /// Backend error code (e.g. DUPLICATE_RESOURCE / STATE_CONFLICT) so the
+  /// sheet can map the failure to dedicated localized copy instead of the
+  /// raw backend message (issues #66 / #92).
+  final String? errorCode;
 }
 
 class TbDeviceWizardController extends FarmScopedNotifier<TbDeviceWizardState> {
@@ -33,7 +39,10 @@ class TbDeviceWizardController extends FarmScopedNotifier<TbDeviceWizardState> {
           .preflightTbDevice(eui.trim().toLowerCase());
       state = TbDeviceWizardState(preflight: preflight);
     } catch (e) {
-      state = TbDeviceWizardState(error: userFacingErrorMessage(e, L10n.instance));
+      state = TbDeviceWizardState(
+        error: userFacingErrorMessage(e, L10n.instance),
+        errorCode: e is ApiException ? e.code : null,
+      );
     }
   }
 
@@ -58,6 +67,7 @@ class TbDeviceWizardController extends FarmScopedNotifier<TbDeviceWizardState> {
       state = TbDeviceWizardState(
         preflight: preflight,
         error: userFacingErrorMessage(e, L10n.instance),
+        errorCode: e is ApiException ? e.code : null,
       );
     }
   }
