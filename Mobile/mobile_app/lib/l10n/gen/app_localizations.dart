@@ -2149,8 +2149,14 @@ abstract class AppLocalizations {
   /// No description provided for @devicesSearchHint.
   ///
   /// In zh, this message translates to:
-  /// **'搜索耳标/品种'**
+  /// **'搜索设备编号或 EUI'**
   String get devicesSearchHint;
+
+  /// No description provided for @devicesNoMatching.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到匹配的设备'**
+  String get devicesNoMatching;
 
   /// No description provided for @adminAnalytics.
   ///

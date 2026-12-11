@@ -6,8 +6,6 @@ import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 import 'package:hkt_livestock_agentic/core/models/view_state.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
-import 'package:hkt_livestock_agentic/l10n/gen/app_localizations_en.dart';
-import 'package:hkt_livestock_agentic/l10n/gen/app_localizations_zh.dart';
 
 /// GitLab #101: the view-state chip rendered hardcoded Chinese, so an English
 /// build showed「离线」in the map popup.
