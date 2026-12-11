@@ -27,7 +27,7 @@ public class FenceParticipationService {
     public FenceDto changeMode(Long farmId, Long fenceId, String mode) {
         Fence fence = fenceRepository.findById(fenceId)
                 .filter(f -> farmId.equals(f.getFarmId()))
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + fenceId));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         if ("boundary".equals(fence.getFenceType())) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.boundary.participationNotAllowed");
         }
