@@ -299,7 +299,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 | T2a | `./gradlew test --tests '*SiteApplicationServiceTest' --tests '*LivestockRepositoryTest'` |
 | T2b | `./gradlew test --tests '*FenceApplicationServiceTest' --tests '*SiteApplicationServiceTest'` |
 | T2c | `rg -n '场区|安全区域' smart-livestock-server/src/main/resources/messages*.properties`；逐 key 对照 spec §11.0 目标值 |
-| T3 | `./gradlew test --tests '*SiteApplicationServiceTest' --tests '*FenceApplicationServiceTest'`；`./scripts/remote-integration-test.sh --target 'SiteHierarchyIntegrationTest'`（123 不可达→BLOCKED） |
+| T3 | `./gradlew test --tests '*SiteApplicationServiceTest' --tests '*FenceApplicationServiceTest'`；`./scripts/remote-integration-test.sh --target 'SiteManagementPersistenceTest'`（123 不可达→BLOCKED） |
 | T4 | `./gradlew test --tests '*SiteControllerTest'` |
 | T5 | `./gradlew test --tests '*FenceParticipationServiceTest' --tests '*FenceApplicationServiceTest' --tests '*FenceControllerTest'` |
 | T6 | `./gradlew test --tests '*LivestockSiteServiceTest'` |
@@ -310,7 +310,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 | T9b/T9c | `cd Mobile/mobile_app && flutter test test/features/fence/geometry test/features/ranch/site_management` |
 | T10 | 截图对照 S1/S3b/S5b/S6/S7（C13） |
 | T11 | `./gradlew test --tests '*FenceControllerTest' --tests '*SiteControllerTest'`（参数化） |
-| T12 | `./gradlew test` + `./scripts/remote-integration-test.sh --target 'FenceParticipationIntegrationTest'`（123 不可达→BLOCKED） |
+| T12 | `./gradlew test` + `./scripts/remote-integration-test.sh --target 'LivestockRepositoryTest'，再跑 --target 'SiteManagementPersistenceTest'`（123 不可达→BLOCKED） |
 | T13 | `cd Mobile/mobile_app && flutter test test/app test/features/ranch`；旧路由 404 为预期；向导用例 |
 
 
@@ -361,7 +361,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 #### P4-T3 Site 状态 + 级联 + 删除约束（≤2h，N9）
 - 文件：`SiteApplicationService`、`FenceApplicationService`、`FenceAlertInvalidationService`、`LivestockRepository`。
 - 内容：`SITE_CHANGED` 归属变更入口（AUTO_RESOLVED + 重基线）；停用置空并触发；deleteSite 校验**全部 Zone 行**（含 OFF）与牲畜，先删 boundary/adjacency，FK 冲突 409 `error.site.notEmpty`；deleteZone/deleteBoundary/removeBoundary；三级农场拒绝 deleteAlerts=true。边界 PUT 子区域越界 400 归 T5。
-- 验证：`SiteApplicationServiceTest`、`FenceApplicationServiceTest`；三个删除用例 + deleteAlerts=true 返回 400；`./scripts/remote-integration-test.sh --target 'SiteHierarchyIntegrationTest'`（123 不可达→BLOCKED）；只剩 OFF 区域、FK 无级联用例。
+- 验证：`SiteApplicationServiceTest`、`FenceApplicationServiceTest`；三个删除用例 + deleteAlerts=true 返回 400；`./scripts/remote-integration-test.sh --target 'SiteManagementPersistenceTest'`（123 不可达→BLOCKED）；只剩 OFF 区域、FK 无级联用例。
 - 依赖：T2a、T2b、T4（SITE_CHANGED 入口由本 Task 交付，T6 复用）。
 
 #### P4-T5 参与方式 + 迁移 + 更新几何（≤2.5h）
@@ -440,7 +440,7 @@ cd smart-livestock-server && ./scripts/deploy.sh dev
 
 #### P4-T12 层次测试（≤2h）
 - 内容：Java 几何单测（JTS 求交/包含/重合）；服务层 CRUD/级联/相邻/归属/三态；Testcontainers 集成类（FK/唯一/级联/删除约束）；与 19 个既有失败对比。
-- 验证：本地单测；`./scripts/remote-integration-test.sh --target 'FenceParticipationIntegrationTest'`；123 不可达→BLOCKED。
+- 验证：本地单测；`./scripts/remote-integration-test.sh --target 'LivestockRepositoryTest'，再跑 --target 'SiteManagementPersistenceTest'`；123 不可达→BLOCKED。
 - 依赖：T2–T6。
 
 #### P4-T13 入口切换/旧路由/旧 l10n 清理（≤2h）
