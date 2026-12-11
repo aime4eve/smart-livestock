@@ -77,7 +77,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('加载失败: $_error'),
+              Text(L10n.instance.commonLoadFailedWith('$_error')),
               const SizedBox(height: AppSpacing.md),
               ElevatedButton(
                 onPressed: _loadData,
@@ -516,7 +516,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
                         if (!context.mounted) return;
                         navigator.pop();
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+                          content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance))),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -739,7 +739,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
                         if (!context.mounted) return;
                         navigator.pop();
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+                          content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance))),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
@@ -1109,7 +1109,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
       if (!mounted) return;
       // 失败留在对话框内：字段值都还在，改一处即可重试（旧实现 pop 掉全重填）
       clearCreating();
-      setSubmitError('创建失败: ${userFacingErrorMessage(e, L10n.instance)}');
+      setSubmitError(L10n.instance.commonCreateFailedWith(userFacingErrorMessage(e, L10n.instance)));
     }
   }
 
@@ -1131,7 +1131,7 @@ class _TenantDetailPageState extends ConsumerState<TenantDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('操作失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+          content: Text(L10n.instance.commonOperationFailedWith(userFacingErrorMessage(e, L10n.instance))),
           backgroundColor: const Color(0xFFD32F2F),
         ),
       );

@@ -1787,12 +1787,29 @@ class _RanchPageState extends ConsumerState<RanchPage>
               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
             ),
             const Spacer(),
-            Text(
-              l10n.secHealthAll,
-              style: const TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+            // Was a bare Text styled like a link: visible but not tappable, so
+            // "健康管理 → 全部" did nothing (GitLab #99). Route it to the health
+            // alert workbench, the same destination the critical-list entry uses.
+            InkWell(
+              key: const Key('ranch-health-view-all'),
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => context.push(
+                '${AppRoute.alerts.path}?asset=health&source=hero',
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Semantics(
+                  button: true,
+                  label: l10n.secHealthAllTapHint,
+                  child: Text(
+                    l10n.secHealthAll,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

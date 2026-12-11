@@ -247,6 +247,57 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String commonLoadFailedWith(Object message) {
+    return 'Load failed: $message';
+  }
+
+  @override
+  String commonUpdateFailedWith(Object message) {
+    return 'Update failed: $message';
+  }
+
+  @override
+  String commonOperationFailedWith(Object message) {
+    return 'Operation failed: $message';
+  }
+
+  @override
+  String commonRemoveFailedWith(Object message) {
+    return 'Remove failed: $message';
+  }
+
+  @override
+  String commonCreateFailedWith(Object message) {
+    return 'Create failed: $message';
+  }
+
+  @override
+  String commonSaveFailedWith(Object message) {
+    return 'Save failed: $message';
+  }
+
+  @override
+  String get highfiStateNormal => 'Normal';
+
+  @override
+  String get highfiStateLoading => 'Loading';
+
+  @override
+  String get highfiStateEmpty => 'Empty';
+
+  @override
+  String get highfiStateError => 'Error';
+
+  @override
+  String get highfiStateForbidden => 'No permission';
+
+  @override
+  String get highfiStateOffline => 'Offline';
+
+  @override
+  String get secHealthAllTapHint => 'View all health alerts';
+
+  @override
   String get deviceStatusOnline => 'Online';
 
   @override

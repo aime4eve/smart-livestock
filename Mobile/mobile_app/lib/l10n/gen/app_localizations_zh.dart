@@ -240,6 +240,57 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String commonLoadFailedWith(Object message) {
+    return '加载失败: $message';
+  }
+
+  @override
+  String commonUpdateFailedWith(Object message) {
+    return '更新失败: $message';
+  }
+
+  @override
+  String commonOperationFailedWith(Object message) {
+    return '操作失败: $message';
+  }
+
+  @override
+  String commonRemoveFailedWith(Object message) {
+    return '移除失败: $message';
+  }
+
+  @override
+  String commonCreateFailedWith(Object message) {
+    return '创建失败: $message';
+  }
+
+  @override
+  String commonSaveFailedWith(Object message) {
+    return '保存失败: $message';
+  }
+
+  @override
+  String get highfiStateNormal => '正常';
+
+  @override
+  String get highfiStateLoading => '加载中';
+
+  @override
+  String get highfiStateEmpty => '空状态';
+
+  @override
+  String get highfiStateError => '错误';
+
+  @override
+  String get highfiStateForbidden => '无权限';
+
+  @override
+  String get highfiStateOffline => '离线';
+
+  @override
+  String get secHealthAllTapHint => '查看全部健康告警';
+
+  @override
   String get deviceStatusOnline => '在线';
 
   @override

@@ -204,7 +204,7 @@ class MinePage extends ConsumerWidget {
                       } catch (e) {
                         if (!context.mounted) return;
                         messenger.showSnackBar(SnackBar(
-                          content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+                          content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance))),
                           backgroundColor: const Color(0xFFD32F2F),
                         ));
                       }
