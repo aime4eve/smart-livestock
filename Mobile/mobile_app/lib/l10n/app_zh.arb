@@ -165,17 +165,41 @@
     }
   },
   "commonLoadFailedWith": "加载失败: {message}",
-  "@commonLoadFailedWith": {"placeholders": {"message": {}}},
+  "@commonLoadFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonUpdateFailedWith": "更新失败: {message}",
-  "@commonUpdateFailedWith": {"placeholders": {"message": {}}},
+  "@commonUpdateFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonOperationFailedWith": "操作失败: {message}",
-  "@commonOperationFailedWith": {"placeholders": {"message": {}}},
+  "@commonOperationFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonRemoveFailedWith": "移除失败: {message}",
-  "@commonRemoveFailedWith": {"placeholders": {"message": {}}},
+  "@commonRemoveFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonCreateFailedWith": "创建失败: {message}",
-  "@commonCreateFailedWith": {"placeholders": {"message": {}}},
+  "@commonCreateFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonSaveFailedWith": "保存失败: {message}",
-  "@commonSaveFailedWith": {"placeholders": {"message": {}}},
+  "@commonSaveFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "highfiStateNormal": "正常",
   "@highfiStateNormal": {},
   "highfiStateLoading": "加载中",
@@ -7903,6 +7927,21 @@
   "@fenceSiteParticipationNote": {},
   "fenceSiteDeleteNote": "严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。",
   "@fenceSiteDeleteNote": {},
+  "fenceSiteDeviceQuality": "设备定位质量",
+  "@fenceSiteDeviceQuality": {},
+  "fenceSiteDeviceQualitySummary": "设备质量：{n} 台 · {low} 台低置信",
+  "@fenceSiteDeviceQualitySummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeviceQualityNone": "暂无设备质量数据",
+  "@fenceSiteDeviceQualityNone": {},
   "fenceWizardTitle": "新建预警区域",
   "@fenceWizardTitle": {},
   "fenceWizardStepBasic": "基本信息",

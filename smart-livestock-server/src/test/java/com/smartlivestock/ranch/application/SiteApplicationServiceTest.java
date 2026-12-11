@@ -50,6 +50,7 @@ class SiteApplicationServiceTest {
     @Mock private FenceParticipationService fenceParticipationService;
     @Mock private FenceQuotaPort fenceQuotaPort;
     @Mock private FenceAlertInvalidationService fenceAlertInvalidationService;
+    @Mock private com.smartlivestock.ranch.application.service.SiteDeviceQualityService siteDeviceQualityService;
 
     private SiteApplicationService service;
 
@@ -58,7 +59,7 @@ class SiteApplicationServiceTest {
         service = new SiteApplicationService(siteRepository, fenceRepository,
                 livestockRepository, alertRepository, siteAdjacencyRepository,
                 fenceApplicationService, fenceParticipationService, fenceQuotaPort,
-                fenceAlertInvalidationService);
+                fenceAlertInvalidationService, siteDeviceQualityService);
     }
 
     @Test

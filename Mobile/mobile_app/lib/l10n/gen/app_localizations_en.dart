@@ -9952,6 +9952,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Strict delete: the area needs zero zones and zero livestock; a boundary with zones can only be downgraded.';
 
   @override
+  String get fenceSiteDeviceQuality => 'Device positioning quality';
+
+  @override
+  String fenceSiteDeviceQualitySummary(String n, String low) {
+    return 'Device quality: $n · $low low confidence';
+  }
+
+  @override
+  String get fenceSiteDeviceQualityNone => 'No device quality data yet';
+
+  @override
   String get fenceWizardTitle => 'New fence alert area';
 
   @override

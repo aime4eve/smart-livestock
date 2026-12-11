@@ -17647,6 +17647,24 @@ abstract class AppLocalizations {
   /// **'严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。'**
   String get fenceSiteDeleteNote;
 
+  /// No description provided for @fenceSiteDeviceQuality.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备定位质量'**
+  String get fenceSiteDeviceQuality;
+
+  /// No description provided for @fenceSiteDeviceQualitySummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备质量：{n} 台 · {low} 台低置信'**
+  String fenceSiteDeviceQualitySummary(String n, String low);
+
+  /// No description provided for @fenceSiteDeviceQualityNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无设备质量数据'**
+  String get fenceSiteDeviceQualityNone;
+
   /// No description provided for @fenceWizardTitle.
   ///
   /// In zh, this message translates to:

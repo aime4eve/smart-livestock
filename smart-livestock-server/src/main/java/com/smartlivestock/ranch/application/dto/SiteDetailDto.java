@@ -11,6 +11,7 @@ public record SiteDetailDto(
         List<FenceDto> zones,
         long livestockCount,
         long activeAlertCount,
-        boolean hasAdjacency
+        boolean hasAdjacency,
+        List<DeviceQualityItem> deviceQuality
 ) {
 }

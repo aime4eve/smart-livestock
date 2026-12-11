@@ -107,6 +107,38 @@ class SiteQuota {
   final int? limit;
 }
 
+class DeviceQuality {
+  const DeviceQuality({
+    required this.deviceId,
+    required this.livestockId,
+    required this.livestockCode,
+    this.eP95M,
+    this.confidence = 'UNCALIBRATED',
+    this.source = 'DEFAULT',
+    this.lowConfidence = true,
+  });
+
+  factory DeviceQuality.fromJson(Map<String, dynamic> raw) {
+    return DeviceQuality(
+      deviceId: _id(raw['deviceId']),
+      livestockId: _id(raw['livestockId']),
+      livestockCode: raw['livestockCode'] as String? ?? '',
+      eP95M: (raw['eP95M'] as num?)?.toDouble(),
+      confidence: raw['confidence'] as String? ?? 'UNCALIBRATED',
+      source: raw['source'] as String? ?? 'DEFAULT',
+      lowConfidence: raw['lowConfidence'] as bool? ?? true,
+    );
+  }
+
+  final String deviceId;
+  final String livestockId;
+  final String livestockCode;
+  final double? eP95M;
+  final String confidence;
+  final String source;
+  final bool lowConfidence;
+}
+
 class SiteDetail {
   const SiteDetail({
     required this.id,
@@ -115,6 +147,7 @@ class SiteDetail {
     required this.zones,
     this.boundary,
     this.livestockCount = 0,
+    this.deviceQuality = const [],
   });
 
   factory SiteDetail.fromJson(Map<String, dynamic> raw) {
@@ -134,6 +167,12 @@ class SiteDetail {
               .toList()
           : const [],
       livestockCount: (raw['livestockCount'] as num?)?.toInt() ?? 0,
+      deviceQuality: raw['deviceQuality'] is List
+          ? (raw['deviceQuality'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(DeviceQuality.fromJson)
+              .toList()
+          : const [],
     );
   }
 
@@ -143,6 +182,7 @@ class SiteDetail {
   final SiteGeometry? boundary;
   final List<SiteGeometry> zones;
   final int livestockCount;
+  final List<DeviceQuality> deviceQuality;
 
   int get participatingZoneCount =>
       zones.where((zone) => zone.participatesInAlerts).length;

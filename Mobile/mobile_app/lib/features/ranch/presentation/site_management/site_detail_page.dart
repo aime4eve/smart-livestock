@@ -92,6 +92,8 @@ class SiteDetailPage extends ConsumerWidget {
                 onDelete: (zone) => _deleteZone(context, ref, current, zone),
               ),
               const SizedBox(height: AppSpacing.md),
+              _DeviceQualityCard(items: current.deviceQuality),
+              const SizedBox(height: AppSpacing.md),
               _SettingsCard(
                 detail: current,
                 summary: summary,
@@ -758,6 +760,81 @@ class _ZonesSection extends StatelessWidget {
         'STATUS_ONLY' => l10n.fenceZoneModeHintStatus,
         _ => l10n.fenceZoneModeHintOff,
       };
+}
+
+class _DeviceQualityCard extends StatelessWidget {
+  const _DeviceQualityCard({required this.items});
+
+  final List<DeviceQuality> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.fenceSiteDeviceQuality,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (items.isEmpty)
+            Text(
+              l10n.fenceSiteDeviceQualityNone,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else
+            for (final item in items)
+              Padding(
+                key: ValueKey('site-device-quality-${item.deviceId}'),
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.livestockCode.isEmpty
+                            ? '#${item.deviceId}'
+                            : item.livestockCode,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    Text(
+                      item.eP95M == null
+                          ? l10n.deviceQualityMissing
+                          : l10n.deviceQualityMeters(
+                              item.eP95M!.toStringAsFixed(0),
+                            ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      _confidenceLabel(l10n, item.confidence),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: item.lowConfidence
+                                ? AppColors.warningStrong
+                                : AppColors.successStrong,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  String _confidenceLabel(AppLocalizations l10n, String confidence) {
+    return switch (confidence) {
+      'HIGH' => l10n.deviceQualityHigh,
+      'MEDIUM' => l10n.deviceQualityMedium,
+      'LOW' => l10n.deviceQualityLow,
+      _ => l10n.deviceQualityUncalibrated,
+    };
+  }
 }
 
 class _SettingsCard extends StatelessWidget {

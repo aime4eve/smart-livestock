@@ -165,17 +165,41 @@
     }
   },
   "commonLoadFailedWith": "Load failed: {message}",
-  "@commonLoadFailedWith": {"placeholders": {"message": {}}},
+  "@commonLoadFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonUpdateFailedWith": "Update failed: {message}",
-  "@commonUpdateFailedWith": {"placeholders": {"message": {}}},
+  "@commonUpdateFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonOperationFailedWith": "Operation failed: {message}",
-  "@commonOperationFailedWith": {"placeholders": {"message": {}}},
+  "@commonOperationFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonRemoveFailedWith": "Remove failed: {message}",
-  "@commonRemoveFailedWith": {"placeholders": {"message": {}}},
+  "@commonRemoveFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonCreateFailedWith": "Create failed: {message}",
-  "@commonCreateFailedWith": {"placeholders": {"message": {}}},
+  "@commonCreateFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonSaveFailedWith": "Save failed: {message}",
-  "@commonSaveFailedWith": {"placeholders": {"message": {}}},
+  "@commonSaveFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "highfiStateNormal": "Normal",
   "@highfiStateNormal": {},
   "highfiStateLoading": "Loading",
@@ -7774,6 +7798,21 @@
   "@fenceSiteParticipationNote": {},
   "fenceSiteDeleteNote": "Strict delete: the area needs zero zones and zero livestock; a boundary with zones can only be downgraded.",
   "@fenceSiteDeleteNote": {},
+  "fenceSiteDeviceQuality": "Device positioning quality",
+  "@fenceSiteDeviceQuality": {},
+  "fenceSiteDeviceQualitySummary": "Device quality: {n} · {low} low confidence",
+  "@fenceSiteDeviceQualitySummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeviceQualityNone": "No device quality data yet",
+  "@fenceSiteDeviceQualityNone": {},
   "fenceWizardTitle": "New fence alert area",
   "@fenceWizardTitle": {},
   "fenceWizardStepBasic": "Basics",

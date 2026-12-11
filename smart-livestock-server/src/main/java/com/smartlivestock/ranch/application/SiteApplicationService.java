@@ -3,10 +3,12 @@ package com.smartlivestock.ranch.application;
 import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.command.CreateSiteCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
+import com.smartlivestock.ranch.application.dto.DeviceQualityItem;
 import com.smartlivestock.ranch.application.dto.SiteDetailDto;
 import com.smartlivestock.ranch.application.dto.SiteQuotaDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
 import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
+import com.smartlivestock.ranch.application.service.SiteDeviceQualityService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.Fence;
@@ -49,6 +51,7 @@ public class SiteApplicationService {
     private final FenceParticipationService fenceParticipationService;
     private final FenceQuotaPort fenceQuotaPort;
     private final FenceAlertInvalidationService fenceAlertInvalidationService;
+    private final SiteDeviceQualityService siteDeviceQualityService;
 
     @Transactional(readOnly = true)
     public List<SiteSummaryDto> listSites(Long farmId) {
@@ -244,7 +247,8 @@ public class SiteApplicationService {
                 zones,
                 livestockRepository.countByFarmIdAndSiteId(farmId, site.getId()),
                 activeAlertCount(farmId, fences),
-                !siteAdjacencyRepository.findAdjacentSiteIds(farmId, site.getId()).isEmpty());
+                !siteAdjacencyRepository.findAdjacentSiteIds(farmId, site.getId()).isEmpty(),
+                siteDeviceQualityService.forSite(farmId, site.getId()));
     }
 
     private List<Fence> siteFences(Long farmId, Long siteId) {

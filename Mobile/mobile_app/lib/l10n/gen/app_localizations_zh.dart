@@ -9645,6 +9645,17 @@ class AppLocalizationsZh extends AppLocalizations {
       '严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。';
 
   @override
+  String get fenceSiteDeviceQuality => '设备定位质量';
+
+  @override
+  String fenceSiteDeviceQualitySummary(String n, String low) {
+    return '设备质量：$n 台 · $low 台低置信';
+  }
+
+  @override
+  String get fenceSiteDeviceQualityNone => '暂无设备质量数据';
+
+  @override
   String get fenceWizardTitle => '新建预警区域';
 
   @override

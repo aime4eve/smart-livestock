@@ -118,6 +118,19 @@ class SiteGroupCard extends StatelessWidget {
             _subtitle(l10n),
             style: theme.textTheme.bodySmall,
           ),
+          if ((detail?.deviceQuality.isNotEmpty ?? false))
+            Text(
+              l10n.fenceSiteDeviceQualitySummary(
+                '${detail!.deviceQuality.length}',
+                '${detail!.deviceQuality.where((q) => q.lowConfidence).length}',
+              ),
+              key: const ValueKey('site-group-device-quality'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: detail!.deviceQuality.any((q) => q.lowConfidence)
+                    ? AppColors.warningStrong
+                    : null,
+              ),
+            ),
           const SizedBox(height: AppSpacing.sm),
           if (boundary == null)
             _WarningRow(
