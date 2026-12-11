@@ -108,6 +108,7 @@ class SiteApiRepository implements SiteRepository {
     required String name,
     required List<Map<String, num>> vertices,
     required String mode,
+    String? source,
   }) async {
     final data = await ApiClient.instance.farmPost('/fences', body: {
       'name': name,
@@ -116,6 +117,7 @@ class SiteApiRepository implements SiteRepository {
       'shape': 'polygon',
       'vertices': vertices,
       'alertOnExit': mode == 'ALERTS',
+      if (source != null) 'generationMetadata': {'source': source},
     });
     final fenceId = data['id'];
     if (mode == 'OFF' && fenceId != null) {

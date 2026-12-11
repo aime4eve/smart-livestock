@@ -36,6 +36,7 @@ abstract class SiteRepository {
     required String name,
     required List<Map<String, num>> vertices,
     required String mode,
+    String? source,
   });
 
   Future<void> updateFenceGeometry({

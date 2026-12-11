@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/geometry_source_picker.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/polygon_map_editor.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
@@ -147,10 +148,7 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
                 key: ValueKey('site-wizard-source-${source.$1}'),
                 label: Text(source.$2),
                 selected: _draft.boundarySource == source.$1,
-                onSelected: (_) => setState(() {
-                  _draft.boundarySource = source.$1;
-                  _draft.boundary = samplePolygonForSource(source.$1);
-                }),
+                onSelected: (_) => _chooseBoundarySource(source.$1),
               ),
           ],
         ),
@@ -192,6 +190,22 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
         ),
       ],
     );
+  }
+
+  Future<void> _chooseBoundarySource(String source) async {
+    if (source == 'MANUAL') {
+      setState(() {
+        _draft.boundarySource = source;
+        _draft.boundary = samplePolygonForSource(source);
+      });
+      return;
+    }
+    final picked = await pickNonManualGeometry(context, source);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _draft.boundarySource = picked.source;
+      _draft.boundary = picked.points;
+    });
   }
 
   Widget _zonesStep(AppLocalizations l10n) {

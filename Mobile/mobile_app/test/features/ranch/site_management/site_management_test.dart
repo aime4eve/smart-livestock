@@ -96,6 +96,7 @@ class _FakeSiteRepository implements SiteRepository {
     required String name,
     required List<Map<String, num>> vertices,
     required String mode,
+    String? source,
   }) async {
     createZoneCalls += 1;
   }
@@ -415,11 +416,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('site-wizard-next')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('site-wizard-source-DEVICE_TRACK')),
+    expect(find.byKey(const ValueKey('site-wizard-source-MANUAL')),
         findsOneWidget);
 
     await tester.tap(
-      find.byKey(const ValueKey('site-wizard-source-DEVICE_TRACK')),
+      find.byKey(const ValueKey('site-wizard-source-MANUAL')),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('已生成安全边界预览'), findsOneWidget);

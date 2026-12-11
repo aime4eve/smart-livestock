@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/geometry_source_picker.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/polygon_map_editor.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
@@ -137,13 +138,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
                   key: ValueKey('zone-form-source-${source.$1}'),
                   label: Text(source.$2),
                   selected: _source == source.$1,
-                  onSelected: (_) => setState(() {
-                    _source = source.$1;
-                    final boundary = widget.boundary;
-                    _points = boundary == null
-                        ? samplePolygonForSource(source.$1)
-                        : insetPolygon(boundary, factor: 0.5);
-                  }),
+                  onSelected: (_) => _chooseSource(source.$1),
                 ),
             ],
           ),
@@ -179,6 +174,25 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _chooseSource(String source) async {
+    if (source == 'MANUAL') {
+      setState(() {
+        _source = source;
+        final boundary = widget.boundary;
+        _points = boundary == null
+            ? samplePolygonForSource(source)
+            : insetPolygon(boundary, factor: 0.5);
+      });
+      return;
+    }
+    final picked = await pickNonManualGeometry(context, source);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _source = picked.source;
+      _points = picked.points;
+    });
   }
 
   _Validation _validation(AppLocalizations l10n) {
@@ -231,6 +245,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
               name: name,
               vertices: verticesToMaps(_points),
               mode: _mode,
+              source: _source,
             );
       } else {
         await ref.read(siteRepositoryProvider).updateFenceGeometry(
