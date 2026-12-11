@@ -12,6 +12,7 @@ import 'package:hkt_livestock_agentic/app/main_shell.dart';
 import 'package:hkt_livestock_agentic/app/expiry_popup_handler.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
+import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
 import 'package:hkt_livestock_agentic/features/auth/login_page.dart';
 import 'package:hkt_livestock_agentic/features/auth/presentation/context_picker_page.dart';
@@ -154,6 +155,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == AppRoute.workerManagement.path &&
           role != UserRole.owner) {
+        return AppRoute.ranch.path;
+      }
+
+      // P4 site management is OWNER/B2B_ADMIN only (backend @PreAuthorize).
+      // A worker deep link must not render the management shell.
+      if ((location == AppRoute.fenceSites.path ||
+              location.startsWith('${AppRoute.fenceSites.path}/')) &&
+          !RolePermission.canManageSites(role)) {
         return AppRoute.ranch.path;
       }
 

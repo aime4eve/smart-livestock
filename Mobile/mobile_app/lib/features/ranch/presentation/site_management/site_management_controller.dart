@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/api/farm_scoped_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/data/site_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
@@ -33,6 +34,10 @@ class SiteManagementController extends FarmScopedAsyncNotifier<SiteManagementDat
   @override
   Future<SiteManagementData> build() async {
     final farmId = watchActiveFarmId();
+    // Rebuild on account/role change: otherwise a worker logging in after an
+    // owner in the same browser could momentarily see cached owner data.
+    ref.watch(sessionControllerProvider.select((s) => s.accessToken));
+    ref.watch(sessionControllerProvider.select((s) => s.role));
     if (farmId == null) return const SiteManagementData.empty();
     return _load();
   }
