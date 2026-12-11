@@ -73,7 +73,7 @@
 3. 名称留空点下一步，确认 `fenceWizardNameRequired` toast，再填 `ZCODE-P4-<时间戳>`。
 4. 第 2 步任选一个来源（设备轨迹/手机轨迹/手动绘制/导入 GPX），截图 `C4b-s3-boundary.png`，核对来源卡、`fenceWizardBoundaryGenerated`、`fenceWizardSkip`。
 5. 第 3 步截图 `C4c-s3-zones.png`，点新增区域，在区域表单填名称、选「仅状态」、保存；确认草稿卡出现。
-6. 点「完成创建」，确认回到 S2 并 以实际可见的创建成功 toast 文案记录，再进入该 Site 详情。
+6. 点「完成创建」，确认回到 S2，记录实际可见的创建成功 toast 文案，再进入该 Site 详情。
 7. 注意：当前实现的边界来源使用预置多边形，不是地图绘制；这是已知差距，记录为 PARTIAL，不作为新增 bug。
 
 ### C5 · S4 详情
@@ -138,7 +138,7 @@
 - 报告文件：`docs/testing/2026-12-11-P4-visual-acceptance-report.md`
 - 报告表格列：验收项、结论（PASS/FAIL/PARTIAL/NOT TESTED）、截图路径、可见文案与 i18n key、与静态/交互原型的差异、控制台错误、失败网络请求、复现步骤
 - 控制台错误与失败请求必须逐条记录；403 在 WORKER 场景是预期，需标注。
-- 任何 FAIL 必须给出可复现步骤、页面 URL、截图、控制的台报错；不要只写“样式不对”。
+- 任何 FAIL 必须给出可复现步骤、页面 URL、截图、控制台报错；不要只写“样式不对”。
 - 最后给出汇总：PASS 数、FAIL 数、PARTIAL 数、NOT TESTED 数，以及是否建议进入用户验收。
 
 ## 约束
