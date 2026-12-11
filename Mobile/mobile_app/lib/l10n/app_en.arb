@@ -4552,6 +4552,10 @@
   "tbWizardFilterNoLocation": "No location",
   "@tbWizardFilterNoLocation": {},
   "tbWizardLivestockCount": "Showing {shown} of {total}",
+  "tbWizardErrorDuplicate": "Device already exists. Do not add it again.",
+  "@tbWizardErrorDuplicate": {},
+  "tbWizardErrorStateConflict": "Device state conflict: if this device was deleted before, try again later or contact an administrator.",
+  "@tbWizardErrorStateConflict": {},
   "@tbWizardLivestockCount": {
     "placeholders": {
       "shown": {

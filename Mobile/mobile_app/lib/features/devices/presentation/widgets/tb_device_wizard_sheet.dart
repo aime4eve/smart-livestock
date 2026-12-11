@@ -222,12 +222,17 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
             const SizedBox(height: AppSpacing.lg),
             if (state.error != null) ...[
               _MessageTile(
-                // ConflictException with an empty message (toString() returns
-                // it verbatim) falls back to a localized generic text so the
-                // tile never renders a bare string.
-                message: state.error!.trim().isEmpty
-                    ? l10n.tbWizardErrorGeneric
-                    : state.error!,
+                // Map backend error codes to dedicated localized copy
+                // (issues #66 / #92); other failures keep the
+                // backend-provided localized message, with a generic
+                // fallback so no bare string ever renders.
+                message: switch (state.errorCode) {
+                  'DUPLICATE_RESOURCE' => l10n.tbWizardErrorDuplicate,
+                  'STATE_CONFLICT' => l10n.tbWizardErrorStateConflict,
+                  _ => state.error!.trim().isEmpty
+                      ? l10n.tbWizardErrorGeneric
+                      : state.error!,
+                },
                 backgroundColor: AppColors.dangerSoft,
                 foregroundColor: AppColors.danger,
                 icon: Icons.error_outline,

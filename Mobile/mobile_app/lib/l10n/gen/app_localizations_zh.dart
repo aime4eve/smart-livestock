@@ -5702,6 +5702,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get tbWizardErrorDuplicate => '设备已存在，请勿重复添加。';
+
+  @override
+  String get tbWizardErrorStateConflict => '设备状态冲突：若该设备曾被删除，请稍后重试或联系管理员。';
+
+  @override
   String get tbWizardSortCode => '编号';
 
   @override

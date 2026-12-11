@@ -36,7 +36,11 @@ public class DeviceLicenseJpaEntity {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    @Column(name = "created_at", nullable = false)
+    // Issue #69: the domain model has no createdAt, so every merge-based save
+    // (e.g. revoke) rebuilds the entity with a null value and would write NULL
+    // over the NOT NULL column. The column is read-only for Hibernate: INSERT
+    // relies on the DB DEFAULT NOW(), UPDATE never touches it.
+    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
     @PrePersist

@@ -4564,6 +4564,10 @@
   "tbWizardLocate": "定位",
   "@tbWizardLocate": {},
   "tbWizardLocationTitle": "定位：{name}",
+  "tbWizardErrorDuplicate": "设备已存在，请勿重复添加。",
+  "@tbWizardErrorDuplicate": {},
+  "tbWizardErrorStateConflict": "设备状态冲突：若该设备曾被删除，请稍后重试或联系管理员。",
+  "@tbWizardErrorStateConflict": {},
   "@tbWizardLocationTitle": {
     "placeholders": {
       "name": {

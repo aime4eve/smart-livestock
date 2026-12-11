@@ -90,8 +90,11 @@ public class GlobalExceptionHandler {
             SignalStreamLimitReachedException ex, HttpServletRequest request) {
         String requestId = currentRequestId();
         log.warn("[{}] Signal stream limit reached: {}", requestId, ex.getMessage());
+        // Localized limit copy instead of the English developer message (issue #61).
+        String message = messageResolver.resolve("signal.stream.connectionLimit",
+                null, LocaleContextHolder.getLocale());
         return respond(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMIT_EXCEEDED,
-                ex.getMessage(), requestId, request);
+                message, requestId, request);
     }
 
     /**
@@ -162,7 +165,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleServletRequestBinding(
             Exception ex, HttpServletRequest request) {
         String requestId = currentRequestId();
-        String message = describeBindingProblem(ex);
+        // A missing required query parameter is the most common user-facing
+        // binding failure (issue #61, e.g. the SSE stream ticket), so it gets
+        // a localized message naming the parameter; the other binding cases
+        // keep the English developer text (they indicate broken callers).
+        String message = ex instanceof MissingServletRequestParameterException missing
+                ? messageResolver.resolve("common.missingParameter",
+                        new Object[]{missing.getParameterName()}, LocaleContextHolder.getLocale())
+                : describeBindingProblem(ex);
         log.warn("[{}] Bad request binding: {}", requestId, message);
         return respond(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_ERROR,
                 message, requestId, request);
@@ -325,6 +335,19 @@ public class GlobalExceptionHandler {
         Throwable cause = ex.getMostSpecificCause();
         log.warn("[{}] Data integrity violation: {}",
                 requestId, cause != null ? cause.getMessage() : ex.getMessage());
+        // A unique-constraint hit behind a lost race (e.g. two concurrent
+        // registrations passing the duplicate pre-check, issue #66) is a
+        // duplicate-resource conflict, not a generic state conflict: answer
+        // 409 DUPLICATE_RESOURCE so clients map it to the dedicated
+        // "already exists" copy. Any other constraint (FK / NOT NULL / CHECK)
+        // keeps the generic data-conflict treatment.
+        String rootMessage = cause != null ? String.valueOf(cause.getMessage()) : "";
+        if (rootMessage.contains("uq_") || rootMessage.toLowerCase(Locale.ROOT).contains("unique")) {
+            String duplicateMessage = messageResolver.resolve(
+                    "common.duplicateResource", null, LocaleContextHolder.getLocale());
+            return respond(HttpStatus.CONFLICT, ErrorCode.DUPLICATE_RESOURCE,
+                    duplicateMessage, requestId, request);
+        }
         String message = messageResolver.resolve(
                 "error.dataIntegrityConflict", null, LocaleContextHolder.getLocale());
         return respond(HttpStatus.CONFLICT, ErrorCode.STATE_CONFLICT,

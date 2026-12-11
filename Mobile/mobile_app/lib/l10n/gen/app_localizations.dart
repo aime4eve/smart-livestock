@@ -10631,6 +10631,18 @@ abstract class AppLocalizations {
   /// **'定位：{name}'**
   String tbWizardLocationTitle(String name);
 
+  /// No description provided for @tbWizardErrorDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备已存在，请勿重复添加。'**
+  String get tbWizardErrorDuplicate;
+
+  /// No description provided for @tbWizardErrorStateConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备状态冲突：若该设备曾被删除，请稍后重试或联系管理员。'**
+  String get tbWizardErrorStateConflict;
+
   /// No description provided for @tbWizardSortCode.
   ///
   /// In zh, this message translates to:

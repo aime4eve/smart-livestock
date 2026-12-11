@@ -62,7 +62,10 @@ class GlobalExceptionHandlerStreamLimitTest {
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, response.getStatusCode());
         assertNotNull(response.getBody(), "a request without an Accept header gets the JSON body");
         assertEquals(ErrorCode.RATE_LIMIT_EXCEEDED.name(), response.getBody().getCode());
-        assertEquals(LIMIT_MESSAGE, response.getBody().getMessage());
+        // Issue #61 follow-up: the body now carries the localized
+        // signal.stream.connectionLimit copy (ResourceBundleMessageSource without
+        // a basename falls back to the key itself).
+        assertEquals("signal.stream.connectionLimit", response.getBody().getMessage());
         assertExactlyOneWarnLine();
     }
 
