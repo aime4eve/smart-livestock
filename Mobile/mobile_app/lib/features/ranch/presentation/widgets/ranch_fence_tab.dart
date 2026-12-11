@@ -17,6 +17,7 @@ import 'package:hkt_livestock_agentic/features/fence_validation/presentation/wid
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/ranch_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/fence_sandbox_painter.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_monitor_list.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/ranch_summary_tile.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -121,7 +122,11 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
     }
     final fenceAlertTotal = activeByFence.values.fold(0, (a, b) => a + b);
     final involvedFences = activeByFence.length;
-    final activeFenceCount = widget.fences.where((f) => f.active).length;
+    final siteData = ref.watch(siteManagementControllerProvider).value;
+    final siteCount = siteData?.sites.length ?? 0;
+    final siteZoneCount = siteData?.details.values
+            .fold<int>(0, (sum, detail) => sum + detail.zones.length) ??
+        0;
     // A fence is badged only while it owns the farm's active validation
     // session; the mapping is kept in this widget so FenceItem stays clean.
     final activeValidation = ref
@@ -148,12 +153,12 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
               children: [
                 Expanded(
                   child: RanchSummaryTile(
-                    colored: widget.fences.isNotEmpty,
+                    colored: siteCount > 0,
                     c1: _tileGreen1,
                     c2: _tileGreen2,
-                    label: l10n.tileFence,
-                    big: '${widget.fences.length}',
-                    sub: l10n.fenceTileActiveSub(activeFenceCount),
+                    label: l10n.fenceSiteTileSites,
+                    big: '$siteCount',
+                    sub: l10n.fenceSiteTileSitesSub('$siteZoneCount'),
                     subColor: AppColors.textSecondary,
                   ),
                 ),
