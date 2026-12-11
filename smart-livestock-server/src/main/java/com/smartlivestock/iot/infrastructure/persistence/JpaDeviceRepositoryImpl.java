@@ -6,6 +6,7 @@ import com.smartlivestock.iot.infrastructure.persistence.entity.DeviceJpaEntity;
 import com.smartlivestock.iot.infrastructure.persistence.mapper.DeviceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -137,6 +138,21 @@ public class JpaDeviceRepositoryImpl implements DeviceRepository {
         org.springframework.data.domain.Pageable pageable =
                 org.springframework.data.domain.PageRequest.of(offset / limit, limit);
         return springDataRepo.findActivePlatformDeviceIds(pageable);
+    }
+
+    @Override
+    public List<Device> findActivePaged(int offset, int limit) {
+        org.springframework.data.domain.Pageable pageable =
+                org.springframework.data.domain.PageRequest.of(offset / limit, limit);
+        return springDataRepo.findActivePaged(pageable).stream()
+                .map(DeviceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void updateRuntimeStatus(Long deviceId, String runtimeStatus) {
+        springDataRepo.updateRuntimeStatus(deviceId, runtimeStatus, java.time.Instant.now());
     }
 
     @Override

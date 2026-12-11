@@ -23,6 +23,7 @@ public class Device extends AggregateRoot {
 
     /** Runtime online caliber (NIX-202): online stats use runtimeStatus, never lifecycle status. */
     public static final String RUNTIME_STATUS_ONLINE = "online";
+    public static final String RUNTIME_STATUS_OFFLINE = "offline";
 
     private Long tenantId;
     private String deviceCode;

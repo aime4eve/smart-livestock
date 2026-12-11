@@ -57,6 +57,20 @@ gps:
     max-attempts: ${GPS_INGESTION_MAX_ATTEMPTS:10}
     retry-delay: ${GPS_INGESTION_RETRY_DELAY:30s}
 
+alerts:
+  device-offline:
+    poll-ms: ${ALERTS_DEVICE_OFFLINE_POLL_MS:600000}
+    # Shared silence window: no ingest signal for this many hours = offline.
+    # Used by both DeviceOfflineAlertScheduler (alert) and
+    # DeviceRuntimeStatusReconciler (devices.runtime_status), so the two can
+    # never disagree on the threshold.
+    silence-hours: ${ALERTS_DEVICE_OFFLINE_SILENCE_HOURS:2}
+
+devices:
+  runtime-status:
+    poll-ms: ${DEVICES_RUNTIME_STATUS_POLL_MS:300000}
+    batch-size: ${DEVICES_RUNTIME_STATUS_BATCH_SIZE:500}
+
 datagen:
   enabled: ${DATAGEN_ENABLED:true}
   tick-ms: ${DATAGEN_TICK_MS:10000}
