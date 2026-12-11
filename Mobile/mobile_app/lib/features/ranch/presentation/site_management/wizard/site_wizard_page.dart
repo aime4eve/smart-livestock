@@ -348,7 +348,7 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
     final boundary = _draft.boundary;
     final points = boundary == null
         ? samplePolygonForSource('MANUAL')
-        : insetPolygon(boundary, factor: 0.5);
+        : insideSeedPolygon(boundary);
     final zone = await Navigator.of(context).push<ZoneDraft>(
       MaterialPageRoute(
         builder: (_) => ZoneFormPage(

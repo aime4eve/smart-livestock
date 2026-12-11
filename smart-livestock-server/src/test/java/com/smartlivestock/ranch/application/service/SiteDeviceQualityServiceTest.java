@@ -35,7 +35,7 @@ class SiteDeviceQualityServiceTest {
 
         Installation collar = installation(11L);
         Installation tracker = installation(12L);
-        when(installationRepo.findAllActiveByLivestockId(7L))
+        when(installationRepo.findByLivestockIdIn(List.of(7L)))
                 .thenReturn(List.of(collar, tracker));
 
         DeviceGpsQuality quality = new DeviceGpsQuality();
@@ -43,8 +43,8 @@ class SiteDeviceQualityServiceTest {
         quality.setEP95M(new BigDecimal("30.0"));
         quality.setConfidence("LOW");
         quality.setSource("HISTORICAL_REST");
-        when(qualityRepo.findById(11L)).thenReturn(Optional.of(quality));
-        when(qualityRepo.findById(12L)).thenReturn(Optional.empty());
+        when(qualityRepo.findAllByIds(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(quality));
 
         List<DeviceQualityItem> items = service.forSite(1L, 2L);
 

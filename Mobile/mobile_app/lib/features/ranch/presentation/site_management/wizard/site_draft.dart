@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:latlong2/latlong.dart';
 
 /// Wizard-local draft. Nothing is persisted until the final create call.
@@ -62,6 +63,36 @@ List<LatLng> insetPolygon(List<LatLng> ring, {double factor = 0.6}) {
         centerLng + (point.longitude - centerLng) * factor,
       ),
   ];
+}
+
+/// A small polygon guaranteed to sit inside a possibly concave boundary.
+List<LatLng> insideSeedPolygon(List<LatLng> boundary) {
+  if (boundary.length < 3) return const [];
+  final lats = boundary.map((p) => p.latitude);
+  final lngs = boundary.map((p) => p.longitude);
+  final minLat = lats.reduce((a, b) => a < b ? a : b);
+  final maxLat = lats.reduce((a, b) => a > b ? a : b);
+  final minLng = lngs.reduce((a, b) => a < b ? a : b);
+  final maxLng = lngs.reduce((a, b) => a > b ? a : b);
+  final half = math.min(maxLat - minLat, maxLng - minLng) * 0.05;
+  if (half <= 0) return insetPolygon(boundary, factor: 0.2);
+  const steps = 25;
+  for (var i = 1; i < steps; i++) {
+    for (var j = 1; j < steps; j++) {
+      final lat = minLat + (maxLat - minLat) * i / steps;
+      final lng = minLng + (maxLng - minLng) * j / steps;
+      final square = [
+        LatLng(lat - half, lng - half),
+        LatLng(lat - half, lng + half),
+        LatLng(lat + half, lng + half),
+        LatLng(lat + half, lng - half),
+      ];
+      if (square.every((point) => SiteGeo.pointInPolygon(point, boundary))) {
+        return square;
+      }
+    }
+  }
+  return insetPolygon(boundary, factor: 0.2);
 }
 
 /// Keep the backend/editor contract at 12 vertices while preserving the

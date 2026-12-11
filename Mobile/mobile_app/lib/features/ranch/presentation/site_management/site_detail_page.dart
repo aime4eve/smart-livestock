@@ -154,7 +154,7 @@ class SiteDetailPage extends ConsumerWidget {
     final boundary = detail.boundary?.points;
     final points = boundary == null
         ? samplePolygonForSource('MANUAL')
-        : insetPolygon(boundary, factor: 0.5);
+        : insideSeedPolygon(boundary);
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => ZoneFormPage(

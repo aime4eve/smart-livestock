@@ -306,7 +306,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
         final boundary = _boundary;
         _points = boundary == null
             ? samplePolygonForSource(source)
-            : insetPolygon(boundary, factor: 0.5);
+            : insideSeedPolygon(boundary);
       });
       return;
     }

@@ -22,32 +22,41 @@ public class SiteDeviceQualityService {
 
     @Transactional(readOnly = true)
     public List<DeviceQualityItem> forSite(Long farmId, Long siteId) {
-        var byDevice = new java.util.LinkedHashMap<Long, DeviceQualityItem>();
-        for (Livestock livestock
-                : livestockRepository.findByFarmIdAndSiteId(farmId, siteId)) {
-            for (var installation
-                    : installationRepository.findAllActiveByLivestockId(livestock.getId())) {
-                byDevice.putIfAbsent(
-                        installation.getDeviceId(), item(livestock, installation));
-            }
+        List<Livestock> livestock = livestockRepository.findByFarmIdAndSiteId(farmId, siteId);
+        if (livestock.isEmpty()) {
+            return List.of();
         }
-        return new java.util.ArrayList<>(byDevice.values());
+        var byLivestock = livestock.stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        Livestock::getId, item -> item, (a, b) -> a));
+        var installations = installationRepository.findByLivestockIdIn(List.copyOf(byLivestock.keySet()));
+        var byDevice = installations.stream()
+                .filter(installation -> installation.getRemovedAt() == null)
+                .filter(installation -> byLivestock.containsKey(installation.getLivestockId()))
+                .collect(java.util.stream.Collectors.toMap(
+                        com.smartlivestock.iot.domain.model.Installation::getDeviceId,
+                        installation -> installation,
+                        (a, b) -> a));
+        var qualityByDevice = deviceGpsQualityRepository
+                .findAllByIds(byDevice.keySet()).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        com.smartlivestock.ranch.domain.model.DeviceGpsQuality::getDeviceId,
+                        quality -> quality, (a, b) -> a));
+        var result = new java.util.ArrayList<DeviceQualityItem>();
+        for (var installation : byDevice.values()) {
+            Livestock animal = byLivestock.get(installation.getLivestockId());
+            var quality = qualityByDevice.get(installation.getDeviceId());
+            String confidence = quality == null ? "UNCALIBRATED" : quality.getConfidence();
+            result.add(new DeviceQualityItem(
+                    installation.getDeviceId(),
+                    animal.getId(),
+                    animal.getLivestockCode(),
+                    quality == null ? null : quality.getEP95M(),
+                    confidence,
+                    quality == null ? "DEFAULT" : quality.getSource(),
+                    "LOW".equals(confidence) || "UNCALIBRATED".equals(confidence)));
+        }
+        return result;
     }
 
-    private DeviceQualityItem item(
-            Livestock livestock,
-            com.smartlivestock.iot.domain.model.Installation installation) {
-        var quality = deviceGpsQualityRepository
-                .findById(installation.getDeviceId())
-                .orElse(null);
-        String confidence = quality == null ? "UNCALIBRATED" : quality.getConfidence();
-        return new DeviceQualityItem(
-                installation.getDeviceId(),
-                livestock.getId(),
-                livestock.getLivestockCode(),
-                quality == null ? null : quality.getEP95M(),
-                confidence,
-                quality == null ? "DEFAULT" : quality.getSource(),
-                "LOW".equals(confidence) || "UNCALIBRATED".equals(confidence));
-    }
 }
