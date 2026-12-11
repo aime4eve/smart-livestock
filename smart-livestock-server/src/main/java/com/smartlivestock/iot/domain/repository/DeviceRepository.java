@@ -43,6 +43,20 @@ public interface DeviceRepository {
     /** Find IDs of ACTIVE devices with platform_device_id set, paginated by offset/limit. */
     List<Long> findActivePlatformDeviceIds(int offset, int limit);
 
+    /**
+     * Paged ACTIVE (non-deleted) devices across tenants, ordered by id.
+     * Used by runtime-status reconciliation to keep the cached online/offline
+     * snapshot aligned with the latest ingest signal.
+     */
+    List<Device> findActivePaged(int offset, int limit);
+
+    /**
+     * Targeted runtime-status write. A full-entity save here would race the
+     * telemetry ingest path and could overwrite a newer battery/rssi snapshot
+     * with the values read at scan time; this updates only the status column.
+     */
+    void updateRuntimeStatus(Long deviceId, String runtimeStatus);
+
     /** All TRACKER devices across tenants (for GPS quality admin). */
     List<Device> findAllTrackers();
 
