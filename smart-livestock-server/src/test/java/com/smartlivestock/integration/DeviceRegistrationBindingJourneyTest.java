@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
 
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * duplicate registrations surface as 409 (not 500) once they race past the
  * pre-check into uq_devices_code_active. REQUIRES DOCKER — 需远程.
  */
+// The DeviceHubChannelConsumer bean (and its MQ push starter) are gated behind
+// smartlivestock.devicehub.enabled (default false). The starter retries its
+// RocketMQ connect on a daemon thread and never blocks startup, so enabling
+// the property here only wires the in-process listener for direct frame
+// injection — no broker needed.
+@TestPropertySource(properties = "smartlivestock.devicehub.enabled=true")
 class DeviceRegistrationBindingJourneyTest extends AbstractJourneyTest {
 
     @Autowired
