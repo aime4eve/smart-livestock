@@ -195,9 +195,6 @@ public class TbDeviceProvisioningService {
         validateLivestock(farmId, command.livestockId());
 
         LocalInventory local = localInventory(eui, tenantId);
-        if (local.softDeleted()) {
-            throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.localDeviceSoftDeleted", new Object[]{eui});
-        }
         if (command.livestockId() != null && local.installation() != null
                 && !local.installation().getLivestockId().equals(command.livestockId())) {
             throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.deviceInstalledOnOtherLivestock",
@@ -206,6 +203,29 @@ public class TbDeviceProvisioningService {
         }
         Device device = local.device();
         boolean deviceCreated = false;
+        if (device == null && local.softDeletedDevice() != null) {
+            // Issue #92: a soft-deleted device with the same EUI is revived and
+            // re-provisioned instead of rejected with 409 — same semantics as
+            // the plain register flow. device_code is checked against the active
+            // set and written in one native UPDATE (restoreById) to keep the
+            // uq_devices_code_active partial index safe.
+            String reviveCode = command.deviceCode() == null || command.deviceCode().isBlank()
+                    ? "TB-" + nsDevice.projectId() + "-" + eui
+                    : command.deviceCode();
+            final String resolvedReviveCode = reviveCode;
+            deviceRepository.findByDeviceCode(resolvedReviveCode).ifPresent(active -> {
+                throw new ApiException(ErrorCode.DUPLICATE_RESOURCE,
+                        "error.deviceCodeDuplicate", new Object[]{resolvedReviveCode});
+            });
+            Device deleted = local.softDeletedDevice();
+            deleted.restore();
+            deleted.setDeviceCode(resolvedReviveCode);
+            deleted.setDeviceType(tb.selected().deviceType());
+            // native UPDATE must run before save() so merge's internal SELECT
+            // can load the row (same pattern as DeviceApplicationService.registerDevice)
+            deviceRepository.restoreById(deleted.getId(), deleted.getDeviceCode());
+            device = deviceRepository.save(deleted);
+        }
         if (device == null) {
             String deviceCode = command.deviceCode();
             if (deviceCode == null || deviceCode.isBlank()) {
@@ -426,7 +446,7 @@ public class TbDeviceProvisioningService {
                 .findByDeviceIdAndProvider(active.getId(), TbDeviceBinding.PROVIDER_THINGSBOARD).orElse(null);
         Installation installation = active == null ? null : installationRepository
                 .findActiveByDeviceId(active.getId()).orElse(null);
-        return new LocalInventory(active, softDeleted != null, binding, installation);
+        return new LocalInventory(active, softDeleted != null, softDeleted, binding, installation);
     }
 
     private Map<String, NsClient.NsDevice> nsDeviceMap(Integer nsProjectId) {
@@ -520,5 +540,6 @@ public class TbDeviceProvisioningService {
     }
 
     private record LocalInventory(
-            Device device, boolean softDeleted, TbDeviceBinding binding, Installation installation) {}
+            Device device, boolean softDeleted, Device softDeletedDevice,
+            TbDeviceBinding binding, Installation installation) {}
 }

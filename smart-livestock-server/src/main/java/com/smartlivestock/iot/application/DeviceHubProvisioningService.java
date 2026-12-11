@@ -99,9 +99,30 @@ public class DeviceHubProvisioningService {
         }
         List<Device> matches = deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(eui, tenantId);
         Device device = matches.stream().filter(item -> item.getDeletedAt() == null).findFirst().orElse(null);
-        boolean softDeleted = matches.stream().anyMatch(item -> item.getDeletedAt() != null);
-        if (device == null && softDeleted) {
-            throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.localDeviceSoftDeleted", new Object[]{eui});
+        Device softDeletedDevice = matches.stream()
+                .filter(item -> item.getDeletedAt() != null).findFirst().orElse(null);
+        if (device == null && softDeletedDevice != null && command.deviceType() != null) {
+            // Issue #92: revive the soft-deleted device (same semantics as the
+            // plain register flow) instead of rejecting with 409. device_code is
+            // checked against the active set and written in one native UPDATE
+            // (restoreById) to keep uq_devices_code_active safe. Without a
+            // deviceType the revive cannot proceed and the row keeps its
+            // soft-deleted state; the null-deviceType branch below reports it.
+            String reviveCode = command.deviceCode() == null || command.deviceCode().isBlank()
+                    ? "TB-" + eui
+                    : command.deviceCode();
+            final String resolvedReviveCode = reviveCode;
+            deviceRepository.findByDeviceCode(resolvedReviveCode).ifPresent(active -> {
+                throw new ApiException(ErrorCode.DUPLICATE_RESOURCE,
+                        "error.deviceCodeDuplicate", new Object[]{resolvedReviveCode});
+            });
+            softDeletedDevice.restore();
+            softDeletedDevice.setDeviceCode(resolvedReviveCode);
+            softDeletedDevice.setDeviceType(command.deviceType());
+            // native UPDATE must run before save() so merge's internal SELECT
+            // can load the row (same pattern as DeviceApplicationService.registerDevice)
+            deviceRepository.restoreById(softDeletedDevice.getId(), softDeletedDevice.getDeviceCode());
+            device = deviceRepository.save(softDeletedDevice);
         }
         if (device == null && command.deviceType() == null) {
             // Without a deviceType the local device cannot be created; the hub
