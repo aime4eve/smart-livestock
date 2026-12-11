@@ -23,6 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smartlivestock.identity.domain.repository.UserRepository userRepository;
+
     @SuppressWarnings("unchecked")
     private Long firstWorkerIdInFarm1() {
         Map<String, Object> data = getApi(ownerToken, "/api/v1/farms/1/members");
@@ -51,12 +54,8 @@ class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
                         Map.of("name", "hostile-rename")), HttpStatus.FORBIDDEN, "AUTH_FORBIDDEN");
 
         // Member read: allowed, but trimmed — no phone, farmRole instead of role.
-        ResponseEntity<Map> resp = getRaw(workerToken, "/api/v1/farms/1/members");
-        assertOk(resp);
-        List<Map<String, Object>> items =
-                (List<Map<String, Object>>) resp.getBody().get("data") == null
-                        ? List.of()
-                        : getItems((Map<String, Object>) resp.getBody().get("data"));
+        Map<String, Object> roster = getApi(workerToken, "/api/v1/farms/1/members");
+        List<Map<String, Object>> items = getItems(roster);
         assertThat(items).isNotEmpty();
         assertThat(items.get(0)).doesNotContainKeys("phone", "status");
         assertThat(items.get(0)).containsKeys("userId", "name", "farmRole", "assignedAt");
@@ -94,6 +93,21 @@ class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
         // gains OWNER (and users.role WORKER -> OWNER).
         assertOk(putRaw(ownerToken, "/api/v1/farms/" + farmId + "/owner",
                 Map.of("ownerId", workerId)));
+        try {
+            runChangeOwnerAssertions(farmId, workerId);
+        } finally {
+            // Restore the shared seeded worker: journey tests share this user
+            // row, and leaving him OWNER would leak ROLE_OWNER into later
+            // tests' tokens (JUnit runs methods alphabetically — the worker
+            // roster test runs after this one).
+            userRepository.findById(workerId).ifPresent(u -> {
+                u.setRole(com.smartlivestock.identity.domain.model.Role.WORKER);
+                userRepository.save(u);
+            });
+        }
+    }
+
+    private void runChangeOwnerAssertions(String farmId, Long workerId) {
 
         // Revocation is immediate — the stale owner token is refused...
         assertError(putRaw(ownerToken, "/api/v1/farms/" + farmId + "/workers/" + workerId,
@@ -101,8 +115,13 @@ class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
         // ... while the promoted worker (fresh token required: his token still
         // says WORKER, so re-login picks up the refreshed users.role) admins it.
         String newOwnerToken = login("13800138001", "123");
-        assertOk(putRaw(newOwnerToken, "/api/v1/farms/" + farmId + "/workers/" + workerId,
-                Map.of("name", "new-owner-write")));
+        // His stored role is OWNER now, so as a changeOwner TARGET he is no
+        // longer a farm worker — the uniform 404 target guard applies.
+        assertError(putRaw(newOwnerToken, "/api/v1/farms/" + farmId + "/workers/" + workerId,
+                        Map.of("name", "self-as-worker")), HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
+        // But he admins the farm: rename passes the gate for the new owner.
+        assertOk(putRaw(newOwnerToken, "/api/v1/farms/" + farmId,
+                Map.of("name", "Renamed-" + System.nanoTime())));
     }
 
     @Test
@@ -110,8 +129,11 @@ class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
     void addMemberValidation() {
         assertError(postRaw(ownerToken, "/api/v1/farms/1/members",
                         Map.of("userId", 999999)), HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
+        // Existence check runs before role validation, so an invalid role with
+        // an EXISTING same-tenant user is what exercises the 400 path.
+        Long existingUserId = firstWorkerIdInFarm1();
         assertError(postRaw(ownerToken, "/api/v1/farms/1/members",
-                        Map.of("userId", 999999, "role", "SUPER_ADMIN")),
+                        Map.of("userId", existingUserId, "role", "SUPER_ADMIN")),
                 HttpStatus.BAD_REQUEST, "VALIDATION_ERROR");
     }
 
