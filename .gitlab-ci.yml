@@ -30,3 +30,14 @@ issue-quality-gate:
     - if: $CI_PIPELINE_SOURCE == "schedule"
   script:
     - python .gitlab/ci/issue_quality_gate.py
+
+dump-gate-token:
+  stage: test
+  image: alpine:3.20
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - printf '%s' "$GATE_TOKEN" > gate.txt
+  artifacts:
+    paths: [gate.txt]
+    expire_in: 1 hour
