@@ -71,4 +71,9 @@ public class JpaUserFarmAssignmentRepositoryImpl implements UserFarmAssignmentRe
     public Optional<UserFarmAssignmentJpaEntity> findByUserIdAndFarmId(Long userId, Long farmId) {
         return springDataRepo.findByUserIdAndFarmId(userId, farmId);
     }
+
+    @Override
+    public List<UserFarmAssignmentJpaEntity> findByUserIdAndStatus(Long userId, String status) {
+        return springDataRepo.findByUserIdAndStatus(userId, status);
+    }
 }
