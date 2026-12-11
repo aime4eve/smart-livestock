@@ -66,7 +66,7 @@ class DeviceRegistrationBindingJourneyTest extends AbstractJourneyTest {
     @DisplayName("添加带 EUI 的设备 → tb_device_bindings 产生 PENDING 行（EUI 占位）")
     void shouldCreatePendingBindingOnRegister() {
         String suffix = String.valueOf(System.nanoTime());
-        String eui = "E4PEND" + suffix.substring(suffix.length() - 8);
+        String eui = "e4pend" + suffix.substring(suffix.length() - 8);
 
         ResponseEntity<Map> createResp = postRaw(ownerToken, "/api/v1/farms/1/devices",
                 Map.of("deviceCode", "BIND-E2E-" + suffix, "deviceType", "tracker", "devEui", eui));
@@ -88,7 +88,7 @@ class DeviceRegistrationBindingJourneyTest extends AbstractJourneyTest {
     @SuppressWarnings("unchecked")
     void shouldUpgradePendingBindingOnFirstFrame() throws Exception {
         String suffix = String.valueOf(System.nanoTime());
-        String eui = "E4UPG" + suffix.substring(suffix.length() - 8);
+        String eui = "e4upg" + suffix.substring(suffix.length() - 8);
         String tbDeviceId = "TB-UPG-" + suffix;
 
         ResponseEntity<Map> createResp = postRaw(ownerToken, "/api/v1/farms/1/devices",
@@ -117,7 +117,7 @@ class DeviceRegistrationBindingJourneyTest extends AbstractJourneyTest {
     @DisplayName("并发重复添加同 deviceCode → 后到者 409（唯一索引兜底，非 500）")
     void concurrentDuplicateRegisterReturns409() throws Exception {
         String suffix = String.valueOf(System.nanoTime());
-        String eui = "E4RACE" + suffix.substring(suffix.length() - 8);
+        String eui = "e4race" + suffix.substring(suffix.length() - 8);
         Map<String, Object> payload = Map.of("deviceCode", "BIND-RACE-" + suffix,
                 "deviceType", "tracker", "devEui", eui);
 
