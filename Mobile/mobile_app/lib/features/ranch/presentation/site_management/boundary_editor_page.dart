@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/polygon_map_editor.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
@@ -68,6 +69,12 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
         key: const ValueKey('boundary-editor-page'),
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
+          PolygonMapEditor(
+            points: _points,
+            height: 260,
+            onChanged: (points) => setState(() => _points = points),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             l10n.fenceBoundaryVertexCount('${_points.length}'),
             style: Theme.of(context).textTheme.bodySmall,

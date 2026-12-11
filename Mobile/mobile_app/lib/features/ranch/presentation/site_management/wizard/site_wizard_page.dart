@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/polygon_map_editor.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
@@ -165,7 +166,11 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: AppSpacing.xs),
-          _PolygonPreview(points: _draft.boundary!),
+          PolygonMapEditor(
+            points: _draft.boundary!,
+            height: 220,
+            onChanged: (points) => setState(() => _draft.boundary = points),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             l10n.fenceWizardBoundaryGenerated('${_draft.boundary!.length}'),

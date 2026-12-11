@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/polygon_map_editor.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
@@ -147,20 +148,11 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Container(
-            height: 130,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: CustomPaint(
-              painter: _ZonePreviewPainter(
-                boundary: widget.boundary,
-                zone: _points,
-              ),
-              child: const SizedBox.expand(),
-            ),
+          PolygonMapEditor(
+            points: _points,
+            boundary: widget.boundary,
+            height: 260,
+            onChanged: (points) => setState(() => _points = points),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
