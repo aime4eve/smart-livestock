@@ -7981,6 +7981,10 @@
   "@fenceZoneModeDowngradeStatus": {},
   "fenceZoneModeDowngradeOff": "Disabling removes the zone from evaluation and auto-resolves unresolved alerts; geometry and history are kept.",
   "@fenceZoneModeDowngradeOff": {},
+  "fenceZoneModeDowngradeStatusTitle": "Switch to status-only?",
+  "@fenceZoneModeDowngradeStatusTitle": {},
+  "fenceZoneModeDowngradeOffTitle": "Switch to not participating?",
+  "@fenceZoneModeDowngradeOffTitle": {},
   "fenceZoneModeSwitched": "Switched to {mode}",
   "@fenceZoneModeSwitched": {
     "placeholders": {

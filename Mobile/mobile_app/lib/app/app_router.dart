@@ -36,6 +36,7 @@ import 'package:hkt_livestock_agentic/features/pages/calving_page.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/scene_locked_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_compare_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_detail_page.dart';
@@ -357,7 +358,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoute.fenceSites.path,
             name: AppRoute.fenceSites.routeName,
-            builder: (context, state) => const SiteManagementListPage(),
+            builder: (context, state) => SiteManagementListPage(
+              onOpenSite: (site) =>
+                  context.push('/fence/sites/${site.id}'),
+            ),
+          ),
+          GoRoute(
+            path: AppRoute.fenceSiteDetail.path,
+            name: AppRoute.fenceSiteDetail.routeName,
+            builder: (context, state) => SiteDetailPage(
+              siteId: state.pathParameters['siteId']!,
+            ),
           ),
           // Static fence-validation paths must be registered before the
           // dynamic `/fence-validation/:sessionId` detail route.

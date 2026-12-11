@@ -18025,6 +18025,18 @@ abstract class AppLocalizations {
   /// **'停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。'**
   String get fenceZoneModeDowngradeOff;
 
+  /// No description provided for @fenceZoneModeDowngradeStatusTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为仅状态？'**
+  String get fenceZoneModeDowngradeStatusTitle;
+
+  /// No description provided for @fenceZoneModeDowngradeOffTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为不参与？'**
+  String get fenceZoneModeDowngradeOffTitle;
+
   /// No description provided for @fenceZoneModeSwitched.
   ///
   /// In zh, this message translates to:

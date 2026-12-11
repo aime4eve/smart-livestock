@@ -42,4 +42,24 @@ class SiteApiRepository implements SiteRepository {
   Future<void> deleteSite(String siteId) async {
     await ApiClient.instance.farmDeleteJson('/sites/$siteId');
   }
+
+  @override
+  Future<SiteDetail> removeBoundary(String siteId, String fenceId) async {
+    final data =
+        await ApiClient.instance.farmPost('/fences/$fenceId/remove-boundary');
+    return SiteDetail.fromJson(data);
+  }
+
+  @override
+  Future<void> changeZoneMode(String siteId, String fenceId, String mode) async {
+    await ApiClient.instance.farmPut(
+      '/fences/$fenceId/participation',
+      body: {'mode': mode},
+    );
+  }
+
+  @override
+  Future<void> deleteZone(String siteId, String fenceId) async {
+    await ApiClient.instance.farmDeleteJson('/fences/$fenceId');
+  }
 }

@@ -9850,6 +9850,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。';
 
   @override
+  String get fenceZoneModeDowngradeStatusTitle => '切换为仅状态？';
+
+  @override
+  String get fenceZoneModeDowngradeOffTitle => '切换为不参与？';
+
+  @override
   String fenceZoneModeSwitched(String mode) {
     return '已切换为$mode';
   }

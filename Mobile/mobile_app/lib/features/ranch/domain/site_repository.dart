@@ -12,4 +12,10 @@ abstract class SiteRepository {
   Future<SiteDetail> updateStatus(String siteId, {required bool active});
 
   Future<void> deleteSite(String siteId);
+
+  Future<SiteDetail> removeBoundary(String siteId, String fenceId);
+
+  Future<void> changeZoneMode(String siteId, String fenceId, String mode);
+
+  Future<void> deleteZone(String siteId, String fenceId);
 }

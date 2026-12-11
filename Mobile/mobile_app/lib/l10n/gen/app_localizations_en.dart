@@ -10170,6 +10170,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Disabling removes the zone from evaluation and auto-resolves unresolved alerts; geometry and history are kept.';
 
   @override
+  String get fenceZoneModeDowngradeStatusTitle => 'Switch to status-only?';
+
+  @override
+  String get fenceZoneModeDowngradeOffTitle => 'Switch to not participating?';
+
+  @override
   String fenceZoneModeSwitched(String mode) {
     return 'Switched to $mode';
   }

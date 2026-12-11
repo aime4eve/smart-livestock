@@ -8110,6 +8110,10 @@
   "@fenceZoneModeDowngradeStatus": {},
   "fenceZoneModeDowngradeOff": "停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。",
   "@fenceZoneModeDowngradeOff": {},
+  "fenceZoneModeDowngradeStatusTitle": "切换为仅状态？",
+  "@fenceZoneModeDowngradeStatusTitle": {},
+  "fenceZoneModeDowngradeOffTitle": "切换为不参与？",
+  "@fenceZoneModeDowngradeOffTitle": {},
   "fenceZoneModeSwitched": "已切换为{mode}",
   "@fenceZoneModeSwitched": {
     "placeholders": {

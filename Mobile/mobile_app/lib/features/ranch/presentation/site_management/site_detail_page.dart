@@ -1,0 +1,868 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_cards.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_toast.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+
+/// S4 预警区域管理详情。
+class SiteDetailPage extends ConsumerWidget {
+  const SiteDetailPage({
+    super.key,
+    required this.siteId,
+    this.onEditBoundary,
+    this.onAddZone,
+    this.onEditZone,
+    this.onAdjacency,
+  });
+
+  final String siteId;
+  final VoidCallback? onEditBoundary;
+  final VoidCallback? onAddZone;
+  final void Function(SiteGeometry zone)? onEditZone;
+  final VoidCallback? onAdjacency;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final async = ref.watch(siteManagementControllerProvider);
+    final summary =
+        async.value?.sites.where((site) => site.id == siteId).firstOrNull;
+    final detail = async.value?.detailOf(siteId);
+
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        title: Text(detail?.name ?? summary?.name ?? l10n.fenceSiteTitle),
+        actions: [
+          TextButton(
+            key: const ValueKey('site-detail-rename'),
+            onPressed: detail == null
+                ? null
+                : () => _rename(context, ref, detail),
+            child: Text(l10n.fenceSiteRename),
+          ),
+        ],
+      ),
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(
+          child: Text(userFacingErrorMessage(error, l10n)),
+        ),
+        data: (data) {
+          final current = data.detailOf(siteId);
+          if (current == null) {
+            return Center(child: Text(l10n.fenceSiteNoBoundary));
+          }
+          final summary = data.sites
+              .where((site) => site.id == siteId)
+              .firstOrNull;
+          return ListView(
+            key: const ValueKey('site-detail-page'),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              Text(
+                '${l10n.navRanch} › ${current.name}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _BoundaryCard(
+                detail: current,
+                onEdit: onEditBoundary,
+                onRemove: () => _removeBoundary(context, ref, current),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _ZonesSection(
+                detail: current,
+                onAdd: onAddZone,
+                onEdit: onEditZone,
+                onBadge: (zone) => _changeMode(context, ref, current, zone),
+                onDelete: (zone) => _deleteZone(context, ref, current, zone),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SettingsCard(
+                detail: current,
+                summary: summary,
+                onAdjacency: onAdjacency,
+                onToggleStatus: () => _toggleStatus(context, ref, current),
+                onDelete: () => _deleteSite(context, ref, current),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l10n.fenceSiteDeleteNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _rename(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController(text: detail.name);
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          left: AppSpacing.lg,
+          right: AppSpacing.lg,
+          top: AppSpacing.lg,
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.fenceSiteRenameTitle,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.fenceSiteRenameNote,
+              style: Theme.of(sheetContext).textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const ValueKey('site-rename-input'),
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l10n.fenceSiteName,
+                hintText: l10n.fenceSiteNameHint,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(false),
+                  child: Text(l10n.commonCancel),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton(
+                  key: const ValueKey('site-rename-save'),
+                  onPressed: () {
+                    if (controller.text.trim().isEmpty) {
+                      SiteToast.show(sheetContext, l10n.fenceSiteNameEmpty);
+                      return;
+                    }
+                    Navigator.of(sheetContext).pop(true);
+                  },
+                  child: Text(l10n.commonSave),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true || !context.mounted) return;
+    try {
+      await ref
+          .read(siteManagementControllerProvider.notifier)
+          .rename(detail.id, controller.text.trim());
+      if (context.mounted) SiteToast.show(context, l10n.fenceSiteRenamed);
+    } catch (error) {
+      if (context.mounted) {
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    }
+  }
+
+  Future<void> _toggleStatus(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final active = !detail.active;
+    final ok = await _confirm(
+      context,
+      title: active ? l10n.fenceSiteEnableTitle : l10n.fenceSiteDisableTitle,
+      body: active ? l10n.fenceSiteEnableBody : l10n.fenceSiteDisableBody,
+      confirmLabel: active ? l10n.fenceSiteSettingEnable : l10n.fenceSiteSettingDisable,
+      danger: !active,
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref
+          .read(siteManagementControllerProvider.notifier)
+          .setActive(detail.id, active: active);
+      if (context.mounted) {
+        SiteToast.show(
+          context,
+          active ? l10n.fenceSiteEnabledToast : l10n.fenceSiteDisabledToast,
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    }
+  }
+
+  Future<void> _deleteSite(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (detail.zones.isNotEmpty || detail.livestockCount > 0) {
+      await _blocked(context, detail);
+      return;
+    }
+    final ok = await _confirm(
+      context,
+      title: l10n.fenceSiteDeleteTitle,
+      body: l10n.fenceSiteDeleteBody(detail.name),
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+    );
+    if (ok != true || !context.mounted) return;
+    await _runAndPop(context, ref, () async {
+      await ref.read(siteManagementControllerProvider.notifier).delete(detail.id);
+      if (context.mounted) SiteToast.show(context, l10n.fenceSiteDeleted);
+    });
+  }
+
+  Future<void> _blocked(BuildContext context, SiteDetail detail) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.fenceSiteDeleteBlockedTitle,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.fenceSiteDeleteBlockedBody(
+                detail.name,
+                '${detail.zones.length}',
+                '${detail.livestockCount}',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: Text(l10n.commonConfirm),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _removeBoundary(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final boundary = detail.boundary;
+    if (boundary == null) return;
+    final hasZones = detail.zones.isNotEmpty;
+    final ok = await _confirm(
+      context,
+      title: hasZones
+          ? l10n.fenceBoundaryRemoveTitle
+          : l10n.fenceBoundaryDeleteTitle,
+      body: hasZones
+          ? l10n.fenceBoundaryRemoveBody(detail.name, '${detail.zones.length}')
+          : l10n.fenceBoundaryDeleteBody,
+      confirmLabel:
+          hasZones ? l10n.fenceBoundaryRemoveConfirm : l10n.commonDelete,
+      danger: true,
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref
+          .read(siteManagementControllerProvider.notifier)
+          .removeBoundary(detail.id, boundary.fenceId);
+      if (context.mounted) {
+        SiteToast.show(
+          context,
+          hasZones
+              ? l10n.fenceBoundaryRemoved
+              : l10n.fenceBoundaryDeleted,
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    }
+  }
+
+  Future<void> _deleteZone(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+    SiteGeometry zone,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await _confirm(
+      context,
+      title: l10n.fenceZoneDeleteTitle,
+      body: l10n.fenceZoneDeleteBody(zone.name),
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref
+          .read(siteManagementControllerProvider.notifier)
+          .deleteZone(detail.id, zone.fenceId);
+    } catch (error) {
+      if (context.mounted) {
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    }
+  }
+
+  Future<void> _changeMode(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+    SiteGeometry zone,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => _ParticipationSheet(zone: zone),
+    );
+    if (selected == null || !context.mounted) return;
+    final rank = {'ALERTS': 2, 'STATUS_ONLY': 1, 'OFF': 0};
+    final downgrade = (rank[selected] ?? 0) < (rank[zone.mode] ?? 0);
+    if (downgrade) {
+      final ok = await _confirm(
+        context,
+        title: selected == 'OFF'
+            ? l10n.fenceZoneModeDowngradeOffTitle
+            : l10n.fenceZoneModeDowngradeStatusTitle,
+        body: selected == 'OFF'
+            ? l10n.fenceZoneModeDowngradeOff
+            : l10n.fenceZoneModeDowngradeStatus,
+        confirmLabel: l10n.fenceZoneModeSwitch,
+        danger: selected == 'OFF',
+      );
+      if (ok != true || !context.mounted) return;
+    }
+    try {
+      await ref
+          .read(siteManagementControllerProvider.notifier)
+          .changeZoneMode(detail.id, zone.fenceId, selected);
+      if (context.mounted) {
+        final label = switch (selected) {
+          'ALERTS' => l10n.fenceZoneModeAlert,
+          'STATUS_ONLY' => l10n.fenceZoneModeStatus,
+          _ => l10n.fenceZoneModeOff,
+        };
+        SiteToast.show(context, l10n.fenceZoneModeSwitched(label));
+      }
+    } catch (error) {
+      if (context.mounted) {
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    }
+  }
+
+  Future<void> _runAndPop(
+    BuildContext context,
+    WidgetRef ref,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+      if (context.mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (context.mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      }
+    }
+  }
+}
+
+Future<bool?> _confirm(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirmLabel,
+  bool danger = false,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  return showModalBottomSheet<bool>(
+    context: context,
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(sheetContext).textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Text(body),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(sheetContext).pop(false),
+                child: Text(l10n.commonCancel),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton(
+                style: danger
+                    ? FilledButton.styleFrom(backgroundColor: AppColors.danger)
+                    : null,
+                onPressed: () => Navigator.of(sheetContext).pop(true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BoundaryCard extends StatelessWidget {
+  const _BoundaryCard({
+    required this.detail,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final SiteDetail detail;
+  final VoidCallback? onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final boundary = detail.boundary;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.fenceSiteBoundary,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              Text(
+                l10n.fenceSiteBoundaryScopeNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            boundary == null
+                ? l10n.fenceBoundaryNoBoundaryStatus
+                : l10n.fenceBoundaryStatus(
+                    boundary.areaHectares.toStringAsFixed(1),
+                  ),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: boundary == null ? AppColors.warningStrong : null,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InfoRow(
+            label: l10n.fenceBoundaryD,
+            value: l10n.fenceBoundaryDValue,
+          ),
+          _InfoRow(
+            label: l10n.fenceBoundaryZones,
+            value: '${detail.zones.length}',
+          ),
+          _InfoRow(
+            label: l10n.fenceSiteBoundaryParticipation,
+            value: l10n.fenceSiteBoundaryParticipationValue,
+          ),
+          _InfoRow(
+            label: l10n.fenceSiteBoundaryOverlap,
+            value: l10n.fenceSiteBoundaryOverlapNone,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const ValueKey('site-boundary-edit'),
+                  onPressed: onEdit,
+                  child: Text(
+                    boundary == null
+                        ? l10n.fenceBoundaryConfigTitle
+                        : l10n.fenceBoundaryEditTitle,
+                  ),
+                ),
+              ),
+              if (boundary != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: TextButton(
+                    key: const ValueKey('site-boundary-remove'),
+                    onPressed: onRemove,
+                    child: Text(
+                      detail.zones.isEmpty
+                          ? l10n.fenceBoundaryDelete
+                          : l10n.fenceBoundaryRemove,
+                      style: const TextStyle(color: AppColors.danger),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZonesSection extends StatelessWidget {
+  const _ZonesSection({
+    required this.detail,
+    required this.onAdd,
+    required this.onEdit,
+    required this.onBadge,
+    required this.onDelete,
+  });
+
+  final SiteDetail detail;
+  final VoidCallback? onAdd;
+  final void Function(SiteGeometry zone)? onEdit;
+  final void Function(SiteGeometry zone) onBadge;
+  final void Function(SiteGeometry zone) onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.fenceBoundaryZones,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              Text(
+                l10n.fenceSiteZoneSummary(
+                  '${detail.zones.length}',
+                  '${detail.participatingZoneCount}',
+                ),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (detail.zones.isEmpty)
+            Text(
+              l10n.fenceSiteZoneEmpty,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else
+            for (final zone in detail.zones)
+              Padding(
+                key: ValueKey('site-detail-zone-${zone.fenceId}'),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    const Icon(Icons.crop_din, size: 13, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(zone.name),
+                          Text(
+                            '${l10n.alertFenceArea(zone.areaHectares.toStringAsFixed(1))} · ${_modeHint(l10n, zone.mode)}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    InkWell(
+                      key: ValueKey('site-detail-zone-badge-${zone.fenceId}'),
+                      onTap: () => onBadge(zone),
+                      child: ZoneModeBadge(mode: zone.mode),
+                    ),
+                    IconButton(
+                      key: ValueKey('site-detail-zone-edit-${zone.fenceId}'),
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      onPressed: onEdit == null ? null : () => onEdit!(zone),
+                    ),
+                    IconButton(
+                      key: ValueKey('site-detail-zone-delete-${zone.fenceId}'),
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.delete_outline, size: 16),
+                      onPressed: () => onDelete(zone),
+                    ),
+                  ],
+                ),
+              ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonal(
+              key: const ValueKey('site-detail-add-zone'),
+              onPressed: onAdd,
+              child: Text('＋ ${l10n.fenceZoneAddTitle}'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.fenceSiteParticipationNote,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _modeHint(AppLocalizations l10n, String mode) => switch (mode) {
+        'ALERTS' => l10n.fenceZoneModeHintAlert,
+        'STATUS_ONLY' => l10n.fenceZoneModeHintStatus,
+        _ => l10n.fenceZoneModeHintOff,
+      };
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({
+    required this.detail,
+    required this.summary,
+    required this.onAdjacency,
+    required this.onToggleStatus,
+    required this.onDelete,
+  });
+
+  final SiteDetail detail;
+  final SiteSummary? summary;
+  final VoidCallback? onAdjacency;
+  final VoidCallback onToggleStatus;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final blocked = detail.zones.isNotEmpty || detail.livestockCount > 0;
+    return _Card(
+      child: Column(
+        children: [
+          _SettingRow(
+            key: const ValueKey('site-detail-adjacency'),
+            title: l10n.fenceAdjacencyTitle,
+            sub: summary?.hasAdjacency == true
+                ? l10n.fenceSiteAdjacencySub
+                : l10n.fenceSiteAdjacencySubNone,
+            onTap: onAdjacency,
+          ),
+          const Divider(height: 18),
+          _SettingRow(
+            key: const ValueKey('site-detail-toggle-status'),
+            title: detail.active
+                ? l10n.fenceSiteSettingDisable
+                : l10n.fenceSiteSettingEnable,
+            sub: detail.active
+                ? l10n.fenceSiteDisableSub
+                : l10n.fenceSiteEnableSub,
+            onTap: onToggleStatus,
+          ),
+          const Divider(height: 18),
+          _SettingRow(
+            key: const ValueKey('site-detail-delete'),
+            title: l10n.fenceSiteSettingDelete,
+            sub: blocked
+                ? l10n.fenceSiteDeleteBlocked(
+                    '${detail.zones.length}',
+                    '${detail.livestockCount}',
+                  )
+                : l10n.fenceSiteDeleteAvailable,
+            danger: true,
+            onTap: onDelete,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    super.key,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final String title;
+  final String sub;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: danger ? AppColors.danger : null,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  Text(sub, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const Spacer(),
+          Text(value, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _ParticipationSheet extends StatelessWidget {
+  const _ParticipationSheet({required this.zone});
+
+  final SiteGeometry zone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final current = switch (zone.mode) {
+      'ALERTS' => l10n.fenceZoneModeAlert,
+      'STATUS_ONLY' => l10n.fenceZoneModeStatus,
+      _ => l10n.fenceZoneModeOff,
+    };
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.fenceZoneParticipationTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.fenceZoneParticipationCurrent(zone.name, current),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final entry in [
+            ('ALERTS', l10n.fenceZoneModeAlert, l10n.fenceZoneModeAlertDesc),
+            ('STATUS_ONLY', l10n.fenceZoneModeStatus, l10n.fenceZoneModeStatusDesc),
+            ('OFF', l10n.fenceZoneModeOff, l10n.fenceZoneModeOffDesc),
+          ])
+            ListTile(
+              key: ValueKey('participation-option-${entry.$1}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(entry.$2),
+              subtitle: Text(entry.$3),
+              trailing: zone.mode == entry.$1
+                  ? const Icon(Icons.check, color: AppColors.primary)
+                  : null,
+              onTap: () => Navigator.of(context).pop(entry.$1),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.commonCancel),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

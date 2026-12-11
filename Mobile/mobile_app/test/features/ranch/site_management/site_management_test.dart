@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_monitor_list.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -34,6 +35,16 @@ class _FakeSiteRepository implements SiteRepository {
 
   @override
   Future<void> deleteSite(String siteId) async {}
+
+  @override
+  Future<SiteDetail> removeBoundary(String siteId, String fenceId) async =>
+      details[siteId]!;
+
+  @override
+  Future<void> changeZoneMode(String siteId, String fenceId, String mode) async {}
+
+  @override
+  Future<void> deleteZone(String siteId, String fenceId) async {}
 }
 
 const _points = [
@@ -196,6 +207,73 @@ void main() {
     expect(find.text('边界正常'), findsOneWidget);
     expect(find.text('有相邻关系'), findsOneWidget);
     expect(find.textContaining('删除约束'), findsOneWidget);
+  });
+
+  testWidgets('S4 renders boundary, zones and settings, and blocks delete',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(
+      SiteDetailPage(siteId: '1'),
+      _FakeSiteRepository(
+        sites: [_summary()],
+        details: {'1': _detail()},
+      ),
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('site-detail-page')), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-boundary-edit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-detail-zone-z1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-detail-zone-z2')), findsOneWidget);
+    expect(find.textContaining('安全边界'), findsWidgets);
+    expect(find.textContaining('区域告警开'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('site-detail-zone-badge-z1')));
+    await tester.pumpAndSettle();
+    expect(find.text('区域预警参与方式'), findsOneWidget);
+    expect(find.byKey(const ValueKey('participation-option-ALERTS')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('participation-option-OFF')));
+    await tester.pumpAndSettle();
+    // Downgrade requires O2 confirmation.
+    expect(find.text('切换为不参与？'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('site-detail-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('暂不能删除'), findsOneWidget);
+  });
+
+  testWidgets('S4 rename sheet validates and saves', (tester) async {
+    tester.view.physicalSize = const Size(430, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(
+      SiteDetailPage(siteId: '1'),
+      _FakeSiteRepository(
+        sites: [_summary()],
+        details: {'1': _detail()},
+      ),
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('site-detail-rename')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('site-rename-input')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('site-rename-input')), '  ');
+    await tester.tap(find.byKey(const ValueKey('site-rename-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('名称不能为空'), findsOneWidget);
   });
 
   test('SiteSummary and SiteDetail parse API maps', () {

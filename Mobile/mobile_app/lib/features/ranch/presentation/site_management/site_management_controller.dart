@@ -57,6 +57,27 @@ class SiteManagementController extends FarmScopedAsyncNotifier<SiteManagementDat
     await refresh();
   }
 
+  Future<void> removeBoundary(String siteId, String fenceId) async {
+    await ref.read(siteRepositoryProvider).removeBoundary(siteId, fenceId);
+    await refresh();
+  }
+
+  Future<void> changeZoneMode(
+    String siteId,
+    String fenceId,
+    String mode,
+  ) async {
+    await ref
+        .read(siteRepositoryProvider)
+        .changeZoneMode(siteId, fenceId, mode);
+    await refresh();
+  }
+
+  Future<void> deleteZone(String siteId, String fenceId) async {
+    await ref.read(siteRepositoryProvider).deleteZone(siteId, fenceId);
+    await refresh();
+  }
+
   Future<SiteManagementData> _load() async {
     final repository = ref.read(siteRepositoryProvider);
     final sites = await repository.loadSites();

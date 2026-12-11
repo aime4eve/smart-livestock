@@ -14,6 +14,7 @@ enum AppRoute {
   deviceDetail('/devices/:deviceId', 'device-detail', '设备详情'),
   fenceForm('/fence/form', 'fence-form', '围栏表单'),
   fenceSites('/fence/sites', 'fence-sites', '围栏预警区域'),
+  fenceSiteDetail('/fence/sites/:siteId', 'fence-site-detail', '预警区域详情'),
   stats('/stats', 'stats', '数据统计'),
   twinFever('/twin/fever', 'twin-fever', '发热预警'),
   twinFeverDetail('/twin/fever/:livestockId', 'twin-fever-detail', '发热详情'),
