@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 /// P4 geometry checks shared by the zone form and the boundary editor.
 /// Backend JTS remains authoritative; this is the client-side pre-check.
-abstract final class SiteGeometry {
+abstract final class SiteGeo {
   static const double _epsilon = 1e-9;
 
   /// Point inside or on the ring (0.75px-equivalent tolerance at API scale).

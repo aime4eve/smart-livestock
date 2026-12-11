@@ -17605,6 +17605,12 @@ abstract class AppLocalizations {
   /// **'已填写的内容和已添加的区域将不会保存。'**
   String get fenceWizardDiscardBody;
 
+  /// No description provided for @fenceWizardDiscardConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃'**
+  String get fenceWizardDiscardConfirm;
+
   /// No description provided for @fenceWizardSourceNote.
   ///
   /// In zh, this message translates to:

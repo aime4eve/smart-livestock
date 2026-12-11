@@ -87,4 +87,66 @@ class SiteApiRepository implements SiteRepository {
     await ApiClient.instance
         .farmDeleteJson('/sites/$siteId/adjacency/$otherSiteId');
   }
+
+  @override
+  Future<SiteDetail> createSite({
+    required String name,
+    Map<String, dynamic>? boundary,
+    List<Map<String, dynamic>> zones = const [],
+  }) async {
+    final data = await ApiClient.instance.farmPost('/sites', body: {
+      'name': name,
+      if (boundary != null) 'boundary': boundary,
+      if (zones.isNotEmpty) 'zones': zones,
+    });
+    return SiteDetail.fromJson(data);
+  }
+
+  @override
+  Future<void> createZone({
+    required String siteId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    required String mode,
+  }) async {
+    final data = await ApiClient.instance.farmPost('/fences', body: {
+      'name': name,
+      'siteId': int.tryParse(siteId) ?? siteId,
+      'fenceType': 'sub',
+      'shape': 'polygon',
+      'vertices': vertices,
+      'alertOnExit': mode == 'ALERTS',
+    });
+    final fenceId = data['id'];
+    if (mode == 'OFF' && fenceId != null) {
+      await changeZoneMode(siteId, fenceId.toString(), 'OFF');
+    }
+  }
+
+  @override
+  Future<void> updateFenceGeometry({
+    required String fenceId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    int? expectedVersion,
+  }) async {
+    await ApiClient.instance.farmPut('/fences/$fenceId', body: {
+      'name': name,
+      'vertices': vertices,
+      'shape': 'polygon',
+      if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    });
+  }
+
+  @override
+  Future<void> moveZoneToSite({
+    required String fenceId,
+    required String siteId,
+    int? expectedVersion,
+  }) async {
+    await ApiClient.instance.farmPut('/fences/$fenceId/site', body: {
+      'siteId': int.tryParse(siteId) ?? siteId,
+      if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    });
+  }
 }

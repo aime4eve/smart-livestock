@@ -9928,6 +9928,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Entered data and added zones will not be saved.';
 
   @override
+  String get fenceWizardDiscardConfirm => 'Discard';
+
+  @override
   String get fenceWizardSourceNote => 'Geometry source';
 
   @override

@@ -8,7 +8,11 @@ import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/adjacency_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/boundary_editor_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/site_draft.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/site_wizard_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/zone_form_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_monitor_list.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -65,6 +69,53 @@ class _FakeSiteRepository implements SiteRepository {
   Future<void> removeAdjacency(String siteId, String otherSiteId) async {
     adjacency = adjacency.where((site) => site.id != otherSiteId).toList();
   }
+
+  int createSiteCalls = 0;
+  String? lastCreatedName;
+  Map<String, dynamic>? lastCreatedBoundary;
+  List<Map<String, dynamic>> lastCreatedZones = const [];
+  int createZoneCalls = 0;
+  int updateFenceCalls = 0;
+
+  @override
+  Future<SiteDetail> createSite({
+    required String name,
+    Map<String, dynamic>? boundary,
+    List<Map<String, dynamic>> zones = const [],
+  }) async {
+    createSiteCalls += 1;
+    lastCreatedName = name;
+    lastCreatedBoundary = boundary;
+    lastCreatedZones = zones;
+    return details.values.first;
+  }
+
+  @override
+  Future<void> createZone({
+    required String siteId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    required String mode,
+  }) async {
+    createZoneCalls += 1;
+  }
+
+  @override
+  Future<void> updateFenceGeometry({
+    required String fenceId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    int? expectedVersion,
+  }) async {
+    updateFenceCalls += 1;
+  }
+
+  @override
+  Future<void> moveZoneToSite({
+    required String fenceId,
+    required String siteId,
+    int? expectedVersion,
+  }) async {}
 }
 
 const _points = [
@@ -335,6 +386,136 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('adjacency-dropdown-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('adjacency-dropdown-b')), findsOneWidget);
+  });
+
+  testWidgets('S3 wizard walks name, boundary and finish', (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeSiteRepository(
+      sites: [_summary()],
+      details: {'1': _detail()},
+    );
+    await tester.pumpWidget(_app(
+      const SiteWizardPage(),
+      repository,
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('site-wizard-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('请输入预警区域名称'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('site-wizard-name')),
+      '东区',
+    );
+    await tester.tap(find.byKey(const ValueKey('site-wizard-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('site-wizard-source-DEVICE_TRACK')),
+        findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('site-wizard-source-DEVICE_TRACK')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已生成安全边界预览'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('site-wizard-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('site-wizard-add-zone')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('site-wizard-finish')));
+    await tester.pumpAndSettle();
+    expect(repository.createSiteCalls, 1);
+    expect(repository.lastCreatedName, '东区');
+    expect(repository.lastCreatedBoundary, isNotNull);
+  });
+
+  testWidgets('S5 zone form checks containment and creates a zone',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeSiteRepository(
+      sites: [_summary()],
+      details: {'1': _detail()},
+    );
+    await tester.pumpWidget(_app(
+      ZoneFormPage(
+        siteId: '1',
+        siteName: '主放牧区',
+        boundary: _points,
+        initialPoints: insetPolygon(_points, factor: 0.5),
+      ),
+      repository,
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('zone-form-name')),
+      '饮水区',
+    );
+    await tester.pump();
+    expect(find.textContaining('包含关系校验通过'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('zone-form-save')));
+    await tester.pumpAndSettle();
+    expect(repository.createZoneCalls, 1);
+  });
+
+  testWidgets('S7 boundary editor blocks a zone left outside', (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeSiteRepository(
+      sites: [_summary()],
+      details: {'1': _detail()},
+    );
+    final boundary = SiteGeometry(
+      fenceId: 'b1',
+      name: '边界',
+      points: _points,
+      areaHectares: 2.4,
+      active: true,
+      version: 3,
+    );
+    final outsideZone = SiteGeometry(
+      fenceId: 'z9',
+      name: '越界区',
+      points: const [
+        LatLng(30.0, 120.0),
+        LatLng(30.0, 120.1),
+        LatLng(30.1, 120.1),
+      ],
+      mode: 'ALERTS',
+      active: true,
+    );
+    await tester.pumpWidget(_app(
+      BoundaryEditorPage(
+        siteId: '1',
+        siteName: '主放牧区',
+        boundary: boundary,
+        zones: [outsideZone],
+      ),
+      repository,
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('boundary-editor-page')), findsOneWidget);
+    expect(find.textContaining('不允许保存'), findsOneWidget);
+    final save = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('boundary-editor-save')),
+    );
+    expect(save.onPressed, isNull);
   });
 
   test('SiteSummary and SiteDetail parse API maps', () {

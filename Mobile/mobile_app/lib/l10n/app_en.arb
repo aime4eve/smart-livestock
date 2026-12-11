@@ -7781,6 +7781,8 @@
   "@fenceWizardDiscardTitle": {},
   "fenceWizardDiscardBody": "Entered data and added zones will not be saved.",
   "@fenceWizardDiscardBody": {},
+  "fenceWizardDiscardConfirm": "Discard",
+  "@fenceWizardDiscardConfirm": {},
   "fenceWizardSourceNote": "Geometry source",
   "@fenceWizardSourceNote": {},
   "fenceZoneAddTitle": "New zone",

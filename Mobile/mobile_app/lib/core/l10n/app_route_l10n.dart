@@ -39,6 +39,7 @@ extension AppRouteL10n on AppRoute {
       case AppRoute.fence:
       case AppRoute.fenceForm:
       case AppRoute.fenceSites:
+      case AppRoute.fenceSiteWizard:
       case AppRoute.fenceSiteDetail:
       case AppRoute.fenceSiteAdjacency:
       case AppRoute.fenceConflict:

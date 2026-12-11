@@ -9618,6 +9618,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceWizardDiscardBody => '已填写的内容和已添加的区域将不会保存。';
 
   @override
+  String get fenceWizardDiscardConfirm => '放弃';
+
+  @override
   String get fenceWizardSourceNote => '几何来源';
 
   @override

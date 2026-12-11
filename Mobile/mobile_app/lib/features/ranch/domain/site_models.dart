@@ -50,6 +50,7 @@ class SiteGeometry {
     this.source,
     this.alertOnExit = false,
     this.active = false,
+    this.version = 1,
   });
 
   factory SiteGeometry.fromJson(Map<String, dynamic> raw) {
@@ -75,6 +76,7 @@ class SiteGeometry {
       source: source,
       alertOnExit: alertOnExit,
       active: active,
+      version: (raw['version'] as num?)?.toInt() ?? 1,
     );
   }
 
@@ -86,6 +88,7 @@ class SiteGeometry {
   final String? source;
   final bool alertOnExit;
   final bool active;
+  final int version;
 
   bool get participatesInAlerts => active && mode == 'ALERTS';
 }

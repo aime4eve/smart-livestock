@@ -5,9 +5,12 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/boundary_editor_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_cards.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_toast.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/site_draft.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/zone_form_page.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 /// S4 预警区域管理详情。
@@ -73,14 +76,19 @@ class SiteDetailPage extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               _BoundaryCard(
                 detail: current,
-                onEdit: onEditBoundary,
+                onEdit: onEditBoundary ??
+                    (current.boundary == null
+                        ? null
+                        : () => _editBoundary(context, current)),
                 onRemove: () => _removeBoundary(context, ref, current),
               ),
               const SizedBox(height: AppSpacing.md),
               _ZonesSection(
                 detail: current,
-                onAdd: onAddZone,
-                onEdit: onEditZone,
+                onAdd: onAddZone ??
+                    () => _addZone(context, ref, current),
+                onEdit: onEditZone ??
+                    (zone) => _editZone(context, ref, current, zone),
                 onBadge: (zone) => _changeMode(context, ref, current, zone),
                 onDelete: (zone) => _deleteZone(context, ref, current, zone),
               ),
@@ -100,6 +108,61 @@ class SiteDetailPage extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _editBoundary(BuildContext context, SiteDetail detail) async {
+    final boundary = detail.boundary;
+    if (boundary == null) return;
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BoundaryEditorPage(
+          siteId: detail.id,
+          siteName: detail.name,
+          boundary: boundary,
+          zones: detail.zones,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addZone(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+  ) async {
+    final boundary = detail.boundary?.points;
+    final points = boundary == null
+        ? samplePolygonForSource('MANUAL')
+        : insetPolygon(boundary, factor: 0.5);
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ZoneFormPage(
+          siteName: detail.name,
+          siteId: detail.id,
+          boundary: boundary,
+          initialPoints: points,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editZone(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+    SiteGeometry zone,
+  ) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ZoneFormPage(
+          siteName: detail.name,
+          siteId: detail.id,
+          boundary: detail.boundary?.points,
+          initialPoints: zone.points,
+          editing: zone,
+        ),
       ),
     );
   }

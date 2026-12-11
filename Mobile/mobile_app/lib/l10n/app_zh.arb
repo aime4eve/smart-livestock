@@ -7910,6 +7910,8 @@
   "@fenceWizardDiscardTitle": {},
   "fenceWizardDiscardBody": "已填写的内容和已添加的区域将不会保存。",
   "@fenceWizardDiscardBody": {},
+  "fenceWizardDiscardConfirm": "放弃",
+  "@fenceWizardDiscardConfirm": {},
   "fenceWizardSourceNote": "几何来源",
   "@fenceWizardSourceNote": {},
   "fenceZoneAddTitle": "新增区域",

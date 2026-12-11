@@ -24,4 +24,30 @@ abstract class SiteRepository {
   Future<void> addAdjacency(String siteId, String otherSiteId);
 
   Future<void> removeAdjacency(String siteId, String otherSiteId);
+
+  Future<SiteDetail> createSite({
+    required String name,
+    Map<String, dynamic>? boundary,
+    List<Map<String, dynamic>> zones,
+  });
+
+  Future<void> createZone({
+    required String siteId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    required String mode,
+  });
+
+  Future<void> updateFenceGeometry({
+    required String fenceId,
+    required String name,
+    required List<Map<String, num>> vertices,
+    int? expectedVersion,
+  });
+
+  Future<void> moveZoneToSite({
+    required String fenceId,
+    required String siteId,
+    int? expectedVersion,
+  });
 }

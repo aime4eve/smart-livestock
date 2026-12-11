@@ -38,6 +38,7 @@ import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/adjacency_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/site_wizard_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_compare_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_detail_page.dart';
@@ -362,7 +363,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => SiteManagementListPage(
               onOpenSite: (site) =>
                   context.push('/fence/sites/${site.id}'),
+              onCreate: () async {
+                final createdId = await context.push<String>(
+                  AppRoute.fenceSiteWizard.path,
+                );
+                if (createdId != null && context.mounted) {
+                  context.push('/fence/sites/$createdId');
+                }
+              },
             ),
+          ),
+          GoRoute(
+            path: AppRoute.fenceSiteWizard.path,
+            name: AppRoute.fenceSiteWizard.routeName,
+            builder: (context, state) => const SiteWizardPage(),
           ),
           GoRoute(
             path: AppRoute.fenceSiteDetail.path,
