@@ -124,6 +124,8 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
     final involvedFences = activeByFence.length;
     final siteData = ref.watch(siteManagementControllerProvider).value;
     final siteCount = siteData?.sites.length ?? 0;
+    final activeFenceCount = widget.fences.where((f) => f.active).length;
+    final showSiteSummary = widget.canManage && siteData != null;
     final siteZoneCount = siteData?.details.values
             .fold<int>(0, (sum, detail) => sum + detail.zones.length) ??
         0;
@@ -153,12 +155,18 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
               children: [
                 Expanded(
                   child: RanchSummaryTile(
-                    colored: siteCount > 0,
+                    colored: showSiteSummary
+                        ? siteCount > 0
+                        : widget.fences.isNotEmpty,
                     c1: _tileGreen1,
                     c2: _tileGreen2,
-                    label: l10n.fenceSiteTileSites,
-                    big: '$siteCount',
-                    sub: l10n.fenceSiteTileSitesSub('$siteZoneCount'),
+                    label: showSiteSummary
+                        ? l10n.fenceSiteTileSites
+                        : l10n.tileFence,
+                    big: showSiteSummary ? '$siteCount' : '${widget.fences.length}',
+                    sub: showSiteSummary
+                        ? l10n.fenceSiteTileSitesSub('$siteZoneCount')
+                        : l10n.fenceTileActiveSub(activeFenceCount),
                     subColor: AppColors.textSecondary,
                   ),
                 ),
