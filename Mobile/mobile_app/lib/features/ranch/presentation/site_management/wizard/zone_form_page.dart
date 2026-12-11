@@ -247,6 +247,13 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
               vertices: verticesToMaps(_points),
               expectedVersion: editing.version,
             );
+        if (_mode != editing.mode) {
+          await ref.read(siteRepositoryProvider).changeZoneMode(
+                widget.siteId!,
+                editing.fenceId,
+                _mode,
+              );
+        }
       }
       await ref.read(siteManagementControllerProvider.notifier).refresh();
       if (context.mounted) Navigator.of(context).pop(true);
