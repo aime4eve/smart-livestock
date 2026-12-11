@@ -548,6 +548,84 @@ abstract class AppLocalizations {
   /// **'登录失败: {error}'**
   String authLoginFailed(String error);
 
+  /// No description provided for @commonLoadFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败: {message}'**
+  String commonLoadFailedWith(Object message);
+
+  /// No description provided for @commonUpdateFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新失败: {message}'**
+  String commonUpdateFailedWith(Object message);
+
+  /// No description provided for @commonOperationFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败: {message}'**
+  String commonOperationFailedWith(Object message);
+
+  /// No description provided for @commonRemoveFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除失败: {message}'**
+  String commonRemoveFailedWith(Object message);
+
+  /// No description provided for @commonCreateFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建失败: {message}'**
+  String commonCreateFailedWith(Object message);
+
+  /// No description provided for @commonSaveFailedWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败: {message}'**
+  String commonSaveFailedWith(Object message);
+
+  /// No description provided for @highfiStateNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常'**
+  String get highfiStateNormal;
+
+  /// No description provided for @highfiStateLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载中'**
+  String get highfiStateLoading;
+
+  /// No description provided for @highfiStateEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'空状态'**
+  String get highfiStateEmpty;
+
+  /// No description provided for @highfiStateError.
+  ///
+  /// In zh, this message translates to:
+  /// **'错误'**
+  String get highfiStateError;
+
+  /// No description provided for @highfiStateForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'无权限'**
+  String get highfiStateForbidden;
+
+  /// No description provided for @highfiStateOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get highfiStateOffline;
+
+  /// No description provided for @secHealthAllTapHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部健康告警'**
+  String get secHealthAllTapHint;
+
   /// No description provided for @deviceStatusOnline.
   ///
   /// In zh, this message translates to:

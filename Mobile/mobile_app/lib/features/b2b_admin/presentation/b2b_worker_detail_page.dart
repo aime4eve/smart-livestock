@@ -178,7 +178,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}')),
+                    SnackBar(content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance)))),
                   );
                 }
               }
@@ -675,7 +675,7 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('更新失败: ${userFacingErrorMessage(e, L10n.instance)}'), backgroundColor: AppColors.danger),
+            SnackBar(content: Text(L10n.instance.commonUpdateFailedWith(userFacingErrorMessage(e, L10n.instance))), backgroundColor: AppColors.danger),
           );
         }
       }

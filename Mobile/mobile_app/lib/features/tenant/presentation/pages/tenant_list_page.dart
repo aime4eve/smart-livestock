@@ -28,7 +28,7 @@ class TenantListPage extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('加载失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+            Text(L10n.instance.commonLoadFailedWith(userFacingErrorMessage(e, L10n.instance))),
             const SizedBox(height: AppSpacing.md),
             ElevatedButton(
               onPressed: () =>
@@ -149,7 +149,7 @@ class _TenantCard extends ConsumerWidget {
       listNotifier.refresh();
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-          content: Text('操作失败: ${userFacingErrorMessage(e, L10n.instance)}'),
+          content: Text(L10n.instance.commonOperationFailedWith(userFacingErrorMessage(e, L10n.instance))),
           backgroundColor: const Color(0xFFD32F2F)));
     }
   }

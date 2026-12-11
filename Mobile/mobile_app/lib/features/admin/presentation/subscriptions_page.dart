@@ -127,7 +127,7 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: AppSpacing.md),
               if (_tenantSubsError != null)
-                Text('加载失败: $_tenantSubsError',
+                Text(L10n.instance.commonLoadFailedWith('$_tenantSubsError'),
                     style: Theme.of(context).textTheme.bodySmall),
               if (_tenantSubs == null)
                 const Center(child: CircularProgressIndicator())
