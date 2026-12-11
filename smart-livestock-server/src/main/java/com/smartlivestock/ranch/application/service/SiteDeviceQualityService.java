@@ -22,11 +22,16 @@ public class SiteDeviceQualityService {
 
     @Transactional(readOnly = true)
     public List<DeviceQualityItem> forSite(Long farmId, Long siteId) {
-        return livestockRepository.findByFarmIdAndSiteId(farmId, siteId).stream()
-                .flatMap(livestock -> installationRepository
-                        .findAllActiveByLivestockId(livestock.getId()).stream()
-                        .map(installation -> item(livestock, installation)))
-                .toList();
+        var byDevice = new java.util.LinkedHashMap<Long, DeviceQualityItem>();
+        for (Livestock livestock
+                : livestockRepository.findByFarmIdAndSiteId(farmId, siteId)) {
+            for (var installation
+                    : installationRepository.findAllActiveByLivestockId(livestock.getId())) {
+                byDevice.putIfAbsent(
+                        installation.getDeviceId(), item(livestock, installation));
+            }
+        }
+        return new java.util.ArrayList<>(byDevice.values());
     }
 
     private DeviceQualityItem item(

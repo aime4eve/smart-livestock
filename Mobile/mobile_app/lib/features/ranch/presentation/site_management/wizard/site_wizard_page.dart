@@ -28,6 +28,7 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
   final _draft = SiteDraft();
   int _step = 0;
   bool _saving = false;
+  String? _saveError;
 
   @override
   void dispose() {
@@ -58,6 +59,24 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           _Stepper(step: _step),
+          if (_saveError != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.dangerSoft,
+                borderRadius: AppRadius.mdAll,
+              ),
+              child: Text(
+                _saveError!,
+                key: const ValueKey('site-wizard-save-error'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.dangerStrong,
+                    ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           if (_step == 0) _basicStep(l10n),
           if (_step == 1) _boundaryStep(l10n),
@@ -208,7 +227,7 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
     if (picked == null || !mounted) return;
     setState(() {
       _draft.boundarySource = picked.source;
-      _draft.boundary = picked.points;
+      _draft.boundary = capVertices(picked.points);
     });
   }
 
@@ -370,7 +389,10 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
 
   Future<void> _finish(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
     try {
       final detail = await ref.read(siteRepositoryProvider).createSite(
             name: _draft.name,
@@ -394,7 +416,11 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
       await ref.read(siteManagementControllerProvider.notifier).refresh();
       if (mounted) Navigator.of(context).pop(detail.id);
     } catch (error) {
-      if (mounted) SiteToast.show(context, userFacingErrorMessage(error, l10n));
+      final message = userFacingErrorMessage(error, l10n);
+      if (mounted) {
+        setState(() => _saveError = message);
+        SiteToast.show(context, message);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

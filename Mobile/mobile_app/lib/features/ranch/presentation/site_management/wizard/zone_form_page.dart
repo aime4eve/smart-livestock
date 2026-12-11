@@ -315,7 +315,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     setState(() {
       _source = picked.source;
       _clipOriginal = null;
-      _points = picked.points;
+      _points = capVertices(picked.points);
     });
   }
 

@@ -104,7 +104,7 @@ class _ActionBar extends ConsumerWidget {
             children: [
               if (step == 0) ...[
                 SizedBox(
-                  width: 76,
+                  width: 96,
                   child: OutlinedButton(
                     onPressed: loading ? null : () => Navigator.of(context).pop(),
                     child: Text(l10n.commonCancel),
@@ -122,7 +122,7 @@ class _ActionBar extends ConsumerWidget {
                 ),
               ] else if (step == 1) ...[
                 SizedBox(
-                  width: 76,
+                  width: 96,
                   child: OutlinedButton(
                     onPressed: loading ? null : controller.backToDevices,
                     child: Text(l10n.fenceTrackDraftPrevStep),

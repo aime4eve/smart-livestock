@@ -64,6 +64,18 @@ List<LatLng> insetPolygon(List<LatLng> ring, {double factor = 0.6}) {
   ];
 }
 
+/// Keep the backend/editor contract at 12 vertices while preserving the
+/// polygon's shape (evenly sample, always keep the first and last).
+List<LatLng> capVertices(List<LatLng> points, {int max = 12}) {
+  if (points.length <= max) return [...points];
+  final out = <LatLng>[];
+  for (var i = 0; i < max; i++) {
+    final index = (i * (points.length - 1) / (max - 1)).round();
+    out.add(points[index]);
+  }
+  return out;
+}
+
 List<Map<String, num>> verticesToMaps(List<LatLng> points) {
   return [
     for (final point in points)

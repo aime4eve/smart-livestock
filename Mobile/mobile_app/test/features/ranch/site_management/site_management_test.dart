@@ -79,6 +79,7 @@ class _FakeSiteRepository implements SiteRepository {
   Map<String, dynamic>? lastCreatedBoundary;
   List<Map<String, dynamic>> lastCreatedZones = const [];
   int createZoneCalls = 0;
+  String? lastCreatedZoneMode;
   int updateFenceCalls = 0;
 
   @override
@@ -111,6 +112,7 @@ class _FakeSiteRepository implements SiteRepository {
     String? source,
   }) async {
     createZoneCalls += 1;
+    lastCreatedZoneMode = mode;
   }
 
   @override
@@ -486,6 +488,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('zone-form-save')));
     await tester.pumpAndSettle();
     expect(repository.createZoneCalls, 1);
+    expect(repository.lastCreatedZoneMode, 'STATUS_ONLY');
   });
 
   testWidgets('S7 boundary editor blocks a zone left outside', (tester) async {
