@@ -10,10 +10,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
 
 import java.util.List;
 import java.util.Map;
@@ -31,24 +27,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * below used to succeed; they must now answer 404 (or 403 for the
  * tenant-scoped device) while same-farm reads keep returning 200.
  *
- * {@code /api/v1/open/**} sits behind the Redis-backed RateLimitInterceptor,
- * which the shared journey context has no Redis for (every open call 500s) —
- * the reason the Open API had no journey coverage at all. This class brings
- * its own Redis container, so it runs in its own Spring context.
+ * {@code /api/v1/open/**} sits behind the Redis-backed RateLimitInterceptor.
+ * Redis itself lives in {@link AbstractJourneyTest} now (login throttling
+ * needs it too), so this class shares the common journey context.
  */
 @DisplayName("Open API 归属校验：跨牧场 404 / 跨租户 403 / 本牧场 200")
 class OpenApiOwnershipJourneyTest extends AbstractJourneyTest {
-
-    @Container
-    static GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine")
-            .withExposedPorts(6379);
-
-    @DynamicPropertySource
-    static void redisProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.data.redis.host", redis::getHost);
-        registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
-        registry.add("spring.data.redis.password", () -> "");
-    }
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

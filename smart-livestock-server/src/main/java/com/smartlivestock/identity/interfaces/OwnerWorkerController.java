@@ -2,6 +2,7 @@ package com.smartlivestock.identity.interfaces;
 
 import com.smartlivestock.identity.domain.model.Role;
 import com.smartlivestock.identity.domain.model.User;
+import com.smartlivestock.identity.application.FarmRoleGate;
 import com.smartlivestock.identity.domain.repository.UserFarmAssignmentRepository;
 import com.smartlivestock.identity.domain.repository.UserRepository;
 import com.smartlivestock.shared.common.ApiException;
@@ -12,6 +13,7 @@ import com.smartlivestock.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -19,16 +21,19 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
 public class OwnerWorkerController {
 
     private final UserRepository userRepository;
     private final UserFarmAssignmentRepository userFarmAssignmentRepository;
     private final PasswordHasher passwordHasher;
+    private final FarmRoleGate farmRoleGate;
 
     @PostMapping("/farms/{farmId}/workers")
     public ResponseEntity<ApiResponse<Map<String, Object>>> createWorker(
             @PathVariable Long farmId,
             @RequestBody Map<String, Object> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Long tenantId = requireTenantId();
 
         String name = (String) body.get("name");
@@ -102,9 +107,11 @@ public class OwnerWorkerController {
             @PathVariable Long farmId,
             @PathVariable Long userId,
             @RequestBody Map<String, Object> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Long tenantId = requireTenantId();
 
         User user = findTenantWorker(userId, tenantId);
+        requireActiveWorkerInFarm(user, farmId);
 
         if (body.get("name") != null) {
             String newName = (String) body.get("name");
@@ -129,9 +136,11 @@ public class OwnerWorkerController {
             @PathVariable Long farmId,
             @PathVariable Long userId,
             @RequestBody Map<String, Object> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Long tenantId = requireTenantId();
 
         User user = findTenantWorker(userId, tenantId);
+        requireActiveWorkerInFarm(user, farmId);
 
         String status = (String) body.get("status");
         if (status == null) {
@@ -155,9 +164,11 @@ public class OwnerWorkerController {
             @PathVariable Long farmId,
             @PathVariable Long userId,
             @RequestBody Map<String, Object> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Long tenantId = requireTenantId();
 
         User user = findTenantWorker(userId, tenantId);
+        requireActiveWorkerInFarm(user, farmId);
 
         String newPassword = (String) body.get("password");
         if (newPassword == null || newPassword.isBlank()) {
@@ -181,10 +192,26 @@ public class OwnerWorkerController {
 
     private User findTenantWorker(Long userId, Long tenantId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在: " + userId));
+                // Nonexistent and cross-tenant targets answer the same 404
+                // (ruling 2026-12 #62): no oracle about other tenants' users.
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound"));
         if (!tenantId.equals(user.getTenantId())) {
-            throw new ApiException(ErrorCode.AUTH_FORBIDDEN, "无权操作该用户");
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound");
         }
         return user;
+    }
+
+    /**
+     * Target-side constraint (ruling 2026-12 #62, aligned with B2bController):
+     * the addressed user must be a WORKER with an ACTIVE assignment in the
+     * path farm; anything else is a uniform 404 so the response never reveals
+     * that the id exists in another farm or under another role.
+     */
+    private void requireActiveWorkerInFarm(User user, Long farmId) {
+        if (user.getRole() != Role.WORKER
+                || !userFarmAssignmentRepository.existsByUserIdAndFarmIdAndStatus(
+                        user.getId(), farmId, "ACTIVE")) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound");
+        }
     }
 }

@@ -43,6 +43,12 @@ public class InstallationController {
             @RequestParam(required = false) Long livestockId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize) {
+        // #60 gap: a livestockId query param can address another farm's row
+        // because the farm-scope interceptor only validates the path farm.
+        // Prove the livestock belongs to the path farm (uniform 404 otherwise).
+        if (livestockId != null) {
+            appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
+        }
         List<Long> livestockIds = livestockId != null
                 ? List.of(livestockId)
                 : ranchQueryPort.findAllByFarmId(farmId).stream()

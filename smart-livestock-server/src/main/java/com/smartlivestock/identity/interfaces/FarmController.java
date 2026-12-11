@@ -1,6 +1,7 @@
 package com.smartlivestock.identity.interfaces;
 
 import com.smartlivestock.identity.application.FarmApplicationService;
+import com.smartlivestock.identity.application.FarmRoleGate;
 import com.smartlivestock.identity.application.command.CreateFarmCommand;
 import com.smartlivestock.identity.application.dto.FarmDto;
 import com.smartlivestock.identity.domain.model.Farm;
@@ -12,6 +13,7 @@ import com.smartlivestock.identity.domain.model.Coordinate;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.common.ErrorCode;
+import com.smartlivestock.shared.security.SwitchedContext;
 import com.smartlivestock.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,7 @@ public class FarmController {
     private final FarmApplicationService farmApplicationService;
     private final UserRepository userRepository;
     private final UserFarmAssignmentRepository userFarmAssignmentRepository;
+    private final FarmRoleGate farmRoleGate;
 
     @GetMapping("/farms")
     public ResponseEntity<ApiResponse<Map<String, Object>>> listFarms() {
@@ -112,6 +115,7 @@ public class FarmController {
     public ResponseEntity<ApiResponse<FarmDto>> updateFarm(
             @PathVariable Long farmId,
             @RequestBody Map<String, Object> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Farm farm = farmApplicationService.getFarmEntity(farmId);
         if (body.get("name") != null) {
             String name = (String) body.get("name");
@@ -136,19 +140,30 @@ public class FarmController {
 
     @GetMapping("/farms/{farmId}/members")
     public ResponseEntity<ApiResponse<Map<String, Object>>> listMembers(@PathVariable Long farmId) {
+        farmRoleGate.requireFarmMember(farmId);
         List<UserFarmAssignmentJpaEntity> assignments =
                 userFarmAssignmentRepository.findByFarmIdAndStatus(farmId, "ACTIVE");
 
+        // Workers see a trimmed roster: identity + farm role + assignment time
+        // only — no phone (ruling 2026-12 #62 review). Owners, B2B admins and
+        // switched-context sessions get the full existing fields.
+        boolean trimForWorker = hasAuthority("ROLE_WORKER") && !SwitchedContext.isCurrent();
         List<Map<String, Object>> items = assignments.stream().map(a -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("userId", a.getUserId());
             item.put("farmId", a.getFarmId());
-            item.put("role", a.getRole());
-            item.put("status", a.getStatus());
             item.put("assignedAt", a.getCreatedAt() != null ? a.getCreatedAt().toString() : null);
+            if (trimForWorker) {
+                item.put("farmRole", a.getRole());
+            } else {
+                item.put("role", a.getRole());
+                item.put("status", a.getStatus());
+            }
             userRepository.findById(a.getUserId()).ifPresent(user -> {
                 item.put("name", user.getName());
-                item.put("phone", user.getPhone());
+                if (!trimForWorker) {
+                    item.put("phone", user.getPhone());
+                }
             });
             return item;
         }).toList();
@@ -165,9 +180,21 @@ public class FarmController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> addMember(
             @PathVariable Long farmId,
             @RequestBody Map<String, String> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Long userId = Long.valueOf(body.get("userId"));
         String role = body.getOrDefault("role", "WORKER");
 
+        // Target-side constraint: the user must exist inside the caller's
+        // tenant. Nonexistent and cross-tenant ids answer the same 404 so the
+        // endpoint never confirms an out-of-tenant user exists.
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound"));
+        if (!TenantContext.getCurrentTenant().equals(target.getTenantId())) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound");
+        }
+        if (!"OWNER".equals(role) && !"WORKER".equals(role)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "farm.invalidMemberRole");
+        }
         if (userFarmAssignmentRepository.existsByUserIdAndFarmId(userId, farmId)) {
             throw new ApiException(ErrorCode.DUPLICATE_RESOURCE, "用户已在该牧场中");
         }
@@ -181,6 +208,7 @@ public class FarmController {
     public ResponseEntity<ApiResponse<Void>> removeMember(
             @PathVariable Long farmId,
             @PathVariable Long userId) {
+        farmRoleGate.requireFarmAdmin(farmId);
         if (!userFarmAssignmentRepository.existsByUserIdAndFarmId(userId, farmId)) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "用户不在该牧场中");
         }
@@ -196,6 +224,7 @@ public class FarmController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> changeOwner(
             @PathVariable Long farmId,
             @RequestBody Map<String, Object> body) {
+        farmRoleGate.requireFarmAdmin(farmId);
         Long tenantId = TenantContext.getCurrentTenant();
         Object ownerIdObj = body.get("ownerId");
         if (ownerIdObj == null) {
@@ -203,17 +232,22 @@ public class FarmController {
         }
         Long newOwnerId = ((Number) ownerIdObj).longValue();
 
-        // Verify new owner belongs to same tenant
+        // Nonexistent and cross-tenant targets answer the same 404 (ruling
+        // 2026-12 #62): no oracle about users of other tenants.
         User newOwner = userRepository.findById(newOwnerId)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在: " + newOwnerId));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound"));
         if (!tenantId.equals(newOwner.getTenantId())) {
-            throw new ApiException(ErrorCode.AUTH_FORBIDDEN, "不能跨租户变更牧场主");
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "user.notFound");
         }
 
         // Remove current owner assignment
-        userFarmAssignmentRepository.findByFarmIdAndRoleAndStatus(farmId, "OWNER", "ACTIVE")
-                .ifPresent(current -> userFarmAssignmentRepository.updateStatus(
-                        current.getUserId(), farmId, "DISABLED"));
+        Long previousOwnerId = userFarmAssignmentRepository
+                .findByFarmIdAndRoleAndStatus(farmId, "OWNER", "ACTIVE")
+                .map(current -> {
+                    userFarmAssignmentRepository.updateStatus(current.getUserId(), farmId, "DISABLED");
+                    return current.getUserId();
+                })
+                .orElse(null);
 
         // Create or reactivate new owner assignment
         var existingAssignment = userFarmAssignmentRepository.findByUserIdAndFarmId(newOwnerId, farmId);
@@ -221,6 +255,23 @@ public class FarmController {
             userFarmAssignmentRepository.updateRoleAndStatus(newOwnerId, farmId, "OWNER", "ACTIVE");
         } else {
             userFarmAssignmentRepository.save(newOwnerId, farmId, "OWNER", "ACTIVE");
+        }
+        // Keep users.role in sync with farm-level ownership (ruling 2026-12):
+        // the new owner's stored role becomes OWNER ...
+        newOwner.setRole(com.smartlivestock.identity.domain.model.Role.OWNER);
+        userRepository.save(newOwner);
+        // ... and a dethroned owner with no ACTIVE OWNER row on any other farm
+        // is demoted to WORKER.
+        if (previousOwnerId != null) {
+            boolean stillOwnerElsewhere = userFarmAssignmentRepository
+                    .findByUserIdAndStatus(previousOwnerId, "ACTIVE").stream()
+                    .anyMatch(a -> "OWNER".equals(a.getRole()));
+            if (!stillOwnerElsewhere) {
+                userRepository.findById(previousOwnerId).ifPresent(previousOwner -> {
+                    previousOwner.setRole(com.smartlivestock.identity.domain.model.Role.WORKER);
+                    userRepository.save(previousOwner);
+                });
+            }
         }
 
         Map<String, Object> data = Map.of("farmId", farmId, "ownerId", newOwnerId);

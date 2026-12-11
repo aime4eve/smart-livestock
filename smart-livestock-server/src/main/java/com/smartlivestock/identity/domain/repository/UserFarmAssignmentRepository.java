@@ -17,4 +17,7 @@ public interface UserFarmAssignmentRepository {
     long countByFarmIdAndStatus(Long farmId, String status);
     Optional<UserFarmAssignmentJpaEntity> findByFarmIdAndRoleAndStatus(Long farmId, String role, String status);
     Optional<UserFarmAssignmentJpaEntity> findByUserIdAndFarmId(Long userId, Long farmId);
+
+    /** All assignment rows of a user in the given status, across every farm. */
+    List<UserFarmAssignmentJpaEntity> findByUserIdAndStatus(Long userId, String status);
 }

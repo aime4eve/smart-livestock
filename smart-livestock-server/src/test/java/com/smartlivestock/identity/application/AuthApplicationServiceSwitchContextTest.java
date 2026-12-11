@@ -195,4 +195,34 @@ class AuthApplicationServiceSwitchContextTest {
         assertThat(refreshed.user().role()).isEqualTo("SUPER_ADMIN");
         assertThat(refreshed.user().tenantId()).isNull();
     }
+
+    @Test
+    void refresh_plainToken_rereadsRoleFromStore() {
+        // Ruling 2026-12 #62: refresh no longer copies the old role claim —
+        // it re-reads users.role so a demotion (e.g. changeOwner downgraded
+        // this owner to WORKER) takes effect at the next refresh.
+        User demotedOwner = mock(User.class);
+        when(demotedOwner.getId()).thenReturn(3L);
+        when(demotedOwner.isActive()).thenReturn(true);
+        when(demotedOwner.getName()).thenReturn("旧场主");
+        when(demotedOwner.getAccount()).thenReturn("old-owner");
+        when(demotedOwner.getPhone()).thenReturn(null);
+        when(demotedOwner.getUsername()).thenReturn(null);
+        when(demotedOwner.getEmail()).thenReturn(null);
+        when(demotedOwner.getTenantId()).thenReturn(2L);
+        when(demotedOwner.getRole()).thenReturn(Role.OWNER);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(demotedOwner));
+
+        String staleToken = jwtTokenProvider.generateToken(3L, 2L, "OWNER");
+        when(demotedOwner.getRole()).thenReturn(Role.WORKER); // demoted after issue
+
+        AuthTokenDto refreshed = service.refresh(staleToken);
+        assertThat(refreshed.impersonated()).isFalse();
+        assertThat(refreshed.user().role()).isEqualTo("WORKER");
+
+        Claims claims = jwtTokenProvider.parseToken(refreshed.accessToken());
+        assertThat(claims.get("role")).isEqualTo("WORKER");
+        assertThat(claims.get("tid")).isEqualTo(2);
+        assertThat(claims.getSubject()).isEqualTo("3");
+    }
 }
