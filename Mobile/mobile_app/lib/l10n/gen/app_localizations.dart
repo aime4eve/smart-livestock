@@ -18687,6 +18687,18 @@ abstract class AppLocalizations {
   /// **'告警 {n}'**
   String fenceSitePillAlerts(String n);
 
+  /// No description provided for @fenceSitePillAdjacency.
+  ///
+  /// In zh, this message translates to:
+  /// **'有相邻关系'**
+  String get fenceSitePillAdjacency;
+
+  /// No description provided for @fenceSitePillAdjacencyNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置相邻'**
+  String get fenceSitePillAdjacencyNone;
+
   /// No description provided for @fenceSiteSubtitleBoundary.
   ///
   /// In zh, this message translates to:

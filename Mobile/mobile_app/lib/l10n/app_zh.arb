@@ -8472,6 +8472,10 @@
       }
     }
   },
+  "fenceSitePillAdjacency": "有相邻关系",
+  "@fenceSitePillAdjacency": {},
+  "fenceSitePillAdjacencyNone": "未配置相邻",
+  "@fenceSitePillAdjacencyNone": {},
   "fenceSiteSubtitleBoundary": "安全边界 · {area} ha",
   "@fenceSiteSubtitleBoundary": {
     "placeholders": {

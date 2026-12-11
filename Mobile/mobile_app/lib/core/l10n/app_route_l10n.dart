@@ -38,6 +38,7 @@ extension AppRouteL10n on AppRoute {
         return l10n.navMine;
       case AppRoute.fence:
       case AppRoute.fenceForm:
+      case AppRoute.fenceSites:
       case AppRoute.fenceConflict:
         return l10n.navFence;
       case AppRoute.fenceValidation:

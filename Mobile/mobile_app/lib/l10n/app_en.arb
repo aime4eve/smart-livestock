@@ -8343,6 +8343,10 @@
       }
     }
   },
+  "fenceSitePillAdjacency": "Adjacent",
+  "@fenceSitePillAdjacency": {},
+  "fenceSitePillAdjacencyNone": "No adjacency",
+  "@fenceSitePillAdjacencyNone": {},
   "fenceSiteSubtitleBoundary": "Safety boundary · {area} ha",
   "@fenceSiteSubtitleBoundary": {
     "placeholders": {

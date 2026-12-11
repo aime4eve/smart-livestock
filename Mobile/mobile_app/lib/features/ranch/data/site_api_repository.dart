@@ -1,0 +1,45 @@
+import 'package:hkt_livestock_agentic/core/api/api_client.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
+
+class SiteApiRepository implements SiteRepository {
+  const SiteApiRepository();
+
+  @override
+  Future<List<SiteSummary>> loadSites() async {
+    final data = await ApiClient.instance.farmGet('/sites');
+    final rows = data['value'] ?? data['items'];
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(SiteSummary.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<SiteDetail> loadSite(String siteId) async {
+    final data = await ApiClient.instance.farmGet('/sites/$siteId');
+    return SiteDetail.fromJson(data);
+  }
+
+  @override
+  Future<SiteDetail> renameSite(String siteId, String name) async {
+    final data = await ApiClient.instance
+        .farmPut('/sites/$siteId', body: {'name': name});
+    return SiteDetail.fromJson(data);
+  }
+
+  @override
+  Future<SiteDetail> updateStatus(String siteId, {required bool active}) async {
+    final data = await ApiClient.instance.farmPut(
+      '/sites/$siteId/status',
+      body: {'status': active ? 'ACTIVE' : 'DISABLED'},
+    );
+    return SiteDetail.fromJson(data);
+  }
+
+  @override
+  Future<void> deleteSite(String siteId) async {
+    await ApiClient.instance.farmDeleteJson('/sites/$siteId');
+  }
+}

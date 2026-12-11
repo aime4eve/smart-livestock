@@ -10227,6 +10227,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get fenceSitePillAdjacency => '有相邻关系';
+
+  @override
+  String get fenceSitePillAdjacencyNone => '未配置相邻';
+
+  @override
   String fenceSiteSubtitleBoundary(String area) {
     return '安全边界 · $area ha';
   }

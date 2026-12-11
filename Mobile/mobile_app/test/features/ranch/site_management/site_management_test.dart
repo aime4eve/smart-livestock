@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hkt_livestock_agentic/app/session/app_session.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/models/user_role.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_monitor_list.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:latlong2/latlong.dart';
+
+class _FakeSiteRepository implements SiteRepository {
+  _FakeSiteRepository({required this.sites, required this.details});
+
+  final List<SiteSummary> sites;
+  final Map<String, SiteDetail> details;
+
+  @override
+  Future<List<SiteSummary>> loadSites() async => sites;
+
+  @override
+  Future<SiteDetail> loadSite(String siteId) async => details[siteId]!;
+
+  @override
+  Future<SiteDetail> renameSite(String siteId, String name) async =>
+      details[siteId]!;
+
+  @override
+  Future<SiteDetail> updateStatus(String siteId, {required bool active}) async =>
+      details[siteId]!;
+
+  @override
+  Future<void> deleteSite(String siteId) async {}
+}
+
+const _points = [
+  LatLng(28.0, 112.0),
+  LatLng(28.0, 112.2),
+  LatLng(28.2, 112.2),
+  LatLng(28.2, 112.0),
+];
+
+SiteSummary _summary({
+  String id = '1',
+  String name = '主放牧区',
+  bool active = true,
+  double? boundaryArea = 2.4,
+  int zoneCount = 2,
+  int participating = 1,
+  int livestock = 12,
+  int alerts = 1,
+  bool adjacency = true,
+}) {
+  return SiteSummary(
+    id: id,
+    name: name,
+    active: active,
+    boundaryAreaHectares: boundaryArea,
+    zoneCount: zoneCount,
+    participatingZoneCount: participating,
+    livestockCount: livestock,
+    activeAlertCount: alerts,
+    hasAdjacency: adjacency,
+  );
+}
+
+SiteGeometry _zone(String id, String name, String mode) {
+  return SiteGeometry(
+    fenceId: id,
+    name: name,
+    points: _points,
+    mode: mode,
+    areaHectares: 0.8,
+    active: mode != 'OFF',
+    alertOnExit: mode == 'ALERTS',
+  );
+}
+
+SiteDetail _detail({SiteGeometry? boundary, List<SiteGeometry>? zones}) {
+  return SiteDetail(
+    id: '1',
+    name: '主放牧区',
+    active: true,
+    boundary: boundary ??
+        const SiteGeometry(
+          fenceId: 'b1',
+          name: '主放牧区',
+          points: _points,
+          mode: 'ALERTS',
+          areaHectares: 2.4,
+          active: true,
+        ),
+    zones: zones ??
+        [
+          _zone('z1', '饮水区', 'ALERTS'),
+          _zone('z2', '休息区', 'STATUS_ONLY'),
+        ],
+    livestockCount: 12,
+  );
+}
+
+Widget _app(Widget child, SiteRepository repository,
+    {bool wrapInScaffold = true}) {
+  return ProviderScope(
+    overrides: [
+      initialSessionProvider.overrideWithValue(
+        const AppSession.authenticated(
+          role: UserRole.owner,
+          accessToken: 'test-token',
+          activeFarmId: 'F1',
+        ),
+      ),
+      siteRepositoryProvider.overrideWithValue(repository),
+    ],
+    child: MaterialApp(
+      locale: const Locale('zh'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: wrapInScaffold
+          ? Scaffold(body: SingleChildScrollView(child: child))
+          : child,
+    ),
+  );
+}
+
+void main() {
+  testWidgets('S1 renders grouped site card, boundary and zone badges',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(
+      SiteMonitorList(canManage: true, onManage: () {}),
+      _FakeSiteRepository(
+        sites: [_summary()],
+        details: {'1': _detail()},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('site-monitor-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-group-1')), findsOneWidget);
+    expect(find.text('主放牧区'), findsWidgets);
+    expect(find.text('参与预警'), findsOneWidget);
+    expect(find.text('仅状态'), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-manage-button')), findsOneWidget);
+    expect(find.textContaining('未归属围栏'), findsOneWidget);
+  });
+
+  testWidgets('S1 hides manage action without permission and shows empty copy',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(
+      const SiteMonitorList(canManage: false),
+      _FakeSiteRepository(sites: const [], details: const {}),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('site-manage-button')), findsNothing);
+    expect(find.text('还没有围栏预警区域，请联系牧场主配置'), findsOneWidget);
+  });
+
+  testWidgets('S2 renders intro, meta pills, cards and delete rule',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(
+      SiteManagementListPage(onCreate: () {}),
+      _FakeSiteRepository(
+        sites: [_summary()],
+        details: {'1': _detail()},
+      ),
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('site-management-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-card-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('site-management-create')), findsOneWidget);
+    expect(find.textContaining('每个预警区域 = 1 条安全边界'), findsOneWidget);
+    expect(find.text('区域 2 · 参与 1'), findsOneWidget);
+    expect(find.text('牲畜 12'), findsOneWidget);
+    expect(find.text('告警 1'), findsOneWidget);
+    expect(find.text('边界正常'), findsOneWidget);
+    expect(find.text('有相邻关系'), findsOneWidget);
+    expect(find.textContaining('删除约束'), findsOneWidget);
+  });
+
+  test('SiteSummary and SiteDetail parse API maps', () {
+    final summary = SiteSummary.fromJson({
+      'id': 7,
+      'name': '北区',
+      'status': 'DISABLED',
+      'boundaryAreaHectares': 1.5,
+      'zoneCount': 3,
+      'participatingZoneCount': 2,
+      'livestockCount': 8,
+      'activeAlertCount': 4,
+      'hasAdjacency': true,
+    });
+    expect(summary.id, '7');
+    expect(summary.active, isFalse);
+    expect(summary.zoneCount, 3);
+    expect(summary.hasAdjacency, isTrue);
+
+    final detail = SiteDetail.fromJson({
+      'id': 7,
+      'name': '北区',
+      'status': 'ACTIVE',
+      'boundary': {
+        'id': 11,
+        'name': '北区',
+        'vertices': [
+          {'lat': 28.0, 'lng': 112.0},
+          {'lat': 28.0, 'lng': 112.2},
+          {'lat': 28.2, 'lng': 112.2},
+        ],
+        'areaHectares': 2.0,
+        'active': true,
+        'alertOnExit': false,
+        'generationMetadata': {'source': 'TRACK'},
+      },
+      'zones': [
+        {
+          'id': 12,
+          'name': '休息区',
+          'vertices': [
+            {'lat': 28.05, 'lng': 112.05},
+            {'lat': 28.05, 'lng': 112.1},
+            {'lat': 28.1, 'lng': 112.1},
+          ],
+          'active': false,
+          'alertOnExit': true,
+        },
+      ],
+      'livestockCount': 8,
+    });
+    expect(detail.boundary!.source, 'TRACK');
+    expect(detail.boundary!.mode, 'STATUS_ONLY');
+    expect(detail.zones.single.mode, 'OFF');
+    expect(detail.participatingZoneCount, 0);
+  });
+}

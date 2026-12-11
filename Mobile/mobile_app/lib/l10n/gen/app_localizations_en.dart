@@ -10559,6 +10559,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fenceSitePillAdjacency => 'Adjacent';
+
+  @override
+  String get fenceSitePillAdjacencyNone => 'No adjacency';
+
+  @override
   String fenceSiteSubtitleBoundary(String area) {
     return 'Safety boundary · $area ha';
   }
