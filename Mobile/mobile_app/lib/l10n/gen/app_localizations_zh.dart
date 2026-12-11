@@ -1132,7 +1132,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesStatTotal => '总数';
 
   @override
-  String get devicesSearchHint => '搜索耳标/品种';
+  String get devicesSearchHint => '搜索设备编号或 EUI';
+
+  @override
+  String get devicesNoMatching => '未找到匹配的设备';
 
   @override
   String get adminAnalytics => '用量分析';

@@ -1161,7 +1161,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesStatTotal => 'Total';
 
   @override
-  String get devicesSearchHint => 'Search ear tag / breed';
+  String get devicesSearchHint => 'Search device code or EUI';
+
+  @override
+  String get devicesNoMatching => 'No matching devices';
 
   @override
   String get adminAnalytics => 'Analytics';
