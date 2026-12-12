@@ -216,6 +216,17 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
                   color: validation.ok ? AppColors.successStrong : AppColors.danger,
                 ),
           ),
+          if (!validation.ok && _boundary != null && _points.length >= 3)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                l10n.fenceZoneAdjustHint,
+                key: const ValueKey('zone-form-adjust-hint'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.danger,
+                    ),
+              ),
+            ),
           if (_boundary != null && _clipOriginal != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(

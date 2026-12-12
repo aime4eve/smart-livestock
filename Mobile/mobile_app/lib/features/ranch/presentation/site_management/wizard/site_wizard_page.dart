@@ -229,6 +229,12 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
       _draft.boundarySource = picked.source;
       _draft.boundary = capVertices(picked.points);
     });
+    if (picked.source == 'GPX' && mounted) {
+      SiteToast.show(
+        context,
+        AppLocalizations.of(context)!.fenceBoundaryGpxImported,
+      );
+    }
   }
 
   Widget _zonesStep(AppLocalizations l10n) {
@@ -281,7 +287,13 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
                   IconButton(
                     key: ValueKey('site-wizard-zone-delete-${zone.name}'),
                     icon: const Icon(Icons.delete_outline, size: 18),
-                    onPressed: () => setState(() => _draft.zones.remove(zone)),
+                    onPressed: () {
+                      setState(() => _draft.zones.remove(zone));
+                      SiteToast.show(
+                        context,
+                        AppLocalizations.of(context)!.fenceZoneStagedDeleted,
+                      );
+                    },
                   ),
                 ],
               ),

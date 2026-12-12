@@ -86,6 +86,10 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
           PolygonMapEditor(
             points: _points,
             height: 260,
+            boundaryColor: AppColors.info,
+            selectedVertexColor: AppColors.successStrong,
+            cornerLabel: l10n.fenceBoundaryMapHint,
+            showLegend: true,
             onChanged: (points) => setState(() => _points = points),
           ),
           const SizedBox(height: AppSpacing.sm),
