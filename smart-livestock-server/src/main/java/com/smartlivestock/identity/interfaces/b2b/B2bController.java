@@ -51,7 +51,7 @@ public class B2bController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
         Long tenantId = requireTenantId();
 
-        List<FarmDto> farms = farmApplicationService.listFarms(tenantId);
+        List<FarmDto> farms = farmApplicationService.listFarmsForCaller(tenantId);
 
         int totalLivestock = 0;
         int pendingAlerts = 0;
@@ -205,7 +205,7 @@ public class B2bController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> farms() {
         Long tenantId = requireTenantId();
 
-        List<FarmDto> farmDtos = farmApplicationService.listFarms(tenantId);
+        List<FarmDto> farmDtos = farmApplicationService.listFarmsForCaller(tenantId);
         List<Map<String, Object>> items = new ArrayList<>();
         int totalWorkers = 0;
 

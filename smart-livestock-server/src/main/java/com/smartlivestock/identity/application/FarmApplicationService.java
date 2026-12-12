@@ -10,12 +10,20 @@ import com.smartlivestock.identity.domain.repository.TenantRepository;
 import com.smartlivestock.identity.domain.repository.UserFarmAssignmentRepository;
 import com.smartlivestock.identity.domain.repository.UserRepository;
 import com.smartlivestock.identity.domain.port.RanchCommandPort;
+import com.smartlivestock.identity.infrastructure.persistence.entity.FarmJpaEntity;
+import com.smartlivestock.identity.infrastructure.persistence.mapper.FarmMapper;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
+import com.smartlivestock.shared.security.ApiKeyAuthFilter;
+import com.smartlivestock.shared.security.SwitchedContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import java.util.List;
 
@@ -81,7 +89,9 @@ public class FarmApplicationService {
 
     @Transactional(readOnly = true)
     public FarmDto getFarm(Long id) {
-        Farm farm = farmRepository.findById(id)
+        Farm farm = persistenceContext.findById(id)
+                .filter(f -> f.getDeletedAt() == null)
+                .map(FarmMapper::toDomain)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "牧场不存在: " + id));
         return FarmDto.from(farm, tenantZoneResolver.zoneForFarm(farm.getId(), null)
                 .getRules().getOffset(java.time.Instant.now()).getTotalSeconds() / 60);
@@ -89,10 +99,57 @@ public class FarmApplicationService {
 
     @Transactional(readOnly = true)
     public List<FarmDto> listFarms(Long tenantId) {
-        return farmRepository.findByTenantId(tenantId).stream()
+        // Tenant-wide view with the soft-delete leak fixed (#119): deleted
+        // farms never appear, whatever the caller's role.
+        return persistenceContext.findByTenantIdAndDeletedAtIsNull(tenantId).stream()
+                .map(FarmMapper::toDomain)
                 .map(farm -> FarmDto.from(farm, tenantZoneResolver.zoneForFarm(farm.getId(), null)
                         .getRules().getOffset(java.time.Instant.now()).getTotalSeconds() / 60))
                 .toList();
+    }
+
+    /**
+     * Caller-scoped farm list for GET /farms (#119):
+     * <ul>
+     *   <li>super-admin switched-context sessions keep their existing
+     *       tenant-wide semantics (design 2026-10-19);</li>
+     *   <li>OWNER / WORKER see only farms where they hold an ACTIVE
+     *       {@code user_farm_assignments} row, soft-deleted farms excluded;</li>
+     *   <li>B2B_ADMIN, API keys and any other caller see the whole tenant,
+     *       soft-deleted farms excluded.</li>
+     * </ul>
+     */
+    @Transactional(readOnly = true)
+    public List<FarmDto> listFarmsForCaller(Long tenantId) {
+        return resolveCallerScopedFarms(tenantId).stream()
+                .map(farm -> FarmDto.from(FarmMapper.toDomain(farm),
+                        tenantZoneResolver.zoneForFarm(farm.getId(), null)
+                                .getRules().getOffset(java.time.Instant.now()).getTotalSeconds() / 60))
+                .toList();
+    }
+
+    private List<FarmJpaEntity> resolveCallerScopedFarms(Long tenantId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        // Switched context: the context entry never writes membership rows,
+        // so tenant scope decides exactly like FarmRoleGate.
+        if (authentication != null && SwitchedContext.isCurrent()) {
+            return persistenceContext.findByTenantId(tenantId);
+        }
+        if (authentication != null && !isApiKeyRequest()
+                && authentication.getAuthorities().stream().anyMatch(a ->
+                        "ROLE_OWNER".equals(a.getAuthority()) || "ROLE_WORKER".equals(a.getAuthority()))) {
+            if (authentication.getPrincipal() instanceof Long userId) {
+                return persistenceContext.findActiveAssignedFarmsForUser(userId, tenantId);
+            }
+        }
+        // B2B_ADMIN, API-key and unrecognized callers: tenant-wide, non-deleted.
+        return persistenceContext.findByTenantIdAndDeletedAtIsNull(tenantId);
+    }
+
+    private boolean isApiKeyRequest() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        return attributes != null && attributes.getAttribute(
+                ApiKeyAuthFilter.ATTR_API_KEY, RequestAttributes.SCOPE_REQUEST) != null;
     }
 
     @Transactional
@@ -105,7 +162,9 @@ public class FarmApplicationService {
 
     @Transactional(readOnly = true)
     public Farm getFarmEntity(Long id) {
-        return farmRepository.findById(id)
+        return persistenceContext.findById(id)
+                .filter(f -> f.getDeletedAt() == null)
+                .map(FarmMapper::toDomain)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "牧场不存在: " + id));
     }
 
