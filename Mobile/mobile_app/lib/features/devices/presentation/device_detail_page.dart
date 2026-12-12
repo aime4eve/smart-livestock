@@ -232,6 +232,17 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                             color: AppColors.textSecondary,
                           ),
                         ),
+                        TextButton(
+                          key: const Key('device-stationary-candidates'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => StationaryCandidatesPage(
+                                deviceId: widget.deviceId,
+                              ),
+                            ),
+                          ),
+                          child: Text(l10n.stationaryCandidatesTitle),
+                        ),
                       ]
                     : [
                         _Row(
