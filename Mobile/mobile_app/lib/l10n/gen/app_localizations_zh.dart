@@ -10278,6 +10278,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceWizardNameRequired => '请输入预警区域名称';
 
   @override
+  String get fenceZoneNameRequired => '请输入区域名称';
+
+  @override
   String get fenceZoneModeHintAlert => '区域告警开';
 
   @override

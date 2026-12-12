@@ -10610,6 +10610,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fenceWizardNameRequired => 'Enter an alert area name';
 
   @override
+  String get fenceZoneNameRequired => 'Zone name is required';
+
+  @override
   String get fenceZoneModeHintAlert => 'Zone alerts on';
 
   @override

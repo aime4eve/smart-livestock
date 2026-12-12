@@ -18782,6 +18782,12 @@ abstract class AppLocalizations {
   /// **'请输入预警区域名称'**
   String get fenceWizardNameRequired;
 
+  /// No description provided for @fenceZoneNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入区域名称'**
+  String get fenceZoneNameRequired;
+
   /// No description provided for @fenceZoneModeHintAlert.
   ///
   /// In zh, this message translates to:
