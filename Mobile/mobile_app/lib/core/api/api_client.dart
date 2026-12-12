@@ -57,14 +57,42 @@ class ApiClient {
   /// (NIX-324 export package). Returns the saved file name/path.
   Future<String> downloadFile(String path, {String? fileName}) async {
     final uri = Uri.parse('$_baseUrl$path');
-    final response = await http.get(uri, headers: await _headers())
+    // Same 401-refresh-retry contract as the JSON verbs (#98): this used to
+    // be the only request path bypassing _withRefreshRetry, so an expired
+    // access token turned every CSV export into an instant 401.
+    final response = await _withRefreshRetry(() async {
+      return http.get(uri, headers: await _headers())
         .timeout(const Duration(minutes: 5));
+    });
     if (response.statusCode != 200) {
-      throw Exception('download failed: ' + response.statusCode.toString());
+      _throwDownloadError(response);
     }
     final name = fileName ??
         path.split('/').where((s) => s.isNotEmpty).last;
     return saveDownloadedFile(response.bodyBytes, name);
+  }
+
+  /// Maps a failed binary download to a typed [ApiException] so it flows
+  /// through [userFacingErrorMessage] exactly like the JSON verbs: a JSON
+  /// error envelope keeps its backend message, anything else falls back to
+  /// the status-code defaults. A bare 401 always carries AUTH_INVALID_TOKEN
+  /// so [_withRefreshRetry] gets its chance to refresh and retry once.
+  Never _throwDownloadError(http.Response response) {
+    Map<String, dynamic>? body;
+    try {
+      body = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      // Binary/HTML error bodies stay unmapped; fall through to defaults.
+    }
+    // A bare 401 without an envelope must still trigger refresh retry.
+    if (response.statusCode == 401 && body?['code'] == null) {
+      throw const AuthException(
+        message: '认证失败',
+        statusCode: 401,
+        code: 'AUTH_INVALID_TOKEN',
+      );
+    }
+    throw _interpretBody(response.statusCode, body);
   }
 
   // ── Public CRUD methods (with auto-refresh retry) ────────────────
