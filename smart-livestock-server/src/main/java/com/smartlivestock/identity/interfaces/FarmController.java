@@ -38,7 +38,10 @@ public class FarmController {
     @GetMapping("/farms")
     public ResponseEntity<ApiResponse<Map<String, Object>>> listFarms() {
         Long tenantId = TenantContext.getCurrentTenant();
-        List<FarmDto> farms = farmApplicationService.listFarms(tenantId);
+        // Caller-scoped per #119: owner/worker → farms with an ACTIVE
+        // membership row; b2b_admin → whole non-deleted tenant; switched
+        // super-admin context keeps its tenant-wide semantics.
+        List<FarmDto> farms = farmApplicationService.listFarmsForCaller(tenantId);
         Map<String, Object> data = Map.of(
                 "items", farms,
                 "page", 1,

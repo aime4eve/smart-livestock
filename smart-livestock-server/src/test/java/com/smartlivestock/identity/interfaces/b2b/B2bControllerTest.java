@@ -66,7 +66,7 @@ class B2bControllerTest {
         TenantContext.setCurrentTenant(TENANT_ID);
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(
                 9L, "n", List.of(new SimpleGrantedAuthority("ROLE_B2B_ADMIN"))));
-        when(farmApplicationService.listFarms(TENANT_ID)).thenReturn(List.of(farmDto()));
+        when(farmApplicationService.listFarmsForCaller(TENANT_ID)).thenReturn(List.of(farmDto()));
         when(assignmentRepository.countByFarmIdAndStatus(FARM_ID, "ACTIVE")).thenReturn(0L);
         when(assignmentRepository.findByFarmIdAndRoleAndStatus(FARM_ID, "OWNER", "ACTIVE"))
                 .thenReturn(Optional.empty());
