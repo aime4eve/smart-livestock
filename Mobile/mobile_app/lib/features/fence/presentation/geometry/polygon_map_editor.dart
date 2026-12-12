@@ -27,6 +27,10 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
     this.minVertices = 3,
     this.maxVertices = 12,
     this.allowMapTap = false,
+    this.boundaryColor,
+    this.selectedVertexColor,
+    this.cornerLabel,
+    this.showLegend = false,
   });
 
   final List<LatLng> points;
@@ -36,6 +40,10 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
   final int minVertices;
   final int maxVertices;
   final bool allowMapTap;
+  final Color? boundaryColor;
+  final Color? selectedVertexColor;
+  final String? cornerLabel;
+  final bool showLegend;
 
   @override
   ConsumerState<PolygonMapEditor> createState() => _PolygonMapEditorState();
@@ -222,7 +230,10 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
           borderRadius: AppRadius.mdAll,
           child: SizedBox(
             height: widget.height,
-            child: Listener(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Listener(
               key: _mapKey,
               behavior: HitTestBehavior.translucent,
               child: FlutterMap(
@@ -267,7 +278,8 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                         Polygon(
                           points: _screenBoundary!,
                           color: AppColors.fenceApproach.withValues(alpha: 0.06),
-                          borderColor: AppColors.fenceApproach,
+                          borderColor:
+                              widget.boundaryColor ?? AppColors.fenceApproach,
                           borderStrokeWidth: 2,
                           pattern: StrokePattern.dashed(segments: const [6, 4]),
                         ),
@@ -300,11 +312,12 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                                 _onVertexDrag(i, details.globalPosition),
                             child: Center(
                               child: Container(
-                                width: 24,
-                                height: 24,
+                                width: _selectedIndex == i ? 28 : 24,
+                                height: _selectedIndex == i ? 28 : 24,
                                 decoration: BoxDecoration(
                                   color: _selectedIndex == i
-                                      ? AppColors.warning
+                                      ? (widget.selectedVertexColor ??
+                                          AppColors.warning)
                                       : AppColors.primary,
                                   shape: BoxShape.circle,
                                   border: Border.all(
@@ -320,6 +333,48 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                   ),
                 ],
               ),
+            ),
+                  ),
+                if (widget.cornerLabel != null)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        widget.cornerLabel!,
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                    ),
+                  ),
+                if (widget.showLegend)
+                  Positioned(
+                    left: 8,
+                    bottom: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)!
+                            .fenceBoundaryLegendEditing,
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
