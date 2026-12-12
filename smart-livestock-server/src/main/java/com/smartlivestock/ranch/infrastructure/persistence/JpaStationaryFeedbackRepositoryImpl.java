@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
@@ -19,6 +20,15 @@ public class JpaStationaryFeedbackRepositoryImpl implements StationaryFeedbackRe
     public StationaryFeedback save(StationaryFeedback feedback) {
         return StationaryFeedbackMapper.toDomain(
                 springDataRepo.save(StationaryFeedbackMapper.toJpaEntity(feedback)));
+    }
+
+    @Override
+    public Optional<StationaryFeedback> findByDeviceIdAndWindowStartAndWindowEndAndUserId(
+            Long deviceId, Instant windowStart, Instant windowEnd, Long userId) {
+        return springDataRepo
+                .findByDeviceIdAndWindowStartAndWindowEndAndUserId(
+                        deviceId, windowStart, windowEnd, userId)
+                .map(StationaryFeedbackMapper::toDomain);
     }
 
     @Override

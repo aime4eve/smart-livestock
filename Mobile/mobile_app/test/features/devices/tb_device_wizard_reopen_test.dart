@@ -201,6 +201,18 @@ class _FakeDevicesRepository implements DevicesRepository {
   @override
   Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
 
+  @override
+  Future<List<StationaryCandidate>> loadStationaryCandidates() async => const [];
+
+  @override
+  Future<void> submitStationaryFeedback({
+    required String deviceId,
+    required String windowStart,
+    required String windowEnd,
+    required String verdict,
+  }) async {}
+
+
   static const _candidate = TbDeviceCandidate(
     tbDeviceId: 'f80c52a0-a295-11f1-8ac2-9b57e1be74c1',
     tbDeviceName: _eui,

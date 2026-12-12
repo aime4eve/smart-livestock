@@ -3582,6 +3582,14 @@
   "@alertActionMarkRead": {},
   "alertActionDismiss": "忽略",
   "@alertActionDismiss": {},
+  "alertFeedbackTrue": "准确",
+  "@alertFeedbackTrue": {},
+  "alertFeedbackFalse": "误报",
+  "@alertFeedbackFalse": {},
+  "alertFeedbackUnsure": "不确定",
+  "@alertFeedbackUnsure": {},
+  "alertFeedbackSubmitted": "告警复核已提交",
+  "@alertFeedbackSubmitted": {},
   "alertActionLocate": "地图定位",
   "@alertActionLocate": {},
   "alertActionTrajectory": "查看轨迹",
@@ -7794,6 +7802,37 @@
   "@deviceQualitySource": {},
   "deviceQualitySamples": "静止样本",
   "@deviceQualitySamples": {},
+  "stationaryCandidatesTitle": "静止确认",
+  "@stationaryCandidatesTitle": {},
+  "stationaryCandidatesEmpty": "暂无静止候选窗口",
+  "@stationaryCandidatesEmpty": {},
+  "stationaryFeedbackSubmit": "提交确认",
+  "@stationaryFeedbackSubmit": {},
+  "stationaryFeedbackYes": "是",
+  "@stationaryFeedbackYes": {},
+  "stationaryFeedbackNo": "否",
+  "@stationaryFeedbackNo": {},
+  "stationaryFeedbackUnsure": "不确定",
+  "@stationaryFeedbackUnsure": {},
+  "stationaryFeedbackSubmitted": "静止确认已提交",
+  "@stationaryFeedbackSubmitted": {},
+  "stationaryCandidateWindow": "窗口 {start} – {end} · {n} 帧 · 散布 {spread} 米",
+  "@stationaryCandidateWindow": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
   "deviceQualityUpdated": "最近重算",
   "@deviceQualityUpdated": {},
   "deviceQualityMissing": "暂无定位质量数据，将在每日重算后生成",

@@ -6,6 +6,7 @@ import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
@@ -541,6 +542,30 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
             spacing: 5,
             runSpacing: 5,
             children: [
+              _ActionButton(
+                key: Key('alert-feedback-true-${_alert.id}'),
+                label: l10n.alertFeedbackTrue,
+                icon: Icons.check_circle,
+                bgColor: AppColors.successSoft,
+                fgColor: AppColors.successStrong,
+                onTap: () => _submitFeedback(context, 'TRUE'),
+              ),
+              _ActionButton(
+                key: Key('alert-feedback-false-${_alert.id}'),
+                label: l10n.alertFeedbackFalse,
+                icon: Icons.cancel,
+                bgColor: AppColors.dangerSoft,
+                fgColor: AppColors.danger,
+                onTap: () => _submitFeedback(context, 'FALSE'),
+              ),
+              _ActionButton(
+                key: Key('alert-feedback-unsure-${_alert.id}'),
+                label: l10n.alertFeedbackUnsure,
+                icon: Icons.help_outline,
+                bgColor: AppColors.surfaceMuted,
+                fgColor: AppColors.textSecondary,
+                onTap: () => _submitFeedback(context, 'UNSURE'),
+              ),
               // Locate (livestock alerts only — device alerts have no position)
               if (!_alert.type.startsWith('DEVICE_'))
                 _ActionButton(
@@ -628,6 +653,26 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
         ],
       ),
     );
+  }
+
+  Future<void> _submitFeedback(BuildContext context, String verdict) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await ref
+          .read(alertsControllerProvider.notifier)
+          .submitFeedback(_alert.id, verdict);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.alertFeedbackSubmitted)),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(userFacingErrorMessage(error, l10n))),
+        );
+      }
+    }
   }
 
   /// NIX-286: estrus confirm/reject submission. The shared actions widget
