@@ -32,6 +32,14 @@ class ZoneClipServiceTest {
     }
 
     @Test
+    void overlapPercentUsesJtsIntersection() {
+        double percent = service.overlapPercent(
+                rect(28.0, 28.2, 112.0, 112.2),
+                rect(28.0, 28.2, 112.1, 112.3));
+        assertThat(percent).isCloseTo(50.0, org.assertj.core.data.Offset.offset(0.1));
+    }
+
+    @Test
     void rejectsAnEmptyIntersection() {
         assertThatThrownBy(() -> service.clip(
                 rect(28.0, 28.1, 112.0, 112.1),

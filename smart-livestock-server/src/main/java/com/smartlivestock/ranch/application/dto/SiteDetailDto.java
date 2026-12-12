@@ -12,6 +12,8 @@ public record SiteDetailDto(
         long livestockCount,
         long activeAlertCount,
         boolean hasAdjacency,
-        List<DeviceQualityItem> deviceQuality
+        List<DeviceQualityItem> deviceQuality,
+        Double boundaryOverlapPercent,
+        String boundaryOverlapSite
 ) {
 }

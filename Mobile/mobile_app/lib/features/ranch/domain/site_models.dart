@@ -148,6 +148,8 @@ class SiteDetail {
     this.boundary,
     this.livestockCount = 0,
     this.deviceQuality = const [],
+    this.boundaryOverlapPercent,
+    this.boundaryOverlapSite,
   });
 
   factory SiteDetail.fromJson(Map<String, dynamic> raw) {
@@ -173,6 +175,9 @@ class SiteDetail {
               .map(DeviceQuality.fromJson)
               .toList()
           : const [],
+      boundaryOverlapPercent:
+          (raw['boundaryOverlapPercent'] as num?)?.toDouble(),
+      boundaryOverlapSite: raw['boundaryOverlapSite'] as String?,
     );
   }
 
@@ -183,6 +188,8 @@ class SiteDetail {
   final List<SiteGeometry> zones;
   final int livestockCount;
   final List<DeviceQuality> deviceQuality;
+  final double? boundaryOverlapPercent;
+  final String? boundaryOverlapSite;
 
   int get participatingZoneCount =>
       zones.where((zone) => zone.participatesInAlerts).length;

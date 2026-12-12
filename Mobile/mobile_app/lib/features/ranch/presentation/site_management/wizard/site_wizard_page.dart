@@ -29,6 +29,8 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
   int _step = 0;
   bool _saving = false;
   String? _saveError;
+  ({String site, double percent})? _overlap;
+  int _overlapRequest = 0;
 
   @override
   void dispose() {
@@ -187,16 +189,14 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
             points: _draft.boundary!,
             height: 220,
             allowMapTap: _draft.boundarySource == 'MANUAL',
-            onChanged: (points) => setState(() => _draft.boundary = points),
+            onChanged: _updateBoundary,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             l10n.fenceWizardBoundaryGenerated('${_draft.boundary!.length}'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          _OverlapWarning(
-            overlap: _maxOverlap(),
-          ),
+          _OverlapWarning(overlap: _overlap),
         ],
         const SizedBox(height: AppSpacing.sm),
         Align(
@@ -228,7 +228,9 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
     setState(() {
       _draft.boundarySource = picked.source;
       _draft.boundary = capVertices(picked.points);
+      _overlap = null;
     });
+    _refreshOverlap();
     if (picked.source == 'GPX' && mounted) {
       SiteToast.show(
         context,
@@ -338,22 +340,37 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
     }
   }
 
-  ({String site, double percent})? _maxOverlap() {
+  void _updateBoundary(List<LatLng> points) {
+    setState(() {
+      _draft.boundary = points;
+      _overlap = null;
+    });
+    _refreshOverlap();
+  }
+
+  Future<void> _refreshOverlap() async {
     final boundary = _draft.boundary;
-    if (boundary == null || boundary.length < 3) return null;
+    if (boundary == null || boundary.length < 3) return;
+    final request = ++_overlapRequest;
     final data = ref.read(siteManagementControllerProvider).value;
-    if (data == null) return null;
+    if (data == null) return;
     ({String site, double percent})? best;
     for (final site in data.sites) {
       final other = data.detailOf(site.id)?.boundary;
       if (other == null || other.points.length < 3) continue;
-      final percent = SiteGeo.overlapPercent(boundary, other.points);
+      final percent = await ref.read(siteRepositoryProvider).overlapPercent(
+            boundary: boundary,
+            other: other.points,
+          );
+      if (!mounted || request != _overlapRequest) return;
       if (best == null || percent > best.percent) {
         best = (site: site.name, percent: percent);
       }
     }
-    if (best == null || best.percent < 0.5) return null;
-    return best;
+    if (!mounted || request != _overlapRequest) return;
+    setState(() {
+      _overlap = best != null && best.percent >= 0.5 ? best : null;
+    });
   }
 
   Future<void> _addZone() async {

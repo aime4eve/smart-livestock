@@ -50,6 +50,17 @@ public class SiteController {
         return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.listSites(farmId)));
     }
 
+    @PostMapping("/overlap")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> overlap(
+            @PathVariable Long farmId, @RequestBody Map<String, Object> body) {
+        verifyFarmOwnership(farmId);
+        List<GpsCoordinate> boundary = parseVertexList(body.get("boundaryVertices"));
+        List<GpsCoordinate> other = parseVertexList(body.get("otherBoundaryVertices"));
+        return ResponseEntity.ok(ApiResponse.ok(Map.of(
+                "percent", zoneClipService.overlapPercent(boundary, other))));
+    }
+
     @PostMapping("/clip-zone")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> clipZone(
