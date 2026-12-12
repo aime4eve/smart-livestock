@@ -214,11 +214,9 @@ class _FencePageState extends ConsumerState<FencePage>
     final editSession = fenceState.editSession;
     final isEditing = editSession != null;
     final isSaving = fenceState.editMode == FenceEditMode.saving;
-    final selectedFenceId = fenceState.selectedFenceId;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final l10n = AppLocalizations.of(context)!;
         final panelW = min(300.0, constraints.maxWidth * 0.82);
 
         return Stack(
@@ -515,34 +513,6 @@ class _FencePageState extends ConsumerState<FencePage>
                 ),
               ),
 
-            if (!isEditing &&
-                canManage &&
-                fenceState.fences.isNotEmpty)
-              Positioned(
-                right: AppSpacing.md,
-                bottom: AppSpacing.md,
-                child: FloatingActionButton.extended(
-                  key: const Key('fence-start-edit'),
-                  heroTag: 'fence-start-edit',
-                  onPressed: () {
-                    if (selectedFenceId == null) {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.fencePleaseSelectFarm),
-                          ),
-                        );
-                      return;
-                    }
-                    controller.startEditing(selectedFenceId);
-                    setState(() => _panelOpen = false);
-                  },
-                  icon: const Icon(
-                      Icons.edit_location_alt_outlined),
-                  label: Text(l10n.ranchEditBoundary),
-                ),
-             ),
             TileSourceWatermark(provider: _tileProvider),
          ],
        );
