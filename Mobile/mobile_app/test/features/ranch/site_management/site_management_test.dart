@@ -489,7 +489,8 @@ void main() {
       find.byKey(const ValueKey('zone-form-name')),
       '饮水区',
     );
-    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('zone-form-next')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('包含关系校验通过'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('zone-form-save')));
     await tester.pumpAndSettle();

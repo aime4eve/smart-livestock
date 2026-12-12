@@ -8505,6 +8505,8 @@
   },
   "fenceWizardNameRequired": "请输入预警区域名称",
   "@fenceWizardNameRequired": {},
+  "fenceZoneNameRequired": "请输入区域名称",
+  "@fenceZoneNameRequired": {},
   "fenceZoneModeHintAlert": "区域告警开",
   "@fenceZoneModeHintAlert": {},
   "fenceZoneModeHintStatus": "只推进状态",

@@ -51,6 +51,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
   bool _ackNoBoundary = false;
   bool _saving = false;
   bool _clipping = false;
+  int _step = 0;
   List<LatLng>? _clipOriginal;
 
   bool get _wizardMode => widget.siteId == null;
@@ -62,6 +63,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     _siteId = widget.siteId;
     _siteName = widget.siteName;
     _boundary = widget.boundary;
+    _step = widget.editing == null ? 0 : 1;
     final editing = widget.editing;
     if (editing != null) {
       _nameController.text = editing.name;
@@ -104,209 +106,282 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
         key: const ValueKey('zone-form-page'),
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          if (_siteId != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 10,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceAlt,
-                borderRadius: AppRadius.mdAll,
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.fenceZoneSite,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        Text(
-                          _siteName,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (widget.editing != null)
-                    TextButton(
-                      key: const ValueKey('zone-form-change-site'),
-                      onPressed: _changeSite,
-                      child: Text(l10n.fenceZoneChangeSite),
-                    )
-                  else
-                    Text(
-                      l10n.fenceZoneSiteFromEntry,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          TextField(
-            key: const ValueKey('zone-form-name'),
-            controller: _nameController,
-            decoration: InputDecoration(
-              labelText: l10n.fenceZoneName,
-              hintText: l10n.fenceZoneNameHint,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
+          _StepHeader(step: _step),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.fenceZoneParticipation,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final entry in [
-            ('ALERTS', l10n.fenceZoneModeAlert, l10n.fenceZoneModeAlertDesc),
-            ('STATUS_ONLY', l10n.fenceZoneModeStatus, l10n.fenceZoneModeStatusDesc),
-            ('OFF', l10n.fenceZoneModeOff, l10n.fenceZoneModeOffDesc),
-          ])
-            RadioListTile<String>(
-              key: ValueKey('zone-form-mode-${entry.$1}'),
-              value: entry.$1,
-              groupValue: _mode,
-              contentPadding: EdgeInsets.zero,
-              title: Text(entry.$2),
-              subtitle: Text(entry.$3),
-              onChanged: (value) => setState(() => _mode = value!),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            l10n.fenceWizardSourceNote,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final source in [
-                ('DEVICE_TRACK', l10n.fenceSourceDevice),
-                ('PHONE_TRACK', l10n.fenceSourcePhone),
-                ('MANUAL', l10n.fenceSourceManual),
-                ('GPX', l10n.fenceSourceGpx),
-              ])
-                ChoiceChip(
-                  key: ValueKey('zone-form-source-${source.$1}'),
-                  label: Text(source.$2),
-                  selected: _source == source.$1,
-                  onSelected: (_) => _chooseSource(source.$1),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          PolygonMapEditor(
-            points: _points,
-            boundary: widget.boundary,
-            height: 260,
-            onChanged: (points) => setState(() => _points = points),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            validation.message,
-            key: const ValueKey('zone-form-validation'),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: validation.ok ? AppColors.successStrong : AppColors.danger,
-                ),
-          ),
-          if (!validation.ok && _boundary != null && _points.length >= 3)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                l10n.fenceZoneAdjustHint,
-                key: const ValueKey('zone-form-adjust-hint'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.danger,
-                    ),
-              ),
-            ),
-          if (_boundary != null && _clipOriginal != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.fenceZoneClipResult(
-                _siteName,
-                SiteGeo.areaHectares(_points).toStringAsFixed(1),
-              ),
-              key: const ValueKey('zone-form-clip-result'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.infoStrong,
-                  ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    key: const ValueKey('zone-form-apply-clip'),
-                    onPressed: () {
-                      setState(() => _clipOriginal = null);
-                      SiteToast.show(context, l10n.fenceZoneClipApplied);
-                    },
-                    child: Text(l10n.fenceZoneApplyClip),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton(
-                    key: const ValueKey('zone-form-cancel-clip'),
-                    onPressed: () => setState(() {
-                      _points = [..._clipOriginal!];
-                      _clipOriginal = null;
-                    }),
-                    child: Text(l10n.fenceZoneCancelClip),
-                  ),
-                ),
-              ],
-            ),
-          ] else if (_boundary != null &&
-              !validation.ok &&
-              _points.length >= 3) ...[
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton(
-              key: const ValueKey('zone-form-clip-preview'),
-              onPressed: _clipping ? null : _clip,
-              child: Text(l10n.fenceZoneClipPreview),
-            ),
-          ],
-          if (_points.length >= 3 &&
-              SiteGeo.equivalentRadiusMeters(_points) <= 50) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.warningSoft,
-                borderRadius: AppRadius.mdAll,
-              ),
-              child: Text(
-                l10n.fenceSmallFenceApproachUnavailable,
-                key: const ValueKey('zone-form-small-fence'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
-          if (_boundary == null)
-            CheckboxListTile(
-              key: const ValueKey('zone-form-ack-no-boundary'),
-              contentPadding: EdgeInsets.zero,
-              value: _ackNoBoundary,
-              title: Text(l10n.fenceZoneAckNoBoundary),
-              onChanged: (value) => setState(() => _ackNoBoundary = value ?? false),
-            ),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton(
-            key: const ValueKey('zone-form-save'),
-            onPressed: canSave && !_saving ? () => _save(context) : null,
-            child: Text(l10n.commonSave),
-          ),
+          if (_step == 0) _basicStep(l10n) else _geometryStep(l10n, validation),
         ],
       ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              if (_step == 0)
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.commonCancel),
+                  ),
+                )
+              else
+                Expanded(
+                  child: OutlinedButton(
+                    key: const ValueKey('zone-form-previous'),
+                    onPressed: () => setState(() => _step = 0),
+                    child: Text(l10n.commonPrevious),
+                  ),
+                ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton(
+                  key: _step == 0
+                      ? const ValueKey('zone-form-next')
+                      : const ValueKey('zone-form-save'),
+                  onPressed: _saving
+                      ? null
+                      : _step == 0
+                          ? _next
+                          : (canSave ? () => _save(context) : null),
+                  child: Text(
+                    _step == 0 ? l10n.commonNext : l10n.commonSave,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _next() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_nameController.text.trim().isEmpty) {
+      SiteToast.show(context, l10n.fenceZoneNameRequired);
+      return;
+    }
+    setState(() => _step = 1);
+  }
+
+  Widget _basicStep(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_siteId != null) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceAlt,
+              borderRadius: AppRadius.mdAll,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.fenceZoneSite,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        _siteName,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                if (widget.editing != null)
+                  TextButton(
+                    key: const ValueKey('zone-form-change-site'),
+                    onPressed: _changeSite,
+                    child: Text(l10n.fenceZoneChangeSite),
+                  )
+                else
+                  Text(
+                    l10n.fenceZoneSiteFromEntry,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        TextField(
+          key: const ValueKey('zone-form-name'),
+          controller: _nameController,
+          decoration: InputDecoration(
+            labelText: l10n.fenceZoneName,
+            hintText: l10n.fenceZoneNameHint,
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          l10n.fenceZoneParticipation,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final entry in [
+          ('ALERTS', l10n.fenceZoneModeAlert, l10n.fenceZoneModeAlertDesc),
+          ('STATUS_ONLY', l10n.fenceZoneModeStatus, l10n.fenceZoneModeStatusDesc),
+          ('OFF', l10n.fenceZoneModeOff, l10n.fenceZoneModeOffDesc),
+        ])
+          RadioListTile<String>(
+            key: ValueKey('zone-form-mode-${entry.$1}'),
+            value: entry.$1,
+            groupValue: _mode,
+            contentPadding: EdgeInsets.zero,
+            title: Text(entry.$2),
+            subtitle: Text(entry.$3),
+            onChanged: (value) => setState(() => _mode = value!),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          l10n.fenceZoneGeometryNote,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _geometryStep(AppLocalizations l10n, _Validation validation) {
+    final sources = [
+      (
+        'DEVICE_TRACK',
+        l10n.fenceZoneDeviceTrack,
+        l10n.fenceZoneDeviceTrackSub,
+      ),
+      (
+        'PHONE_TRACK',
+        l10n.fenceZonePhoneTrack,
+        l10n.fenceZonePhoneTrackSub,
+      ),
+      ('MANUAL', l10n.fenceZoneManualTrack, l10n.fenceZoneManualSub),
+      ('GPX', l10n.fenceZoneGpxTitle, l10n.fenceZoneGpxSub),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.fenceWizardSourceNote,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final source in sources) ...[
+          _SourceCard(
+            key: ValueKey('zone-form-source-${source.$1}'),
+            title: source.$2,
+            subtitle: source.$3,
+            selected: _source == source.$1,
+            onTap: () => _chooseSource(source.$1),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        PolygonMapEditor(
+          points: _points,
+          boundary: _boundary,
+          height: 260,
+          allowMapTap: _source == 'MANUAL',
+          onChanged: (points) => setState(() => _points = points),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          validation.message,
+          key: const ValueKey('zone-form-validation'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: validation.ok ? AppColors.successStrong : AppColors.danger,
+              ),
+        ),
+        if (!validation.ok && _boundary != null && _points.length >= 3)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              l10n.fenceZoneAdjustHint,
+              key: const ValueKey('zone-form-adjust-hint'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.danger,
+                  ),
+            ),
+          ),
+        if (_boundary != null && _clipOriginal != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.fenceZoneClipResult(
+              _siteName,
+              SiteGeo.areaHectares(_points).toStringAsFixed(1),
+            ),
+            key: const ValueKey('zone-form-clip-result'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.infoStrong,
+                ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  key: const ValueKey('zone-form-apply-clip'),
+                  onPressed: () {
+                    setState(() => _clipOriginal = null);
+                    SiteToast.show(context, l10n.fenceZoneClipApplied);
+                  },
+                  child: Text(l10n.fenceZoneApplyClip),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton(
+                  key: const ValueKey('zone-form-cancel-clip'),
+                  onPressed: () => setState(() {
+                    _points = [..._clipOriginal!];
+                    _clipOriginal = null;
+                  }),
+                  child: Text(l10n.fenceZoneCancelClip),
+                ),
+              ),
+            ],
+          ),
+        ] else if (_boundary != null &&
+            !validation.ok &&
+            _points.length >= 3) ...[
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton(
+            key: const ValueKey('zone-form-clip-preview'),
+            onPressed: _clipping ? null : _clip,
+            child: Text(l10n.fenceZoneClipPreview),
+          ),
+        ],
+        if (_points.length >= 3 &&
+            SiteGeo.equivalentRadiusMeters(_points) <= 50) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.warningSoft,
+              borderRadius: AppRadius.mdAll,
+            ),
+            child: Text(
+              l10n.fenceSmallFenceApproachUnavailable,
+              key: const ValueKey('zone-form-small-fence'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+        if (_boundary == null)
+          CheckboxListTile(
+            key: const ValueKey('zone-form-ack-no-boundary'),
+            contentPadding: EdgeInsets.zero,
+            value: _ackNoBoundary,
+            title: Text(l10n.fenceZoneAckNoBoundary),
+            onChanged: (value) => setState(() => _ackNoBoundary = value ?? false),
+          ),
+      ],
     );
   }
 
@@ -509,6 +584,93 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+}
+
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({required this.step});
+
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final labels = [l10n.fenceZoneStepBasic, l10n.fenceZoneStepGeometry];
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0)
+            const Expanded(child: Divider(color: AppColors.border)),
+          CircleAvatar(
+            radius: 11,
+            backgroundColor:
+                i <= step ? AppColors.primary : AppColors.surfaceMuted,
+            child: Text(
+              i < step ? '✓' : '${i + 1}',
+              style: TextStyle(
+                fontSize: 10,
+                color: i <= step ? Colors.white : AppColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(labels[i], style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ],
+    );
+  }
+}
+
+class _SourceCard extends StatelessWidget {
+  const _SourceCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primarySoft : AppColors.surfaceAlt,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            if (selected)
+              const Icon(Icons.check_circle, color: AppColors.primary, size: 18),
+          ],
+        ),
+      ),
+    );
   }
 }
 

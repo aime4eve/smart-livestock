@@ -8376,6 +8376,8 @@
   },
   "fenceWizardNameRequired": "Enter an alert area name",
   "@fenceWizardNameRequired": {},
+  "fenceZoneNameRequired": "Zone name is required",
+  "@fenceZoneNameRequired": {},
   "fenceZoneModeHintAlert": "Zone alerts on",
   "@fenceZoneModeHintAlert": {},
   "fenceZoneModeHintStatus": "Status only",
