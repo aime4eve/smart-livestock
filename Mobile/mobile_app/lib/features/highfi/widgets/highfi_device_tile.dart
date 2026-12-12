@@ -14,6 +14,7 @@ class HighfiDeviceTile extends StatelessWidget {
     this.onViewLocation,
     this.onViewHealth,
     this.onViewTrajectory,
+    this.onStationary,
     this.onActivate,
     this.onInstall,
     this.onDelete,
@@ -24,6 +25,7 @@ class HighfiDeviceTile extends StatelessWidget {
   final VoidCallback? onViewLocation;
   final VoidCallback? onViewHealth;
   final VoidCallback? onViewTrajectory;
+  final VoidCallback? onStationary;
   final VoidCallback? onActivate;
   final VoidCallback? onInstall;
   final VoidCallback? onDelete;
@@ -121,6 +123,12 @@ class HighfiDeviceTile extends StatelessWidget {
                         key: Key('device-install-${device.id}'),
                         onPressed: onInstall,
                         child: Text(l10n.deviceInstallTo),
+                      ),
+                    if (onStationary != null)
+                      TextButton(
+                        key: Key('device-stationary-${device.id}'),
+                        onPressed: onStationary,
+                        child: Text(l10n.stationaryCandidatesTitle),
                       ),
                     if (onUnbind != null)
                       TextButton(

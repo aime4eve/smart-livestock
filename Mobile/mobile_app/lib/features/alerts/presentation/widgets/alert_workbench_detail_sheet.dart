@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/features/alerts/data/alerts_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/estrus_feedback_actions.dart';
@@ -859,6 +861,8 @@ class _ActionBar extends StatelessWidget {
     final estrusAlertId = item.estrusAlertId;
     final showEstrusFeedback =
         onEstrusFeedback != null && item.isEstrus && !item.isResolved;
+    final feedbackAlertId =
+        item.reasons.isEmpty ? null : item.reasons.first.alertId;
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 10),
       decoration: const BoxDecoration(
@@ -868,6 +872,48 @@ class _ActionBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (feedbackAlertId != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _feedbackButton(
+                    context,
+                    key: Key('alert-feedback-true-${item.id}'),
+                    label: l10n.alertFeedbackTrue,
+                    color: AppColors.successSoft,
+                    foreground: AppColors.successStrong,
+                    alertId: feedbackAlertId,
+                    verdict: 'TRUE',
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: _feedbackButton(
+                    context,
+                    key: Key('alert-feedback-false-${item.id}'),
+                    label: l10n.alertFeedbackFalse,
+                    color: AppColors.dangerSoft,
+                    foreground: AppColors.danger,
+                    alertId: feedbackAlertId,
+                    verdict: 'FALSE',
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: _feedbackButton(
+                    context,
+                    key: Key('alert-feedback-unsure-${item.id}'),
+                    label: l10n.alertFeedbackUnsure,
+                    color: AppColors.surfaceMuted,
+                    foreground: AppColors.textSecondary,
+                    alertId: feedbackAlertId,
+                    verdict: 'UNSURE',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+          ],
           // Estrus confirm/reject quick actions (NIX-286): full-width pair
           // above the regular row, same slot as the mark-as-source trigger.
           if (showEstrusFeedback && estrusAlertId != null) ...[
@@ -979,6 +1025,56 @@ class _ActionBar extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _feedbackButton(
+    BuildContext context, {
+    Key? key,
+    required String label,
+    required Color color,
+    required Color foreground,
+    required String alertId,
+    required String verdict,
+  }) {
+    return SizedBox(
+      key: key,
+      height: 32,
+      child: TextButton(
+        onPressed: () async {
+          final l10n = AppLocalizations.of(context)!;
+          try {
+            await const AlertsApiRepository().submitFeedback(alertId, verdict);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.alertFeedbackSubmitted)),
+              );
+            }
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(userFacingErrorMessage(error, l10n))),
+              );
+            }
+          }
+        },
+        style: TextButton.styleFrom(
+          backgroundColor: color,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(9),
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 9,
+            fontWeight: FontWeight.w900,
+            color: foreground,
+          ),
+        ),
       ),
     );
   }

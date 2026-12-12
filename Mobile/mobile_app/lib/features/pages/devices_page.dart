@@ -1,3 +1,4 @@
+import 'package:hkt_livestock_agentic/features/devices/presentation/stationary_candidates_page.dart';
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -278,6 +279,13 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
       onDelete: () => _showDeleteDialog(context, ref, device),
       onViewLocation: device.type.supportsGps && livestockId != null
           ? () => context.push('/livestock/$livestockId')
+          : null,
+      onStationary: device.type.supportsGps
+          ? () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StationaryCandidatesPage(deviceId: device.id),
+                ),
+              )
           : null,
       onViewHealth: device.type == DeviceType.rumenCapsule
           ? () => DeviceHealthDialog.show(
@@ -685,6 +693,7 @@ class _DeviceWithBinding extends StatelessWidget {
     this.onViewLocation,
     this.onViewHealth,
     this.onViewTrajectory,
+    this.onStationary,
   });
 
   final DeviceItem device;
@@ -696,6 +705,7 @@ class _DeviceWithBinding extends StatelessWidget {
   final VoidCallback? onViewLocation;
   final VoidCallback? onViewHealth;
   final VoidCallback? onViewTrajectory;
+  final VoidCallback? onStationary;
 
   @override
   Widget build(BuildContext context) {
@@ -717,6 +727,7 @@ class _DeviceWithBinding extends StatelessWidget {
           onViewLocation: onViewLocation,
           onViewHealth: onViewHealth,
           onViewTrajectory: onViewTrajectory,
+          onStationary: onStationary,
         ),
       ),
     );
