@@ -97,6 +97,46 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
                 qualifyingFrames);
     }
 
+    /** Backend-generated windows eligible for stationary confirmation (P5-T2). */
+    public record StationaryWindow(
+            Instant windowStart,
+            Instant windowEnd,
+            int frameCount,
+            double spreadP95M
+    ) {}
+
+    public List<StationaryWindow> candidates(Long deviceId, Instant now) {
+        if (deviceId == null) {
+            return List.of();
+        }
+        List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
+                deviceId, now.minus(LOOKBACK), now, BigDecimal.valueOf(MAX_MOTION_G));
+        if (frames.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<DeviceSignalPort.RestFrame>> windows = new HashMap<>();
+        for (DeviceSignalPort.RestFrame frame : frames) {
+            long bucket = frame.reportTime().getEpochSecond() / WINDOW.getSeconds();
+            windows.computeIfAbsent(bucket, key -> new ArrayList<>()).add(frame);
+        }
+        List<StationaryWindow> result = new ArrayList<>();
+        for (Map.Entry<Long, List<DeviceSignalPort.RestFrame>> entry : windows.entrySet()) {
+            List<DeviceSignalPort.RestFrame> window = entry.getValue();
+            if (window.size() < MIN_FRAMES_PER_WINDOW || !stepUnchanged(window)) {
+                continue;
+            }
+            Double spread = scatterP95(window);
+            if (spread == null || spread > MAX_WINDOW_SPREAD_M) {
+                continue;
+            }
+            Instant start = Instant.ofEpochSecond(entry.getKey() * WINDOW.getSeconds());
+            result.add(new StationaryWindow(
+                    start, start.plus(WINDOW), window.size(), spread));
+        }
+        result.sort(java.util.Comparator.comparing(StationaryWindow::windowStart));
+        return result;
+    }
+
     private static boolean stepUnchanged(List<DeviceSignalPort.RestFrame> window) {
         Integer reference = null;
         for (DeviceSignalPort.RestFrame frame : window) {

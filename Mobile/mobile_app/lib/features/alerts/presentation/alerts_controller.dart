@@ -141,6 +141,11 @@ class AlertsController extends FarmScopedAsyncNotifier<AlertsListData> {
     await refresh();
   }
 
+  Future<void> submitFeedback(String alertId, String verdict) async {
+    await ref.read(alertsRepositoryProvider).submitFeedback(alertId, verdict);
+    await refresh();
+  }
+
   Future<void> batchRead(List<String> alertIds) async {
     await ref.read(alertsRepositoryProvider).batchRead(alertIds);
     await refresh();

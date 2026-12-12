@@ -65,6 +65,14 @@ class AlertsApiRepository implements AlertsRepository {
   }
 
   @override
+  Future<void> submitFeedback(String alertId, String verdict) async {
+    await ApiClient.instance.farmPost(
+      '/alerts/$alertId/feedback',
+      body: {'verdict': verdict},
+    );
+  }
+
+  @override
   Future<void> batchRead(List<String> alertIds) async {
     await ApiClient.instance
        .farmPost('/alerts/batch-read', body: {'alertIds': alertIds});

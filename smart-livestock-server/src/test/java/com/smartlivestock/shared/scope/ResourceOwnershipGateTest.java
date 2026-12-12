@@ -158,6 +158,8 @@ class ResourceOwnershipGateTest {
                     "AppOwnershipGuard.requireSiteInFarm for both sites (P4)"),
             Map.entry("POST /api/v1/farms/{farmId}/fences/{fenceId}/remove-boundary",
                     "AppOwnershipGuard.requireFenceInFarm (P4)"),
+            Map.entry("POST /api/v1/farms/{farmId}/alerts/{alertId}/feedback",
+                    "AppOwnershipGuard.requireAlertInFarm (P5)"),
             Map.entry("PUT /api/v1/farms/{farmId}/fences/{fenceId}/participation",
                     "AppOwnershipGuard.requireFenceInFarm (P4)"),
             Map.entry("PUT /api/v1/farms/{farmId}/fences/{fenceId}/site",

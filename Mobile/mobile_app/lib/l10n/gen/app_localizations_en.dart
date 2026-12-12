@@ -4550,6 +4550,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertActionDismiss => 'Dismiss';
 
   @override
+  String get alertFeedbackTrue => 'Accurate';
+
+  @override
+  String get alertFeedbackFalse => 'False alarm';
+
+  @override
+  String get alertFeedbackUnsure => 'Unsure';
+
+  @override
+  String get alertFeedbackSubmitted => 'Alert feedback submitted';
+
+  @override
   String get alertActionLocate => 'Locate';
 
   @override
@@ -9787,6 +9799,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceQualitySamples => 'Rest samples';
+
+  @override
+  String get stationaryCandidatesTitle => 'Stationary confirmation';
+
+  @override
+  String get stationaryCandidatesEmpty => 'No stationary candidate windows';
+
+  @override
+  String get stationaryFeedbackSubmit => 'Submit confirmation';
+
+  @override
+  String get stationaryFeedbackYes => 'Yes';
+
+  @override
+  String get stationaryFeedbackNo => 'No';
+
+  @override
+  String get stationaryFeedbackUnsure => 'Unsure';
+
+  @override
+  String get stationaryFeedbackSubmitted => 'Stationary confirmation submitted';
+
+  @override
+  String stationaryCandidateWindow(
+    String start,
+    String end,
+    String n,
+    String spread,
+  ) {
+    return 'Window $start – $end · $n frames · spread $spread m';
+  }
 
   @override
   String get deviceQualityUpdated => 'Last recompute';

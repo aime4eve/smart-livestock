@@ -4441,6 +4441,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alertActionDismiss => '忽略';
 
   @override
+  String get alertFeedbackTrue => '准确';
+
+  @override
+  String get alertFeedbackFalse => '误报';
+
+  @override
+  String get alertFeedbackUnsure => '不确定';
+
+  @override
+  String get alertFeedbackSubmitted => '告警复核已提交';
+
+  @override
   String get alertActionLocate => '地图定位';
 
   @override
@@ -9486,6 +9498,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deviceQualitySamples => '静止样本';
+
+  @override
+  String get stationaryCandidatesTitle => '静止确认';
+
+  @override
+  String get stationaryCandidatesEmpty => '暂无静止候选窗口';
+
+  @override
+  String get stationaryFeedbackSubmit => '提交确认';
+
+  @override
+  String get stationaryFeedbackYes => '是';
+
+  @override
+  String get stationaryFeedbackNo => '否';
+
+  @override
+  String get stationaryFeedbackUnsure => '不确定';
+
+  @override
+  String get stationaryFeedbackSubmitted => '静止确认已提交';
+
+  @override
+  String stationaryCandidateWindow(
+    String start,
+    String end,
+    String n,
+    String spread,
+  ) {
+    return '窗口 $start – $end · $n 帧 · 散布 $spread 米';
+  }
 
   @override
   String get deviceQualityUpdated => '最近重算';

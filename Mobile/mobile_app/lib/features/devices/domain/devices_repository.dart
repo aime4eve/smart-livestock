@@ -89,6 +89,38 @@ class DeviceGpsQuality {
   }
 }
 
+class StationaryCandidate {
+  const StationaryCandidate({
+    required this.deviceId,
+    this.livestockId,
+    required this.deviceCode,
+    required this.windowStart,
+    required this.windowEnd,
+    required this.frameCount,
+    required this.spreadP95M,
+  });
+
+  final String deviceId;
+  final String? livestockId;
+  final String? deviceCode;
+  final String windowStart;
+  final String windowEnd;
+  final int frameCount;
+  final double spreadP95M;
+
+  factory StationaryCandidate.fromJson(Map<String, dynamic> m) {
+    return StationaryCandidate(
+      deviceId: (m['deviceId'] ?? '').toString(),
+      livestockId: m['livestockId']?.toString(),
+      deviceCode: m['deviceCode'] as String?,
+      windowStart: m['windowStart'] as String? ?? '',
+      windowEnd: m['windowEnd'] as String? ?? '',
+      frameCount: (m['frameCount'] as num?)?.toInt() ?? 0,
+      spreadP95M: (m['spreadP95M'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}
+
 class GpsPoint {
   const GpsPoint({
     required this.lat,
@@ -192,6 +224,15 @@ abstract class DevicesRepository {
   /// Persisted GPS quality; null when the device has no row yet. Default null
   /// keeps test doubles source-compatible.
   Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
+
+  Future<List<StationaryCandidate>> loadStationaryCandidates() async => const [];
+
+  Future<void> submitStationaryFeedback({
+    required String deviceId,
+    required String windowStart,
+    required String windowEnd,
+    required String verdict,
+  }) async {}
 
   Future<DeviceItem> create(Map<String, dynamic> body);
 

@@ -8303,6 +8303,30 @@ abstract class AppLocalizations {
   /// **'忽略'**
   String get alertActionDismiss;
 
+  /// No description provided for @alertFeedbackTrue.
+  ///
+  /// In zh, this message translates to:
+  /// **'准确'**
+  String get alertFeedbackTrue;
+
+  /// No description provided for @alertFeedbackFalse.
+  ///
+  /// In zh, this message translates to:
+  /// **'误报'**
+  String get alertFeedbackFalse;
+
+  /// No description provided for @alertFeedbackUnsure.
+  ///
+  /// In zh, this message translates to:
+  /// **'不确定'**
+  String get alertFeedbackUnsure;
+
+  /// No description provided for @alertFeedbackSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警复核已提交'**
+  String get alertFeedbackSubmitted;
+
   /// No description provided for @alertActionLocate.
   ///
   /// In zh, this message translates to:
@@ -17364,6 +17388,59 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'静止样本'**
   String get deviceQualitySamples;
+
+  /// No description provided for @stationaryCandidatesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'静止确认'**
+  String get stationaryCandidatesTitle;
+
+  /// No description provided for @stationaryCandidatesEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无静止候选窗口'**
+  String get stationaryCandidatesEmpty;
+
+  /// No description provided for @stationaryFeedbackSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交确认'**
+  String get stationaryFeedbackSubmit;
+
+  /// No description provided for @stationaryFeedbackYes.
+  ///
+  /// In zh, this message translates to:
+  /// **'是'**
+  String get stationaryFeedbackYes;
+
+  /// No description provided for @stationaryFeedbackNo.
+  ///
+  /// In zh, this message translates to:
+  /// **'否'**
+  String get stationaryFeedbackNo;
+
+  /// No description provided for @stationaryFeedbackUnsure.
+  ///
+  /// In zh, this message translates to:
+  /// **'不确定'**
+  String get stationaryFeedbackUnsure;
+
+  /// No description provided for @stationaryFeedbackSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'静止确认已提交'**
+  String get stationaryFeedbackSubmitted;
+
+  /// No description provided for @stationaryCandidateWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'窗口 {start} – {end} · {n} 帧 · 散布 {spread} 米'**
+  String stationaryCandidateWindow(
+    String start,
+    String end,
+    String n,
+    String spread,
+  );
 
   /// No description provided for @deviceQualityUpdated.
   ///

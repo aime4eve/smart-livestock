@@ -84,6 +84,9 @@ class _FakeAlertsRepository implements AlertsRepository {
   }
 
   @override
+  Future<void> submitFeedback(String alertId, String verdict) async {}
+
+  @override
   Future<void> batchRead(List<String> alertIds) async {
     batchReads.add(alertIds);
   }

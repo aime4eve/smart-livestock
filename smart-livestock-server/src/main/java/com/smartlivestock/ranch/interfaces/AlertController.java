@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.AlertApplicationService;
+import com.smartlivestock.ranch.application.AlertFeedbackService;
 import com.smartlivestock.ranch.application.command.AcknowledgeAlertCommand;
 import com.smartlivestock.ranch.application.command.ArchiveAlertCommand;
 import com.smartlivestock.ranch.application.command.HandleAlertCommand;
@@ -26,6 +27,7 @@ import java.util.Map;
 public class AlertController {
 
     private final AlertApplicationService alertApplicationService;
+    private final AlertFeedbackService alertFeedbackService;
     private final AppOwnershipGuard appOwnershipGuard;
 
     @GetMapping("/alerts")
@@ -219,6 +221,26 @@ public class AlertController {
             }
         }
         return ResponseEntity.ok(ApiResponse.ok(Map.of("handledCount", handledCount)));
+    }
+
+    @PostMapping("/alerts/{alertId}/feedback")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> submitFeedback(
+            @PathVariable Long farmId,
+            @PathVariable Long alertId,
+            @RequestBody Map<String, Object> body) {
+        appOwnershipGuard.requireAlertInFarm(alertId, farmId);
+        var feedback = alertFeedbackService.submit(
+                farmId,
+                alertId,
+                getCurrentUserId(),
+                body.get("verdict") instanceof String s ? s : null,
+                body.get("note") instanceof String s ? s : null);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of(
+                "id", feedback.getId(),
+                "alertId", feedback.getAlertId(),
+                "verdict", feedback.getVerdict())));
     }
 
     private Long getCurrentUserId() {

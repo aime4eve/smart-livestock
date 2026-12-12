@@ -55,6 +55,32 @@ class DevicesApiRepository implements DevicesRepository {
   }
 
   @override
+  Future<List<StationaryCandidate>> loadStationaryCandidates() async {
+    final data = await ApiClient.instance.farmGet('/quality/stationary-candidates');
+    final rows = data['value'] ?? data['items'];
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(StationaryCandidate.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<void> submitStationaryFeedback({
+    required String deviceId,
+    required String windowStart,
+    required String windowEnd,
+    required String verdict,
+  }) async {
+    await ApiClient.instance.farmPost('/quality/stationary-feedback', body: {
+      'deviceId': int.tryParse(deviceId) ?? deviceId,
+      'windowStart': windowStart,
+      'windowEnd': windowEnd,
+      'verdict': verdict,
+    });
+  }
+
+  @override
   Future<DeviceItem> create(Map<String, dynamic> body) async {
     final data = await ApiClient.instance.farmPost('/devices', body: body);
     return _parseDeviceItemRequired(data);

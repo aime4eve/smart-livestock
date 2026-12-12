@@ -151,6 +151,8 @@ abstract class AlertsRepository {
 
   Future<void> dismiss(String alertId);
 
+  Future<void> submitFeedback(String alertId, String verdict);
+
   Future<void> batchRead(List<String> alertIds);
 
   Future<void> batchDismiss(List<String> alertIds);

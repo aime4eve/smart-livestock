@@ -8,6 +8,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/devices/data/devices_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
+import 'package:hkt_livestock_agentic/features/devices/presentation/stationary_candidates_page.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
@@ -265,6 +266,17 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                             label: l10n.deviceQualityUpdated,
                             value: _fmtReportTime(data.quality!.updatedAt),
                           ),
+                        TextButton(
+                          key: const Key('device-stationary-candidates'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => StationaryCandidatesPage(
+                                deviceId: widget.deviceId,
+                              ),
+                            ),
+                          ),
+                          child: Text(l10n.stationaryCandidatesTitle),
+                        ),
                       ],
               ),
             ],
