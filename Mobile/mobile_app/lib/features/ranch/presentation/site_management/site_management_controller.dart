@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/api/farm_scoped_controller.dart';
+import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/features/ranch/data/site_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
@@ -40,8 +41,13 @@ class SiteManagementController extends FarmScopedAsyncNotifier<SiteManagementDat
     // Rebuild on account/role change: otherwise a worker logging in after an
     // owner in the same browser could momentarily see cached owner data.
     ref.watch(sessionControllerProvider.select((s) => s.accessToken));
-    ref.watch(sessionControllerProvider.select((s) => s.role));
+    final role = ref.watch(sessionControllerProvider.select((s) => s.role));
     if (farmId == null) return const SiteManagementData.empty();
+    // Workers cannot read /sites (backend 403); skip the request so S1
+    // immediately shows the forbidden empty state instead of a spinner.
+    if (role != UserRole.owner && role != UserRole.b2bAdmin) {
+      return const SiteManagementData.empty();
+    }
     return _load();
   }
 
