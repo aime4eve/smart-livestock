@@ -1,0 +1,374 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
+import 'package:hkt_livestock_agentic/core/map/map_config.dart';
+import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
+import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_toast.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:latlong2/latlong.dart';
+
+/// Reusable polygon map editor for P4 boundaries/zones.
+///
+/// Points enter/leave in WGS-84; the map keeps them in the tile provider's
+/// screen datum (GCJ-02 under AMap), the same NIX-237 rule as FenceFormPage.
+class PolygonMapEditor extends ConsumerStatefulWidget {
+  const PolygonMapEditor({
+    super.key,
+    required this.points,
+    required this.onChanged,
+    this.boundary,
+    this.height = 240,
+    this.minVertices = 3,
+    this.maxVertices = 12,
+    this.allowMapTap = false,
+  });
+
+  final List<LatLng> points;
+  final List<LatLng>? boundary;
+  final ValueChanged<List<LatLng>> onChanged;
+  final double height;
+  final int minVertices;
+  final int maxVertices;
+  final bool allowMapTap;
+
+  @override
+  ConsumerState<PolygonMapEditor> createState() => _PolygonMapEditorState();
+}
+
+class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
+  final MapController _mapController = MapController();
+  final GlobalKey _mapKey = GlobalKey();
+  SmartTileProvider? _tileProvider;
+  late List<LatLng> _screenPoints;
+  List<LatLng>? _screenBoundary;
+  int? _selectedIndex;
+  bool _fitted = false;
+
+  bool get _shouldTransform =>
+      _tileProvider?.shouldTransformAt(_center) ?? false;
+
+  LatLng get _center {
+    final all = [...widget.points, ...?widget.boundary];
+    if (all.isEmpty) return const LatLng(28.229, 112.938);
+    final lat = all.map((p) => p.latitude).reduce((a, b) => a + b) / all.length;
+    final lng = all.map((p) => p.longitude).reduce((a, b) => a + b) / all.length;
+    return LatLng(lat, lng);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _screenPoints = [...widget.points];
+    _screenBoundary = widget.boundary == null ? null : [...widget.boundary!];
+    _loadTiles();
+  }
+
+  @override
+  void didUpdateWidget(covariant PolygonMapEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_samePoints(oldWidget.points, widget.points)) {
+      _screenPoints = _toScreen(widget.points);
+    }
+    if (!_samePoints(oldWidget.boundary ?? const [], widget.boundary ?? const [])) {
+      _screenBoundary = widget.boundary == null
+          ? null
+          : _toScreen(widget.boundary!);
+    }
+  }
+
+  Future<void> _loadTiles() async {
+    _tileProvider = await loadSmartTileProvider(
+      ref,
+      onSourceChanged: () {
+        if (!mounted) return;
+        setState(() {
+          _screenPoints = _toScreen(widget.points);
+          _screenBoundary = widget.boundary == null
+              ? null
+              : _toScreen(widget.boundary!);
+        });
+      },
+    );
+    if (!mounted) return;
+    setState(() {
+      _screenPoints = _toScreen(widget.points);
+      _screenBoundary = widget.boundary == null
+          ? null
+          : _toScreen(widget.boundary!);
+    });
+  }
+
+  List<LatLng> _toScreen(List<LatLng> points) {
+    if (_shouldTransform) return CoordTransform.wgs84ToGcj02All(points);
+    return [...points];
+  }
+
+  List<LatLng> _toWgs(List<LatLng> points) {
+    if (_shouldTransform) return CoordTransform.gcj02ToWgs84All(points);
+    return [...points];
+  }
+
+  void _emit() {
+    widget.onChanged(_toWgs(_screenPoints));
+  }
+
+  void _fit() {
+    if (_fitted || _screenPoints.isEmpty) return;
+    final all = [..._screenPoints, ...?_screenBoundary];
+    if (all.isEmpty) return;
+    _fitted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final lats = all.map((p) => p.latitude);
+      final lngs = all.map((p) => p.longitude);
+      final bounds = LatLngBounds(
+        LatLng(lats.reduce((a, b) => a < b ? a : b),
+            lngs.reduce((a, b) => a < b ? a : b)),
+        LatLng(lats.reduce((a, b) => a > b ? a : b),
+            lngs.reduce((a, b) => a > b ? a : b)),
+      );
+      _mapController.fitCamera(
+        CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(32)),
+      );
+    });
+  }
+
+  void _addVertex() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_screenPoints.length >= widget.maxVertices) {
+      SiteToast.show(context, l10n.fenceBoundaryMaxVertices);
+      return;
+    }
+    setState(() {
+      if (_screenPoints.length >= 2) {
+        var bestIndex = 0;
+        var bestDistance = 0.0;
+        for (var i = 0; i < _screenPoints.length; i++) {
+          final a = _screenPoints[i];
+          final b = _screenPoints[(i + 1) % _screenPoints.length];
+          final d = (a.latitude - b.latitude).abs() +
+              (a.longitude - b.longitude).abs();
+          if (d > bestDistance) {
+            bestDistance = d;
+            bestIndex = i;
+          }
+        }
+        final a = _screenPoints[bestIndex];
+        final b = _screenPoints[(bestIndex + 1) % _screenPoints.length];
+        _screenPoints.insert(
+          bestIndex + 1,
+          LatLng(
+            (a.latitude + b.latitude) / 2,
+            (a.longitude + b.longitude) / 2,
+          ),
+        );
+        _selectedIndex = bestIndex + 1;
+      } else {
+        _screenPoints.add(_mapController.camera.center);
+        _selectedIndex = _screenPoints.length - 1;
+      }
+    });
+    _emit();
+  }
+
+  void _deleteSelected() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_selectedIndex == null) return;
+    if (_screenPoints.length <= widget.minVertices) {
+      SiteToast.show(context, l10n.fenceBoundaryMinVertices);
+      return;
+    }
+    setState(() {
+      _screenPoints.removeAt(_selectedIndex!);
+      _selectedIndex = null;
+    });
+    _emit();
+  }
+
+  void _reset() {
+    setState(() {
+      _screenPoints = _toScreen(widget.points);
+      _selectedIndex = null;
+    });
+    _emit();
+  }
+
+  void _onVertexDrag(int index, Offset globalPosition) {
+    final context = _mapKey.currentContext;
+    if (context == null) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox) return;
+    final local = box.globalToLocal(globalPosition);
+    final camera = _mapController.camera;
+    final next = camera.screenOffsetToLatLng(local);
+    setState(() => _screenPoints[index] = next);
+    _emit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    _fit();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: AppRadius.mdAll,
+          child: SizedBox(
+            height: widget.height,
+            child: Listener(
+              key: _mapKey,
+              behavior: HitTestBehavior.translucent,
+              child: FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: _screenPoints.isEmpty
+                      ? _center
+                      : _screenPoints.first,
+                  initialZoom: 15,
+                  onTap: widget.allowMapTap
+                      ? (_, point) {
+                          if (_screenPoints.length >= widget.maxVertices) {
+                            SiteToast.show(
+                              context,
+                              AppLocalizations.of(context)!
+                                  .fenceBoundaryMaxVertices,
+                            );
+                            return;
+                          }
+                          setState(() {
+                            _screenPoints.add(point);
+                            _selectedIndex = _screenPoints.length - 1;
+                          });
+                          _emit();
+                        }
+                      : null,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
+                ),
+                children: [
+                  TileLayer(
+                    key: ValueKey(_tileProvider?.activeSourceName),
+                    urlTemplate:
+                        _tileProvider == null ? MapConfig.tileUrlTemplate : null,
+                    tileProvider: _tileProvider,
+                    userAgentPackageName: 'com.smartlivestock.demo',
+                  ),
+                  if (_screenBoundary != null && _screenBoundary!.length >= 3)
+                    PolygonLayer(
+                      polygons: [
+                        Polygon(
+                          points: _screenBoundary!,
+                          color: AppColors.fenceApproach.withValues(alpha: 0.06),
+                          borderColor: AppColors.fenceApproach,
+                          borderStrokeWidth: 2,
+                          pattern: StrokePattern.dashed(segments: const [6, 4]),
+                        ),
+                      ],
+                    ),
+                  if (_screenPoints.length >= 3)
+                    PolygonLayer(
+                      polygons: [
+                        Polygon(
+                          points: _screenPoints,
+                          color: AppColors.primary.withValues(alpha: 0.14),
+                          borderColor: AppColors.primary,
+                          borderStrokeWidth: 2,
+                        ),
+                      ],
+                    ),
+                  MarkerLayer(
+                    markers: [
+                      for (var i = 0; i < _screenPoints.length; i++)
+                        Marker(
+                          key: ValueKey('polygon-vertex-$i'),
+                          point: _screenPoints[i],
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _selectedIndex = i),
+                            onPanUpdate: (details) =>
+                                _onVertexDrag(i, details.globalPosition),
+                            child: Center(
+                              child: Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: _selectedIndex == i
+                                      ? AppColors.warning
+                                      : AppColors.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('polygon-editor-add'),
+                onPressed: _addVertex,
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(l10n.commonAdd),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('polygon-editor-delete'),
+                onPressed: _selectedIndex == null ||
+                        _screenPoints.length <= widget.minVertices
+                    ? null
+                    : _deleteSelected,
+                icon: const Icon(Icons.remove, size: 16),
+                label: Text(l10n.commonDelete),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('polygon-editor-reset'),
+                onPressed: _reset,
+                icon: const Icon(Icons.restart_alt, size: 16),
+                label: Text(l10n.fenceFormReset),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+bool _samePoints(List<LatLng> a, List<LatLng> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if ((a[i].latitude - b[i].latitude).abs() > 1e-9 ||
+        (a[i].longitude - b[i].longitude).abs() > 1e-9) {
+      return false;
+    }
+  }
+  return true;
+}

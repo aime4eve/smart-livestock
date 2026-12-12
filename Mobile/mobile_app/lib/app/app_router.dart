@@ -12,6 +12,7 @@ import 'package:hkt_livestock_agentic/app/main_shell.dart';
 import 'package:hkt_livestock_agentic/app/expiry_popup_handler.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
+import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
 import 'package:hkt_livestock_agentic/features/auth/login_page.dart';
 import 'package:hkt_livestock_agentic/features/auth/presentation/context_picker_page.dart';
@@ -34,8 +35,10 @@ import 'package:hkt_livestock_agentic/features/pages/estrus_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/estrus_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/calving_page.dart';
 import 'package:hkt_livestock_agentic/features/subscription/presentation/scene_locked_page.dart';
-import 'package:hkt_livestock_agentic/features/pages/fence_form_page.dart';
-import 'package:hkt_livestock_agentic/features/pages/fence_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/adjacency_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/wizard/site_wizard_page.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_list_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_compare_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/validation_guide_page.dart';
@@ -152,6 +155,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == AppRoute.workerManagement.path &&
           role != UserRole.owner) {
+        return AppRoute.ranch.path;
+      }
+
+      // P4 site management is OWNER/B2B_ADMIN only (backend @PreAuthorize).
+      // A worker deep link must not render the management shell.
+      if ((location == AppRoute.fenceSites.path ||
+              location.startsWith('${AppRoute.fenceSites.path}/')) &&
+          !RolePermission.canManageSites(role)) {
         return AppRoute.ranch.path;
       }
 
@@ -341,17 +352,44 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const WorkerListPage(),
           ),
           GoRoute(
-            path: AppRoute.fence.path,
-            name: AppRoute.fence.routeName,
-            builder: (context, state) => const FencePage(),
+            path: AppRoute.fenceSites.path,
+            name: AppRoute.fenceSites.routeName,
+            builder: (context, state) => SiteManagementListPage(
+              onOpenSite: (site) =>
+                  context.push('/fence/sites/${site.id}'),
+              onCreate: () async {
+                final createdId = await context.push<String>(
+                  AppRoute.fenceSiteWizard.path,
+                );
+                if (createdId != null && context.mounted) {
+                  context.push('/fence/sites/$createdId');
+                }
+              },
+            ),
           ),
           GoRoute(
-            path: AppRoute.fenceForm.path,
-            name: AppRoute.fenceForm.routeName,
+            path: AppRoute.fenceSiteWizard.path,
+            name: AppRoute.fenceSiteWizard.routeName,
+            builder: (context, state) => const SiteWizardPage(),
+          ),
+          GoRoute(
+            path: AppRoute.fenceSiteDetail.path,
+            name: AppRoute.fenceSiteDetail.routeName,
             builder: (context, state) {
-              final id = state.uri.queryParameters['fenceId'];
-              return FenceFormPage(fenceId: id);
+              final siteId = state.pathParameters['siteId']!;
+              return SiteDetailPage(
+                siteId: siteId,
+                onAdjacency: () =>
+                    context.push('/fence/sites/$siteId/adjacency'),
+              );
             },
+          ),
+          GoRoute(
+            path: AppRoute.fenceSiteAdjacency.path,
+            name: AppRoute.fenceSiteAdjacency.routeName,
+            builder: (context, state) => AdjacencyPage(
+              siteId: state.pathParameters['siteId']!,
+            ),
           ),
           // Static fence-validation paths must be registered before the
           // dynamic `/fence-validation/:sessionId` detail route.

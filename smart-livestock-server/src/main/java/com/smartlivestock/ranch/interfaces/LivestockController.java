@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.LivestockApplicationService;
+import com.smartlivestock.ranch.application.LivestockSiteService;
 import com.smartlivestock.ranch.application.command.CreateLivestockCommand;
 import com.smartlivestock.ranch.application.command.UpdateLivestockCommand;
 import com.smartlivestock.ranch.application.dto.LivestockDto;
@@ -8,7 +9,9 @@ import com.smartlivestock.ranch.application.service.LivestockMovementSummaryServ
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService.MovementSummary;
 import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
 import com.smartlivestock.platform.web.QuotaCheck;
+import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
+import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +30,7 @@ public class LivestockController {
 
     private final LivestockApplicationService livestockApplicationService;
     private final LivestockMovementSummaryService movementSummaryService;
+    private final LivestockSiteService livestockSiteService;
     private final AppOwnershipGuard appOwnershipGuard;
 
     /**
@@ -105,6 +109,20 @@ public class LivestockController {
      * PUT /api/v1/farms/{farmId}/livestock/{livestockId}
      * Update livestock info.
      */
+    @PutMapping("/site")
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> assignSite(@PathVariable Long farmId,
+                                                        @RequestBody Map<String, Object> body) {
+        Long siteId = body.get("siteId") instanceof Number n ? n.longValue() : null;
+        List<Long> ids = parseLivestockIds(body.get("livestockIds"));
+        if (siteId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.idRequired");
+        }
+        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+        livestockSiteService.assign(farmId, ids, siteId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
     @PutMapping("/{livestockId}")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<LivestockDto>> updateLivestock(
@@ -137,5 +155,23 @@ public class LivestockController {
         appOwnershipGuard.requireLivestockInFarm(livestockId, farmId);
         livestockApplicationService.deleteLivestock(livestockId);
         return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
+    /** Reject silent dropping: every id must be a JSON number. */
+    private static List<Long> parseLivestockIds(Object raw) {
+        if (raw == null) {
+            return List.of();
+        }
+        if (!(raw instanceof List<?> list)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.livestock.invalidBatch");
+        }
+        return list.stream()
+                .map(item -> {
+                    if (!(item instanceof Number n)) {
+                        throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.livestock.invalidBatch");
+                    }
+                    return n.longValue();
+                })
+                .toList();
     }
 }

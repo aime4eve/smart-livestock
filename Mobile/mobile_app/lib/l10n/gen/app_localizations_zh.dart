@@ -5973,6 +5973,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorPasswordWeak => '新密码至少 8 位，且须包含大写字母、小写字母、数字和特殊符号';
 
   @override
+  String get errorSiteQuotaExceeded => '围栏配额不足，无法创建';
+
+  @override
+  String get errorFenceInvalidField => '请求包含不允许的字段';
+
+  @override
+  String get errorBoundaryZonesOutside => '安全边界缩小后仍有区域越界，保存已拒绝';
+
+  @override
+  String get errorFenceDeleteAlertsNotAllowed => '三级农场不允许物理删除告警历史';
+
+  @override
   String get loginCopyEnrollmentInfo => '复制登记信息（发给厂商）';
 
   @override
@@ -9497,4 +9509,920 @@ class AppLocalizationsZh extends AppLocalizations {
   String deviceQualityMeters(String value) {
     return '$value 米';
   }
+
+  @override
+  String get sites =>
+      '`id, farm_id, name, status(ACTIVE/DISABLED), created_at, updated_at`';
+
+  @override
+  String get fences =>
+      '`id, farm_id, site_id, name, vertices(jsonb), fence_type(sub/boundary), shape, status(ACTIVE/DISABLED), alert_on_exit, buffer_distance, version`';
+
+  @override
+  String get livestock => '`site_id` nullable';
+
+  @override
+  String get fenceSiteTitle => '围栏预警区域';
+
+  @override
+  String get fenceSiteManage => '管理 ›';
+
+  @override
+  String get fenceSiteAdd => '＋ 新建';
+
+  @override
+  String get fenceSiteIntro =>
+      '每个预警区域 = 1 条安全边界（预警区域范围）+ 0..N 个区域。先建预警区域，再配置安全边界和区域。';
+
+  @override
+  String get fenceSiteReadOnly => '只读监控';
+
+  @override
+  String get fenceSiteEmptyTitle => '还没有围栏预警区域';
+
+  @override
+  String get fenceSiteEmptyBody => '点右上「＋ 新建」开始';
+
+  @override
+  String get fenceSiteEmptyForbidden => '还没有围栏预警区域，请联系牧场主配置';
+
+  @override
+  String get fenceSiteDeleteRule =>
+      '删除约束：预警区域需无区域、无牲畜归属才可删除；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。';
+
+  @override
+  String get fenceSiteRename => '重命名';
+
+  @override
+  String get fenceSiteName => '名称';
+
+  @override
+  String get fenceSiteNameHint => '例如：主放牧区';
+
+  @override
+  String get fenceSiteNotes => '备注（可选）';
+
+  @override
+  String get fenceSiteNotesHint => '例如：北侧草场，含饮水区';
+
+  @override
+  String get fenceSiteActive => '启用';
+
+  @override
+  String get fenceSiteStatusDisabled => '停用';
+
+  @override
+  String get fenceSiteBoundary => '安全边界';
+
+  @override
+  String get fenceSiteBoundaryScope => '安全边界 · 预警区域范围';
+
+  @override
+  String get fenceSiteNoBoundary => '未配置安全边界';
+
+  @override
+  String fenceSiteZoneCount(String n) {
+    return '区域（$n 个）';
+  }
+
+  @override
+  String fenceSiteZoneSummary(String n, String m) {
+    return '$n 个 · 参与 $m';
+  }
+
+  @override
+  String fenceSiteUnassigned(String n, String m) {
+    return '未归属围栏：$n 个 · 未分配预警区域牲畜：$m 头';
+  }
+
+  @override
+  String get fenceSiteNoZones => '暂无区域';
+
+  @override
+  String get fenceSiteNoZonesSub => '仅安全边界聚合';
+
+  @override
+  String get fenceSiteBoundaryParticipation => '参与方式';
+
+  @override
+  String get fenceSiteBoundaryParticipationValue => '随预警区域启用';
+
+  @override
+  String get fenceSiteDisableSub => '停用后全部围栏退出评估，牲畜归属置空';
+
+  @override
+  String get fenceSiteEnableSub => '启用后恢复围栏评估';
+
+  @override
+  String get fenceSiteAdjacencySub => '已配置相邻关系，跨入按预警区域转移';
+
+  @override
+  String get fenceSiteAdjacencySubNone => '未配置相邻，跨入按异常';
+
+  @override
+  String get fenceSiteBoundaryOverlap => '边界重叠';
+
+  @override
+  String get fenceSiteBoundaryOverlapNone => '无';
+
+  @override
+  String fenceSiteDeleteBlocked(String zones, String livestock) {
+    return '有 $zones 个区域、$livestock 头牲畜，需先迁移或删除';
+  }
+
+  @override
+  String get fenceSiteDeleteAvailable => '无区域、无牲畜归属，可删除';
+
+  @override
+  String get fenceSiteZoneEmpty => '还没有区域。区域可选，先加安全边界也可以。';
+
+  @override
+  String get fenceSiteParticipationNote =>
+      '区域参与方式：参与预警 = 状态 + 区域告警；仅状态 = 只推进状态；不参与 = 退出评估，几何保留。点区域右侧徽标可快速调整。';
+
+  @override
+  String get fenceSiteDeleteNote =>
+      '严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。';
+
+  @override
+  String get fenceSiteDeviceQuality => '设备定位质量';
+
+  @override
+  String fenceSiteDeviceQualitySummary(String n, String low) {
+    return '设备质量：$n 台 · $low 台低置信';
+  }
+
+  @override
+  String get fenceSiteDeviceQualityNone => '暂无设备质量数据';
+
+  @override
+  String get fenceWizardTitle => '新建预警区域';
+
+  @override
+  String get fenceWizardStepBasic => '基本信息';
+
+  @override
+  String get fenceWizardStepBoundary => '安全边界';
+
+  @override
+  String get fenceWizardStepZones => '区域';
+
+  @override
+  String get fenceWizardBasicNote => '一个预警区域只有一条安全边界。下一步可配置边界，也可以先跳过、稍后配置。';
+
+  @override
+  String get fenceWizardBoundaryNote => '边界预览（虚线 = 预警区域范围）';
+
+  @override
+  String fenceWizardBoundaryGenerated(String n) {
+    return '已生成安全边界预览（多边形，$n 个顶点）。保存后仍可在管理详情里编辑。';
+  }
+
+  @override
+  String get fenceWizardBoundaryMissing => '尚未配置安全边界：创建后只运行区域三级，可稍后补配。';
+
+  @override
+  String fenceWizardOverlap(String site, String percent) {
+    return '检测到与「$site」安全边界重叠约 $percent%。保存不阻断，但重叠区域归属可能产生歧义。';
+  }
+
+  @override
+  String get fenceWizardSkip => '跳过';
+
+  @override
+  String get fenceWizardZonesNote => '区域可跳过，稍后在管理详情里新增。新增区域时必须完全位于安全边界内。';
+
+  @override
+  String get fenceWizardZoneEmpty => '还没有区域，可跳过，创建后在管理详情里添加';
+
+  @override
+  String get fenceWizardNoBoundaryWarning => '当前未配置安全边界，新增区域时不做包含校验，需要勾选确认。';
+
+  @override
+  String get fenceWizardAddZone => '＋ 添加区域';
+
+  @override
+  String get fenceWizardFinish => '完成创建';
+
+  @override
+  String fenceWizardCreated(String name) {
+    return '已创建「$name」';
+  }
+
+  @override
+  String get fenceWizardDiscardTitle => '放弃新建预警区域？';
+
+  @override
+  String get fenceWizardDiscardBody => '已填写的内容和已添加的区域将不会保存。';
+
+  @override
+  String get fenceWizardDiscardConfirm => '放弃';
+
+  @override
+  String get fenceWizardSourceNote => '几何来源';
+
+  @override
+  String get fenceZoneAddTitle => '新增区域';
+
+  @override
+  String get fenceZoneEditTitle => '编辑区域';
+
+  @override
+  String get fenceZoneStepBasic => '基本信息';
+
+  @override
+  String get fenceZoneStepGeometry => '几何与校验';
+
+  @override
+  String get fenceZoneSite => '所属预警区域';
+
+  @override
+  String get fenceZoneSiteFromEntry => '入口已确定';
+
+  @override
+  String get fenceZoneSiteNote => '从向导第 3 步进入时区域随预警区域一起提交；管理详情进入时直接归属当前预警区域。';
+
+  @override
+  String fenceZoneSiteCreating(String site) {
+    return '$site（新建中）';
+  }
+
+  @override
+  String get fenceZoneChangeSite => '更改 ›';
+
+  @override
+  String get fenceZoneName => '名称';
+
+  @override
+  String get fenceZoneNameHint => '例如：3号放牧区';
+
+  @override
+  String get fenceZoneParticipation => '预警参与方式';
+
+  @override
+  String get fenceZoneModeAlert => '参与预警';
+
+  @override
+  String get fenceZoneModeStatus => '仅状态（默认）';
+
+  @override
+  String get fenceZoneModeOff => '不参与';
+
+  @override
+  String get fenceZoneModeAlertDesc => '推进接近/离开状态，并生成区域告警';
+
+  @override
+  String get fenceZoneModeStatusDesc => '只推进状态，不生成区域告警';
+
+  @override
+  String get fenceZoneModeOffDesc => '退出告警评估，几何保留，可随时重新启用';
+
+  @override
+  String get fenceZoneModeNote =>
+      '默认「仅状态」。要接收区域告警请选「参与预警」；安全边界随预警区域启用/停用，不单独设置参与方式。';
+
+  @override
+  String get fenceZoneGeometryNote =>
+      '下一步选择几何来源并做包含校验：区域必须完全位于所属安全边界内，且不能与安全边界完全重合。';
+
+  @override
+  String get fenceZoneBoundaryPreview => '边界预览（虚线 = 所属安全边界，不可超出）';
+
+  @override
+  String get fenceZoneNeedVertices =>
+      '至少需要 3 个顶点。选择轨迹来源后点「使用轨迹生成区域」，或用手动绘制点击地图。';
+
+  @override
+  String fenceZoneInside(String site, String area) {
+    return '包含关系校验通过：区域完全位于「$site」安全边界内 · $area ha。';
+  }
+
+  @override
+  String fenceZoneOutside(String n, String site) {
+    return '包含关系校验：$n 个顶点超出「$site」安全边界，保存已禁用。';
+  }
+
+  @override
+  String get fenceZoneEqual =>
+      '区域与安全边界完全重合，保存已禁用：区域离开预警会与预警区域聚合告警重复。请调整顶点或缩小区域。';
+
+  @override
+  String get fenceZoneNoBoundary => '所属预警区域未配置安全边界，本次不做包含校验。';
+
+  @override
+  String get fenceZoneAckNoBoundary => '我已知晓并继续';
+
+  @override
+  String get fenceZoneClipPreview => '裁剪预览';
+
+  @override
+  String get fenceZoneApplyClip => '应用裁剪';
+
+  @override
+  String get fenceZoneCancelClip => '取消';
+
+  @override
+  String fenceZoneClipResult(String site, String area) {
+    return '裁剪预览：裁剪后区域完全位于「$site」安全边界内 · $area ha。';
+  }
+
+  @override
+  String get fenceZoneAdjustVertices => '调整顶点';
+
+  @override
+  String get fenceZoneChangeSiteButton => '更改区域';
+
+  @override
+  String get fenceZoneSave => '保存区域';
+
+  @override
+  String get fenceZoneSaved => '区域已保存';
+
+  @override
+  String get fenceZoneAdded => '区域已添加';
+
+  @override
+  String get fenceZoneStaged => '区域已添加（随预警区域提交）';
+
+  @override
+  String get fenceZoneDeleted => '区域已删除，相关告警已自动恢复';
+
+  @override
+  String get fenceZoneDeleteTitle => '删除区域';
+
+  @override
+  String fenceZoneDeleteBody(String name) {
+    return '删除「$name」后，该区域未恢复的告警将自动恢复；此操作不可撤销。';
+  }
+
+  @override
+  String get fenceZoneUseTrack => '使用轨迹生成区域';
+
+  @override
+  String get fenceZoneRegenerateTrack => '重新生成区域';
+
+  @override
+  String get fenceZoneDeviceTrack => '设备 154 · 近 24h';
+
+  @override
+  String get fenceZoneDeviceTrackSub => '128 个定位点 · 已抽稀';
+
+  @override
+  String get fenceZonePhoneTrack => '手机轨迹 · 近 7 天';
+
+  @override
+  String get fenceZonePhoneTrackSub => '86 个定位点 · 已抽稀';
+
+  @override
+  String get fenceZoneManualTrack => '手动绘制';
+
+  @override
+  String get fenceZoneManualSub => '点击地图加点，至少 3 个；可拖顶点微调';
+
+  @override
+  String get fenceZoneUndoPoint => '撤销上一个点';
+
+  @override
+  String get fenceZoneClearPoints => '清空';
+
+  @override
+  String get fenceZoneGpxTitle => '导入 GPX / XLSX';
+
+  @override
+  String get fenceZoneGpxSub => '支持 RTK 手簿 XLSX 与 GPX';
+
+  @override
+  String get fenceZoneGpxChoose => '选择轨迹文件';
+
+  @override
+  String get fenceZoneGpxImported => '已导入示例轨迹';
+
+  @override
+  String get fenceZoneGpxTitleDialog => '导入 GPX 轨迹';
+
+  @override
+  String get fenceZoneGpxNote =>
+      '支持 RTK 手簿轨迹检验线路 XLSX（A 列名称、H 列坐标）与外部工具导出的 GPX 轨迹（trkpt/rtept），坐标为 WGS-84。';
+
+  @override
+  String get fenceZoneGpxFile => 'demo-pasture.gpx';
+
+  @override
+  String get fenceZoneGpxFileSub => '24 个轨迹点 · 示例文件';
+
+  @override
+  String get fenceZoneGpxSelected => '已选择';
+
+  @override
+  String get fenceZoneGpxImport => '导入';
+
+  @override
+  String get fenceZoneChangeSiteTitle => '更改所属预警区域';
+
+  @override
+  String get fenceZoneChangeSiteNote => '迁移后会按新预警区域的安全边界重新做包含校验。';
+
+  @override
+  String get fenceZoneChangedSite => '所属预警区域已更改，请重新校验';
+
+  @override
+  String fenceZoneSmallFence(String r) {
+    return '该围栏较小（D ≥ R，R≈${r}m），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。';
+  }
+
+  @override
+  String get fenceZoneParticipationTitle => '区域预警参与方式';
+
+  @override
+  String fenceZoneParticipationCurrent(String name, String mode) {
+    return '「$name」当前：$mode。';
+  }
+
+  @override
+  String fenceZoneModeSwitchTitle(String mode) {
+    return '切换为$mode？';
+  }
+
+  @override
+  String get fenceZoneModeDowngradeStatus => '关闭区域告警后，未恢复的区域告警将自动恢复；状态仍会继续推进。';
+
+  @override
+  String get fenceZoneModeDowngradeOff =>
+      '停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。';
+
+  @override
+  String get fenceZoneModeDowngradeStatusTitle => '切换为仅状态？';
+
+  @override
+  String get fenceZoneModeDowngradeOffTitle => '切换为不参与？';
+
+  @override
+  String fenceZoneModeSwitched(String mode) {
+    return '已切换为$mode';
+  }
+
+  @override
+  String get fenceZoneModeSwitch => '切换';
+
+  @override
+  String get fenceBoundaryEditTitle => '编辑安全边界';
+
+  @override
+  String get fenceBoundaryConfigTitle => '配置安全边界';
+
+  @override
+  String fenceBoundaryNote(String site) {
+    return '本边界定义「$site」的范围，一个预警区域仅一条安全边界。多边形边界可拖动任意顶点；保存后所有区域重新校验包含关系。';
+  }
+
+  @override
+  String get fenceBoundaryMapHint => '安全边界 · 拖顶点调整';
+
+  @override
+  String get fenceBoundaryAddVertex => '＋ 添加顶点';
+
+  @override
+  String get fenceBoundaryDeleteVertex => '－ 删除顶点';
+
+  @override
+  String get fenceBoundaryReset => '重置为默认';
+
+  @override
+  String get fenceBoundaryResetToast => '已重置为默认多边形';
+
+  @override
+  String fenceBoundaryVertexCount(String n) {
+    return '当前 $n 个顶点。添加会在最长边插入中点；至少保留 3 个顶点。';
+  }
+
+  @override
+  String get fenceBoundaryMinVertices => '至少保留 3 个顶点';
+
+  @override
+  String get fenceBoundaryMaxVertices => '最多 12 个顶点';
+
+  @override
+  String get fenceBoundaryAffected => '受影响区域';
+
+  @override
+  String get fenceBoundaryInRange => '范围内';
+
+  @override
+  String get fenceBoundaryWillCross => '将越界';
+
+  @override
+  String get fenceBoundaryEqual => '与边界重合';
+
+  @override
+  String fenceBoundaryRevalidateOk(String n) {
+    return '全部 $n 个区域仍完全位于安全边界内，可保存。';
+  }
+
+  @override
+  String fenceBoundaryRevalidateBad(
+    String inside,
+    String outside,
+    String names,
+  ) {
+    return '保存后：$inside 个区域仍在范围内，$outside 个区域将越界或与边界完全重合（$names）。不允许保存，请先调整边界或区域。';
+  }
+
+  @override
+  String get fenceBoundaryNoZones => '当前没有区域，可自由调整安全边界；保存后范围立即生效。';
+
+  @override
+  String get fenceBoundarySave => '保存并重校验';
+
+  @override
+  String get fenceBoundarySaved => '安全边界已保存并完成重校验';
+
+  @override
+  String get fenceBoundaryRemove => '移除边界并降级';
+
+  @override
+  String get fenceBoundaryDelete => '删除边界';
+
+  @override
+  String get fenceBoundaryRemoveTitle => '移除安全边界并降级？';
+
+  @override
+  String fenceBoundaryRemoveBody(String site, String n) {
+    return '移除后「$site」降级为无边界预警区域，$n 个区域保留，只运行区域三级。';
+  }
+
+  @override
+  String get fenceBoundaryDeleteTitle => '删除安全边界？';
+
+  @override
+  String get fenceBoundaryDeleteBody => '删除后该预警区域只运行区域三级，可稍后重新配置。';
+
+  @override
+  String get fenceBoundaryRemoved => '已移除边界，降级为无边界预警区域';
+
+  @override
+  String get fenceBoundaryDeleted => '安全边界已删除';
+
+  @override
+  String fenceBoundaryOverlap(String site, String percent) {
+    return '检测到与「$site」安全边界重叠约 $percent%。保存不阻断，但重叠区域归属可能产生歧义。';
+  }
+
+  @override
+  String fenceBoundaryStatus(String area) {
+    return '正常 · $area ha';
+  }
+
+  @override
+  String get fenceBoundaryNoBoundaryStatus => '未配置安全边界 · 只跑区域三级';
+
+  @override
+  String get fenceBoundaryD => '预警带宽 D';
+
+  @override
+  String get fenceBoundaryDValue => '50 米';
+
+  @override
+  String get fenceBoundaryZones => '区域';
+
+  @override
+  String get fenceAdjacencyTitle => '预警区域相邻关系';
+
+  @override
+  String get fenceAdjacencyNote =>
+      '相邻 = 牲畜在 home 预警区域外进入该预警区域时记为「预警区域转移」（WARNING）；未配置相邻按「跨预警区域异常」（CRITICAL）。';
+
+  @override
+  String get fenceAdjacencyAdd => '＋ 新增相邻关系';
+
+  @override
+  String get fenceAdjacencyA => '预警区域 A';
+
+  @override
+  String get fenceAdjacencyB => '预警区域 B';
+
+  @override
+  String get fenceAdjacencySave => '保存相邻关系';
+
+  @override
+  String get fenceAdjacencyRemove => '解除';
+
+  @override
+  String get fenceAdjacencyEmpty => '还没有相邻关系。未配置相邻时，跨预警区域进入按 CRITICAL 异常处理。';
+
+  @override
+  String get fenceAdjacencySaved => '相邻关系已保存';
+
+  @override
+  String get fenceAdjacencyRemoved => '相邻关系已解除';
+
+  @override
+  String get fenceAdjacencyDuplicate => '该相邻关系已存在';
+
+  @override
+  String get fenceAdjacencySelf => '不能选择同一个预警区域';
+
+  @override
+  String get fenceAdjacencyNeedTwo => '至少需要两个预警区域';
+
+  @override
+  String get fenceAdjacencyDeleted => '已删除';
+
+  @override
+  String get fenceSiteDisableTitle => '停用预警区域？';
+
+  @override
+  String get fenceSiteDisableBody => '停用后该预警区域下全部围栏退出评估，牲畜归属置空；可随时重新启用。';
+
+  @override
+  String get fenceSiteEnableTitle => '启用预警区域？';
+
+  @override
+  String get fenceSiteEnableBody => '启用后恢复围栏评估，从下一帧定位开始计算。';
+
+  @override
+  String get fenceSiteDeleteTitle => '删除预警区域？';
+
+  @override
+  String fenceSiteDeleteBody(String name) {
+    return '「$name」无区域、无牲畜归属，删除后不可恢复。';
+  }
+
+  @override
+  String get fenceSiteDeleteBlockedTitle => '暂不能删除';
+
+  @override
+  String fenceSiteDeleteBlockedBody(
+    String name,
+    String zones,
+    String livestock,
+  ) {
+    return '「$name」有 $zones 个区域、$livestock 头牲畜归属。请先迁移或删除区域、转移牲畜；只想停用可返回详情操作。';
+  }
+
+  @override
+  String get fenceSiteDeleted => '预警区域已删除';
+
+  @override
+  String get fenceSiteDisabledToast => '预警区域已停用';
+
+  @override
+  String get fenceSiteEnabledToast => '预警区域已启用';
+
+  @override
+  String get fenceSiteRenameTitle => '编辑预警区域';
+
+  @override
+  String get fenceSiteRenameNote => '修改名称不影响安全边界、区域与告警历史。';
+
+  @override
+  String get fenceSiteRenamed => '名称已保存';
+
+  @override
+  String get fenceSiteNameEmpty => '名称不能为空';
+
+  @override
+  String get fenceSiteCreateForbidden => '请从围栏预警区域管理创建';
+
+  @override
+  String get commonPrevious => '上一步';
+
+  @override
+  String get commonSwitch => '切换';
+
+  @override
+  String get commonDiscard => '放弃';
+
+  @override
+  String get commonGotIt => '知道了';
+
+  @override
+  String get fenceSiteTileSites => '预警区域';
+
+  @override
+  String fenceSiteTileSitesSub(String n) {
+    return '含 $n 个区域';
+  }
+
+  @override
+  String get fenceSiteTileLivestock => '牲畜';
+
+  @override
+  String fenceSiteTileLivestockSubGps(String n) {
+    return '$n 无定位';
+  }
+
+  @override
+  String get fenceSiteTileAlerts => '告警';
+
+  @override
+  String get fenceSiteTileAlertsPending => '待处理';
+
+  @override
+  String get fenceSiteTileAlertsClear => '无告警';
+
+  @override
+  String get commonRename => '重命名';
+
+  @override
+  String get commonAdd => '新增';
+
+  @override
+  String fenceSiteQuotaUsage(String used, String limit) {
+    return '已用 $used/$limit';
+  }
+
+  @override
+  String get fenceWizardNameRequired => '请输入预警区域名称';
+
+  @override
+  String get fenceZoneModeHintAlert => '区域告警开';
+
+  @override
+  String get fenceZoneModeHintStatus => '只推进状态';
+
+  @override
+  String get fenceZoneModeHintOff => '退出评估';
+
+  @override
+  String fenceSiteLivestockCount(String n) {
+    return '牲畜 $n 头';
+  }
+
+  @override
+  String fenceSiteBoundaryLine(String area) {
+    return '$area ha · D=50m · 正常';
+  }
+
+  @override
+  String get fenceSiteNoBoundaryLineTitle => '未配置安全边界';
+
+  @override
+  String get fenceSiteNoBoundaryLineSub => '只运行区域三级';
+
+  @override
+  String get fenceSiteEmptyMonitor => '还没有围栏预警区域。点「管理 ›」进入配置。';
+
+  @override
+  String get fenceSiteBoundaryNormalPill => '边界正常';
+
+  @override
+  String get fenceSiteBoundaryMissingPill => '未配置边界';
+
+  @override
+  String get fenceSiteBoundaryScopeNote => '（本预警区域唯一，定义范围）';
+
+  @override
+  String get fenceBoundaryLegendEditing => '正在编辑的边界';
+
+  @override
+  String get fenceZoneNoOtherSite => '没有其他预警区域可迁移';
+
+  @override
+  String get fenceZoneClipEmpty => '裁剪后没有有效区域，请调整顶点';
+
+  @override
+  String get fenceAdjacencyModalNote =>
+      '相邻只影响跨预警区域告警的严重度：相邻记 WARNING，未配置按 CRITICAL。';
+
+  @override
+  String get fenceZoneStagedDeleteTitle => '删除区域';
+
+  @override
+  String fenceZoneStagedDeleteBody(String name) {
+    return '删除「$name」后将从本次新建中移除，不影响已保存数据。';
+  }
+
+  @override
+  String get fenceZoneStagedDeleted => '区域已从草稿移除';
+
+  @override
+  String get fenceAdjacencySelectTwo => '请选择两个预警区域';
+
+  @override
+  String get fenceZoneClipNoBoundary => '未配置安全边界，无需裁剪';
+
+  @override
+  String get fenceZoneClipApplied => '已应用裁剪';
+
+  @override
+  String get fenceZoneAdjustHint => '拖动红色顶点回到安全边界内';
+
+  @override
+  String get fenceBoundaryGpxImported => '已导入边界轨迹';
+
+  @override
+  String get fenceBoundaryNoZonesShort => '当前没有区域';
+
+  @override
+  String fenceSitePillZones(String n) {
+    return '区域 $n';
+  }
+
+  @override
+  String fenceSitePillZonesParticipating(String n, String m) {
+    return '区域 $n · 参与 $m';
+  }
+
+  @override
+  String fenceSitePillLivestock(String n) {
+    return '牲畜 $n';
+  }
+
+  @override
+  String fenceSitePillAlerts(String n) {
+    return '告警 $n';
+  }
+
+  @override
+  String get fenceSitePillAdjacency => '有相邻关系';
+
+  @override
+  String get fenceSitePillAdjacencyNone => '未配置相邻';
+
+  @override
+  String fenceSiteSubtitleBoundary(String area) {
+    return '安全边界 · $area ha';
+  }
+
+  @override
+  String get fenceZoneModeBadgeStatus => '仅状态';
+
+  @override
+  String get fenceZoneSourceSelected => '已选';
+
+  @override
+  String get fenceZoneSourceGenerated => '已生成';
+
+  @override
+  String get fenceZoneSourceImported => '已导入';
+
+  @override
+  String get fenceZoneSourceUnselected => '未选择';
+
+  @override
+  String fenceZoneVertexCountShort(String n) {
+    return '$n 个顶点';
+  }
+
+  @override
+  String get fenceBoundaryLegendOutside => '越界顶点';
+
+  @override
+  String get fenceSiteSettingDisable => '停用预警区域';
+
+  @override
+  String get fenceSiteSettingEnable => '启用预警区域';
+
+  @override
+  String get fenceSiteSettingDelete => '删除预警区域';
+
+  @override
+  String fenceSiteBoundaryOverlapValue(String percent) {
+    return '与其他安全边界重叠约 $percent%';
+  }
+
+  @override
+  String fenceSiteZoneCountShort(String n) {
+    return '$n 个';
+  }
+
+  @override
+  String get fenceBoundaryRemoveConfirm => '移除并降级';
+
+  @override
+  String get fenceAdjacencyAddTitle => '新增相邻关系';
+
+  @override
+  String get fenceZoneChangeBasic => '更改 ›';
+
+  @override
+  String fenceZoneCrossing(String Site) {
+    return '区域边线穿过「$Site」安全边界（凹口），保存已禁用。';
+  }
+
+  @override
+  String fenceSiteQuotaExceeded(String used, String limit) {
+    return '配额不足，无法创建（已用 $used/$limit）';
+  }
+
+  @override
+  String get fenceZoneClipConcaveUnsupported =>
+      '当前安全边界为凹多边形，原型暂不支持裁剪预览；请调整顶点或更改预警区域。';
+
+  @override
+  String fenceZoneMigrationSaved(String site) {
+    return '区域已迁移到「$site」';
+  }
+
+  @override
+  String get fenceSourceDevice => '设备轨迹';
+
+  @override
+  String get fenceSourcePhone => '手机轨迹';
+
+  @override
+  String get fenceSourceManual => '手动绘制';
+
+  @override
+  String get fenceSourceGpx => '导入 GPX';
 }

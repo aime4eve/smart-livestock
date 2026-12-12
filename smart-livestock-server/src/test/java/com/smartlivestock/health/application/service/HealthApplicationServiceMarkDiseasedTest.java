@@ -302,7 +302,7 @@ class HealthApplicationServiceMarkDiseasedTest {
         // never sets a tenant context, so the guard skips without touching
         // its (null) repositories.
         EpidemicController controller = new EpidemicController(service, workbenchService,
-                new com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard(null, null, null));
+                new com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard(null, null, null, null));
 
         when(contactAnalysisService.analyzeAndStore(anyLong(), anyLong(), any())).thenReturn(0);
         var empty = controller.markDiseased(FARM_ID, new MarkDiseaseRequest(22L, "牛结核疑似", null));

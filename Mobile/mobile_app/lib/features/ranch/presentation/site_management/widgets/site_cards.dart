@@ -1,0 +1,410 @@
+import 'package:flutter/material.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+
+/// Status pill used by S1/S2 site cards.
+class SiteStatusPill extends StatelessWidget {
+  const SiteStatusPill({super.key, required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: active ? AppColors.successSoft : AppColors.surfaceMuted,
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Text(
+        active ? l10n.fenceSiteActive : l10n.fenceSiteStatusDisabled,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: active ? AppColors.successStrong : AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+}
+
+/// ALERTS / STATUS_ONLY / OFF badge.
+class ZoneModeBadge extends StatelessWidget {
+  const ZoneModeBadge({super.key, required this.mode});
+
+  final String mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final (label, color, soft) = switch (mode) {
+      'ALERTS' => (
+          l10n.fenceZoneModeAlert,
+          AppColors.successStrong,
+          AppColors.successSoft,
+        ),
+      'STATUS_ONLY' => (
+          l10n.fenceZoneModeBadgeStatus,
+          AppColors.warningStrong,
+          AppColors.warningSoft,
+        ),
+      _ => (l10n.fenceZoneModeOff, AppColors.textSecondary, AppColors.surfaceMuted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: soft, borderRadius: AppRadius.pillAll),
+      child: Text(
+        label,
+        key: ValueKey('zone-mode-badge-$mode'),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+}
+
+/// S1 read-only grouped card: boundary row + zone rows.
+class SiteGroupCard extends StatelessWidget {
+  const SiteGroupCard({
+    super.key,
+    required this.summary,
+    this.detail,
+  });
+
+  final SiteSummary summary;
+  final SiteDetail? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final boundary = detail?.boundary;
+    final zones = detail?.zones ?? const <SiteGeometry>[];
+    final theme = Theme.of(context);
+
+    return Container(
+      key: ValueKey('site-group-${summary.id}'),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.home_outlined, size: 16, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  summary.name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              SiteStatusPill(active: summary.active),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _subtitle(l10n),
+            style: theme.textTheme.bodySmall,
+          ),
+          if ((detail?.deviceQuality.isNotEmpty ?? false))
+            Text(
+              l10n.fenceSiteDeviceQualitySummary(
+                '${detail!.deviceQuality.length}',
+                '${detail!.deviceQuality.where((q) => q.lowConfidence).length}',
+              ),
+              key: const ValueKey('site-group-device-quality'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: detail!.deviceQuality.any((q) => q.lowConfidence)
+                    ? AppColors.warningStrong
+                    : null,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          if (boundary == null)
+            _WarningRow(
+              title: l10n.fenceSiteNoBoundaryLineTitle,
+              sub: l10n.fenceSiteNoBoundaryLineSub,
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 7,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceMuted,
+                borderRadius: AppRadius.smAll,
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.crop_square, size: 14, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.fenceSiteBoundaryScope,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          l10n.fenceSiteBoundaryLine(
+                            boundary.areaHectares.toStringAsFixed(1),
+                          ),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.fenceSiteZoneCount('${zones.length}'),
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (zones.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 20),
+              child: Text(
+                '${l10n.fenceSiteNoZones} / ${l10n.fenceSiteNoZonesSub}',
+                style: theme.textTheme.bodySmall,
+              ),
+            )
+          else
+            for (final zone in zones) _ZoneRow(zone: zone),
+        ],
+      ),
+    );
+  }
+
+  String _subtitle(AppLocalizations l10n) {
+    final area = detail?.boundary?.areaHectares ?? summary.boundaryAreaHectares;
+    final boundary = area == null
+        ? l10n.fenceSiteNoBoundary
+        : l10n.fenceSiteSubtitleBoundary(area.toStringAsFixed(1));
+    return '$boundary · ${l10n.fenceSiteLivestockCount('${summary.livestockCount}')}';
+  }
+}
+
+class _ZoneRow extends StatelessWidget {
+  const _ZoneRow({required this.zone});
+
+  final SiteGeometry zone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hint = switch (zone.mode) {
+      'ALERTS' => l10n.fenceZoneModeHintAlert,
+      'STATUS_ONLY' => l10n.fenceZoneModeHintStatus,
+      _ => l10n.fenceZoneModeHintOff,
+    };
+    return Padding(
+      key: ValueKey('site-group-zone-${zone.fenceId}'),
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          const SizedBox(width: 20),
+          const Icon(Icons.crop_din, size: 12, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(zone.name, style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  '${l10n.alertFenceArea(zone.areaHectares.toStringAsFixed(1))} · $hint',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          ZoneModeBadge(mode: zone.mode),
+        ],
+      ),
+    );
+  }
+}
+
+class _WarningRow extends StatelessWidget {
+  const _WarningRow({required this.title, required this.sub});
+
+  final String title;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.warning_amber, size: 14, color: AppColors.warningStrong),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                Text(sub, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// S2 management card with meta pills and a trailing chevron.
+class SiteSummaryCard extends StatelessWidget {
+  const SiteSummaryCard({
+    super.key,
+    required this.summary,
+    this.onTap,
+  });
+
+  final SiteSummary summary;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final area = summary.boundaryAreaHectares;
+    final zonePill = summary.participatingZoneCount > 0
+        ? l10n.fenceSitePillZonesParticipating(
+            '${summary.zoneCount}',
+            '${summary.participatingZoneCount}',
+          )
+        : l10n.fenceSitePillZones('${summary.zoneCount}');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Material(
+        color: AppColors.surfaceAlt,
+        borderRadius: AppRadius.mdAll,
+        child: InkWell(
+          key: ValueKey('site-card-${summary.id}'),
+          onTap: onTap,
+          borderRadius: AppRadius.mdAll,
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.mdAll,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        summary.name,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SiteStatusPill(active: summary.active),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right, size: 18),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  area == null
+                      ? l10n.fenceSiteNoBoundary
+                      : l10n.fenceSiteSubtitleBoundary(area.toStringAsFixed(1)),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _MetaPill(label: zonePill),
+                    _MetaPill(
+                      label: l10n.fenceSitePillLivestock('${summary.livestockCount}'),
+                    ),
+                    if (summary.activeAlertCount > 0)
+                      _MetaPill(
+                        label: l10n.fenceSitePillAlerts('${summary.activeAlertCount}'),
+                        warning: true,
+                      ),
+                    _MetaPill(
+                      label: area == null
+                          ? l10n.fenceSiteBoundaryMissingPill
+                          : l10n.fenceSiteBoundaryNormalPill,
+                      warning: area == null,
+                    ),
+                    _MetaPill(
+                      label: summary.hasAdjacency
+                          ? l10n.fenceSitePillAdjacency
+                          : l10n.fenceSitePillAdjacencyNone,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({required this.label, this.warning = false});
+
+  final String label;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: warning ? AppColors.warningSoft : AppColors.surfaceMuted,
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: warning ? AppColors.warningStrong : AppColors.textSecondary,
+            ),
+      ),
+    );
+  }
+}

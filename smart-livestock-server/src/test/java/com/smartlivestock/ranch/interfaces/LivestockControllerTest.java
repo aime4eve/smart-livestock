@@ -1,9 +1,11 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.LivestockApplicationService;
+import com.smartlivestock.ranch.application.LivestockSiteService;
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
@@ -75,18 +77,21 @@ class LivestockControllerTest {
 
     @Mock
     private AlertRepository alertRepository;
+    @Mock
+    private SiteRepository siteRepository;
+    @Mock
+    private LivestockSiteService livestockSiteService;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         LocaleContextHolder.setLocale(Locale.ENGLISH); // stable message assertions
-        AppOwnershipGuard guard = new AppOwnershipGuard(
-                livestockRepository, fenceRepository, alertRepository);
+        AppOwnershipGuard guard = new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
                 new MessageResolver(testMessageSource()));
         mvc = MockMvcBuilders.standaloneSetup(new LivestockController(
-                        livestockApplicationService, movementSummaryService, guard))
+                        livestockApplicationService, movementSummaryService, livestockSiteService, guard))
                 .setControllerAdvice(advice)
                 .build();
         TenantContext.setCurrentTenant(TENANT_ID);

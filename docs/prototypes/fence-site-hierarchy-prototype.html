@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围栏预警区域管理 · 高保真原型 v3（issue #78 / P4-T0）</title>
+<style>
+:root{
+  --primary:#2F6B3B;--primary-dark:#244F2D;--primary-soft:#E3F0E4;--accent:#8BA95A;
+  --surface:#F8F6F0;--surface-alt:#FFFFFF;--surface-muted:#F2F0EA;--border:#D7D2C6;
+  --text-primary:#263126;--text-secondary:#617061;
+  --success:#4C9A5F;--success-strong:#2F7D44;--success-soft:#E4F3E8;
+  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;--warning-ink:#7A4308;
+  --danger:#C2564B;--danger-strong:#B3352C;--danger-soft:#FBE8E6;
+  --info:#4A7F9D;--info-strong:#315F79;--info-soft:#E7F1F6;
+  --map-green:#DCE8D5;--fence-approach:#454F45;
+  --hero-g1:#1C3F25;--hero-g2:#2F6B3B;--hero-g3:#3E7F4C;
+  --xs:4px;--sm:8px;--md:12px;--lg:16px;--xl:24px;--xxl:32px;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-pill:999px;
+  --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
+  --shadow-elev:0 4px 16px rgba(38,49,38,.12);
+  --phone-w:390px;--phone-h:844px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"NotoSansSC","Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
+.page-head{max-width:1360px;margin:0 auto 8px;text-align:center}
+.page-head h1{font-size:20px;font-weight:800;color:var(--primary-dark)}
+.page-head p{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.6;max-width:1100px;margin-left:auto;margin-right:auto}
+.flow-grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;margin:22px auto 0;max-width:1360px}
+.screen-group{display:flex;flex-direction:column;align-items:center;gap:8px}
+.screen-label{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:6px}
+.screen-label .num{width:24px;height:22px;border-radius:11px;background:var(--primary);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.screen-sublabel{font-size:11px;color:var(--text-secondary);max-width:340px;text-align:center;line-height:1.5}
+.phone{width:var(--phone-w);height:var(--phone-h);background:var(--surface);border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1a1a1a,0 0 0 9px #2a2a2a,0 20px 50px rgba(0,0,0,.25);position:relative;display:flex;flex-direction:column;flex-shrink:0}
+.status-bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;flex-shrink:0;position:relative;z-index:5}
+.status-bar .right{display:flex;align-items:center;gap:5px;font-size:11px}
+.appbar{padding:2px 14px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0;position:relative;z-index:5}
+.appbar h1{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.appbar .back{font-size:18px;color:var(--text-primary);width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin:-8px 0}
+.appbar .spacer{flex:1}
+.appbar .action{font-size:13px;font-weight:800;color:var(--primary);padding:2px 4px;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.farm-switch{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--primary-dark);background:var(--primary-soft);border:1px solid color-mix(in srgb,var(--primary) 22%,white);border-radius:var(--radius-pill);padding:5px 8px;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-action{font-size:10px;font-weight:800;color:var(--primary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:4px 8px;white-space:nowrap;flex-shrink:0}
+.home-bar{height:5px;width:134px;border-radius:3px;background:var(--text-primary);opacity:.85;margin:0 auto 8px;flex-shrink:0}
+.page{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column}
+.page .scroll{flex:1;overflow-y:auto;padding:0 14px}
+.page .scroll::-webkit-scrollbar{width:0}
+
+/* map */
+.map{position:absolute;inset:0;background:linear-gradient(160deg,#DCE8D5,#C9DCC0);overflow:hidden}
+.map .road{position:absolute;height:9px;background:#EFE9DA;border-radius:4px;transform:rotate(-16deg)}
+.map .road.r1{left:-20px;top:190px;width:470px}
+.map .road.r2{left:60px;top:360px;width:400px;transform:rotate(10deg)}
+.map .boundary{position:absolute;border:2px dashed var(--fence-approach);border-radius:22px;background:rgba(47,107,59,.07)}
+.map .boundary.b1{left:18px;top:150px;width:250px;height:200px}
+.map .boundary.b2{left:262px;top:330px;width:150px;height:130px;border-color:var(--info)}
+.map .boundary.b3{left:40px;top:600px;width:120px;height:110px;border-color:var(--warning-strong)}
+.map .zone{position:absolute;border:2px solid var(--primary);background:rgba(47,107,59,.14);border-radius:12px}
+.map .zone.z1{left:46px;top:190px;width:110px;height:86px}
+.map .zone.z2{left:180px;top:240px;width:66px;height:54px}
+.map .zone.z3{left:286px;top:360px;width:76px;height:60px}
+.map .zone.small{left:74px;top:626px;width:36px;height:28px;border-style:dashed}
+.map .pin{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--success-strong);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+.map .label{position:absolute;font-size:9px;font-weight:800;color:var(--text-secondary);background:rgba(255,255,255,.75);border-radius:6px;padding:2px 5px}
+
+/* sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(38,49,38,.16);display:flex;flex-direction:column;z-index:4;overflow:hidden}
+.sheet.half{height:56%}
+.sheet.full{height:86%}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:8px auto 4px;flex-shrink:0}
+.tabs{display:flex;gap:4px;padding:2px 14px 8px;flex-shrink:0}
+.tab{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--text-secondary);padding:7px 6px;border-radius:var(--radius-pill);background:var(--surface-alt);border:1px solid var(--border)}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.sheet-scroll{flex:1;overflow-y:auto;padding:0 14px}
+.sheet-scroll::-webkit-scrollbar{width:0}
+
+/* tiles / sections */
+.tiles{display:flex;gap:7px;margin-bottom:11px}
+.tile{flex:1;border-radius:10px;padding:8px 9px;background:var(--surface-alt);border:1px solid var(--border)}
+.tile.primary{background:linear-gradient(140deg,var(--hero-g1),var(--hero-g2));border-color:transparent;color:#fff}
+.tile.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 25%,white)}
+.tile .k{font-size:9px;font-weight:700;opacity:.8}.tile .v{font-size:18px;font-weight:800;margin-top:1px}.tile .s{font-size:9px;margin-top:1px;opacity:.85}
+.sec-head{display:flex;align-items:center;gap:6px;margin:12px 0 7px}
+.sec-head .dot{width:3px;height:12px;border-radius:2px;background:var(--primary)}
+.sec-head .t{font-size:13px;font-weight:800}
+.sec-head .sub{margin-left:auto;font-size:10px;color:var(--text-secondary);font-weight:600}
+.link{font-size:11px;font-weight:800;color:var(--primary);padding:4px 2px}
+
+/* site blocks */
+.site-block{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);margin-bottom:8px;overflow:hidden}
+.site-head{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--border)}
+.site-ico{width:26px;height:26px;border-radius:8px;background:var(--primary-soft);color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.site-main{flex:1;min-width:0}
+.site-name{font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px}
+.site-sub{font-size:9px;color:var(--text-secondary);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.envelope{display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--primary-soft);border-bottom:1px solid var(--border)}
+.envelope .b{width:24px;height:24px;border-radius:7px;background:var(--surface-alt);color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.envelope .m{flex:1;min-width:0}.envelope .n{font-size:11px;font-weight:800;color:var(--primary-dark)}.envelope .s{font-size:9px;color:var(--primary-dark);opacity:.8;margin-top:1px}
+.envelope .tag{font-size:8px;font-weight:800;border-radius:var(--radius-pill);padding:2px 6px;background:var(--surface-alt);color:var(--primary-dark)}
+.children{padding:2px 10px 4px 20px;position:relative}
+.children::before{content:"";position:absolute;left:13px;top:4px;bottom:6px;width:2px;background:var(--primary-soft);border-radius:1px}
+.children .cap{font-size:9px;font-weight:800;color:var(--text-secondary);padding:4px 0 2px;position:relative}
+.children .cap::before{content:"";position:absolute;left:-7px;top:8px;width:6px;height:2px;background:var(--primary-soft)}
+.fence-line{display:flex;align-items:center;gap:7px;padding:8px 0;border-bottom:1px solid var(--border);position:relative}
+.fence-line:last-child{border-bottom:0}
+.fence-line .b{width:22px;height:22px;border-radius:7px;background:var(--info-soft);color:var(--info-strong);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.fence-line .b.zone{background:var(--surface-muted);color:var(--text-secondary)}
+.fence-line .m{flex:1;min-width:0}.fence-line .n{font-size:11px;font-weight:800}.fence-line .s{font-size:9px;color:var(--text-secondary);margin-top:1px}
+.fence-line .tag{font-size:8px;font-weight:800;border-radius:var(--radius-pill);padding:2px 6px;background:var(--surface-muted);color:var(--text-secondary);white-space:nowrap}
+.fence-line .tag.on{background:var(--success-soft);color:var(--success-strong)}
+.fence-line .tag.warn{background:var(--warning-soft);color:var(--warning-ink)}
+.fence-line .tag.off{background:var(--surface-muted);color:var(--text-secondary)}
+.fence-line .edit{font-size:11px;color:var(--text-secondary);padding:3px 5px}
+.unassigned{background:var(--surface-alt);border:1px dashed var(--border);border-radius:var(--radius-md);padding:9px;font-size:10px;color:var(--text-secondary);line-height:1.5}
+
+/* management list */
+.quota-line{font-size:10px;font-weight:700;color:var(--text-secondary);text-align:right;margin:-4px 0 8px}
+.manage-intro{background:var(--primary-soft);border-radius:var(--radius-md);padding:9px;font-size:10px;color:var(--primary-dark);line-height:1.5;margin:4px 0 10px}
+.manage-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:11px;margin-bottom:9px}
+.manage-head{display:flex;align-items:center;gap:8px}
+.manage-main{flex:1;min-width:0}
+.manage-name{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+.manage-sub{font-size:10px;color:var(--text-secondary);margin-top:2px}
+.manage-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.pill-s{font-size:9px;font-weight:800;border-radius:var(--radius-pill);padding:3px 7px;background:var(--surface-muted);color:var(--text-secondary)}
+.pill-s.ok{background:var(--success-soft);color:var(--success-strong)}
+.pill-s.warn{background:var(--warning-soft);color:var(--warning-ink)}
+.pill-s.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.chev{font-size:15px;color:var(--text-secondary)}
+
+/* wizard */
+.stepper{display:flex;align-items:center;gap:6px;padding:6px 0 12px}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.step .dot{width:22px;height:22px;border-radius:50%;background:var(--surface-muted);color:var(--text-secondary);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+.step.active .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+.step.done .dot{background:var(--primary-soft);color:var(--primary-dark);border-color:var(--primary)}
+.step .l{font-size:9px;font-weight:800;color:var(--text-secondary)}
+.step.active .l{color:var(--primary-dark)}
+.step-line{height:2px;flex:0 0 18px;background:var(--border);margin-top:-12px}
+
+/* forms */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:5px}
+.input{width:100%;height:42px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-alt);padding:0 11px;font-size:12px;display:flex;align-items:center;justify-content:space-between;color:var(--text-primary)}
+.input .placeholder{color:var(--text-secondary)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg .pill{flex:1;min-width:70px;font-size:10.5px;font-weight:700;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-pill);padding:8px 8px;min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center}
+.seg .pill.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.switch-row{display:flex;align-items:center;gap:10px;padding:9px 0}
+.switch-row .main{flex:1}.switch-row .t{font-size:12px;font-weight:700}.switch-row .sub{font-size:10px;color:var(--text-secondary);margin-top:1px;line-height:1.4}
+.switch{width:42px;height:24px;border-radius:12px;background:var(--border);position:relative;flex-shrink:0}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch.on{background:var(--primary)}.switch.on::after{left:21px}
+.radio-card{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;margin-bottom:7px;background:var(--surface-alt)}
+.radio-card.active{border-color:var(--primary);background:var(--primary-soft)}
+.radio-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:1px;position:relative;box-sizing:border-box}
+.radio-card.active .radio-dot{border-color:var(--primary)}
+.radio-card.active .radio-dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--primary)}
+.radio-card .m{flex:1}.radio-card .t{font-size:12px;font-weight:800}.radio-card .s{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:1px}
+.btn{flex:1;border:1px solid var(--border);background:var(--surface-alt);border-radius:var(--radius-sm);padding:11px 8px;min-height:44px;font-size:12px;font-weight:700;color:var(--text-secondary);text-align:center;display:flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.danger{background:var(--danger-soft);border-color:var(--danger);color:var(--danger-strong)}
+.btn.disabled{opacity:.45}
+.actions{display:flex;gap:8px;margin-top:8px}
+.note{display:flex;gap:6px;border-radius:var(--radius-sm);padding:8px;margin:7px 0 9px;font-size:10px;line-height:1.5;border:1px solid var(--border);background:var(--surface-muted)}
+.note.warn{background:var(--warning-soft);border-color:color-mix(in srgb,var(--warning) 25%,white)}
+.note.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 25%,white)}
+.note .ico{flex-shrink:0}
+.card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:12px;margin-bottom:10px}
+.card h3{font-size:12px;font-weight:800;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px dashed var(--border)}
+.kv:last-child{border-bottom:0}.kv .k{color:var(--text-secondary)}.kv .v{font-weight:700}
+.setting-row{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--border);font-size:12px;font-weight:700}
+.setting-row:last-child{border-bottom:0}
+.setting-row .m{flex:1}.setting-row .s{font-size:10px;font-weight:500;color:var(--text-secondary);margin-top:1px}
+.setting-row.disabled{opacity:.5}
+.setting-row .chev{font-size:14px}
+
+/* map-form */
+.map-form{position:relative;height:200px;background:linear-gradient(160deg,#DCE8D5,#C9DCC0);border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--border)}
+.map-form .zone{position:absolute;border:2px solid var(--primary);background:rgba(47,107,59,.12);border-radius:10px}
+.map-form .boundary-range{position:absolute;left:16px;top:20px;width:326px;height:160px;border:2px dashed var(--primary);background:rgba(47,107,59,.07);border-radius:14px}
+.map-form .map-hint{position:absolute;left:12px;top:10px;z-index:2;font-size:9px;font-weight:800;color:#315F79}
+.static-poly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map .map-poly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-form .child{position:absolute;border:2px solid var(--info);background:rgba(74,127,157,.12);border-radius:8px}
+.map-form .child.outside{border-color:var(--danger);background:var(--danger-soft)}
+.map-form .vertex{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid #fff}
+.map-form .vertex.red{background:var(--danger);border-color:var(--danger-strong);box-shadow:0 0 0 3px rgba(194,86,75,.2)}
+.map-legend-inline{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:9px;color:var(--text-secondary)}
+.map-legend-inline .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:middle;border:2px solid var(--primary);background:rgba(47,107,59,.1)}
+.map-legend-inline .sw.boundary{border-style:dashed;background:transparent}
+.map-legend-inline .sw.bad{border-color:var(--danger);background:var(--danger-soft)}
+.contain-status{display:flex;align-items:center;gap:7px;border-radius:var(--radius-sm);padding:8px;font-size:10px;line-height:1.45;margin:6px 0 9px;border:1px solid var(--border)}
+.contain-status.bad{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 25%,white);color:var(--danger-strong)}
+.contain-status.good{background:var(--success-soft);border-color:color-mix(in srgb,var(--success) 25%,white);color:var(--success-strong)}
+.contain-status .m{flex:1}
+.contain-status .act{font-size:10px;font-weight:800;padding:4px 7px;border-radius:var(--radius-sm);background:var(--surface-alt);color:var(--text-primary);white-space:nowrap}
+.breadcrumb{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--text-secondary);padding:2px 0 6px;flex-wrap:wrap}
+.breadcrumb b{color:var(--text-primary);font-weight:800}
+.role-note{font-size:10px;color:var(--text-secondary);line-height:1.5;background:var(--primary-soft);border-radius:var(--radius-sm);padding:7px 8px;margin:2px 0 10px}
+.pair{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
+.pair:last-child{border-bottom:0}
+.pair .site{flex:1;font-size:12px;font-weight:700;text-align:center;background:var(--surface-muted);border-radius:var(--radius-sm);padding:9px 8px}
+.pair .link{font-size:14px;color:var(--primary);font-weight:800}
+.pair .del{font-size:11px;font-weight:800;color:var(--danger-strong);padding:6px 8px;border-radius:var(--radius-sm);background:var(--danger-soft)}
+
+/* variants + key map */
+.variants{max-width:1180px;margin:30px auto 0}
+.variants h2{font-size:14px;font-weight:800;color:var(--primary-dark);text-align:center;margin-bottom:12px}
+.variant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.variant-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:12px}
+.variant-card .h{font-size:11px;font-weight:800;color:var(--text-secondary);margin-bottom:7px}
+.variant-card .body{font-size:12px;line-height:1.6}
+.variant-card .muted{font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5}
+.key-map{max-width:1180px;margin:34px auto 0;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:18px}
+.key-map h2{font-size:14px;font-weight:800;color:var(--primary-dark);margin-bottom:8px}
+.key-map p{font-size:11px;color:var(--text-secondary);line-height:1.6;margin-bottom:10px}
+.key-map table{width:100%;border-collapse:collapse;font-size:11px}
+.key-map th,.key-map td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.key-map th{color:var(--text-secondary);font-weight:700;background:var(--surface-muted)}
+.key-map code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--primary-dark);background:var(--primary-soft);padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>围栏预警区域管理 · 高保真原型 v3</h1>
+  <p>
+    issue #78 / P4-T0。v3 按“监控 / 配置分离”重做：牧场页围栏 Tab 只读监控；独立的「围栏预警区域管理页」承担增删改查，新建使用三步向导。术语统一：<strong>牧场 Farm → 围栏预警区域 Site → 安全边界 Boundary → 区域 Zone</strong>（不再使用“场区/安全区域”）。
+    颜色/间距/圆角与 <code>AppColors</code> / <code>AppSpacing</code> / <code>AppRadius</code> 同源；文案 key 为提案。
+  </p>
+</div>
+
+<div class="flow-grid">
+
+  <!-- 1 ranch monitoring -->
+  <div class="screen-group" id="screen-1">
+    <div class="screen-label"><span class="num">1</span>牧场页 · 围栏 Tab（只读监控）</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="appbar"><h1>牧场</h1><span class="spacer"></span><span class="farm-switch">华宽通示范牧场 ▾</span></div>
+      <div class="ranch" style="position:relative;flex:1">
+        <div class="map">
+          <div class="road r1"></div><div class="road r2"></div>
+          <svg class="map-poly" viewBox="0 0 390 844" preserveAspectRatio="none">
+            <polygon points="35,175 252,168 264,318 148,332 34,300" fill="rgba(47,107,59,.05)" stroke="#454F45" stroke-width="2" stroke-dasharray="6 4"/>
+            <polygon points="272,344 372,340 366,410 330,444 276,436" fill="rgba(74,127,157,.06)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/>
+            <polygon points="56,608 122,604 126,668 64,672" fill="rgba(178,106,22,.05)" stroke="#B36A16" stroke-width="2" stroke-dasharray="6 4"/>
+          </svg>
+          <div class="zone z1"></div><div class="zone z2"></div><div class="zone z3"></div><div class="zone small"></div>
+          <div class="label" style="left:58px;top:156px">主放牧区 · 16.0ha</div>
+          <div class="label" style="left:286px;top:336px">相邻隔离区</div>
+          <div class="label" style="left:56px;top:606px">远端育肥区</div>
+          <div class="pin" style="left:70px;top:214px">12</div>
+          <div class="pin" style="left:210px;top:268px">4</div>
+          <div class="pin" style="left:250px;top:380px">7</div>
+        </div>
+        <div class="sheet half">
+          <div class="handle"></div>
+          <div class="tabs"><div class="tab">概览</div><div class="tab active">围栏</div><div class="tab">告警</div></div>
+          <div class="sheet-scroll">
+            <div class="tiles">
+              <div class="tile primary"><div class="k">预警区域</div><div class="v">3</div><div class="s">含 5 个区域</div></div>
+              <div class="tile"><div class="k">牲畜</div><div class="v">22</div><div class="s">2 无定位</div></div>
+              <div class="tile danger"><div class="k">告警</div><div class="v">2</div><div class="s">待处理</div></div>
+            </div>
+            <div class="sec-head"><span class="dot"></span><span class="t">预警区域</span><span class="sub">只读监控</span><span class="sec-action">管理 ›</span></div>
+
+            <div class="site-block">
+              <div class="site-head">
+                <div class="site-ico">⌂</div>
+                <div class="site-main"><div class="site-name">主放牧区 <span class="tag on">启用</span></div><div class="site-sub">安全边界 · 多边形 · 牲畜 12 头</div></div>
+              </div>
+              <div class="envelope"><div class="b">▱</div><div class="m"><div class="n">安全边界 · 预警区域范围</div><div class="s">16.0 ha · D=50m · 正常</div></div></div>
+              <div class="children">
+                <div class="cap">区域（2 个）</div>
+                <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">3号放牧区</div><div class="s">1.0 ha · 区域告警开</div></div><span class="tag on">参与预警</span></div>
+                <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">饮水区</div><div class="s">0.2 ha · 仅状态</div></div><span class="tag off">仅状态</span></div>
+              </div>
+            </div>
+
+            <div class="site-block">
+              <div class="site-head">
+                <div class="site-ico">⌂</div>
+                <div class="site-main"><div class="site-name">相邻隔离区 <span class="tag on">启用</span></div><div class="site-sub">安全边界 300×300m · 牲畜 4 头</div></div>
+              </div>
+            </div>
+            <div class="unassigned">未归属围栏：0 个 · 未分配预警区域牲畜：0 头</div>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar" style="position:absolute;bottom:2px;left:0;right:0;z-index:7"></div>
+    </div>
+    <div class="screen-sublabel">监控页只读：AppBar 右侧保留现有牧场切换器，不放「管理」；配置入口改到围栏列表标题右侧的「管理 ›」，与列表上下文绑定。</div>
+  </div>
+
+  <!-- 2 management list -->
+  <div class="screen-group" id="screen-2">
+    <div class="screen-label"><span class="num">2</span>围栏预警区域管理 · 列表</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">‹</span><h1>围栏预警区域</h1><span class="spacer"></span><span class="action">＋ 新建</span></div>
+        <div class="scroll">
+          <div class="manage-intro">每个预警区域 = 1 条安全边界（预警区域范围）+ 0..N 个区域。先建预警区域，再配置安全边界和区域。</div>
+        <div class="quota-line">已用 8/20</div>
+
+          <div class="manage-card">
+            <div class="manage-head">
+              <div class="site-ico">⌂</div>
+              <div class="manage-main">
+                <div class="manage-name">主放牧区 <span class="pill-s ok">启用</span></div>
+                <div class="manage-sub">安全边界 · 16.0 ha</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="manage-meta">
+              <span class="pill-s">区域 3 · 参与 1</span>
+              <span class="pill-s">牲畜 12</span>
+              <span class="pill-s warn">告警 2</span>
+              <span class="pill-s ok">边界正常</span>
+            </div>
+          </div>
+
+          <div class="manage-card">
+            <div class="manage-head">
+              <div class="site-ico">⌂</div>
+              <div class="manage-main">
+                <div class="manage-name">相邻隔离区 <span class="pill-s ok">启用</span></div>
+                <div class="manage-sub">安全边界 · 9.0 ha</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="manage-meta"><span class="pill-s">区域 1</span><span class="pill-s">牲畜 4</span><span class="pill-s ok">有相邻关系</span></div>
+          </div>
+
+          <div class="manage-card">
+            <div class="manage-head">
+              <div class="site-ico">⌂</div>
+              <div class="manage-main">
+                <div class="manage-name">远端育肥区 <span class="pill-s ok">启用</span></div>
+                <div class="manage-sub">安全边界 · 6.3 ha</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="manage-meta"><span class="pill-s">区域 1</span><span class="pill-s">牲畜 6</span><span class="pill-s bad">未配置相邻</span></div>
+          </div>
+
+          <div class="note"><span class="ico">ⓘ</span><span>删除约束：预警区域需无区域、无牲畜归属才可删除；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。</span></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">配置唯一入口：列表页 + ＋新建；点卡片进管理详情。监控页不再出现任何 CRUD 按钮。</div>
+  </div>
+
+  <!-- 3a wizard step 1 -->
+  <div class="screen-group" id="screen-3a">
+    <div class="screen-label"><span class="num">3a</span>新建向导 · ① 基本信息</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">✕</span><h1>新建预警区域</h1><span class="spacer"></span><span class="action">取消</span></div>
+        <div class="scroll">
+          <div class="stepper">
+            <div class="step active"><div class="dot">1</div><div class="l">基本信息</div></div>
+            <div class="step-line"></div>
+            <div class="step"><div class="dot">2</div><div class="l">安全边界</div></div>
+            <div class="step-line"></div>
+            <div class="step"><div class="dot">3</div><div class="l">区域</div></div>
+          </div>
+          <div class="field"><label>名称</label><div class="input">主放牧区</div></div>
+          <div class="field"><label>备注（可选）</label><div class="input"><span class="placeholder">例如：北侧草场，含饮水区</span></div></div>
+          <div class="note"><span class="ico">ⓘ</span><span>一个预警区域只有一条安全边界。下一步可配置边界，也可以先跳过、稍后配置。</span></div>
+          <div class="actions"><button class="btn">取消</button><button class="btn primary">下一步</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">向导第 1 步只收集名称/备注，不混入几何。</div>
+  </div>
+
+  <!-- 3b wizard step 2 -->
+  <div class="screen-group" id="screen-3b">
+    <div class="screen-label"><span class="num">3b</span>新建向导 · ② 安全边界（可跳过）</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">‹</span><h1>新建预警区域</h1><span class="spacer"></span><span class="action">取消</span></div>
+        <div class="scroll">
+          <div class="stepper">
+            <div class="step done"><div class="dot">✓</div><div class="l">基本信息</div></div>
+            <div class="step-line"></div>
+            <div class="step active"><div class="dot">2</div><div class="l">安全边界</div></div>
+            <div class="step-line"></div>
+            <div class="step"><div class="dot">3</div><div class="l">区域</div></div>
+          </div>
+          <div class="field"><label>几何来源</label>
+            <div class="seg">
+              <div class="pill active">设备轨迹</div><div class="pill">手机轨迹</div><div class="pill">手动绘制</div><div class="pill">导入 GPX</div>
+            </div>
+          </div>
+          <div class="field"><label>边界预览（虚线 = 预警区域范围）</label>
+            <div class="map-form">
+              <svg class="static-poly" viewBox="0 0 360 240"><polygon points="34,26 250,30 320,56 312,170 180,214 40,190" fill="rgba(47,107,59,.07)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/><circle cx="34" cy="26" r="3" fill="#4A7F9D"/><circle cx="250" cy="30" r="3" fill="#4A7F9D"/><circle cx="320" cy="56" r="3" fill="#4A7F9D"/><circle cx="312" cy="170" r="3" fill="#4A7F9D"/><circle cx="180" cy="214" r="3" fill="#4A7F9D"/><circle cx="40" cy="190" r="3" fill="#4A7F9D"/></svg>
+            </div>
+          </div>
+          <div class="note warn"><span class="ico">⚠</span><span>检测到与「相邻隔离区」安全边界重叠约 8%。保存不阻断，但重叠区域归属可能产生歧义。</span></div>
+          <div class="note"><span class="ico">✓</span><span>已生成安全边界预览（多边形，6 个顶点）。保存后仍可在管理详情里编辑。</span></div>
+          <div class="actions"><button class="btn">上一步</button><button class="btn">跳过</button><button class="btn primary">下一步</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">边界是独立步骤：四种几何来源共用，可跳过；创建时不校验区域（还没有区域）。</div>
+  </div>
+
+  <!-- 3c wizard step 3 -->
+  <div class="screen-group" id="screen-3c">
+    <div class="screen-label"><span class="num">3c</span>新建向导 · ③ 区域（可选）</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">‹</span><h1>新建预警区域</h1><span class="spacer"></span><span class="action">取消</span></div>
+        <div class="scroll">
+          <div class="stepper">
+            <div class="step done"><div class="dot">✓</div><div class="l">基本信息</div></div>
+            <div class="step-line"></div>
+            <div class="step done"><div class="dot">✓</div><div class="l">安全边界</div></div>
+            <div class="step-line"></div>
+            <div class="step active"><div class="dot">3</div><div class="l">区域</div></div>
+          </div>
+          <div class="note"><span class="ico">ⓘ</span><span>区域可跳过，稍后在管理详情里新增。新增区域时必须完全位于安全边界内。</span></div>
+          <div class="card">
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">3号放牧区</div><div class="s">1.0 ha · 区域告警开</div></div><span class="tag on">参与预警</span></div>
+          </div>
+          <div class="actions"><button class="btn primary">＋ 添加区域</button></div>
+          <div class="actions"><button class="btn">上一步</button><button class="btn primary">完成创建</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">第 3 步只做“是否现在添加区域”，不把区域几何塞进创建向导；区域统一走独立表单。</div>
+  </div>
+
+  <!-- 4 management detail -->
+  <div class="screen-group" id="screen-4">
+    <div class="screen-label"><span class="num">4</span>管理详情 · 预警区域</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">‹</span><h1>主放牧区</h1><span class="spacer"></span><span class="action">重命名</span></div>
+        <div class="scroll">
+          <div class="breadcrumb">牧场 <span>›</span> <b>主放牧区</b></div>
+
+          <div class="card">
+            <h3>安全边界 <span style="font-weight:500;color:var(--text-secondary);font-size:10px">（本预警区域唯一，定义范围）</span></h3>
+            <div class="kv"><span class="k">状态</span><span class="v">正常 · 16.0 ha</span></div>
+            <div class="kv"><span class="k">预警带宽 D</span><span class="v">50 米</span></div>
+            <div class="kv"><span class="k">区域</span><span class="v">3 个</span></div>
+            <div class="kv"><span class="k">参与方式</span><span class="v">随预警区域启用</span></div>
+            <div class="kv"><span class="k">边界重叠</span><span class="v">无</span></div>
+            <div class="actions"><button class="btn primary">编辑安全边界</button><button class="btn danger">移除边界并降级</button></div>
+          </div>
+
+          <div class="sec-head"><span class="dot"></span><span class="t">区域</span><span class="sub">3 个 · 参与 1</span></div>
+          <div class="card">
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">3号放牧区</div><div class="s">1.0 ha · 区域告警开</div></div><span class="tag on">参与预警</span><span class="edit">编辑</span><span class="edit" style="color:var(--danger-strong)">删除</span></div>
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">饮水区</div><div class="s">0.2 ha · 仅状态</div></div><span class="tag off">仅状态</span><span class="edit">编辑</span><span class="edit" style="color:var(--danger-strong)">删除</span></div>
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">隔离栏</div><div class="s">0.1 ha</div></div><span class="tag off">仅状态</span><span class="edit">编辑</span><span class="edit" style="color:var(--danger-strong)">删除</span></div>
+            <div class="actions"><button class="btn primary">＋ 新增区域</button></div>
+          </div>
+          <div class="note"><span class="ico">ⓘ</span><span>区域参与方式：参与预警 = 状态 + 区域告警；仅状态 = 只推进状态；不参与 = 退出评估，几何保留。点区域右侧徽标可快速调整。</span></div>
+
+          <div class="sec-head"><span class="dot"></span><span class="t">设置</span></div>
+          <div class="card">
+            <div class="setting-row"><div class="m"><div>预警区域相邻关系</div><div class="s">已配置相邻关系，跨入按预警区域转移</div></div><span class="chev">›</span></div>
+            <div class="setting-row"><div class="m"><div>停用预警区域</div><div class="s">停用后全部围栏退出评估，牲畜归属置空</div></div><span class="chev">›</span></div>
+            <div class="setting-row disabled"><div class="m"><div>删除预警区域</div><div class="s">有 3 个区域、12 头牲畜，需先迁移或删除</div></div><span class="chev">›</span></div>
+          </div>
+          <div class="note"><span class="ico">ⓘ</span><span>严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。</span></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">管理详情集中所有操作：边界、区域、相邻、停用、删除；删除不可用时显示原因，不做隐藏。</div>
+  </div>
+
+  <!-- 5a zone create step 1 -->
+  <div class="screen-group" id="screen-5a">
+    <div class="screen-label"><span class="num">5a</span>新增区域 · ① 基本信息</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">✕</span><h1>新增区域</h1><span class="spacer"></span><span class="action">下一步</span></div>
+        <div class="scroll">
+          <div class="stepper">
+            <div class="step active"><div class="dot">1</div><div class="l">基本信息</div></div>
+            <div class="step-line"></div>
+            <div class="step"><div class="dot">2</div><div class="l">几何与校验</div></div>
+          </div>
+          <div class="breadcrumb">牧场 <span>›</span> <b>主放牧区</b> <span>›</span> <b>新增区域</b></div>
+          <div class="field"><label>所属预警区域</label><div class="input"><span>主放牧区</span><span class="placeholder">入口已确定</span></div></div>
+          <div class="note"><span class="ico">ⓘ</span><span>从向导第 3 步进入时区域随预警区域一起提交；管理详情进入时直接归属当前预警区域。</span></div>
+          <div class="field"><label>名称</label><div class="input">3号放牧区</div></div>
+          <div class="field"><label>预警参与方式</label>
+            <div class="radio-card"><div class="radio-dot"></div><div class="m"><div class="t">参与预警</div><div class="s">推进接近/离开状态，并生成区域告警</div></div></div>
+            <div class="radio-card active"><div class="radio-dot"></div><div class="m"><div class="t">仅状态（默认）</div><div class="s">只推进状态，不生成区域告警</div></div></div>
+            <div class="radio-card"><div class="radio-dot"></div><div class="m"><div class="t">不参与</div><div class="s">退出告警评估，几何保留，可随时重新启用</div></div></div>
+          </div>
+          <div class="note"><span class="ico">ⓘ</span><span>默认「仅状态」。要接收区域告警请选「参与预警」；安全边界随预警区域启用/停用，不单独设置参与方式。</span></div>
+          <div class="note"><span class="ico">ⓘ</span><span>下一步选择几何来源并做包含校验：区域必须完全位于所属安全边界内，且不能与安全边界完全重合。</span></div>
+          <div class="actions"><button class="btn">取消</button><button class="btn primary">下一步</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">入口：向导第 3 步「＋添加区域」或管理详情「＋新增区域」；第一步只收集名称与预警参与方式，所属预警区域由入口决定。</div>
+  </div>
+
+  <!-- 5b zone create step 2 -->
+  <div class="screen-group" id="screen-5b">
+    <div class="screen-label"><span class="num">5b</span>新增区域 · ② 几何与包含校验</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">‹</span><h1>新增区域</h1><span class="spacer"></span><span class="action">保存</span></div>
+        <div class="scroll">
+          <div class="stepper">
+            <div class="step done"><div class="dot">✓</div><div class="l">基本信息</div></div>
+            <div class="step-line"></div>
+            <div class="step active"><div class="dot">2</div><div class="l">几何与校验</div></div>
+          </div>
+          <div class="field"><label>几何来源</label>
+            <div class="seg"><div class="pill active">设备轨迹</div><div class="pill">手机轨迹</div><div class="pill">手动绘制</div><div class="pill">导入 GPX</div></div>
+          </div>
+          <div class="card">
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">设备 154 · 近 24h</div><div class="s">128 个定位点 · 已抽稀</div></div><span class="tag on">已选</span></div>
+            <div class="actions"><button class="btn">重新生成区域</button></div>
+          </div>
+          <div class="field"><label>边界预览（虚线 = 所属安全边界，不可超出）</label>
+            <div class="map-form">
+              <svg class="static-poly" viewBox="0 0 360 240"><polygon points="40,30 250,34 322,60 310,170 180,212 44,190" fill="rgba(47,107,59,.07)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/><circle cx="40" cy="30" r="3" fill="#4A7F9D"/><circle cx="250" cy="34" r="3" fill="#4A7F9D"/><circle cx="322" cy="60" r="3" fill="#4A7F9D"/><circle cx="310" cy="170" r="3" fill="#4A7F9D"/><circle cx="180" cy="212" r="3" fill="#4A7F9D"/><circle cx="44" cy="190" r="3" fill="#4A7F9D"/></svg>
+              <div class="zone z1" style="left:56px;top:78px;width:86px;height:62px"></div>
+              <div class="vertex" style="left:60px;top:82px"></div>
+              <div class="vertex" style="left:142px;top:82px"></div>
+              <div class="vertex" style="left:142px;top:142px"></div>
+              <div class="vertex" style="left:60px;top:142px"></div>
+            </div>
+            <div class="map-legend-inline"><span><span class="sw boundary"></span>安全边界</span><span><span class="sw"></span>区域</span></div>
+          </div>
+          <div class="contain-status good"><span>✓</span><div class="m">包含关系校验通过：区域完全位于「主放牧区」安全边界内 · 0.9 ha。</div></div>
+          <div class="actions"><button class="btn">上一步</button><button class="btn primary">保存区域</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">保存后回到入口页：向导 3c 中显示为“已添加”，管理详情中直接出现在区域列表；未配置边界时改为“不做包含校验”的确认态。</div>
+  </div>
+
+  <!-- 5c zone edit step 2 -->
+  <div class="screen-group" id="screen-5c">
+    <div class="screen-label"><span class="num">5c</span>编辑区域 · ② 几何与校验</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">✕</span><h1>编辑区域</h1><span class="spacer"></span><span class="action" style="opacity:.42">保存</span></div>
+        <div class="scroll">
+          <div class="stepper">
+            <div class="step done"><div class="dot">✓</div><div class="l">基本信息</div></div>
+            <div class="step-line"></div>
+            <div class="step active"><div class="dot">2</div><div class="l">几何与校验</div></div>
+          </div>
+          <div class="breadcrumb">牧场 <span>›</span> <b>主放牧区</b> <span>›</span> <b>3号放牧区</b></div>
+          <div class="card">
+            <div class="kv"><span class="k">基本信息</span><span class="v">3号放牧区 · 参与预警 <span class="link">更改 ›</span></span></div>
+          </div>
+          <div class="field"><label>几何来源</label>
+            <div class="seg"><div class="pill">设备轨迹</div><div class="pill">手机轨迹</div><div class="pill">手动绘制</div><div class="pill active">导入 GPX</div></div>
+          </div>
+          <div class="field"><label>边界预览（虚线 = 所属安全边界，不可超出）</label>
+            <div class="map-form">
+              <svg class="static-poly" viewBox="0 0 360 240"><polygon points="40,30 250,34 322,60 310,170 180,212 44,190" fill="rgba(47,107,59,.07)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/><circle cx="40" cy="30" r="3" fill="#4A7F9D"/><circle cx="250" cy="34" r="3" fill="#4A7F9D"/><circle cx="322" cy="60" r="3" fill="#4A7F9D"/><circle cx="310" cy="170" r="3" fill="#4A7F9D"/><circle cx="180" cy="212" r="3" fill="#4A7F9D"/><circle cx="44" cy="190" r="3" fill="#4A7F9D"/></svg>
+              <div class="zone z1" style="left:56px;top:78px;width:86px;height:62px"></div>
+              <div class="vertex" style="left:56px;top:78px"></div>
+              <div class="vertex" style="left:150px;top:78px"></div>
+              <div class="vertex red" style="left:150px;top:150px"></div>
+              <div class="vertex red" style="left:56px;top:154px"></div>
+            </div>
+            <div class="map-legend-inline"><span><span class="sw boundary"></span>安全边界</span><span><span class="sw"></span>区域</span><span><span class="sw bad"></span>越界顶点</span></div>
+          </div>
+          <div class="contain-status bad"><span>⚠</span><div class="m">包含关系校验：2 个顶点超出「主放牧区」安全边界，保存已禁用。</div><span class="act">调整顶点</span><span class="act">裁剪预览</span></div>
+          <div class="contain-status bad" style="margin-top:-4px"><span>⚠</span><div class="m">区域与安全边界完全重合，保存已禁用：区域离开预警会与预警区域聚合告警重复。请调整顶点或缩小区域。</div></div>
+          <div class="note warn"><span class="ico">⚠</span><span>该围栏较小（D ≥ R，R≈30m），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。</span></div>
+          <div class="actions"><button class="btn">取消</button><button class="btn primary disabled">保存区域</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">编辑与新增共用同一两步表单；第二步差异只在几何已存在、可直接调整。所属安全边界画成虚线，越界/完全重合实时阻断。</div>
+  </div>
+
+  <!-- 6 boundary editor -->
+  <div class="screen-group" id="screen-6">
+    <div class="screen-label"><span class="num">6</span>安全边界编辑 · 子区域重校验</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">✕</span><h1>编辑安全边界</h1><span class="spacer"></span><span class="action" style="opacity:.42">保存</span></div>
+        <div class="scroll">
+          <div class="breadcrumb">牧场 <span>›</span> <b>主放牧区</b> <span>›</span> <b>安全边界</b></div>
+          <div class="note"><span class="ico">ⓘ</span><span>本边界定义「主放牧区」的范围，一个预警区域仅一条安全边界。多边形边界可拖动任意顶点；保存后所有区域重新校验包含关系。</span></div>
+          <div class="field">
+            <div class="map-form">
+              <div class="map-hint">安全边界 · 拖顶点调整</div>
+              <svg class="static-poly" viewBox="0 0 360 240"><polygon points="34,28 326,26 318,178 180,214 42,190" fill="rgba(47,107,59,.05)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/><circle cx="34" cy="28" r="5" fill="#fff" stroke="#4A7F9D" stroke-width="3"/><circle cx="326" cy="26" r="5" fill="#fff" stroke="#4A7F9D" stroke-width="3"/><circle cx="318" cy="178" r="5" fill="#fff" stroke="#4A7F9D" stroke-width="3"/><circle cx="180" cy="214" r="5" fill="#fff" stroke="#4A7F9D" stroke-width="3"/><circle cx="42" cy="190" r="5" fill="#fff" stroke="#4A7F9D" stroke-width="3"/></svg>
+              <div class="child" style="left:58px;top:52px;width:90px;height:60px"></div>
+              <div class="child" style="left:176px;top:52px;width:60px;height:46px"></div>
+              <div class="child outside" style="left:176px;top:118px;width:58px;height:40px"></div>
+            </div>
+            <div class="map-legend-inline"><span><span class="sw boundary"></span>正在编辑的边界</span><span><span class="sw"></span>区域（范围内）</span><span><span class="sw bad"></span>区域（将越界）</span></div>
+          </div>
+          <div class="actions" style="margin-top:7px"><button class="btn">＋ 添加顶点</button><button class="btn">－ 删除顶点</button><button class="btn">重置为默认</button></div>
+          <div class="note"><span class="ico">ⓘ</span><span>当前 5 个顶点。添加会在最长边插入中点；至少保留 3 个顶点。</span></div>
+          <div class="contain-status bad"><span>⚠</span><div class="m">保存后：2 个区域仍在范围内，1 个区域将越界或与边界完全重合（隔离栏）。不允许保存，请先调整边界或区域。</div><span class="act">查看</span></div>
+          <div class="sec-head"><span class="dot"></span><span class="t">受影响区域</span><span class="sub">3 个</span></div>
+          <div class="card">
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">3号放牧区</div><div class="s">1.0 ha</div></div><span class="tag on">范围内</span></div>
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">饮水区</div><div class="s">0.2 ha</div></div><span class="tag on">范围内</span></div>
+            <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">隔离栏</div><div class="s">0.1 ha</div></div><span class="tag warn">将越界</span></div>
+          </div>
+          <div class="actions"><button class="btn">取消</button><button class="btn primary disabled">保存并重校验</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">编辑安全边界即编辑预警区域范围；所有子区域先重校验，越界/完全重合阻断保存。</div>
+  </div>
+
+  <!-- 7 adjacency -->
+  <div class="screen-group" id="screen-7">
+    <div class="screen-label"><span class="num">7</span>预警区域相邻关系 · 二级页</div>
+    <div class="phone">
+      <div class="page">
+        <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><span class="back">‹</span><h1>预警区域相邻关系</h1><span class="spacer"></span><span class="action">＋</span></div>
+        <div class="scroll">
+          <div class="note"><span class="ico">ⓘ</span><span>相邻 = 牲畜在 home 预警区域外进入该预警区域时记为「预警区域转移」（WARNING）；未配置相邻按「跨预警区域异常」（CRITICAL）。</span></div>
+          <div class="card"><div class="pair"><div class="site">主放牧区</div><div class="link">↔</div><div class="site">相邻隔离区</div><div class="del">解除</div></div></div>
+          <div class="actions"><button class="btn primary">＋ 新增相邻关系</button></div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+    <div class="screen-sublabel">从管理详情“预警区域相邻关系”进入的二级页；只影响跨预警区域告警严重度。</div>
+  </div>
+
+</div>
+
+<div class="variants">
+  <h2>状态与删除约束样张</h2>
+  <div class="variant-grid">
+    <div class="variant-card"><div class="h">新增相邻关系弹层（O7）</div><div class="body">预警区域 A / B 两个下拉 + 取消/保存相邻关系。</div><div class="muted">自连 → 不能选择同一个预警区域；重复 → 该相邻关系已存在；无第二个 Site → 至少需要两个预警区域。</div></div>
+    <div class="variant-card"><div class="h">配额不足（S2）</div><div class="body">「已用 20/20」+「＋ 新建」禁用。</div><div class="muted">提示文案：配额不足，无法创建（已用 20/20）。服务端仍返回 409，前端按钮禁用只是前置提示。</div></div>
+    <div class="variant-card"><div class="h">S1 无权限态</div><div class="body">只读监控，无「管理 ›」入口。</div><div class="muted">worker 等无编辑权角色：S1 仍可看；S2–S8 不可达。文案见规格 §10.6 / `fenceSiteEmptyForbidden`。</div></div>
+    <div class="variant-card"><div class="h">动态弹层（O1–O7）</div><div class="body">参与方式、二次确认、GPX 导入、更改区域、重命名、删除阻塞、新增相邻关系。</div><div class="muted">完整操作见可操作版；标题/正文/按钮文案与规格 §6/§11 逐字一致，静态版不重复绘制弹层。</div></div>
+    <div class="variant-card"><div class="h">区域参与三态</div><div class="body">参与预警 / 仅状态 / 不参与。</div><div class="muted">参与预警 = 状态 + 区域告警；仅状态 = 只推进；不参与 = 退出评估、几何保留。默认仅状态；降级时确认并说明未恢复告警自动恢复。</div></div>
+    <div class="variant-card"><div class="h">安全边界参与方式</div><div class="body">不单独设置。</div><div class="muted">边界随预警区域启用/停用；站点停用后全部围栏退出评估，避免“站点启用但边界不参与”的半配置。</div></div>
+    <div class="variant-card"><div class="h">未配置安全边界</div><div class="body">跳过向导第 2 步。</div><div class="muted">管理详情显示“配置安全边界”空槽；只运行区域三级；新增区域第二步显示“所属预警区域未配置安全边界，本次不做包含校验”，需确认后保存。</div></div>
+    <div class="variant-card"><div class="h">新增区域 · 无可选轨迹</div><div class="body">设备/手机轨迹均无可用点。</div><div class="muted">来源卡片显示空态“尚无可用轨迹”，仅保留手动绘制与导入 GPX；不自动改选来源，避免静默换语义。</div></div>
+    <div class="variant-card"><div class="h">新增区域 · 保存成功</div><div class="body">包含校验通过。</div><div class="muted">回到入口页：向导 3c 列表出现“已添加”；管理详情区域列表 +1；告警引擎按新区域几何从下一帧开始评估。</div></div>
+    <div class="variant-card"><div class="h">区域越界</div><div class="body">zone 部分/全部在安全边界外。</div><div class="muted">阻断保存；裁剪预览（改本区域几何，需确认）或改所属预警区域。</div></div>
+    <div class="variant-card"><div class="h">区域完全重合</div><div class="body">zone 与安全边界几何一致。</div><div class="muted">阻断保存：区域离开预警会与预警区域聚合告警重复；预警区域级离开预警请用安全边界聚合。</div></div>
+    <div class="variant-card"><div class="h">安全边界缩小</div><div class="body">子区域越界或与边界重合。</div><div class="muted">阻断；列出受影响区域；必须先调整边界或区域。</div></div>
+    <div class="variant-card"><div class="h">删除预警区域（严格）</div><div class="body">有区域或有牲畜归属。</div><div class="muted">删除入口置灰并显示原因；需先迁移/删除区域、转移牲畜；只提供停用作为可逆退路。</div></div>
+    <div class="variant-card"><div class="h">移除安全边界（降级）</div><div class="body">预警区域有区域，但想删除边界。</div><div class="muted">允许“移除边界并降级为无边界预警区域”，需确认；区域保留，仅跑区域三级。</div></div>
+  </div>
+</div>
+
+<div class="key-map">
+  <h2>新增文案 key（提案）</h2>
+  <p>P4 新增界面文案的 key 提案；实现时中英文同步落 `app_zh.arb` / `app_en.arb`，后端提示落 `messages_zh/en.properties`。</p>
+  <table>
+    <tr><th>key</th><th>中文（提案）</th><th>用途</th></tr>
+    <tr><td><code>fence.site.title</code></td><td>围栏预警区域</td><td>管理页/监控分组</td></tr>
+    <tr><td><code>fence.site.add</code></td><td>新增围栏预警区域</td><td>管理页 ＋</td></tr>
+    <tr><td><code>fence.site.manage</code></td><td>管理</td><td>牧场页入口</td></tr>
+    <tr><td><code>fence.site.boundary</code></td><td>安全边界</td><td>详情/向导</td></tr>
+    <tr><td><code>fence.site.zones</code></td><td>区域</td><td>详情/向导</td></tr>
+    <tr><td><code>fence.wizard.step.basic</code></td><td>基本信息</td><td>向导步骤 1</td></tr>
+    <tr><td><code>fence.wizard.step.boundary</code></td><td>安全边界</td><td>向导步骤 2</td></tr>
+    <tr><td><code>fence.wizard.step.zones</code></td><td>区域</td><td>向导步骤 3</td></tr>
+    <tr><td><code>fence.wizard.boundarySkip</code></td><td>跳过则进入“未配置安全边界”，只运行区域三级，稍后可补配。</td><td>步骤 2 提示</td></tr>
+    <tr><td><code>fence.form.geometrySource</code></td><td>几何来源</td><td>设备轨迹 / 手机轨迹 / 手动绘制 / 导入 GPX</td></tr>
+    <tr><td><code>fence.zone.addTitle</code></td><td>新增区域</td><td>区域表单标题</td></tr>
+    <tr><td><code>fence.zone.editTitle</code></td><td>编辑区域</td><td>区域表单标题</td></tr>
+    <tr><td><code>fence.zone.stepBasic</code></td><td>基本信息</td><td>区域表单步骤 1</td></tr>
+    <tr><td><code>fence.zone.stepGeometry</code></td><td>几何与校验</td><td>区域表单步骤 2</td></tr>
+    <tr><td><code>fence.zone.participation</code></td><td>预警参与方式</td><td>区域参与三态</td></tr>
+    <tr><td><code>fence.zone.mode.alert</code></td><td>参与预警</td><td>状态 + 区域告警</td></tr>
+    <tr><td><code>fence.zone.mode.status</code></td><td>仅状态（默认）</td><td>只推进状态，不生成区域告警</td></tr>
+    <tr><td><code>fence.zone.mode.off</code></td><td>不参与</td><td>退出评估，几何保留</td></tr>
+    <tr><td><code>fence.zone.mode.downgrade</code></td><td>切换后该区域未恢复的告警将自动恢复；{hint}</td><td>降级确认</td></tr>
+    <tr><td><code>fence.boundary.participation</code></td><td>随预警区域启用</td><td>边界不单独设置</td></tr>
+    <tr><td><code>fence.zone.siteFromEntry</code></td><td>所属预警区域由入口决定；创建时不可改，编辑时可“更改预警区域”迁移。</td><td>步骤 1 提示</td></tr>
+    <tr><td><code>fence.zone.siteCreating</code></td><td>{site}（新建中）</td><td>向导内新增区域</td></tr>
+    <tr><td><code>fence.zone.noTrackSource</code></td><td>尚无可用轨迹，请手动绘制或导入 GPX。</td><td>轨迹空态</td></tr>
+    <tr><td><code>fence.zone.insideBoundary</code></td><td>包含关系校验通过：区域完全位于「{site}」安全边界内 · {area} ha。</td><td>校验通过</td></tr>
+    <tr><td><code>fence.zone.noBoundaryConfirm</code></td><td>所属预警区域未配置安全边界，本次不做包含校验。</td><td>无边界确认</td></tr>
+    <tr><td><code>fence.zone.alertsAutoResolve</code></td><td>删除区域后，该区域未恢复的告警将自动恢复。</td><td>删除确认</td></tr>
+    <tr><td><code>fence.zone.outsideBoundary</code></td><td>区域有 {count} 个顶点超出「{site}」安全边界：请调整顶点、裁剪预览或改所属预警区域。</td><td>包含校验</td></tr>
+    <tr><td><code>fence.zone.identicalBoundary</code></td><td>区域与安全边界完全重合，保存已禁用：区域离开预警会与预警区域聚合告警重复。</td><td>重合阻断</td></tr>
+    <tr><td><code>fence.form.clipPreview</code></td><td>裁剪预览</td><td>越界裁剪</td></tr>
+    <tr><td><code>fence.boundary.revalidate</code></td><td>保存后：{inside} 个区域仍在范围内，{outside} 个区域将越界或与边界完全重合（{names}）。不允许保存。</td><td>边界编辑</td></tr>
+    <tr><td><code>fence.site.deleteBlocked</code></td><td>有 {zones} 个区域、{livestock} 头牲畜，需先迁移或删除。</td><td>严格删除</td></tr>
+    <tr><td><code>fence.boundary.remove</code></td><td>移除边界并降级为无边界预警区域</td><td>边界删除退路</td></tr>
+    <tr><td><code>fence.adjacency.title</code></td><td>预警区域相邻关系</td><td>二级页</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

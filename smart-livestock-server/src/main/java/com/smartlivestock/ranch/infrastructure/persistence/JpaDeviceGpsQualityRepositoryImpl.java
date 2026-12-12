@@ -6,6 +6,8 @@ import com.smartlivestock.ranch.infrastructure.persistence.mapper.DeviceGpsQuali
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -28,5 +30,15 @@ public class JpaDeviceGpsQualityRepositoryImpl implements DeviceGpsQualityReposi
     @Override
     public Optional<DeviceGpsQuality> findById(Long deviceId) {
         return springDataRepo.findById(deviceId).map(DeviceGpsQualityMapper::toDomain);
+    }
+
+    @Override
+    public List<DeviceGpsQuality> findAllByIds(Collection<Long> deviceIds) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return List.of();
+        }
+        return springDataRepo.findAllById(deviceIds).stream()
+                .map(DeviceGpsQualityMapper::toDomain)
+                .toList();
     }
 }

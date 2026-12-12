@@ -35,6 +35,15 @@ void main() {
       expect(find.byKey(const Key('nav-alerts')), findsNothing);
       expect(find.byKey(const Key('nav-admin')), findsNothing);
     });
+
+    testWidgets('worker 直开 /fence/sites 被送回牧场页', (tester) async {
+      await _pumpApp(tester, UserRole.worker);
+      final element = tester.element(find.byType(Scaffold).first);
+      GoRouter.of(element).go(AppRoute.fenceSites.path);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('nav-ranch')), findsOneWidget);
+      expect(find.byKey(const ValueKey('site-management-list')), findsNothing);
+    });
   });
 
   group('路由守卫 — platform_admin', () {

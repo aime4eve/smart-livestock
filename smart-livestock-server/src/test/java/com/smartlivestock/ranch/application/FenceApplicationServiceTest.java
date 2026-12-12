@@ -67,7 +67,7 @@ class FenceApplicationServiceTest {
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService, fenceValidationApplicationService,
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
-                fenceAlertInvalidationService, identityQueryPort);
+                fenceAlertInvalidationService, new com.smartlivestock.ranch.application.service.FenceGeometryValidator(), identityQueryPort);
         com.smartlivestock.ranch.domain.model.Site defaultSite =
                 new com.smartlivestock.ranch.domain.model.Site(1L, "Main Ranch");
         defaultSite.setId(1L);
@@ -109,8 +109,9 @@ class FenceApplicationServiceTest {
 
     @Test
     void deleteFence_withAlerts_deletesReadStatusAlertsZonesAndFence() {
-        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(new Fence(
-                1L, "test", java.util.List.of(), "#FF0000")));
+        Fence existing = new Fence(1L, "test", java.util.List.of(), "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
         when(alertRepository.deleteByFenceId(FENCE_ID)).thenReturn(664);
         when(fenceValidationApplicationService.abortSessionsForFenceDeletion(1L, FENCE_ID))
                 .thenReturn(2);
@@ -136,7 +137,9 @@ class FenceApplicationServiceTest {
 
     @Test
     void deleteFence_keepAlerts_detachesReferencesInsteadOfDeleting() {
-        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(new Fence()));
+        Fence existing = new Fence();
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
         when(alertRepository.clearFenceReference(FENCE_ID)).thenReturn(12);
 
         com.smartlivestock.ranch.application.dto.FenceDeletionResult result =
@@ -284,6 +287,37 @@ class FenceApplicationServiceTest {
     }
 
     @Test
+    void createFence_rejectsAlertOnExitForBoundary() {
+        assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "边界", TRIANGLE, "#123456", "boundary", "polygon", null, 1L, true)));
+    }
+
+    @Test
+    void createFence_rejectsZoneOutsideSiteBoundary() {
+        com.smartlivestock.ranch.domain.model.Fence boundary =
+                new com.smartlivestock.ranch.domain.model.Fence(1L, "边界",
+                        List.of(new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.0", "122.0"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.0", "122.001"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.001", "122.001"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("37.001", "122.0")),
+                        "#123456");
+        boundary.setId(9L);
+        boundary.setFarmId(1L);
+        boundary.setSiteId(1L);
+        boundary.setFenceType("boundary");
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(boundary));
+
+        assertThrows(ApiException.class,
+                () -> service.createFence(new CreateFenceCommand(
+                        1L, "区域", List.of(
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("38.0", "123.0"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("38.0", "123.001"),
+                                new com.smartlivestock.ranch.domain.model.GpsCoordinate("38.001", "123.001")),
+                        "#123456", "sub", "polygon", null, 1L, true)));
+    }
+
+    @Test
     void createFence_rejectsASecondActiveBoundaryInTheSameSite() {
         Fence existing = new Fence(1L, "old boundary", TRIANGLE, "#FF0000");
         existing.setSiteId(1L);
@@ -357,7 +391,7 @@ class FenceApplicationServiceTest {
 
         service.deleteFence(FENCE_ID, false);
 
-        verify(fenceAlertInvalidationService).resolveAll(FENCE_ID, "FENCE_DISABLED");
+        verify(fenceAlertInvalidationService).resolveAll(FENCE_ID, "ZONE_DELETED");
         verify(alertRepository).clearFenceReference(FENCE_ID);
     }
 
@@ -405,5 +439,91 @@ class FenceApplicationServiceTest {
 
         assertEquals(ErrorCode.VALIDATION_ERROR, ex.getCode());
         verify(fenceRepository, never()).save(any());
+    }
+
+    @Test
+    void updateFence_shrinkingBoundaryRejectsZoneLeftOutside() {
+        Fence boundary = new Fence(1L, "boundary", rect(28.0, 28.2, 112.0, 112.2), "#FF0000");
+        boundary.setId(FENCE_ID);
+        boundary.setFarmId(1L);
+        boundary.setSiteId(1L);
+        boundary.setFenceType("boundary");
+        Fence zone = new Fence(1L, "zone", rect(28.10, 28.15, 112.10, 112.15), "#00FF00");
+        zone.setId(2L);
+        zone.setFarmId(1L);
+        zone.setSiteId(1L);
+        zone.setFenceType("sub");
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(boundary));
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(boundary, zone));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.updateFence(FENCE_ID, new UpdateFenceCommand(
+                        "boundary", rect(28.0, 28.05, 112.0, 112.05), "#FF0000", null, null)));
+
+        assertEquals("error.boundary.zonesOutside", ex.getMessage());
+        verify(fenceRepository, never()).save(any());
+    }
+
+    @Test
+    void updateSite_movesZoneIntoAnotherSite() {
+        Fence zone = new Fence(1L, "zone", rect(28.05, 28.10, 112.05, 112.10), "#00FF00");
+        zone.setId(FENCE_ID);
+        zone.setFarmId(1L);
+        zone.setSiteId(1L);
+        zone.setFenceType("sub");
+        com.smartlivestock.ranch.domain.model.Site target =
+                new com.smartlivestock.ranch.domain.model.Site(1L, "target");
+        target.setId(2L);
+        Fence targetBoundary =
+                new Fence(1L, "boundary", rect(28.0, 28.2, 112.0, 112.2), "#FF0000");
+        targetBoundary.setId(3L);
+        targetBoundary.setFarmId(1L);
+        targetBoundary.setSiteId(2L);
+        targetBoundary.setFenceType("boundary");
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(zone));
+        when(siteRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(targetBoundary, zone));
+        when(fenceRepository.save(any(Fence.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        FenceDto result = service.updateSite(1L, FENCE_ID, 2L, null);
+
+        assertEquals(2L, result.siteId());
+        verify(signalRevisionService).bumpFenceGeometry(1L, SignalEventType.FENCE_GEOMETRY_CHANGED, "FENCE", FENCE_ID);
+    }
+
+    @Test
+    void updateSite_rejectsZoneOutsideTargetBoundary() {
+        Fence zone = new Fence(1L, "zone", rect(28.50, 28.55, 112.50, 112.55), "#00FF00");
+        zone.setId(FENCE_ID);
+        zone.setFarmId(1L);
+        zone.setSiteId(1L);
+        zone.setFenceType("sub");
+        com.smartlivestock.ranch.domain.model.Site target =
+                new com.smartlivestock.ranch.domain.model.Site(1L, "target");
+        target.setId(2L);
+        Fence targetBoundary =
+                new Fence(1L, "boundary", rect(28.0, 28.2, 112.0, 112.2), "#FF0000");
+        targetBoundary.setId(3L);
+        targetBoundary.setFarmId(1L);
+        targetBoundary.setSiteId(2L);
+        targetBoundary.setFenceType("boundary");
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(zone));
+        when(siteRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(targetBoundary, zone));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.updateSite(1L, FENCE_ID, 2L, null));
+
+        assertEquals("error.zone.outsideBoundary", ex.getMessage());
+        verify(fenceRepository, never()).save(any());
+    }
+
+    private static List<GpsCoordinate> rect(double latMin, double latMax,
+                                            double lngMin, double lngMax) {
+        return List.of(
+                new GpsCoordinate(BigDecimal.valueOf(latMin), BigDecimal.valueOf(lngMin)),
+                new GpsCoordinate(BigDecimal.valueOf(latMin), BigDecimal.valueOf(lngMax)),
+                new GpsCoordinate(BigDecimal.valueOf(latMax), BigDecimal.valueOf(lngMax)),
+                new GpsCoordinate(BigDecimal.valueOf(latMax), BigDecimal.valueOf(lngMin)));
     }
 }

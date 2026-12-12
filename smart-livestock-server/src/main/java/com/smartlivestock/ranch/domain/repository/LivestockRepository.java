@@ -42,4 +42,13 @@ public interface LivestockRepository {
 
     /** Farms that have at least one active (not deleted) livestock. */
     List<Long> findDistinctFarmIds();
+
+    /** Active livestock assigned to one site. */
+    List<Livestock> findByFarmIdAndSiteId(Long farmId, Long siteId);
+
+    /** Count active livestock assigned to one site. */
+    long countByFarmIdAndSiteId(Long farmId, Long siteId);
+
+    /** Clear site assignment for a site (site disable/delete cascade). */
+    int clearSiteId(Long siteId);
 }

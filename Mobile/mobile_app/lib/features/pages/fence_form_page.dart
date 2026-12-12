@@ -207,7 +207,7 @@ class _FenceFormPageState extends ConsumerState<FenceFormPage> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(AppRoute.fence.path);
+      context.go(AppRoute.fenceSites.path);
     }
   }
 

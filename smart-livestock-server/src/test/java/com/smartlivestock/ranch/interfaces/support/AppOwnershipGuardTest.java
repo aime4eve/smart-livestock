@@ -3,9 +3,11 @@ package com.smartlivestock.ranch.interfaces.support;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.Site;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.tenant.TenantContext;
@@ -43,12 +45,13 @@ class AppOwnershipGuardTest {
     @Mock private LivestockRepository livestockRepository;
     @Mock private FenceRepository fenceRepository;
     @Mock private AlertRepository alertRepository;
+    @Mock private SiteRepository siteRepository;
 
     private AppOwnershipGuard guard;
 
     @BeforeEach
     void setUp() {
-        guard = new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository);
+        guard = new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         TenantContext.setCurrentTenant(TENANT_ID);
     }
 
@@ -86,11 +89,14 @@ class AppOwnershipGuardTest {
         // The echoed id naturally differs between the two calls; the MESSAGE
         // TEMPLATE before it must not — a suffix like "不存在于该牧场" would
         // let a caller enumerate which ids exist in someone else's scope.
-        String unknownTemplate = unknown.getMessage()
-                .substring(0, unknown.getMessage().lastIndexOf(": "));
-        String foreignTemplate = foreign.getMessage()
-                .substring(0, foreign.getMessage().lastIndexOf(": "));
+        String unknownTemplate = templateOf(unknown.getMessage());
+        String foreignTemplate = templateOf(foreign.getMessage());
         assertThat(foreignTemplate).as("message template").isEqualTo(unknownTemplate);
+    }
+
+    private static String templateOf(String message) {
+        int suffix = message.lastIndexOf(": ");
+        return suffix < 0 ? message : message.substring(0, suffix);
     }
 
     @Nested
@@ -180,6 +186,51 @@ class AppOwnershipGuardTest {
             lenient().when(fenceRepository.findById(2L)).thenReturn(Optional.of(inFarmA()));
             assertThatCode(() -> guard.requireFenceInFarm(2L, FARM_B)).doesNotThrowAnyException();
             verifyNoInteractions(fenceRepository);
+        }
+    }
+
+    @Nested
+    class SiteInFarm {
+        private Site inFarmA() {
+            Site s = new Site();
+            s.setId(4L);
+            s.setFarmId(FARM_A);
+            return s;
+        }
+
+        @Test
+        void sameFarm_passes() {
+            when(siteRepository.findById(4L)).thenReturn(Optional.of(inFarmA()));
+            assertThatCode(() -> guard.requireSiteInFarm(4L, FARM_A)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void crossFarm_is404() {
+            when(siteRepository.findById(4L)).thenReturn(Optional.of(inFarmA()));
+            assertNotFound(() -> guard.requireSiteInFarm(4L, FARM_B));
+        }
+
+        @Test
+        void crossFarm_and_unknown_areIndistinguishable() {
+            when(siteRepository.findById(4L)).thenReturn(Optional.of(inFarmA()));
+            when(siteRepository.findById(99L)).thenReturn(Optional.empty());
+            assertIndistinguishable(
+                    () -> guard.requireSiteInFarm(99L, FARM_A),
+                    () -> guard.requireSiteInFarm(4L, FARM_B));
+        }
+
+        @Test
+        void unknownId_is404() {
+            when(siteRepository.findById(99L)).thenReturn(Optional.empty());
+            assertNotFound(() -> guard.requireSiteInFarm(99L, FARM_A));
+        }
+
+        @Test
+        void emptyTenantContext_skipsValidation() {
+            TenantContext.clear(); // platform admin direct login
+            lenient().when(siteRepository.findById(4L)).thenReturn(Optional.of(inFarmA()));
+            assertThatCode(() -> guard.requireSiteInFarm(4L, FARM_B)).doesNotThrowAnyException();
+            verifyNoInteractions(siteRepository);
         }
     }
 

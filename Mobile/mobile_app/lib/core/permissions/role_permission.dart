@@ -7,6 +7,9 @@ class RolePermission {
     return role == UserRole.owner;
   }
 
+  static bool canManageSites(UserRole role) =>
+      role == UserRole.owner || role == UserRole.b2bAdmin;
+
   static bool canAddFence(UserRole role) => canEditFence(role);
 
   static bool canDeleteFence(UserRole role) => canEditFence(role);

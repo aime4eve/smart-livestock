@@ -44,6 +44,7 @@ import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/livest
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/ranch_fence_tab.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/livestock_detail_sheet.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/fence_buffer_layer.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/site_map_layers.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/ranch_summary_tile.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/widgets/health_scene_tile.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -273,6 +274,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
               tileProvider: _tileProvider ?? _PlaceholderTileProvider(),
               urlTemplate: '',
             ),
+            SiteMapLayers(shouldTransform: shouldTransform),
             if (_selectedFenceId == null)
               PolygonLayer<String>(
                 hitNotifier: _fenceTapNotifier,

@@ -1,8 +1,10 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.FenceApplicationService;
+import com.smartlivestock.ranch.application.FenceParticipationService;
 import com.smartlivestock.ranch.application.FenceTrackDraftService;
 import com.smartlivestock.ranch.application.FenceTrackParseService;
+import com.smartlivestock.ranch.application.SiteApplicationService;
 import com.smartlivestock.ranch.application.command.CreateFenceCommand;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.dto.TrackDraftCandidatesDto;
@@ -10,6 +12,7 @@ import com.smartlivestock.ranch.application.dto.TrackDraftSourceDto;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
@@ -93,10 +96,16 @@ class FenceControllerTest {
     private FenceApplicationService fenceApplicationService;
 
     @Mock
+    private FenceParticipationService fenceParticipationService;
+
+    @Mock
     private FenceTrackParseService fenceTrackParseService;
 
     @Mock
     private FenceTrackDraftService fenceTrackDraftService;
+
+    @Mock
+    private SiteApplicationService siteApplicationService;
 
     @Mock
     private IdentityQueryPort identityQueryPort;
@@ -109,6 +118,8 @@ class FenceControllerTest {
 
     @Mock
     private AlertRepository alertRepository;
+    @Mock
+    private SiteRepository siteRepository;
 
     private AnnotationConfigApplicationContext context;
     private MockMvc mvc;
@@ -122,15 +133,16 @@ class FenceControllerTest {
         // Real guard wired to mocked repositories so fence-level ownership
         // assertions below exercise the production check, not a stub.
         AppOwnershipGuard ownershipGuard =
-                new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository);
+                new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         context.registerBean(FenceApplicationService.class, () -> fenceApplicationService);
         context.registerBean(FenceTrackParseService.class, () -> fenceTrackParseService);
         context.registerBean(FenceTrackDraftService.class, () -> fenceTrackDraftService);
+        context.registerBean(SiteApplicationService.class, () -> siteApplicationService);
         context.registerBean(IdentityQueryPort.class, () -> identityQueryPort);
         context.registerBean(AppOwnershipGuard.class, () -> ownershipGuard);
         context.registerBean(FenceController.class, () -> new FenceController(
-                fenceApplicationService, fenceTrackParseService,
-                fenceTrackDraftService, identityQueryPort, ownershipGuard));
+                fenceApplicationService, fenceParticipationService, fenceTrackParseService,
+                fenceTrackDraftService, siteApplicationService, identityQueryPort, ownershipGuard));
         context.refresh();
 
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
@@ -244,7 +256,7 @@ class FenceControllerTest {
                     .thenReturn(new FenceDto(101L, FARM_ID, "北围栏",
                             List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
                             "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, metadata,
-                            null, null, false, false, true, null));
+                            null, null, false, false, true, null, "STATUS_ONLY"));
 
             mvc.perform(post(BASE)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -326,6 +338,22 @@ class FenceControllerTest {
                                     {"name":"北围栏",
                                      "vertices":[{"lat":37.123,"lng":122.654}],
                                      "generationMetadata":{"source":"DEVICE_TRACK"}}"""))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+
+            verifyNoInteractions(fenceApplicationService, identityQueryPort);
+        }
+
+        @Test
+        void workerIsDeniedFenceUpdate() throws Exception {
+            loginAs(9L, "ROLE_WORKER");
+
+            mvc.perform(put(BASE + "/101")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name":"北围栏",
+                                     "vertices":[{"lat":37.123,"lng":122.654}],
+                                     "expectedVersion":1}"""))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
 
@@ -458,7 +486,7 @@ class FenceControllerTest {
                     .thenReturn(new FenceDto(FENCE_ID, OTHER_FARM_ID, "他牧场围栏",
                             List.of(new GpsCoordinate(new BigDecimal("37.123"), new BigDecimal("122.654"))),
                             "#33CC66", true, 1, "boundary", "rectangle", 0.0, 0, null,
-                            null, null, false, false, true, null));
+                            null, null, false, false, true, null, "STATUS_ONLY"));
 
             mvc.perform(get(BASE + "/" + FENCE_ID))
                     .andExpect(status().isOk())
@@ -498,6 +526,23 @@ class FenceControllerTest {
 
             verifyNoInteractions(fenceTrackDraftService);
         }
+    }
+
+    @Test
+    void ownerRemovesBoundaryAndGetsUpdatedSiteDetail() throws Exception {
+        loginAs(9L, "ROLE_OWNER");
+        givenFarmOwned();
+        when(fenceApplicationService.removeBoundary(FARM_ID, 55L)).thenReturn(3L);
+        when(siteApplicationService.getSite(FARM_ID, 3L)).thenReturn(
+                new com.smartlivestock.ranch.application.dto.SiteDetailDto(
+                        3L, "Area", "ACTIVE", null, List.of(), 0L, 0L, false, List.of()));
+
+        mvc.perform(post(BASE + "/55/remove-boundary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(3))
+                .andExpect(jsonPath("$.data.name").value("Area"));
+
+        verify(fenceApplicationService).removeBoundary(FARM_ID, 55L);
     }
 
     // ── Test assembly ────────────────────────────────────────────────

@@ -6125,6 +6125,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'New password must be at least 8 characters and include upper-case, lower-case, digits and special characters';
 
   @override
+  String get errorSiteQuotaExceeded => 'Fence quota exceeded; cannot create';
+
+  @override
+  String get errorFenceInvalidField =>
+      'Request contains a field that is not allowed';
+
+  @override
+  String get errorBoundaryZonesOutside =>
+      'Shrinking the boundary would leave zones outside; rejected';
+
+  @override
+  String get errorFenceDeleteAlertsNotAllowed =>
+      'Physical alert deletion is not allowed on three-level farms';
+
+  @override
   String get loginCopyEnrollmentInfo =>
       'Copy registration info (send to vendor)';
 
@@ -9796,4 +9811,954 @@ class AppLocalizationsEn extends AppLocalizations {
   String deviceQualityMeters(String value) {
     return '$value m';
   }
+
+  @override
+  String get sites => 'ACTIVE 名称唯一；停用可同名新建';
+
+  @override
+  String get fences =>
+      'Boundary/Zone 共用；`status` 对应领域 `Fence.active`（ACTIVE=参与评估），`alert_on_exit`=是否发区域告警；唯一索引条件是 `fence_type=\'boundary\' AND status=\'ACTIVE\'`';
+
+  @override
+  String get livestock => '删除/停用约束使用';
+
+  @override
+  String get fenceSiteTitle => 'Fence alert areas';
+
+  @override
+  String get fenceSiteManage => 'Manage ›';
+
+  @override
+  String get fenceSiteAdd => '+ New';
+
+  @override
+  String get fenceSiteIntro =>
+      'Each area = one safety boundary + 0..N zones. Create the area first, then its boundary and zones.';
+
+  @override
+  String get fenceSiteReadOnly => 'Read-only monitoring';
+
+  @override
+  String get fenceSiteEmptyTitle => 'No fence alert areas yet';
+
+  @override
+  String get fenceSiteEmptyBody => 'Tap \"+ New\" in the top right to start';
+
+  @override
+  String get fenceSiteEmptyForbidden =>
+      'No fence alert areas yet. Contact the farm owner.';
+
+  @override
+  String get fenceSiteDeleteRule =>
+      'Delete rule: an area needs zero zones and zero livestock. A boundary with zones cannot be deleted; remove it to downgrade to a boundary-less area.';
+
+  @override
+  String get fenceSiteRename => 'Rename';
+
+  @override
+  String get fenceSiteName => 'Name';
+
+  @override
+  String get fenceSiteNameHint => 'e.g. Main pasture';
+
+  @override
+  String get fenceSiteNotes => 'Notes (optional)';
+
+  @override
+  String get fenceSiteNotesHint => 'e.g. North pasture, includes water zone';
+
+  @override
+  String get fenceSiteActive => 'Active';
+
+  @override
+  String get fenceSiteStatusDisabled => 'Disabled';
+
+  @override
+  String get fenceSiteBoundary => 'Safety boundary';
+
+  @override
+  String get fenceSiteBoundaryScope => 'Safety boundary · site extent';
+
+  @override
+  String get fenceSiteNoBoundary => 'No safety boundary';
+
+  @override
+  String fenceSiteZoneCount(String n) {
+    return 'Zones ($n)';
+  }
+
+  @override
+  String fenceSiteZoneSummary(String n, String m) {
+    return '$n zones · $m alerting';
+  }
+
+  @override
+  String fenceSiteUnassigned(String n, String m) {
+    return 'Unassigned fences: $n · Unassigned livestock: $m';
+  }
+
+  @override
+  String get fenceSiteNoZones => 'No zones';
+
+  @override
+  String get fenceSiteNoZonesSub => 'Boundary aggregation only';
+
+  @override
+  String get fenceSiteBoundaryParticipation => 'Participation';
+
+  @override
+  String get fenceSiteBoundaryParticipationValue => 'Follows the area status';
+
+  @override
+  String get fenceSiteDisableSub =>
+      'Disabling removes all fences from evaluation and clears livestock assignment';
+
+  @override
+  String get fenceSiteEnableSub => 'Enabling restores fence evaluation';
+
+  @override
+  String get fenceSiteAdjacencySub =>
+      'Adjacency configured; entries are SITE_TRANSFER';
+
+  @override
+  String get fenceSiteAdjacencySubNone =>
+      'No adjacency; entries are cross-site anomalies';
+
+  @override
+  String get fenceSiteBoundaryOverlap => 'Boundary overlap';
+
+  @override
+  String get fenceSiteBoundaryOverlapNone => 'None';
+
+  @override
+  String fenceSiteDeleteBlocked(String zones, String livestock) {
+    return 'Has $zones zones and $livestock livestock; migrate or delete first';
+  }
+
+  @override
+  String get fenceSiteDeleteAvailable =>
+      'No zones or livestock; safe to delete';
+
+  @override
+  String get fenceSiteZoneEmpty =>
+      'No zones yet. Zones are optional; you can add a boundary first.';
+
+  @override
+  String get fenceSiteParticipationNote =>
+      'Zone participation: Alerting = state + zone alerts; Status only = state only; Off = removed from evaluation with geometry kept. Tap the badge to change.';
+
+  @override
+  String get fenceSiteDeleteNote =>
+      'Strict delete: the area needs zero zones and zero livestock; a boundary with zones can only be downgraded.';
+
+  @override
+  String get fenceSiteDeviceQuality => 'Device positioning quality';
+
+  @override
+  String fenceSiteDeviceQualitySummary(String n, String low) {
+    return 'Device quality: $n · $low low confidence';
+  }
+
+  @override
+  String get fenceSiteDeviceQualityNone => 'No device quality data yet';
+
+  @override
+  String get fenceWizardTitle => 'New fence alert area';
+
+  @override
+  String get fenceWizardStepBasic => 'Basics';
+
+  @override
+  String get fenceWizardStepBoundary => 'Safety boundary';
+
+  @override
+  String get fenceWizardStepZones => 'Zones';
+
+  @override
+  String get fenceWizardBasicNote =>
+      'An area has one safety boundary. Configure it next, or skip and add it later.';
+
+  @override
+  String get fenceWizardBoundaryNote =>
+      'Boundary preview (dashed = area extent)';
+
+  @override
+  String fenceWizardBoundaryGenerated(String n) {
+    return 'Boundary preview generated (polygon, $n vertices). You can edit it later in the area detail.';
+  }
+
+  @override
+  String get fenceWizardBoundaryMissing =>
+      'No safety boundary yet: only zone-level evaluation runs; you can add it later.';
+
+  @override
+  String fenceWizardOverlap(String site, String percent) {
+    return 'Overlaps the \"$site\" boundary by about $percent%. Saving is allowed, but overlapping ownership may be ambiguous.';
+  }
+
+  @override
+  String get fenceWizardSkip => 'Skip';
+
+  @override
+  String get fenceWizardZonesNote =>
+      'Zones are optional; add them later in the area detail. A zone must be fully inside the safety boundary.';
+
+  @override
+  String get fenceWizardZoneEmpty =>
+      'No zones yet. Skip, or add them after creation.';
+
+  @override
+  String get fenceWizardNoBoundaryWarning =>
+      'No safety boundary: zone containment is not checked; confirm before saving.';
+
+  @override
+  String get fenceWizardAddZone => '+ Add zone';
+
+  @override
+  String get fenceWizardFinish => 'Create';
+
+  @override
+  String fenceWizardCreated(String name) {
+    return 'Created \"$name\"';
+  }
+
+  @override
+  String get fenceWizardDiscardTitle => 'Discard the new area?';
+
+  @override
+  String get fenceWizardDiscardBody =>
+      'Entered data and added zones will not be saved.';
+
+  @override
+  String get fenceWizardDiscardConfirm => 'Discard';
+
+  @override
+  String get fenceWizardSourceNote => 'Geometry source';
+
+  @override
+  String get fenceZoneAddTitle => 'New zone';
+
+  @override
+  String get fenceZoneEditTitle => 'Edit zone';
+
+  @override
+  String get fenceZoneStepBasic => 'Basics';
+
+  @override
+  String get fenceZoneStepGeometry => 'Geometry & checks';
+
+  @override
+  String get fenceZoneSite => 'Parent area';
+
+  @override
+  String get fenceZoneSiteFromEntry => 'Set by entry point';
+
+  @override
+  String get fenceZoneSiteNote =>
+      'From the wizard the zone is submitted with the area; from the detail it belongs to the current area.';
+
+  @override
+  String fenceZoneSiteCreating(String site) {
+    return '$site (creating)';
+  }
+
+  @override
+  String get fenceZoneChangeSite => 'Change ›';
+
+  @override
+  String get fenceZoneName => 'Name';
+
+  @override
+  String get fenceZoneNameHint => 'e.g. Pasture 3';
+
+  @override
+  String get fenceZoneParticipation => 'Alert participation';
+
+  @override
+  String get fenceZoneModeAlert => 'Alerting';
+
+  @override
+  String get fenceZoneModeStatus => 'Status only (default)';
+
+  @override
+  String get fenceZoneModeOff => 'Off';
+
+  @override
+  String get fenceZoneModeAlertDesc =>
+      'Advances approach/leave state and creates zone alerts';
+
+  @override
+  String get fenceZoneModeStatusDesc => 'Advances state without zone alerts';
+
+  @override
+  String get fenceZoneModeOffDesc =>
+      'Removed from evaluation; geometry kept and can be re-enabled';
+
+  @override
+  String get fenceZoneModeNote =>
+      'Defaults to Status only. Choose Alerting to receive zone alerts; the boundary follows the area status and has no separate setting.';
+
+  @override
+  String get fenceZoneGeometryNote =>
+      'Next choose a geometry source and run containment: the zone must be fully inside the boundary and must not equal it.';
+
+  @override
+  String get fenceZoneBoundaryPreview =>
+      'Boundary preview (dashed = parent boundary; must not exceed)';
+
+  @override
+  String get fenceZoneNeedVertices =>
+      'At least 3 vertices. Use a track and tap \"Use track\", or tap the map in manual mode.';
+
+  @override
+  String fenceZoneInside(String site, String area) {
+    return 'Containment passed: fully inside the \"$site\" boundary · $area ha.';
+  }
+
+  @override
+  String fenceZoneOutside(String n, String site) {
+    return 'Containment failed: $n vertices are outside the \"$site\" boundary; saving is disabled.';
+  }
+
+  @override
+  String get fenceZoneEqual =>
+      'The zone exactly matches the boundary; saving is disabled because zone alerts would duplicate site aggregation. Adjust vertices or shrink the zone.';
+
+  @override
+  String get fenceZoneNoBoundary =>
+      'The parent area has no safety boundary; containment is not checked this time.';
+
+  @override
+  String get fenceZoneAckNoBoundary => 'I understand and want to continue';
+
+  @override
+  String get fenceZoneClipPreview => 'Clip preview';
+
+  @override
+  String get fenceZoneApplyClip => 'Apply clip';
+
+  @override
+  String get fenceZoneCancelClip => 'Cancel';
+
+  @override
+  String fenceZoneClipResult(String site, String area) {
+    return 'Clip preview: the clipped zone is fully inside the \"$site\" boundary · $area ha.';
+  }
+
+  @override
+  String get fenceZoneAdjustVertices => 'Adjust vertices';
+
+  @override
+  String get fenceZoneChangeSiteButton => 'Change area';
+
+  @override
+  String get fenceZoneSave => 'Save zone';
+
+  @override
+  String get fenceZoneSaved => 'Zone saved';
+
+  @override
+  String get fenceZoneAdded => 'Zone added';
+
+  @override
+  String get fenceZoneStaged => 'Zone added (submitted with the area)';
+
+  @override
+  String get fenceZoneDeleted =>
+      'Zone deleted; related alerts were auto-resolved';
+
+  @override
+  String get fenceZoneDeleteTitle => 'Delete zone';
+
+  @override
+  String fenceZoneDeleteBody(String name) {
+    return 'Deleting \"$name\" auto-resolves its unresolved alerts. This cannot be undone.';
+  }
+
+  @override
+  String get fenceZoneUseTrack => 'Use track to generate zone';
+
+  @override
+  String get fenceZoneRegenerateTrack => 'Regenerate zone';
+
+  @override
+  String get fenceZoneDeviceTrack => 'Device 154 · last 24h';
+
+  @override
+  String get fenceZoneDeviceTrackSub => '128 fixes · simplified';
+
+  @override
+  String get fenceZonePhoneTrack => 'Phone track · last 7 days';
+
+  @override
+  String get fenceZonePhoneTrackSub => '86 fixes · simplified';
+
+  @override
+  String get fenceZoneManualTrack => 'Manual drawing';
+
+  @override
+  String get fenceZoneManualSub =>
+      'Tap the map to add at least 3 vertices; drag to adjust';
+
+  @override
+  String get fenceZoneUndoPoint => 'Undo last point';
+
+  @override
+  String get fenceZoneClearPoints => 'Clear';
+
+  @override
+  String get fenceZoneGpxTitle => 'Import GPX / XLSX';
+
+  @override
+  String get fenceZoneGpxSub => 'Supports RTK handheld XLSX and GPX';
+
+  @override
+  String get fenceZoneGpxChoose => 'Choose track file';
+
+  @override
+  String get fenceZoneGpxImported => 'Sample track imported';
+
+  @override
+  String get fenceZoneGpxTitleDialog => 'Import GPX track';
+
+  @override
+  String get fenceZoneGpxNote =>
+      'Supports RTK XLSX (name in column A, coordinates in H) and GPX trkpt/rtept in WGS-84.';
+
+  @override
+  String get fenceZoneGpxFile => 'demo-pasture.gpx';
+
+  @override
+  String get fenceZoneGpxFileSub => '24 points · sample file';
+
+  @override
+  String get fenceZoneGpxSelected => 'Selected';
+
+  @override
+  String get fenceZoneGpxImport => 'Import';
+
+  @override
+  String get fenceZoneChangeSiteTitle => 'Change parent area';
+
+  @override
+  String get fenceZoneChangeSiteNote =>
+      'After moving, containment is re-checked against the new boundary.';
+
+  @override
+  String get fenceZoneChangedSite =>
+      'Parent area changed; re-check containment';
+
+  @override
+  String fenceZoneSmallFence(String r) {
+    return 'This fence is small (D ≥ R, R≈${r}m), so approach alerts are unavailable; only just-left and far remain.';
+  }
+
+  @override
+  String get fenceZoneParticipationTitle => 'Zone alert participation';
+
+  @override
+  String fenceZoneParticipationCurrent(String name, String mode) {
+    return '\"$name\" is currently: $mode.';
+  }
+
+  @override
+  String fenceZoneModeSwitchTitle(String mode) {
+    return 'Switch to $mode?';
+  }
+
+  @override
+  String get fenceZoneModeDowngradeStatus =>
+      'Turning off zone alerts auto-resolves unresolved ones; state still advances.';
+
+  @override
+  String get fenceZoneModeDowngradeOff =>
+      'Disabling removes the zone from evaluation and auto-resolves unresolved alerts; geometry and history are kept.';
+
+  @override
+  String get fenceZoneModeDowngradeStatusTitle => 'Switch to status-only?';
+
+  @override
+  String get fenceZoneModeDowngradeOffTitle => 'Switch to not participating?';
+
+  @override
+  String fenceZoneModeSwitched(String mode) {
+    return 'Switched to $mode';
+  }
+
+  @override
+  String get fenceZoneModeSwitch => 'Switch';
+
+  @override
+  String get fenceBoundaryEditTitle => 'Edit safety boundary';
+
+  @override
+  String get fenceBoundaryConfigTitle => 'Configure safety boundary';
+
+  @override
+  String fenceBoundaryNote(String site) {
+    return 'This boundary defines \"$site\". An area has exactly one boundary. Drag any polygon vertex; saving re-checks every zone.';
+  }
+
+  @override
+  String get fenceBoundaryMapHint => 'Safety boundary · drag vertices';
+
+  @override
+  String get fenceBoundaryAddVertex => '+ Add vertex';
+
+  @override
+  String get fenceBoundaryDeleteVertex => '− Delete vertex';
+
+  @override
+  String get fenceBoundaryReset => 'Reset to default';
+
+  @override
+  String get fenceBoundaryResetToast => 'Reset to the default polygon';
+
+  @override
+  String fenceBoundaryVertexCount(String n) {
+    return '$n vertices. Adding inserts the midpoint of the longest edge; keep at least 3.';
+  }
+
+  @override
+  String get fenceBoundaryMinVertices => 'Keep at least 3 vertices';
+
+  @override
+  String get fenceBoundaryMaxVertices => 'At most 12 vertices';
+
+  @override
+  String get fenceBoundaryAffected => 'Affected zones';
+
+  @override
+  String get fenceBoundaryInRange => 'Inside';
+
+  @override
+  String get fenceBoundaryWillCross => 'Will be outside';
+
+  @override
+  String get fenceBoundaryEqual => 'Matches boundary';
+
+  @override
+  String fenceBoundaryRevalidateOk(String n) {
+    return 'All $n zones remain fully inside; ready to save.';
+  }
+
+  @override
+  String fenceBoundaryRevalidateBad(
+    String inside,
+    String outside,
+    String names,
+  ) {
+    return 'After saving: $inside zones stay inside, $outside will be outside or match the boundary ($names). Saving is blocked; adjust the boundary or zones first.';
+  }
+
+  @override
+  String get fenceBoundaryNoZones =>
+      'No zones; adjust freely. The new extent applies immediately after saving.';
+
+  @override
+  String get fenceBoundarySave => 'Save & re-check';
+
+  @override
+  String get fenceBoundarySaved => 'Safety boundary saved and re-checked';
+
+  @override
+  String get fenceBoundaryRemove => 'Remove boundary & downgrade';
+
+  @override
+  String get fenceBoundaryDelete => 'Delete boundary';
+
+  @override
+  String get fenceBoundaryRemoveTitle =>
+      'Remove the safety boundary and downgrade?';
+
+  @override
+  String fenceBoundaryRemoveBody(String site, String n) {
+    return '\"$site\" becomes a boundary-less area; its $n zones remain and only zone-level evaluation runs.';
+  }
+
+  @override
+  String get fenceBoundaryDeleteTitle => 'Delete the safety boundary?';
+
+  @override
+  String get fenceBoundaryDeleteBody =>
+      'The area will run zone-level evaluation only; you can configure a boundary later.';
+
+  @override
+  String get fenceBoundaryRemoved =>
+      'Boundary removed; downgraded to a boundary-less area';
+
+  @override
+  String get fenceBoundaryDeleted => 'Safety boundary deleted';
+
+  @override
+  String fenceBoundaryOverlap(String site, String percent) {
+    return 'Overlaps the \"$site\" boundary by about $percent%. Saving is allowed, but ownership may be ambiguous.';
+  }
+
+  @override
+  String fenceBoundaryStatus(String area) {
+    return 'OK · $area ha';
+  }
+
+  @override
+  String get fenceBoundaryNoBoundaryStatus => 'No boundary · zone-level only';
+
+  @override
+  String get fenceBoundaryD => 'Alert band D';
+
+  @override
+  String get fenceBoundaryDValue => '50 m';
+
+  @override
+  String get fenceBoundaryZones => 'Zones';
+
+  @override
+  String get fenceAdjacencyTitle => 'Area adjacency';
+
+  @override
+  String get fenceAdjacencyNote =>
+      'Adjacent = entering from outside home is SITE_TRANSFER (WARNING); without adjacency it is CROSS_SITE_ANOMALY (CRITICAL).';
+
+  @override
+  String get fenceAdjacencyAdd => '+ Add adjacency';
+
+  @override
+  String get fenceAdjacencyA => 'Area A';
+
+  @override
+  String get fenceAdjacencyB => 'Area B';
+
+  @override
+  String get fenceAdjacencySave => 'Save adjacency';
+
+  @override
+  String get fenceAdjacencyRemove => 'Remove';
+
+  @override
+  String get fenceAdjacencyEmpty =>
+      'No adjacency yet. Without it, cross-area entries are CRITICAL anomalies.';
+
+  @override
+  String get fenceAdjacencySaved => 'Adjacency saved';
+
+  @override
+  String get fenceAdjacencyRemoved => 'Adjacency removed';
+
+  @override
+  String get fenceAdjacencyDuplicate => 'This adjacency already exists';
+
+  @override
+  String get fenceAdjacencySelf => 'Cannot select the same area twice';
+
+  @override
+  String get fenceAdjacencyNeedTwo => 'At least two areas are required';
+
+  @override
+  String get fenceAdjacencyDeleted => 'Deleted';
+
+  @override
+  String get fenceSiteDisableTitle => 'Disable the area?';
+
+  @override
+  String get fenceSiteDisableBody =>
+      'Disabling removes every fence in the area from evaluation and clears livestock assignment; it can be re-enabled.';
+
+  @override
+  String get fenceSiteEnableTitle => 'Enable the area?';
+
+  @override
+  String get fenceSiteEnableBody =>
+      'Enabling restores evaluation from the next position fix.';
+
+  @override
+  String get fenceSiteDeleteTitle => 'Delete the area?';
+
+  @override
+  String fenceSiteDeleteBody(String name) {
+    return '\"$name\" has no zones or livestock. Deletion cannot be undone.';
+  }
+
+  @override
+  String get fenceSiteDeleteBlockedTitle => 'Cannot delete yet';
+
+  @override
+  String fenceSiteDeleteBlockedBody(
+    String name,
+    String zones,
+    String livestock,
+  ) {
+    return '\"$name\" has $zones zones and $livestock livestock. Migrate or delete zones, move livestock, or disable the area instead.';
+  }
+
+  @override
+  String get fenceSiteDeleted => 'Area deleted';
+
+  @override
+  String get fenceSiteDisabledToast => 'Area disabled';
+
+  @override
+  String get fenceSiteEnabledToast => 'Area enabled';
+
+  @override
+  String get fenceSiteRenameTitle => 'Edit fence alert area';
+
+  @override
+  String get fenceSiteRenameNote =>
+      'Renaming does not affect the boundary, zones, or alert history.';
+
+  @override
+  String get fenceSiteRenamed => 'Name saved';
+
+  @override
+  String get fenceSiteNameEmpty => 'Name cannot be empty';
+
+  @override
+  String get fenceSiteCreateForbidden => 'Create from Fence alert areas';
+
+  @override
+  String get commonPrevious => 'Back';
+
+  @override
+  String get commonSwitch => 'Switch';
+
+  @override
+  String get commonDiscard => 'Discard';
+
+  @override
+  String get commonGotIt => 'Got it';
+
+  @override
+  String get fenceSiteTileSites => 'Alert areas';
+
+  @override
+  String fenceSiteTileSitesSub(String n) {
+    return '$n zones';
+  }
+
+  @override
+  String get fenceSiteTileLivestock => 'Livestock';
+
+  @override
+  String fenceSiteTileLivestockSubGps(String n) {
+    return '$n without GPS';
+  }
+
+  @override
+  String get fenceSiteTileAlerts => 'Alerts';
+
+  @override
+  String get fenceSiteTileAlertsPending => 'Pending';
+
+  @override
+  String get fenceSiteTileAlertsClear => 'No alerts';
+
+  @override
+  String get commonRename => 'Rename';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String fenceSiteQuotaUsage(String used, String limit) {
+    return 'Used $used/$limit';
+  }
+
+  @override
+  String get fenceWizardNameRequired => 'Enter an alert area name';
+
+  @override
+  String get fenceZoneModeHintAlert => 'Zone alerts on';
+
+  @override
+  String get fenceZoneModeHintStatus => 'Status only';
+
+  @override
+  String get fenceZoneModeHintOff => 'Removed from evaluation';
+
+  @override
+  String fenceSiteLivestockCount(String n) {
+    return '$n livestock';
+  }
+
+  @override
+  String fenceSiteBoundaryLine(String area) {
+    return '$area ha · D=50m · OK';
+  }
+
+  @override
+  String get fenceSiteNoBoundaryLineTitle => 'No safety boundary';
+
+  @override
+  String get fenceSiteNoBoundaryLineSub => 'Zone-level only';
+
+  @override
+  String get fenceSiteEmptyMonitor =>
+      'No alert areas yet. Tap \"Manage ›\" to configure.';
+
+  @override
+  String get fenceSiteBoundaryNormalPill => 'Boundary OK';
+
+  @override
+  String get fenceSiteBoundaryMissingPill => 'No boundary';
+
+  @override
+  String get fenceSiteBoundaryScopeNote => '(one per area; defines the extent)';
+
+  @override
+  String get fenceBoundaryLegendEditing => 'Editing boundary';
+
+  @override
+  String get fenceZoneNoOtherSite => 'No other area to move to';
+
+  @override
+  String get fenceZoneClipEmpty =>
+      'Clipping left no valid area; adjust vertices';
+
+  @override
+  String get fenceAdjacencyModalNote =>
+      'Adjacency only changes cross-area severity: adjacent = WARNING, otherwise CRITICAL.';
+
+  @override
+  String get fenceZoneStagedDeleteTitle => 'Delete zone';
+
+  @override
+  String fenceZoneStagedDeleteBody(String name) {
+    return 'Deleting \"$name\" removes it from this draft; saved data is unaffected.';
+  }
+
+  @override
+  String get fenceZoneStagedDeleted => 'Zone removed from the draft';
+
+  @override
+  String get fenceAdjacencySelectTwo => 'Choose two alert areas';
+
+  @override
+  String get fenceZoneClipNoBoundary =>
+      'No safety boundary; no clipping needed';
+
+  @override
+  String get fenceZoneClipApplied => 'Clip applied';
+
+  @override
+  String get fenceZoneAdjustHint =>
+      'Drag the red vertices back inside the boundary';
+
+  @override
+  String get fenceBoundaryGpxImported => 'Boundary track imported';
+
+  @override
+  String get fenceBoundaryNoZonesShort => 'No zones currently';
+
+  @override
+  String fenceSitePillZones(String n) {
+    return 'Zones $n';
+  }
+
+  @override
+  String fenceSitePillZonesParticipating(String n, String m) {
+    return 'Zones $n · $m alerting';
+  }
+
+  @override
+  String fenceSitePillLivestock(String n) {
+    return 'Livestock $n';
+  }
+
+  @override
+  String fenceSitePillAlerts(String n) {
+    return 'Alerts $n';
+  }
+
+  @override
+  String get fenceSitePillAdjacency => 'Adjacent';
+
+  @override
+  String get fenceSitePillAdjacencyNone => 'No adjacency';
+
+  @override
+  String fenceSiteSubtitleBoundary(String area) {
+    return 'Safety boundary · $area ha';
+  }
+
+  @override
+  String get fenceZoneModeBadgeStatus => 'Status only';
+
+  @override
+  String get fenceZoneSourceSelected => 'Selected';
+
+  @override
+  String get fenceZoneSourceGenerated => 'Generated';
+
+  @override
+  String get fenceZoneSourceImported => 'Imported';
+
+  @override
+  String get fenceZoneSourceUnselected => 'Not selected';
+
+  @override
+  String fenceZoneVertexCountShort(String n) {
+    return '$n vertices';
+  }
+
+  @override
+  String get fenceBoundaryLegendOutside => 'Outside vertices';
+
+  @override
+  String get fenceSiteSettingDisable => 'Disable area';
+
+  @override
+  String get fenceSiteSettingEnable => 'Enable area';
+
+  @override
+  String get fenceSiteSettingDelete => 'Delete area';
+
+  @override
+  String fenceSiteBoundaryOverlapValue(String percent) {
+    return 'Overlaps another boundary by about $percent%';
+  }
+
+  @override
+  String fenceSiteZoneCountShort(String n) {
+    return '$n';
+  }
+
+  @override
+  String get fenceBoundaryRemoveConfirm => 'Remove & downgrade';
+
+  @override
+  String get fenceAdjacencyAddTitle => 'Add adjacency';
+
+  @override
+  String get fenceZoneChangeBasic => 'Change ›';
+
+  @override
+  String fenceZoneCrossing(String Site) {
+    return 'Zone edges cross the \"$Site\" boundary (concave notch); saving is disabled.';
+  }
+
+  @override
+  String fenceSiteQuotaExceeded(String used, String limit) {
+    return 'Quota exceeded; cannot create ($used/$limit used)';
+  }
+
+  @override
+  String get fenceZoneClipConcaveUnsupported =>
+      'Concave boundaries do not support clip preview in this prototype; adjust vertices or change the area.';
+
+  @override
+  String fenceZoneMigrationSaved(String site) {
+    return 'Zone moved to \"$site\"';
+  }
+
+  @override
+  String get fenceSourceDevice => 'Device track';
+
+  @override
+  String get fenceSourcePhone => 'Phone track';
+
+  @override
+  String get fenceSourceManual => 'Manual drawing';
+
+  @override
+  String get fenceSourceGpx => 'Import GPX';
 }

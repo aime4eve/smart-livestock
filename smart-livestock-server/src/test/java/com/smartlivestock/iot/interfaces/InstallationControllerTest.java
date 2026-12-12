@@ -10,6 +10,7 @@ import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.iot.interfaces.support.AppResourceOwnershipGuard;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
@@ -91,6 +92,8 @@ class InstallationControllerTest {
 
     @Mock
     private AlertRepository alertRepository;
+    @Mock
+    private SiteRepository siteRepository;
 
     private MockMvc mvc;
 
@@ -99,8 +102,7 @@ class InstallationControllerTest {
         LocaleContextHolder.setLocale(Locale.ENGLISH); // stable message assertions
         AppResourceOwnershipGuard iotGuard = new AppResourceOwnershipGuard(
                 deviceRepository, installationRepository, deviceLicenseRepository, ranchQueryPort);
-        AppOwnershipGuard ranchGuard = new AppOwnershipGuard(
-                livestockRepository, fenceRepository, alertRepository);
+        AppOwnershipGuard ranchGuard = new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
                 new MessageResolver(testMessageSource()));
         mvc = MockMvcBuilders.standaloneSetup(new InstallationController(

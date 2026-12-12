@@ -20,6 +20,7 @@ import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.domain.service.BufferPolygonCalculator;
 import com.smartlivestock.ranch.domain.service.FenceLivestockCounter;
 import com.smartlivestock.ranch.domain.service.SignedDistanceService;
+import com.smartlivestock.ranch.application.service.FenceGeometryValidator;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -52,6 +53,7 @@ public class FenceApplicationService {
     private final FenceValidationApplicationService fenceValidationApplicationService;
     private final SignedDistanceService signedDistanceService;
     private final FenceAlertInvalidationService fenceAlertInvalidationService;
+    private final FenceGeometryValidator fenceGeometryValidator;
     private final com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
@@ -62,6 +64,7 @@ public class FenceApplicationService {
     @Transactional
     public FenceDto createFence(CreateFenceCommand command) {
         validateVertices(command.vertices());
+        fenceGeometryValidator.validateFence(command.vertices());
         Fence fence = new Fence(command.farmId(), command.name(), command.vertices(), command.color());
         if (command.fenceType() != null) {
             validateFenceRole(command.fenceType());
@@ -69,12 +72,25 @@ public class FenceApplicationService {
         }
         fence.setShape(command.shape() == null ? "polygon" : validateShape(command.shape()));
         fence.setGenerationMetadata(serializeGenerationMetadata(command.generationMetadata()));
+        fence.setAlertOnExit(command.alertOnExit());
         // Issue #78: fences.site_id is NOT NULL; the create path used to leave
         // it null, so every POST /fences failed with a 409 (found on dev during
         // the P2 walkthrough).
         com.smartlivestock.ranch.domain.model.Site site =
                 resolveSite(command.farmId(), command.siteId());
         fence.setSiteId(site.getId());
+        if ("boundary".equals(fence.getFenceType()) && command.alertOnExit()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+        }
+        if (!"boundary".equals(fence.getFenceType())) {
+            fenceRepository.findByFarmId(command.farmId()).stream()
+                    .filter(existing -> existing.isActive()
+                            && "boundary".equals(existing.getFenceType())
+                            && site.getId().equals(existing.getSiteId()))
+                    .findFirst()
+                    .ifPresent(boundary -> fenceGeometryValidator
+                            .requireZoneInsideBoundary(boundary.getVertices(), command.vertices()));
+        }
         if ("boundary".equals(fence.getFenceType())) {
             boolean boundaryExists = fenceRepository.findByFarmId(command.farmId()).stream()
                     .anyMatch(existing -> existing.isActive()
@@ -114,7 +130,7 @@ public class FenceApplicationService {
     @Transactional(readOnly = true)
     public FenceDto getFence(Long id, Long livestockId) {
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         Livestock livestock = loadLivestock(fence.getFarmId(), livestockId);
         return FenceDto.from(fence, 0, realtimeDistance(fence, livestock));
     }
@@ -170,7 +186,7 @@ public class FenceApplicationService {
                     .orElseThrow();
         }
         com.smartlivestock.ranch.domain.model.Site created = siteRepository.save(
-                new com.smartlivestock.ranch.domain.model.Site(farmId, "默认场区"));
+                new com.smartlivestock.ranch.domain.model.Site(farmId, "默认围栏预警区域"));
         if (created == null || created.getId() == null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.siteRequired");
         }
@@ -211,14 +227,65 @@ public class FenceApplicationService {
     }
 
     @Transactional
+    public FenceDto updateSite(Long farmId, Long fenceId, Long siteId, Integer expectedVersion) {
+        Fence fence = fenceRepository.findById(fenceId)
+                .filter(f -> farmId.equals(f.getFarmId()))
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        if (isBoundary(fence)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+        }
+        if (expectedVersion != null && fence.getVersion() != expectedVersion) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.fence.versionConflict");
+        }
+        com.smartlivestock.ranch.domain.model.Site target = siteRepository.findById(siteId)
+                .filter(site -> farmId.equals(site.getFarmId()) && site.isActive())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.siteNotFound"));
+        fenceRepository.findByFarmId(farmId).stream()
+                .filter(existing -> existing.isActive()
+                        && "boundary".equals(existing.getFenceType())
+                        && target.getId().equals(existing.getSiteId()))
+                .findFirst()
+                .ifPresent(boundary -> fenceGeometryValidator
+                        .requireZoneInsideBoundary(boundary.getVertices(), fence.getVertices()));
+        fence.setSiteId(target.getId());
+        Fence saved = fenceRepository.save(fence);
+        if (isThreeLevel(farmId)) {
+            fenceAlertInvalidationService.invalidateGeometry(saved);
+        }
+        signalRevisionService.bumpStatus(farmId, SignalEventType.FENCE_SIGNAL_CHANGED, "FENCE", fenceId);
+        signalRevisionService.bumpFenceGeometry(farmId, SignalEventType.FENCE_GEOMETRY_CHANGED, "FENCE", fenceId);
+        log.info("audit.zone.siteTransfer farmId={} fenceId={} siteId={}", farmId, fenceId, siteId);
+        return FenceDto.from(saved);
+    }
+
+    @Transactional
     public FenceDto updateFence(Long id, UpdateFenceCommand command) {
         validateVertices(command.vertices());
+        fenceGeometryValidator.validateFence(command.vertices());
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        if (isBoundary(fence)) {
+            java.util.List<java.util.List<GpsCoordinate>> childZones =
+                    fenceRepository.findByFarmId(fence.getFarmId()).stream()
+                            .filter(zone -> !isBoundary(zone) && fence.getSiteId() != null
+                                    && fence.getSiteId().equals(zone.getSiteId()))
+                            .map(Fence::getVertices)
+                            .toList();
+            fenceGeometryValidator.requireZonesInsideBoundary(command.vertices(), childZones);
+        } else {
+            fenceRepository.findByFarmId(fence.getFarmId()).stream()
+                    .filter(existing -> existing.isActive()
+                            && "boundary".equals(existing.getFenceType())
+                            && fence.getSiteId() != null
+                            && fence.getSiteId().equals(existing.getSiteId()))
+                    .findFirst()
+                    .ifPresent(boundary -> fenceGeometryValidator
+                            .requireZoneInsideBoundary(boundary.getVertices(), command.vertices()));
+        }
 
         if (command.expectedVersion() != null && fence.getVersion() != command.expectedVersion()) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
-                    String.format("版本冲突: 期望 %d, 实际 %d", command.expectedVersion(), fence.getVersion()));
+                    "error.fence.versionConflict");
         }
 
         fence.setName(command.name());
@@ -245,7 +312,7 @@ public class FenceApplicationService {
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
-                    String.format("版本冲突: 围栏已被其他人修改，请刷新后重试"));
+                    "error.fence.versionConflict");
         }
     }
 
@@ -254,7 +321,7 @@ public class FenceApplicationService {
                                       String name, String color, String shape, int version) {
         validateVertices(vertices);
         Fence fence = fenceRepository.findById(id)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
         fence.setName(name);
         fence.setVertices(vertices);
         fence.setColor(color);
@@ -279,7 +346,7 @@ public class FenceApplicationService {
             return FenceDto.from(saved);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
-                    String.format("版本冲突: 围栏已被其他人修改，请刷新后重试"));
+                    "error.fence.versionConflict");
         }
     }
 
@@ -300,10 +367,61 @@ public class FenceApplicationService {
      */
     @Transactional
     public FenceDeletionResult deleteFence(Long id, boolean deleteAlerts) {
-        if (fenceRepository.findById(id).isEmpty()) {
-            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "围栏不存在: " + id);
+        Fence fence = fenceRepository.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        if (deleteAlerts && isThreeLevel(fence.getFarmId())) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.deleteAlertsNotAllowed");
         }
-        Fence fence = fenceRepository.findById(id).orElseThrow();
+        String resolvedType = isBoundary(fence) ? "FENCE_DISABLED" : "ZONE_DELETED";
+        if (isBoundary(fence)) {
+            requireNoZones(fence);
+        }
+        return doDelete(fence, deleteAlerts, resolvedType);
+    }
+
+    /** P4: delete one zone; its ACTIVE rows are auto-resolved as ZONE_DELETED. */
+    @Transactional
+    public FenceDeletionResult deleteZone(Long id) {
+        Fence fence = fenceRepository.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        if (isBoundary(fence)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.boundary.hasZones");
+        }
+        return doDelete(fence, false, "ZONE_DELETED");
+    }
+
+    /** P4: delete a boundary only when it has no zones. */
+    @Transactional
+    public FenceDeletionResult deleteBoundary(Long id) {
+        Fence fence = fenceRepository.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        if (!isBoundary(fence)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.fence.invalidField");
+        }
+        requireNoZones(fence);
+        return doDelete(fence, false, "FENCE_DISABLED");
+    }
+
+    /**
+     * P4: remove a boundary and downgrade the site; zones stay.
+     *
+     * @return the site id the removed boundary belonged to
+     */
+    @Transactional
+    public Long removeBoundary(Long farmId, Long fenceId) {
+        Fence boundary = fenceRepository.findById(fenceId)
+                .filter(f -> farmId.equals(f.getFarmId()))
+                .filter(this::isBoundary)
+                .orElseThrow(() -> new ApiException(
+                        ErrorCode.RESOURCE_NOT_FOUND, "error.fence.notFound"));
+        Long siteId = boundary.getSiteId();
+        doDelete(boundary, false, "FENCE_DISABLED");
+        log.info("audit.boundary.remove farmId={} siteId={} fenceId={}", farmId, siteId, fenceId);
+        return siteId;
+    }
+
+    private FenceDeletionResult doDelete(Fence fence, boolean deleteAlerts, String resolvedType) {
+        Long id = fence.getId();
         Long farmId = fence.getFarmId();
         int abortedSessions = fenceValidationApplicationService
                 .abortSessionsForFenceDeletion(farmId, id);
@@ -312,18 +430,14 @@ public class FenceApplicationService {
             alertRepository.deleteReadStatusByFenceId(id);
             deletedAlerts = alertRepository.deleteByFenceId(id);
         } else {
-            // §4.9: a kept history must not leave ACTIVE rows behind a deleted
-            // fence; resolve them before the reference is detached.
             if (isThreeLevel(farmId)) {
-                fenceAlertInvalidationService.resolveAll(id, "FENCE_DISABLED");
+                fenceAlertInvalidationService.resolveAll(id, resolvedType);
             }
             alertRepository.clearFenceReference(id);
         }
         fenceZoneRepository.deleteByFenceId(id);
         fenceRepository.deleteById(id);
         try {
-            // Flush inside this transaction so a constraint added by a future
-            // migration fails fast (and predictably) instead of at commit.
             fenceRepository.flush();
         } catch (DataIntegrityViolationException e) {
             log.warn("Fence {} still referenced after delete; aborting transaction", id, e);
@@ -334,6 +448,19 @@ public class FenceApplicationService {
         signalRevisionService.bumpFenceGeometry(
                 farmId, SignalEventType.FENCE_GEOMETRY_CHANGED, "FENCE", id);
         return new FenceDeletionResult(deletedAlerts, abortedSessions);
+    }
+
+    private void requireNoZones(Fence boundary) {
+        boolean hasZones = fenceRepository.findByFarmId(boundary.getFarmId()).stream()
+                .anyMatch(f -> !isBoundary(f) && boundary.getSiteId() != null
+                        && boundary.getSiteId().equals(f.getSiteId()));
+        if (hasZones) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "error.boundary.hasZones");
+        }
+    }
+
+    private boolean isBoundary(Fence fence) {
+        return "boundary".equals(fence.getFenceType());
     }
 
     /**

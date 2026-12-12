@@ -189,7 +189,7 @@ class _ValidationWizardPageState extends ConsumerState<ValidationWizardPage> {
 
   Future<void> _openFenceForm() async {
     final l10n = AppLocalizations.of(context)!;
-    await context.push(AppRoute.fenceForm.path);
+    await context.push(AppRoute.fenceSites.path);
     if (!mounted) return;
     await ref
         .read(fenceValidationWizardControllerProvider.notifier)

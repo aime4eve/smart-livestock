@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围栏预警区域 · 可操作高保真原型（issue #78 / P4-T0）</title>
+<style>
+:root{
+  --primary:#2F6B3B;--primary-dark:#244F2D;--primary-soft:#E3F0E4;
+  --surface:#F8F6F0;--surface-alt:#FFFFFF;--surface-muted:#F2F0EA;--border:#D7D2C6;
+  --text-primary:#263126;--text-secondary:#617061;
+  --success:#4C9A5F;--success-strong:#2F7D44;--success-soft:#E4F3E8;
+  --warning:#D28A2D;--warning-strong:#B36A16;--warning-soft:#FFF2DE;--warning-ink:#7A4308;
+  --danger:#C2564B;--danger-strong:#B3352C;--danger-soft:#FBE8E6;
+  --info:#4A7F9D;--info-strong:#315F79;--info-soft:#E7F1F6;
+  --sp-sm:8px;--sp-md:12px;--sp-lg:16px;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  --shadow-card:0 1px 3px rgba(38,49,38,.06),0 1px 2px rgba(38,49,38,.04);
+  --shadow-elev:0 4px 16px rgba(38,49,38,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"NotoSansSC","Noto Sans SC","PingFang SC","Segoe UI",Roboto,sans-serif;background:#E0DDD6;color:var(--text-primary);min-height:100vh;padding:24px}
+.page-head{max-width:1280px;margin:0 auto 4px;text-align:center}
+.page-head h1{font-size:20px;font-weight:800;color:var(--primary-dark)}
+.page-head p{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.6;max-width:1020px;margin-left:auto;margin-right:auto}
+.demo-shell{display:flex;gap:30px;align-items:flex-start;justify-content:center;margin:18px auto 0;max-width:1280px;flex-wrap:wrap}
+.guide{width:290px;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card);padding:16px}
+.guide h2{font-size:13px;font-weight:800;color:var(--primary-dark);margin-bottom:8px}
+.guide ol{padding-left:18px;font-size:11px;line-height:1.7;color:var(--text-secondary)}
+.guide li{margin-bottom:7px}
+.guide li b{color:var(--text-primary)}
+.guide .hint{background:var(--primary-soft);border-radius:var(--r-sm);padding:8px;font-size:10px;line-height:1.55;color:var(--primary-dark);margin:10px 0}
+.guide .btn{width:100%;margin-top:4px}
+.phone{width:390px;height:844px;background:var(--surface);border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1a1a1a,0 0 0 9px #2a2a2a,0 20px 50px rgba(0,0,0,.25);position:relative;display:flex;flex-direction:column;flex-shrink:0}
+.status-bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;flex-shrink:0;position:relative;z-index:20}
+.status-bar .right{display:flex;gap:5px;font-size:11px}
+#screen{flex:1;position:relative;overflow:hidden;min-height:0}
+.home-bar{height:21px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:20}
+.home-bar i{display:block;width:134px;height:5px;border-radius:3px;background:var(--text-primary);opacity:.85}
+.page{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:0 14px 18px}
+.scroll::-webkit-scrollbar{width:0}
+.appbar{padding:2px 14px 8px;display:flex;align-items:center;gap:8px;flex-shrink:0;position:relative;z-index:5;min-height:48px}
+.appbar h1{font-size:17px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .back{font-size:20px;color:var(--text-primary);width:40px;height:44px;display:flex;align-items:center;justify-content:center;margin-left:-10px;flex-shrink:0}
+.appbar .spacer{flex:1}
+.appbar .action{font-size:13px;font-weight:800;color:var(--primary);padding:2px 4px;min-width:40px;height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.farm-switch{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--primary-dark);background:var(--primary-soft);border:1px solid #cfe0d0;border-radius:var(--r-pill);padding:5px 8px;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* map */
+.map{position:absolute;inset:0;background:linear-gradient(160deg,#DCE8D5,#C9DCC0);overflow:hidden}
+.map svg{width:100%;height:100%;display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(38,49,38,.16);display:flex;flex-direction:column;z-index:4;overflow:hidden}
+.sheet.half{height:56%}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:8px auto 4px;flex-shrink:0}
+.tabs{display:flex;gap:4px;padding:2px 14px 8px;flex-shrink:0}
+.tab{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--text-secondary);padding:7px 6px;border-radius:var(--r-pill);background:var(--surface-alt);border:1px solid var(--border)}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.sheet-scroll{flex:1;overflow-y:auto;padding:0 14px 14px}
+.sheet-scroll::-webkit-scrollbar{width:0}
+.tiles{display:flex;gap:7px;margin-bottom:11px}
+.tile{flex:1;border-radius:10px;padding:8px 9px;background:var(--surface-alt);border:1px solid var(--border)}
+.tile.primary{background:linear-gradient(140deg,#1C3F25,#2F6B3B);border-color:transparent;color:#fff}
+.tile.danger{background:var(--danger-soft);border-color:#efcac6}
+.tile .k{font-size:9px;font-weight:700;opacity:.8}.tile .v{font-size:18px;font-weight:800;margin-top:1px}.tile .s{font-size:9px;margin-top:1px;opacity:.85}
+.sec-head{display:flex;align-items:center;gap:6px;margin:12px 0 7px}
+.sec-head .dot{width:3px;height:12px;border-radius:2px;background:var(--primary);flex-shrink:0}
+.sec-head .t{font-size:13px;font-weight:800;white-space:nowrap}
+.sec-head .sub{margin-left:auto;font-size:10px;color:var(--text-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-action{font-size:10px;font-weight:800;color:var(--primary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-pill);padding:4px 8px;white-space:nowrap;flex-shrink:0;cursor:pointer}
+.site-block{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-card);margin-bottom:8px;overflow:hidden}
+.site-head{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--border)}
+.site-ico{width:26px;height:26px;border-radius:8px;background:var(--primary-soft);color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.site-main{flex:1;min-width:0}
+.site-name{font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.site-sub{font-size:9px;color:var(--text-secondary);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:8px;font-weight:800;border-radius:var(--r-pill);padding:2px 6px;background:var(--success-soft);color:var(--success-strong);white-space:nowrap}
+.tag.off{background:var(--surface-muted);color:var(--text-secondary)}
+.tag.warn{background:var(--warning-soft);color:var(--warning-ink)}
+.envelope{display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--primary-soft);border-bottom:1px solid var(--border)}
+.envelope .b{width:24px;height:24px;border-radius:7px;background:var(--surface-alt);color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.envelope .m{flex:1;min-width:0}.envelope .n{font-size:11px;font-weight:800;color:var(--primary-dark)}.envelope .s{font-size:9px;color:var(--primary-dark);opacity:.8;margin-top:1px}
+.children{padding:2px 10px 4px 20px;position:relative}
+.children::before{content:"";position:absolute;left:13px;top:4px;bottom:6px;width:2px;background:var(--primary-soft);border-radius:1px}
+.children .cap{font-size:9px;font-weight:800;color:var(--text-secondary);padding:4px 0 2px;position:relative}
+.children .cap::before{content:"";position:absolute;left:-7px;top:8px;width:6px;height:2px;background:var(--primary-soft)}
+.fence-line{display:flex;align-items:center;gap:7px;padding:8px 0;border-bottom:1px solid var(--border);position:relative}
+.fence-line:last-child{border-bottom:0}
+.fence-line .b{width:22px;height:22px;border-radius:7px;background:var(--info-soft);color:var(--info-strong);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.fence-line .b.zone{background:var(--surface-muted);color:var(--text-secondary)}
+.fence-line .m{flex:1;min-width:0}.fence-line .n{font-size:11px;font-weight:800}.fence-line .s{font-size:9px;color:var(--text-secondary);margin-top:1px}
+.fence-line .link{font-size:10px;font-weight:800;color:var(--primary);padding:3px 4px;white-space:nowrap}
+.fence-line .link.danger{color:var(--danger-strong)}
+.unassigned{background:var(--surface-alt);border:1px dashed var(--border);border-radius:var(--r-md);padding:9px;font-size:10px;color:var(--text-secondary);line-height:1.5}
+.quota-line{font-size:10px;font-weight:700;color:var(--text-secondary);text-align:right;margin:-4px 0 8px}
+.manage-intro{background:var(--primary-soft);border-radius:var(--r-md);padding:9px;font-size:10px;color:var(--primary-dark);line-height:1.5;margin:4px 0 10px}
+.manage-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-card);padding:11px;margin-bottom:9px;cursor:pointer}
+.manage-card:active{transform:scale(.995)}
+.manage-head{display:flex;align-items:center;gap:8px}
+.manage-main{flex:1;min-width:0}
+.manage-name{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.manage-sub{font-size:10px;color:var(--text-secondary);margin-top:2px}
+.manage-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.pill-s{font-size:9px;font-weight:800;border-radius:var(--r-pill);padding:3px 7px;background:var(--surface-muted);color:var(--text-secondary)}
+.pill-s.ok{background:var(--success-soft);color:var(--success-strong)}
+.pill-s.warn{background:var(--warning-soft);color:var(--warning-ink)}
+.pill-s.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.chev{font-size:15px;color:var(--text-secondary);flex-shrink:0}
+.stepper{display:flex;align-items:center;gap:6px;padding:6px 0 12px}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.step .dot{width:22px;height:22px;border-radius:50%;background:var(--surface-muted);color:var(--text-secondary);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+.step.active .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+.step.done .dot{background:var(--primary-soft);color:var(--primary-dark);border-color:var(--primary)}
+.step .l{font-size:9px;font-weight:800;color:var(--text-secondary)}
+.step.active .l{color:var(--primary-dark)}
+.step-line{height:2px;flex:0 0 18px;background:var(--border);margin-top:-12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:5px}
+.input{width:100%;height:42px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-alt);padding:0 11px;font-size:12px;display:flex;align-items:center;justify-content:space-between;color:var(--text-primary);cursor:pointer}
+.input .placeholder{color:var(--text-secondary)}
+input.input{outline:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg .pill{flex:1;min-width:70px;font-size:10.5px;font-weight:700;color:var(--text-secondary);background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-pill);padding:8px 6px;min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.seg .pill.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.switch-row{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer}
+.switch-row .main{flex:1}.switch-row .t{font-size:12px;font-weight:700}.switch-row .sub{font-size:10px;color:var(--text-secondary);margin-top:1px;line-height:1.4}
+.switch{width:42px;height:24px;border-radius:12px;background:var(--border);position:relative;flex-shrink:0;transition:background .18s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .18s}
+.switch.on{background:var(--primary)}.switch.on::after{left:21px}
+.btn{flex:1;border:1px solid var(--border);background:var(--surface-alt);border-radius:var(--r-sm);padding:11px 8px;min-height:44px;font-size:12px;font-weight:700;color:var(--text-secondary);text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.danger{background:var(--danger-soft);border-color:var(--danger);color:var(--danger-strong)}
+.btn.disabled,.btn:disabled{opacity:.42;cursor:not-allowed}
+.actions{display:flex;gap:8px;margin-top:8px}
+.note{display:flex;gap:6px;border-radius:var(--r-sm);padding:8px;margin:7px 0 9px;font-size:10px;line-height:1.5;border:1px solid var(--border);background:var(--surface-muted)}
+.note.warn{background:var(--warning-soft);border-color:#f0d6ae}
+.note.danger{background:var(--danger-soft);border-color:#efcac6}
+.note .ico{flex-shrink:0}
+.card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card);padding:12px;margin-bottom:10px}
+.card h3{font-size:12px;font-weight:800;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:6px 0;border-bottom:1px dashed var(--border)}
+.kv:last-child{border-bottom:0}.kv .k{color:var(--text-secondary);flex-shrink:0}.kv .v{font-weight:700;text-align:right}
+.setting-row{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--border);font-size:12px;font-weight:700;cursor:pointer}
+.setting-row:last-child{border-bottom:0}
+.setting-row .m{flex:1}.setting-row .s{font-size:10px;font-weight:500;color:var(--text-secondary);margin-top:1px;line-height:1.4}
+.setting-row.disabled{opacity:.5}
+.setting-row .chev{font-size:14px}
+.map-form{position:relative;height:230px;background:linear-gradient(160deg,#DCE8D5,#C9DCC0);border-radius:var(--r-md);overflow:hidden;border:1px solid var(--border)}
+.map-form svg{width:100%;height:100%;display:block;touch-action:none}
+.map-legend-inline{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:9px;color:var(--text-secondary)}
+.map-legend-inline .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:middle;border:2px solid var(--primary);background:rgba(47,107,59,.1)}
+.map-legend-inline .sw.boundary{border-style:dashed;background:transparent}
+.map-legend-inline .sw.bad{border-color:var(--danger);background:var(--danger-soft)}
+.contain-status{display:flex;align-items:center;gap:7px;border-radius:var(--r-sm);padding:8px;font-size:10px;line-height:1.45;margin:6px 0 9px;border:1px solid var(--border);background:var(--surface-muted)}
+.contain-status.bad{background:var(--danger-soft);border-color:#efcac6;color:var(--danger-strong)}
+.contain-status.good{background:var(--success-soft);border-color:#cbe6d2;color:var(--success-strong)}
+.contain-status .m{flex:1}
+.contain-status .act{font-size:10px;font-weight:800;padding:4px 7px;border-radius:var(--r-sm);background:var(--surface-alt);color:var(--text-primary);white-space:nowrap;cursor:pointer}
+.contain-status .act.primary{background:var(--primary);color:#fff}
+.breadcrumb{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--text-secondary);padding:2px 0 6px;flex-wrap:wrap}
+.breadcrumb b{color:var(--text-primary);font-weight:800}
+.empty{text-align:center;padding:26px 12px;color:var(--text-secondary);font-size:11px;line-height:1.7}
+.empty .big{font-size:30px;margin-bottom:6px;opacity:.5}
+.radio-card{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--r-md);padding:10px;margin-bottom:7px;background:var(--surface-alt);cursor:pointer}
+.radio-card.active{border-color:var(--primary);background:var(--primary-soft)}
+.radio-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:1px;position:relative;box-sizing:border-box}
+.radio-card.active .radio-dot{border-color:var(--primary)}
+.radio-card.active .radio-dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--primary)}
+.radio-card .m{flex:1}.radio-card .t{font-size:12px;font-weight:800}.radio-card .s{font-size:10px;color:var(--text-secondary);line-height:1.45;margin-top:1px}
+/* modal + toast */
+#modal-root{position:absolute;inset:0;z-index:60;pointer-events:none}
+.modal-backdrop{position:absolute;inset:0;background:rgba(20,28,20,.45);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto}
+.modal-card{width:100%;background:var(--surface);border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:78%;overflow-y:auto}
+.modal-card h3{font-size:15px;font-weight:800;margin-bottom:7px}
+.modal-card p{font-size:11px;color:var(--text-secondary);line-height:1.6;margin-bottom:12px}
+.modal-card .actions .btn{min-height:42px}
+.toast{position:absolute;left:16px;right:16px;bottom:18px;background:rgba(30,40,30,.92);color:#fff;font-size:11px;line-height:1.5;border-radius:10px;padding:9px 12px;z-index:80;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;pointer-events:none;text-align:center}
+.toast.show{opacity:1;transform:translateY(0)}
+select.input{appearance:none;background-image:none}
+/* variants/key table for reviewers */
+.docs{max-width:1180px;margin:30px auto 0;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card);padding:16px}
+.docs h2{font-size:13px;font-weight:800;color:var(--primary-dark);margin-bottom:8px}
+.docs p{font-size:11px;color:var(--text-secondary);line-height:1.6;margin-bottom:8px}
+.docs table{width:100%;border-collapse:collapse;font-size:11px}
+.docs th,.docs td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.docs th{color:var(--text-secondary);font-weight:700;background:var(--surface-muted)}
+.docs code{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--primary-dark);background:var(--primary-soft);padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>围栏预警区域 · 可操作高保真原型</h1>
+  <p>issue #78 / P4-T0。这版不是静态样张：点「管理」进入管理页，走完新建向导，给预警区域加区域、拖顶点触发越界阻断、缩边界触发子区域重校验、试删除约束。术语：牧场 → 围栏预警区域 Site → 安全边界 Boundary → 区域 Zone。</p>
+</div>
+<div class="demo-shell">
+  <aside class="guide">
+    <h2>体验路径</h2>
+    <ol>
+      <li><b>新建预警区域</b>：围栏 Tab →「管理 ›」→ 列表「＋新建」→ 三步向导。第 2 步可点「跳过」制造无边界状态。</li>
+      <li><b>添加区域</b>：向导第 3 步或管理详情「＋新增区域」→ 基本信息 → 几何。选「手动绘制」后点地图加点，或选设备/手机轨迹后点「使用轨迹生成区域」。</li>
+      <li><b>区域参与方式</b>：管理详情点区域右侧徽标，切换「参与预警 / 仅状态 / 不参与」；降级会二次确认，并说明未恢复区域告警将自动恢复。</li>
+      <li><b>越界阻断</b>：在区域几何页把顶点拖出虚线安全边界 → 保存禁用；点「裁剪预览」→「应用裁剪」恢复。</li>
+      <li><b>边界重校验</b>：管理详情「编辑安全边界」→ 拖顶点缩小边界 → 子区域越界时保存禁用。</li>
+      <li><b>删除约束</b>：管理详情「停用」可逆；「删除预警区域」在有区域/牲畜时置灰并说明原因。</li>
+    </ol>
+    <div class="hint">地图上的圆点是可拖顶点；手动绘制时点击地图空白处加点。所有状态只存在本页内存，点「重置演示」恢复。</div>
+    <button class="btn" data-action="resetDemo">重置演示</button>
+  </aside>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+    <div id="screen"></div>
+    <div class="home-bar"><i></i></div>
+    <div id="toast" class="toast"></div>
+    <div id="modal-root"></div>
+  </div>
+</div>
+<div class="docs">
+  <h2>评审要点 / 交互规则</h2>
+  <p>下列规则在原型中真实执行，不是静态标注：</p>
+  <table>
+    <tr><th>规则</th><th>原型中的表现</th></tr>
+    <tr><td>区域必须完全位于安全边界内</td><td>拖顶点越界 → 保存禁用，状态条列出越界顶点数；「裁剪预览」生成裁剪后几何，确认后应用。</td></tr>
+    <tr><td>区域与安全边界完全重合阻断</td><td>区域与安全边界顶点一一重合（8px 容差）→ 显示重合阻断文案，保存禁用。</td></tr>
+    <tr><td>边界编辑重校验子区域</td><td>拖边界顶点缩小 → 受影响区域标红并列出，保存禁用，直到所有区域重新完全落入。</td></tr>
+    <tr><td>严格删除</td><td>预警区域有区域或有牲畜 → 删除行置灰，点击弹出原因；无区域无牲畜 → 二次确认后删除。</td></tr>
+    <tr><td>移除边界降级</td><td>有区域时删除边界改为「移除边界并降级为无边界预警区域」，二次确认；区域保留，只跑区域三级。</td></tr>
+    <tr><td>区域参与预警三态</td><td>参与预警 = 推进状态 + 生成区域告警；仅状态 = 只推进状态；不参与 = 退出评估、几何保留。管理详情点徽标切换，Zone 编辑第一步同源。</td></tr>
+    <tr><td>降级自动恢复</td><td>从参与预警降到仅状态/不参与时二次确认，并说明该区域未恢复告警将自动恢复（后端 resolved_type 待定）。</td></tr>
+    <tr><td>安全边界不单独设置参与方式</td><td>边界随预警区域启用/停用；站点停用后全部围栏退出评估。避免出现“站点启用但边界不参与”的半配置。</td></tr>
+    <tr><td>无边界区域</td><td>跳过向导第 2 步后，新增区域显示「本次不做包含校验」，需勾选确认才能保存。</td></tr>
+    <tr><td>小围栏</td><td>几何面积/周长使 D≥R 时显示「无法计算接近围栏」警告。</td></tr>
+  </table>
+</div>
+<script>
+'use strict';
+const $=(sel,root=document)=>root.querySelector(sel);
+const $$=(sel,root=document)=>Array.from(root.querySelectorAll(sel));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let uid=100;
+const nid=p=>p+(++uid);
+const D_BAND=50;
+const MODE_ORDER={off:0,status:1,alert:2};
+const MODE_LABEL={alert:'参与预警',status:'仅状态',off:'不参与'};
+const MODE_HINT={alert:'区域告警开',status:'只推进状态',off:'退出评估'};
+const MODE_TAG={alert:'on',status:'warn',off:'off'};
+const MODE_DESC={alert:'推进接近/离开状态，并生成区域告警',status:'只推进状态，不生成区域告警',off:'退出告警评估，几何保留，可随时重新启用'};
+function zoneMode(z){return z.mode||(z.alert===false?'status':'alert');} // demo-only fallback for legacy objects
+const BOUNDARY_A=[[40,40],[205,28],[322,64],[312,198],[176,216],[48,188]];
+const BOUNDARY_B=[[55,55],[300,40],[312,150],[180,192],[62,160]];
+const BOUNDARY_C=[[70,50],[292,70],[300,190],[150,215],[58,168]];
+function clonePts(pts){return pts.map(p=>[p[0],p[1]]);}
+function boundaryPreset(src){return {pts:clonePts(src==='phone'?BOUNDARY_B:src==='manual'?BOUNDARY_C:BOUNDARY_A),source:src};}
+function boundaryPts(b){return b&&b.pts?b.pts:[];}
+function boundaryAreaHa(b){return b?polyArea(boundaryPts(b))*1.96/10000:0;}
+const SLOTS=[{x:14,y:58,w:190,h:132},{x:220,y:44,w:154,h:112},{x:40,y:226,w:150,h:86},{x:212,y:218,w:158,h:94}];
+
+function initialSites(){
+  return [
+    {id:'s1',name:'主放牧区',boundary:boundaryPreset('device'),boundarySource:'device',zones:[
+      {id:'z1',name:'3号放牧区',alert:true,mode:'alert',source:'device',pts:[[80,70],[180,70],[180,140],[80,140]]},
+      {id:'z2',name:'饮水区',alert:false,mode:'status',source:'manual',pts:[[214,80],[254,80],[254,115],[214,115]]}
+    ],livestock:12,active:true,alerts:2},
+    {id:'s2',name:'相邻隔离区',boundary:boundaryPreset('phone'),boundarySource:'phone',zones:[
+      {id:'z3',name:'隔离观察区',alert:true,mode:'alert',source:'phone',pts:[[100,80],[200,80],[200,150],[100,150]]}
+    ],livestock:4,active:true,alerts:0},
+    {id:'s3',name:'远端育肥区',boundary:boundaryPreset('gpx'),boundarySource:'gpx',zones:[
+      {id:'z4',name:'育肥栏',alert:false,mode:'status',source:'gpx',pts:[[120,75],[220,75],[220,150],[120,150]]}
+    ],livestock:6,active:true,alerts:0}
+  ];
+}
+let state={sites:initialSites(),adjacency:[['s1','s2']],draft:null};
+let view={screen:'monitor',siteId:null,wizardStep:1,zoneStep:1,zoneMode:null};
+let stack=[];
+let zoneDraft=null;
+let boundaryDraft=null;
+let boundarySelected=null;
+let confirmAction=null;
+let drag=null;
+let clipPts=null;
+let suppressClickUntil=0;
+
+const site=id=>state.sites.find(s=>s.id===id);
+const currentSite=()=>site(view.siteId);
+const isAdjacent=id=>state.adjacency.some(p=>p.includes(id));
+const boundaryLabel=s=>s.boundary?'安全边界 · '+boundaryAreaHa(s.boundary).toFixed(1)+' ha':'未配置安全边界';
+const totalZones=()=>state.sites.reduce((n,s)=>n+s.zones.length,0);
+const totalLivestock=()=>state.sites.reduce((n,s)=>n+s.livestock,0);
+const totalAlerts=()=>state.sites.reduce((n,s)=>n+(s.alerts||0),0);
+
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function openModal(html){
+  $('#modal-root').innerHTML=`<div class="modal-backdrop" data-action="closeModal"><div class="modal-card" data-stop="1">${html}</div></div>`;
+}
+function closeModal(){$('#modal-root').innerHTML='';}
+function confirmDialog({title,body,confirmText='确认',danger=false,onConfirm}){
+  confirmAction=onConfirm;
+  openModal(`<h3>${esc(title)}</h3><p>${body}</p><div class="actions"><button class="btn" data-action="confirmCancel">取消</button><button class="btn ${danger?'danger':'primary'}" data-action="confirmOk">${esc(confirmText)}</button></div>`);
+}
+
+function stepper(active,labels){
+  let out='';
+  labels.forEach((l,i)=>{
+    const n=i+1;
+    const cls=n<active?'done':n===active?'active':'';
+    const dot=n<active?'✓':String(n);
+    out+=`<div class="step ${cls}"><div class="dot">${dot}</div><div class="l">${l}</div></div>`;
+    if(i<labels.length-1) out+='<div class="step-line"></div>';
+  });
+  return `<div class="stepper">${out}</div>`;
+}
+function zoneAreaHa(z){return polyArea(z.pts)*1.96/10000;}
+function zoneAreaText(z){const a=zoneAreaHa(z);return a>=1?a.toFixed(1)+' ha':a.toFixed(2)+' ha';}
+function polyArea(pts){
+  let s=0;
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length];
+    s+=a[0]*b[1]-b[0]*a[1];
+  }
+  return Math.abs(s)/2;
+}
+function polyPerimeter(pts){
+  let p=0;
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length];
+    p+=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  }
+  return p;
+}
+function smallFenceWarning(pts){
+  if(!pts||pts.length<3) return '';
+  const area=polyArea(pts)*1.96;
+  const per=polyPerimeter(pts)*1.4;
+  if(per<=0) return '';
+  const r=2*area/per;
+  if(D_BAND>=r){
+    return `<div class="note warn"><span class="ico">⚠</span><span>该围栏较小（D ≥ R，R≈${Math.round(r)}m），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。</span></div>`;
+  }
+  return '';
+}
+
+/* ---------- monitor map ---------- */
+function monitorMapSvg(){
+  const slots=SLOTS;
+  let inner=`<defs>
+    <linearGradient id="mapbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DCE8D5"/><stop offset="1" stop-color="#C9DCC0"/></linearGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#ffffff" stroke-opacity=".28"/></pattern>
+  </defs>
+  <rect width="390" height="330" fill="url(#mapbg)"/><rect width="390" height="330" fill="url(#grid)"/>
+  <path d="M-20 180 C80 150 130 210 240 186 S360 150 420 176" fill="none" stroke="#EFE9DA" stroke-width="10" stroke-linecap="round" opacity=".9"/>
+  <path d="M40 20 C58 90 120 120 150 210 S170 300 200 340" fill="none" stroke="#EFE9DA" stroke-width="7" stroke-linecap="round" opacity=".7"/>`;
+  state.sites.forEach((s,i)=>{
+    const slot=slots[i%slots.length];
+    const sx=v=>slot.x+(v/360)*slot.w;
+    const sy=v=>slot.y+(v/240)*slot.h;
+    if(s.boundary){
+      const bp=boundaryPts(s.boundary).map(p=>`${sx(p[0])},${sy(p[1])}`).join(' ');
+      inner+=`<polygon points="${bp}" fill="rgba(47,107,59,.06)" stroke="#454F45" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+    }
+    s.zones.forEach(z=>{
+      const pts=z.pts.map(p=>`${sx(p[0])},${sy(p[1])}`).join(' ');
+      inner+=`<polygon points="${pts}" fill="rgba(47,107,59,.14)" stroke="#2F6B3B" stroke-width="1.4"/>`;
+    });
+    inner+=`<text x="${slot.x+2}" y="${slot.y-3}" font-size="8" font-weight="800" fill="#263126">${esc(s.name)}${s.active?'':' · 停用'}</text>`;
+    if(s.livestock>0){
+      inner+=`<circle cx="${slot.x+slot.w-12}" cy="${slot.y+12}" r="9" fill="#2F7D44" stroke="#fff" stroke-width="1.5"/><text x="${slot.x+slot.w-12}" y="${slot.y+15}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${s.livestock}</text>`;
+    }
+  });
+  return `<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMid slice">${inner}</svg>`;
+}
+
+/* ---------- monitor ---------- */
+function siteBlockHtml(s){
+  const zoneRows=s.zones.length?s.zones.map(z=>`
+    <div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">${esc(z.name)}</div><div class="s">${zoneAreaText(z)} · ${MODE_HINT[zoneMode(z)]}</div></div><span class="tag ${MODE_TAG[zoneMode(z)]}">${MODE_LABEL[zoneMode(z)]}</span></div>`).join(''):
+    '<div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">暂无区域</div><div class="s">仅安全边界聚合</div></div></div>';
+  return `<div class="site-block">
+    <div class="site-head"><div class="site-ico">⌂</div><div class="site-main"><div class="site-name">${esc(s.name)} <span class="tag ${s.active?'':'off'}">${s.active?'启用':'停用'}</span></div><div class="site-sub">${boundaryLabel(s)} · 牲畜 ${s.livestock} 头</div></div></div>
+    ${s.boundary?`<div class="envelope"><div class="b">▱</div><div class="m"><div class="n">安全边界 · 预警区域范围</div><div class="s">${boundaryAreaHa(s.boundary).toFixed(1)} ha · D=50m · 正常</div></div></div>`:`<div class="envelope" style="background:var(--warning-soft)"><div class="b">▱</div><div class="m"><div class="n">未配置安全边界</div><div class="s">只运行区域三级</div></div></div>`}
+    <div class="children"><div class="cap">区域（${s.zones.length} 个）</div>${zoneRows}</div>
+  </div>`;
+}
+function monitorScreen(){
+  return `<div class="page">
+    <div class="appbar"><h1>牧场</h1><span class="spacer"></span><span class="farm-switch">华宽通示范牧场 ▾</span></div>
+    <div style="position:relative;flex:1;min-height:0">
+      <div class="map">${monitorMapSvg()}</div>
+      <div class="sheet half"><div class="handle"></div>
+        <div class="tabs"><div class="tab">概览</div><div class="tab active">围栏</div><div class="tab">告警</div></div>
+        <div class="sheet-scroll">
+          <div class="tiles">
+            <div class="tile primary"><div class="k">预警区域</div><div class="v">${state.sites.length}</div><div class="s">含 ${totalZones()} 个区域</div></div>
+            <div class="tile"><div class="k">牲畜</div><div class="v">${totalLivestock()}</div><div class="s">2 无定位</div></div>
+            <div class="tile danger"><div class="k">告警</div><div class="v">${totalAlerts()}</div><div class="s">${totalAlerts()?'待处理':'无告警'}</div></div>
+          </div>
+          <div class="sec-head"><span class="dot"></span><span class="t">预警区域</span><span class="sub">只读监控</span><span class="sec-action" data-action="manage">管理 ›</span></div>
+          ${state.sites.length?state.sites.map(siteBlockHtml).join(''):'<div class="unassigned">还没有围栏预警区域。点「管理 ›」进入配置。</div>'}
+          <div class="unassigned">未归属围栏：0 个 · 未分配预警区域牲畜：0 头</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- manage ---------- */
+function manageCard(s){
+  const adj=isAdjacent(s.id);
+  const alertCount=s.zones.filter(z=>zoneMode(z)==='alert').length;
+  const zonePill=`区域 ${s.zones.length}${alertCount?' · 参与 '+alertCount:''}`;
+  return `<div class="manage-card" data-action="openSite" data-site="${s.id}">
+    <div class="manage-head"><div class="site-ico">⌂</div><div class="manage-main">
+      <div class="manage-name">${esc(s.name)} <span class="pill-s ${s.active?'ok':''}">${s.active?'启用':'停用'}</span></div>
+      <div class="manage-sub">${boundaryLabel(s)}</div>
+    </div><span class="chev">›</span></div>
+    <div class="manage-meta"><span class="pill-s">${zonePill}</span><span class="pill-s">牲畜 ${s.livestock}</span>${s.alerts?`<span class="pill-s warn">告警 ${s.alerts}</span>`:''}<span class="pill-s ${s.boundary?'ok':'warn'}">${s.boundary?'边界正常':'未配置边界'}</span><span class="pill-s ${adj?'ok':'bad'}">${adj?'有相邻关系':'未配置相邻'}</span></div>
+  </div>`;
+}
+function manageScreen(){
+  return `<div class="page">
+    <div class="appbar"><span class="back" data-action="back">‹</span><h1>围栏预警区域</h1><span class="spacer"></span><span class="action" data-action="startWizard">＋ 新建</span></div>
+    <div class="scroll">
+      <div class="manage-intro">每个预警区域 = 1 条安全边界（预警区域范围）+ 0..N 个区域。先建预警区域，再配置安全边界和区域。</div>
+      <div class="quota-line">已用 7/20</div>
+      ${state.sites.length?state.sites.map(manageCard).join(''):'<div class="empty"><div class="big">⌂</div>还没有围栏预警区域。点右上「＋ 新建」开始</div>'}
+      <div class="note"><span class="ico">ⓘ</span><span>删除约束：预警区域需无区域、无牲畜归属才可删除；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。</span></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- wizard ---------- */
+function boundaryPreviewSvg(b){
+  const bp=b?boundaryPts(b):[];
+  return `<div class="map-form"><svg viewBox="0 0 360 240">
+    <defs><pattern id="grid2" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fff" stroke-opacity=".3"/></pattern></defs>
+    <rect width="360" height="240" fill="rgba(220,232,213,.35)"/><rect width="360" height="240" fill="url(#grid2)"/>
+    ${bp.length?`<polygon points="${bp.map(p=>p.join(',')).join(' ')}" fill="rgba(47,107,59,.08)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/>`:''}
+    ${bp.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#4A7F9D"/>`).join('')}
+    ${bp.length?`<text x="12" y="16" font-size="9" font-weight="800" fill="#315F79">安全边界预览 · ${bp.length} 个顶点</text>`:'<text x="180" y="120" text-anchor="middle" font-size="10" fill="#617061">未配置安全边界</text>'}
+  </svg></div>`;
+}
+function wizardStep1(d){
+  return `<div class="breadcrumb">牧场 <span>›</span> <b>新建预警区域</b></div>
+    <div class="field"><label>名称</label><input class="input" id="wiz-name" data-field="wizardName" value="${esc(d.name)}" placeholder="例如：主放牧区"></div>
+    <div class="field"><label>备注（可选）</label><div class="input"><span class="placeholder">例如：北侧草场，含饮水区</span></div></div>
+    <div class="note"><span class="ico">ⓘ</span><span>一个预警区域只有一条安全边界。下一步可配置边界，也可以先跳过、稍后配置。</span></div>
+    <div class="actions"><button class="btn" data-action="wizardCancel">取消</button><button class="btn primary" data-action="wizardNext">下一步</button></div>`;
+}
+function wizardStep2(d){
+  return `<div class="field"><label>几何来源</label><div class="seg">
+      ${['device|设备轨迹','phone|手机轨迹','manual|手动绘制','gpx|导入 GPX'].map(x=>{const [v,l]=x.split('|');return `<div class="pill ${d.boundarySource===v?'active':''}" data-action="wizardSource" data-source="${v}">${l}</div>`;}).join('')}
+    </div></div>
+    <div class="field"><label>边界预览（虚线 = 预警区域范围）</label>${boundaryPreviewSvg(d.boundary)}</div>
+    ${d.boundary?`<div class="note"><span class="ico">✓</span><span>已生成安全边界预览（多边形，${d.boundary.pts.length} 个顶点）。保存后仍可在管理详情里编辑。</span></div>`:`<div class="note warn"><span class="ico">⚠</span><span>尚未配置安全边界：创建后只运行区域三级，可稍后补配。</span></div>`}
+    <div class="note warn"><span class="ico">⚠</span><span>检测到与「相邻隔离区」安全边界重叠约 8%。保存不阻断，但重叠区域归属可能产生歧义。</span></div>
+    <div class="actions"><button class="btn" data-action="wizardBack">上一步</button><button class="btn" data-action="wizardSkipBoundary">跳过</button><button class="btn primary" data-action="wizardNext">下一步</button></div>`;
+}
+function wizardStep3(d){
+  const rows=d.zones.length?d.zones.map((z,i)=>`<div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">${esc(z.name)}</div><div class="s">${zoneAreaText(z)} · ${MODE_HINT[zoneMode(z)]}</div></div><span class="tag ${MODE_TAG[zoneMode(z)]}" style="margin-right:2px">${MODE_LABEL[zoneMode(z)]}</span><span class="link" data-action="wizEditZone" data-index="${i}">编辑</span><span class="link danger" data-action="wizDeleteZone" data-index="${i}">删除</span></div>`).join(''):'<div class="empty" style="padding:16px">还没有区域，可跳过，创建后在管理详情里添加</div>';
+  return `<div class="note"><span class="ico">ⓘ</span><span>区域可跳过，稍后在管理详情里新增。新增区域时必须完全位于安全边界内。</span></div>
+    <div class="card">${rows}</div>
+    <div class="actions"><button class="btn primary" data-action="wizAddZone">＋ 添加区域</button></div>
+    ${d.boundary?'':'<div class="note warn"><span class="ico">⚠</span><span>当前未配置安全边界，新增区域时不做包含校验，需要勾选确认。</span></div>'}
+    <div class="actions"><button class="btn" data-action="wizardBack">上一步</button><button class="btn primary" data-action="wizardFinish">完成创建</button></div>`;
+}
+function wizardScreen(){
+  const d=state.draft; const step=view.wizardStep;
+  const body=step===1?wizardStep1(d):step===2?wizardStep2(d):wizardStep3(d);
+  return `<div class="page">
+    <div class="appbar"><span class="back" data-action="wizardCancel">✕</span><h1>新建预警区域</h1><span class="spacer"></span><span class="action" data-action="wizardCancel">取消</span></div>
+    <div class="scroll">${stepper(step,['基本信息','安全边界','区域'])}${body}</div>
+  </div>`;
+}
+
+/* ---------- site detail ---------- */
+function siteDetailScreen(){
+  const s=currentSite();
+  if(!s){view.screen='manage';return manageScreen();}
+  const zoneRows=s.zones.length?s.zones.map(z=>`<div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">${esc(z.name)}</div><div class="s">${zoneAreaText(z)} · ${MODE_HINT[zoneMode(z)]}</div></div><span class="tag ${MODE_TAG[zoneMode(z)]}" style="cursor:pointer" title="调整参与方式" data-action="zoneParticipation" data-zone="${z.id}">${MODE_LABEL[zoneMode(z)]}</span><span class="link" data-action="editZone" data-zone="${z.id}">编辑</span><span class="link danger" data-action="deleteZone" data-zone="${z.id}">删除</span></div>`).join(''):'<div class="empty" style="padding:16px">还没有区域。区域可选，先加安全边界也可以。</div>';
+  const blocked=s.zones.length>0||s.livestock>0;
+  const blockReason=`有 ${s.zones.length} 个区域、${s.livestock} 头牲畜，需先迁移或删除`;
+  return `<div class="page">
+    <div class="appbar"><span class="back" data-action="back">‹</span><h1>${esc(s.name)}</h1><span class="spacer"></span><span class="action" data-action="editSiteName">重命名</span></div>
+    <div class="scroll">
+      <div class="breadcrumb">牧场 <span>›</span> <b>${esc(s.name)}</b></div>
+      <div class="card">
+        <h3>安全边界 <span style="font-weight:500;color:var(--text-secondary);font-size:10px">（本预警区域唯一，定义范围）</span></h3>
+        ${s.boundary?`<div class="kv"><span class="k">状态</span><span class="v">正常 · ${boundaryAreaHa(s.boundary).toFixed(1)} ha</span></div><div class="kv"><span class="k">预警带宽 D</span><span class="v">50 米</span></div><div class="kv"><span class="k">区域</span><span class="v">${s.zones.length} 个</span></div><div class="kv"><span class="k">参与方式</span><span class="v">随预警区域启用</span></div><div class="kv"><span class="k">边界重叠</span><span class="v">无</span></div>`:`<div class="kv"><span class="k">状态</span><span class="v" style="color:var(--warning-ink)">未配置安全边界 · 只跑区域三级</span></div>`}
+        <div class="actions"><button class="btn primary" data-action="editBoundary">${s.boundary?'编辑安全边界':'配置安全边界'}</button>${s.boundary?`<button class="btn danger" data-action="removeBoundary">${s.zones.length?'移除边界并降级':'删除边界'}</button>`:''}</div>
+      </div>
+      <div class="sec-head"><span class="dot"></span><span class="t">区域</span><span class="sub">${s.zones.length} 个 · 参与 ${s.zones.filter(z=>zoneMode(z)==='alert').length}</span></div>
+      <div class="card">${zoneRows}<div class="actions"><button class="btn primary" data-action="addZone">＋ 新增区域</button></div></div>
+      <div class="note"><span class="ico">ⓘ</span><span>区域参与方式：参与预警 = 状态 + 区域告警；仅状态 = 只推进状态；不参与 = 退出评估，几何保留。点区域右侧徽标可快速调整。</span></div>
+      <div class="sec-head"><span class="dot"></span><span class="t">设置</span></div>
+      <div class="card">
+        <div class="setting-row" data-action="adjacency"><div class="m"><div>预警区域相邻关系</div><div class="s">${isAdjacent(s.id)?'已配置相邻关系，跨入按预警区域转移':'未配置相邻，跨入按异常'}</div></div><span class="chev">›</span></div>
+        <div class="setting-row" data-action="toggleActive"><div class="m"><div>${s.active?'停用预警区域':'启用预警区域'}</div><div class="s">${s.active?'停用后全部围栏退出评估，牲畜归属置空':'启用后恢复围栏评估'}</div></div><span class="chev">›</span></div>
+        <div class="setting-row ${blocked?'disabled':''}" data-action="deleteSite"><div class="m"><div>删除预警区域</div><div class="s">${blocked?blockReason:'无区域、无牲畜归属，可删除'}</div></div><span class="chev">›</span></div>
+      </div>
+      <div class="note"><span class="ico">ⓘ</span><span>严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。</span></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- adjacency ---------- */
+function adjacencyScreen(){
+  const rows=state.adjacency.length?state.adjacency.map((p,i)=>{
+    const a=site(p[0]),b=site(p[1]);
+    return `<div class="card"><div style="display:flex;align-items:center;gap:8px"><div class="input" style="flex:1;justify-content:center">${esc(a?a.name:'已删除')}</div><div style="font-size:15px;font-weight:800;color:var(--primary)">↔</div><div class="input" style="flex:1;justify-content:center">${esc(b?b.name:'已删除')}</div><span class="link danger" data-action="removeAdjacency" data-index="${i}">解除</span></div></div>`;
+  }).join(''):'<div class="empty" style="padding:18px">还没有相邻关系。未配置相邻时，跨预警区域进入按 CRITICAL 异常处理。</div>';
+  return `<div class="page">
+    <div class="appbar"><span class="back" data-action="back">‹</span><h1>预警区域相邻关系</h1><span class="spacer"></span><span class="action" data-action="addAdjacencyModal">＋</span></div>
+    <div class="scroll">
+      <div class="note"><span class="ico">ⓘ</span><span>相邻 = 牲畜在 home 预警区域外进入该预警区域时记为「预警区域转移」（WARNING）；未配置相邻按「跨预警区域异常」（CRITICAL）。</span></div>
+      ${rows}
+      <div class="actions"><button class="btn primary" data-action="addAdjacencyModal">＋ 新增相邻关系</button></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- boundary edit ---------- */
+function pointOnSegment(p,a,b,eps=0.75){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const len2=dx*dx+dy*dy;
+  if(len2<1e-9) return Math.hypot(p[0]-a[0],p[1]-a[1])<=eps;
+  let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/len2;
+  t=clamp(t,0,1);
+  return Math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dy))<=eps;
+}
+function pointInPolygon(p,poly){
+  if(!poly||poly.length<3) return false;
+  for(let i=0;i<poly.length;i++){
+    if(pointOnSegment(p,poly[i],poly[(i+1)%poly.length])) return true;
+  }
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function orient(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function properIntersect(a,b,c,d){
+  const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);
+  return ((o1>1e-7&&o2<-1e-7)||(o1<-1e-7&&o2>1e-7))&&((o3>1e-7&&o4<-1e-7)||(o3<-1e-7&&o4>1e-7));
+}
+function zoneInsideBoundary(pts,b){
+  const poly=boundaryPts(b);
+  if(!pts.every(p=>pointInPolygon(p,poly))) return false;
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],bb=pts[(i+1)%pts.length];
+    for(let j=0;j<poly.length;j++){
+      if(properIntersect(a,bb,poly[j],poly[(j+1)%poly.length])) return false;
+    }
+  }
+  return true;
+}
+function isEqualBoundary(pts,b){
+  const poly=boundaryPts(b);
+  if(pts.length!==poly.length) return false;
+  const used=new Set();
+  return pts.every(p=>{
+    const idx=poly.findIndex((c,j)=>!used.has(j)&&Math.abs(p[0]-c[0])<=8&&Math.abs(p[1]-c[1])<=8);
+    if(idx<0) return false;
+    used.add(idx); return true;
+  });
+}
+function boundaryAffected(){
+  if(!boundaryDraft) return [];
+  return currentSite().zones.filter(z=>!zoneInsideBoundary(z.pts,boundaryDraft)||isEqualBoundary(z.pts,boundaryDraft));
+}
+function boundaryMapSvg(){
+  const b=boundaryDraft;
+  const bp=boundaryPts(b);
+  const affected=new Set(boundaryAffected().map(z=>z.id));
+  let inner=`<defs><pattern id="bgrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fff" stroke-opacity=".3"/></pattern></defs>
+    <rect width="360" height="240" fill="rgba(220,232,213,.35)"/><rect width="360" height="240" fill="url(#bgrid)"/>`;
+  currentSite().zones.forEach(z=>{
+    const pts=z.pts.map(p=>p.join(',')).join(' ');
+    inner+=`<polygon points="${pts}" fill="${affected.has(z.id)?'rgba(194,86,75,.16)':'rgba(47,107,59,.11)'}" stroke="${affected.has(z.id)?'#C2564B':'#2F6B3B'}" stroke-width="1.6"/>`;
+  });
+  inner+=`<polygon points="${bp.map(p=>p.join(',')).join(' ')}" fill="rgba(47,107,59,.04)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/>`;
+  bp.forEach((p,i)=>{
+    const sel=boundarySelected===i;
+    inner+=`<circle cx="${p[0]}" cy="${p[1]}" r="${sel?8:6.5}" fill="${sel?'#2F6B3B':'#fff'}" stroke="${sel?'#2F6B3B':'#4A7F9D'}" stroke-width="${sel?3:3}" data-bvertex="${i}" style="cursor:grab"/>`;
+  });
+  inner+=`<text x="12" y="16" font-size="9" font-weight="800" fill="#315F79">安全边界 · 拖顶点调整</text>`;
+  return `<svg id="boundary-map" viewBox="0 0 360 240">${inner}</svg>`;
+}
+function boundaryStatusHtml(){
+  const aff=boundaryAffected();
+  if(!currentSite().zones.length){
+    return `<div class="contain-status good"><span>✓</span><div class="m">当前没有区域，可自由调整安全边界；保存后范围立即生效。</div></div>`;
+  }
+  if(aff.length){
+    return `<div class="contain-status bad"><span>⚠</span><div class="m">保存后：${currentSite().zones.length-aff.length} 个区域仍在范围内，${aff.length} 个区域将越界或与边界完全重合（${aff.map(z=>esc(z.name)).join('、')}）。不允许保存，请先调整边界或区域。</div></div>`;
+  }
+  return `<div class="contain-status good"><span>✓</span><div class="m">全部 ${currentSite().zones.length} 个区域仍完全位于安全边界内，可保存。</div></div>`;
+}
+function boundaryListHtml(){
+  return currentSite().zones.length?currentSite().zones.map(z=>{
+    const out=!zoneInsideBoundary(z.pts,boundaryDraft);
+    const eq=isEqualBoundary(z.pts,boundaryDraft);
+    return `<div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">${esc(z.name)}</div><div class="s">${zoneAreaText(z)}</div></div><span class="tag ${out||eq?'warn':'on'}">${eq?'与边界重合':out?'将越界':'范围内'}</span></div>`;
+  }).join(''):'<div class="empty" style="padding:14px">当前没有区域</div>';
+}
+function boundaryEditScreen(){
+  const s=currentSite();
+  if(!s){view.screen='manage';return manageScreen();}
+  const aff=boundaryAffected();
+  const valid=aff.length===0;
+  return `<div class="page">
+    <div class="appbar"><span class="back" data-action="boundaryCancel">✕</span><h1>${s.boundary?'编辑安全边界':'配置安全边界'}</h1><span class="spacer"></span>${valid?'<span class="action" data-action="saveBoundary">保存</span>':'<span class="action" style="opacity:.42">保存</span>'}</div>
+    <div class="scroll">
+      <div class="breadcrumb">牧场 <span>›</span> <b>${esc(s.name)}</b> <span>›</span> <b>安全边界</b></div>
+      <div class="note"><span class="ico">ⓘ</span><span>本边界定义「${esc(s.name)}」的范围，一个预警区域仅一条安全边界。多边形边界可拖动任意顶点；保存后所有区域重新校验包含关系。</span></div>
+      <div class="map-form" id="boundary-map-wrap">${boundaryMapSvg()}</div>
+      <div class="map-legend-inline"><span><span class="sw boundary"></span>正在编辑的边界</span><span><span class="sw"></span>区域（范围内）</span><span><span class="sw bad"></span>区域（将越界）</span></div>
+      <div class="actions" style="margin-top:7px"><button class="btn" data-action="boundaryAddVertex">＋ 添加顶点</button><button class="btn" data-action="boundaryDeleteVertex">－ 删除顶点</button><button class="btn" data-action="boundaryReset">重置为默认</button></div>
+      <div class="note"><span class="ico">ⓘ</span><span>当前 ${boundaryPts(boundaryDraft).length} 个顶点。添加会在最长边插入中点；至少保留 3 个顶点。</span></div>
+      <div id="boundary-status">${boundaryStatusHtml()}</div>
+      <div class="sec-head"><span class="dot"></span><span class="t">受影响区域</span><span class="sub">${s.zones.length} 个</span></div>
+      <div class="card" id="boundary-list">${boundaryListHtml()}</div>
+      <div class="actions"><button class="btn" data-action="boundaryCancel">取消</button><button class="btn primary ${valid?'':'disabled'}" id="save-boundary-btn" data-action="saveBoundary" ${valid?'':'disabled'}>保存并重校验</button></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- zone form ---------- */
+function makeZoneDraft({formMode,siteId,context,editIndex=null,zone=null}){
+  const srcB=context==='wizard'?state.draft.boundary:(site(siteId)?site(siteId).boundary:null);
+  const b=srcB?{pts:clonePts(srcB.pts),source:srcB.source}:null;
+  return {formMode,siteId,originalSiteId:siteId,originalIndex:editIndex,context,editIndex,zoneId:zone?zone.id:null,
+    name:zone?zone.name:'',participation:zone?zoneMode(zone):'status',
+    source:zone?(zone.source||'device'):'device',
+    pts:zone?zone.pts.map(p=>[...p]):[],
+    boundary:b,noBoundaryAck:false,clipPreview:false};
+}
+function zoneSiteName(){
+  if(zoneDraft.context==='wizard') return (state.draft.name.trim()||'新建预警区域')+'（新建中）';
+  const s=site(zoneDraft.siteId); return s?s.name:'未知预警区域';
+}
+function ghostTrack(){
+  const src=zoneDraft.source;
+  if(src==='device') return [[62,86],[110,62],[170,68],[224,104],[216,150],[150,156],[86,138]];
+  if(src==='phone') return [[80,96],[126,72],[184,78],[232,112],[210,154],[140,160],[94,136]];
+  return [];
+}
+function zoneMapSvg(){
+  const b=zoneDraft.boundary;
+  const pts=zoneDraft.pts;
+  let inner=`<defs><pattern id="zgrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fff" stroke-opacity=".3"/></pattern></defs>
+    <rect width="360" height="240" fill="rgba(220,232,213,.35)"/><rect width="360" height="240" fill="url(#zgrid)"/>`;
+  if(b){
+    const bp=boundaryPts(b);
+    inner+=`<polygon points="${bp.map(p=>p.join(',')).join(' ')}" fill="rgba(47,107,59,.06)" stroke="#4A7F9D" stroke-width="2" stroke-dasharray="6 4"/>`;
+    bp.forEach(p=>{inner+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#4A7F9D" opacity=".85"/>`;});
+  }
+  if(!pts.length&&(zoneDraft.source==='device'||zoneDraft.source==='phone')){
+    const g=ghostTrack();
+    inner+=`<polyline points="${g.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${zoneDraft.source==='device'?'#4A7F9D':'#8BA95A'}" stroke-width="2" stroke-dasharray="3 3" opacity=".8"/>`;
+    g.forEach(p=>{inner+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="#315F79" opacity=".8"/>`;});
+    inner+=`<text x="70" y="56" font-size="9" font-weight="800" fill="#315F79">${zoneDraft.source==='device'?'设备轨迹':'手机轨迹'}（示例）</text>`;
+  }
+  if(pts.length>=3){
+    inner+=`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="rgba(47,107,59,.16)" stroke="#2F6B3B" stroke-width="2"/>`;
+  }else if(pts.length){
+    inner+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#2F6B3B" stroke-width="2" stroke-dasharray="4 3"/>`;
+  }
+  if(zoneDraft.clipPreview&&clipPts&&clipPts.length>=3){
+    inner+=`<polygon points="${clipPts.map(p=>p.join(',')).join(' ')}" fill="rgba(76,154,95,.28)" stroke="#2F7D44" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+    inner+=`<text x="12" y="16" font-size="9" font-weight="800" fill="#2F7D44">绿色虚线 = 裁剪预览</text>`;
+  }
+  pts.forEach((p,i)=>{
+    const out=b&&!pointInPolygon(p,boundaryPts(b));
+    inner+=`<circle cx="${p[0]}" cy="${p[1]}" r="6.5" fill="${out?'#C2564B':'#2F6B3B'}" stroke="#fff" stroke-width="2.5" data-vertex="${i}" style="cursor:grab"/>`;
+  });
+  if(!pts.length&&zoneDraft.source==='manual'){
+    inner+=`<text x="180" y="118" text-anchor="middle" font-size="10" fill="#617061">点击地图添加顶点（≥3）</text>`;
+  }
+  return `<svg id="zone-map" viewBox="0 0 360 240">${inner}</svg>`;
+}
+function containment(){
+  const b=zoneDraft.boundary;
+  if(!b) return {state:'noboundary'};
+  if(!zoneDraft.pts||zoneDraft.pts.length<3) return {state:'incomplete'};
+  if(isEqualBoundary(zoneDraft.pts,b)) return {state:'equal'};
+  const outside=zoneDraft.pts.filter(p=>!pointInPolygon(p,boundaryPts(b))).length;
+  if(outside) return {state:'outside',outside};
+  if(!zoneInsideBoundary(zoneDraft.pts,b)) return {state:'crossing'};
+  return {state:'inside'};
+}
+function zoneValid(){
+  if(!zoneDraft||!zoneDraft.pts||zoneDraft.pts.length<3) return false;
+  if(!zoneDraft.boundary) return zoneDraft.noBoundaryAck;
+  return containment().state==='inside';
+}
+function containStatusHtml(){
+  const b=zoneDraft.boundary;
+  if(zoneDraft.clipPreview&&clipPts&&clipPts.length>=3){
+    return `<div class="contain-status good"><span>✓</span><div class="m">裁剪预览：裁剪后区域完全位于「${esc(zoneSiteName())}」安全边界内 · ${(polyArea(clipPts)*1.96/10000).toFixed(2)} ha。</div><span class="act primary" data-action="applyClip">应用裁剪</span><span class="act" data-action="cancelClip">取消</span></div>`;
+  }
+  if(!b){
+    return `<div class="contain-status bad"><span>⚠</span><div class="m">所属预警区域未配置安全边界，本次不做包含校验。<label style="display:flex;align-items:center;gap:5px;margin-top:5px;font-weight:700"><input type="checkbox" data-action="ackNoBoundary" ${zoneDraft.noBoundaryAck?'checked':''}> 我已知晓并继续</label></div></div>`;
+  }
+  if(!zoneDraft.pts||zoneDraft.pts.length<3){
+    return `<div class="contain-status"><span>ⓘ</span><div class="m">至少需要 3 个顶点。选择轨迹来源后点「使用轨迹生成区域」，或用手动绘制点击地图。</div></div>`;
+  }
+  const c=containment();
+  if(c.state==='equal'){
+    return `<div class="contain-status bad"><span>⚠</span><div class="m">区域与安全边界完全重合，保存已禁用：区域离开预警会与预警区域聚合告警重复。请调整顶点或缩小区域。</div><span class="act" data-action="adjustVertices">调整顶点</span></div>`;
+  }
+  if(c.state==='outside'){
+    return `<div class="contain-status bad"><span>⚠</span><div class="m">包含关系校验：${c.outside} 个顶点超出「${esc(zoneSiteName())}」安全边界，保存已禁用。</div>${zoneDraft.formMode==='edit'&&zoneDraft.context!=='wizard'?'<span class="act" data-action="changeZoneSite">更改区域</span>':''}<span class="act" data-action="clipPreview">裁剪预览</span></div>`;
+  }
+  if(c.state==='crossing'){
+    return `<div class="contain-status bad"><span>⚠</span><div class="m">区域边线穿过「${esc(zoneSiteName())}」安全边界（凹口），保存已禁用。</div><span class="act" data-action="adjustVertices">调整顶点</span><span class="act" data-action="clipPreview">裁剪预览</span></div>`;
+  }
+  return `<div class="contain-status good"><span>✓</span><div class="m">包含关系校验通过：区域完全位于「${esc(zoneSiteName())}」安全边界内 · ${(polyArea(zoneDraft.pts)*1.96/10000).toFixed(2)} ha。</div></div>`;
+}
+function zoneSourceCard(){
+  const s=zoneDraft.source;
+  if(s==='device') return `<div class="card"><div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">设备 154 · 近 24h</div><div class="s">128 个定位点 · 已抽稀</div></div><span class="tag on">${zoneDraft.pts.length?'已生成':'已选'}</span></div><div class="actions"><button class="btn primary" data-action="useTrack">${zoneDraft.pts.length?'重新生成区域':'使用轨迹生成区域'}</button></div></div>`;
+  if(s==='phone') return `<div class="card"><div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">手机轨迹 · 近 7 天</div><div class="s">86 个定位点 · 已抽稀</div></div><span class="tag on">${zoneDraft.pts.length?'已生成':'已选'}</span></div><div class="actions"><button class="btn primary" data-action="useTrack">${zoneDraft.pts.length?'重新生成区域':'使用轨迹生成区域'}</button></div></div>`;
+  if(s==='manual') return `<div class="card"><div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">手动绘制</div><div class="s">点击地图加点，至少 3 个；可拖顶点微调</div></div><span class="tag ${zoneDraft.pts.length>=3?'on':'warn'}">${zoneDraft.pts.length} 个顶点</span></div><div class="actions"><button class="btn" data-action="undoPoint">撤销上一个点</button><button class="btn" data-action="clearPoints">清空</button></div></div>`;
+  return `<div class="card"><div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">导入 GPX / XLSX</div><div class="s">${zoneDraft.pts.length?'已导入示例轨迹':'支持 RTK 手簿 XLSX 与 GPX'}</div></div><span class="tag ${zoneDraft.pts.length?'on':'warn'}">${zoneDraft.pts.length?'已导入':'未选择'}</span></div><div class="actions"><button class="btn primary" data-action="openGpx">选择轨迹文件</button></div></div>`;
+}
+function zoneWarningHtml(){return smallFenceWarning(zoneDraft.pts);}
+function zoneModeCard(mode){
+  const active=zoneDraft.participation===mode;
+  return `<div class="radio-card ${active?'active':''}" data-action="zoneMode" data-mode="${mode}"><div class="radio-dot"></div><div class="m"><div class="t">${MODE_LABEL[mode]}${mode==='status'?'（默认）':''}</div><div class="s">${MODE_DESC[mode]}</div></div></div>`;
+}
+function zoneStep1Screen(){
+  return `<div class="breadcrumb">牧场 <span>›</span> <b>${esc(zoneSiteName())}</b> <span>›</span> <b>${zoneDraft.formMode==='edit'?'编辑区域':'新增区域'}</b></div>
+    <div class="field"><label>所属预警区域</label><div class="input"><span>${esc(zoneSiteName())}</span>${zoneDraft.formMode==='edit'&&zoneDraft.context!=='wizard'?'<span class="link" data-action="changeZoneSite">更改 ›</span>':'<span class="placeholder">入口已确定</span>'}</div></div>
+    <div class="note"><span class="ico">ⓘ</span><span>从向导第 3 步进入时区域随预警区域一起提交；管理详情进入时直接归属当前预警区域。</span></div>
+    <div class="field"><label>名称</label><input class="input" id="zone-name" data-field="zoneName" value="${esc(zoneDraft.name)}" placeholder="例如：3号放牧区"></div>
+    <div class="field"><label>预警参与方式</label>${['alert','status','off'].map(zoneModeCard).join('')}</div>
+    <div class="note"><span class="ico">ⓘ</span><span>默认「仅状态」。要接收区域告警请选「参与预警」；安全边界随预警区域启用/停用，不单独设置参与方式。</span></div>
+    <div class="note"><span class="ico">ⓘ</span><span>下一步选择几何来源并做包含校验：区域必须完全位于所属安全边界内，且不能与安全边界完全重合。</span></div>
+    <div class="actions"><button class="btn" data-action="zoneCancel">取消</button><button class="btn primary" data-action="zoneNext">下一步</button></div>`;
+}
+function zoneStep2Screen(){
+  const ok=zoneValid();
+  return `<div class="field"><label>几何来源</label><div class="seg">
+      ${['device|设备轨迹','phone|手机轨迹','manual|手动绘制','gpx|导入 GPX'].map(x=>{const [v,l]=x.split('|');return `<div class="pill ${zoneDraft.source===v?'active':''}" data-action="zoneSource" data-source="${v}">${l}</div>`;}).join('')}
+    </div></div>
+    <div id="zone-source-card">${zoneSourceCard()}</div>
+    <div class="field"><label>边界预览（虚线 = 所属安全边界，不可超出）</label><div class="map-form" id="zone-map-wrap">${zoneMapSvg()}</div>
+      <div class="map-legend-inline"><span><span class="sw boundary"></span>安全边界</span><span><span class="sw"></span>区域</span><span><span class="sw bad"></span>越界顶点</span></div>
+    </div>
+    <div id="contain-status">${containStatusHtml()}</div>
+    <div id="zone-warning">${zoneWarningHtml()}</div>
+    <div class="actions"><button class="btn" data-action="zoneBack">上一步</button><button class="btn primary ${ok?'':'disabled'}" id="save-zone-btn" data-action="saveZone" ${ok?'':'disabled'}>保存区域</button></div>`;
+}
+function zoneFormScreen(){
+  const step=view.zoneStep;
+  const ok=step===2?zoneValid():true;
+  const action=step===1?'<span class="action" data-action="zoneNext">下一步</span>':(ok?'<span class="action" data-action="saveZone">保存</span>':'<span class="action" style="opacity:.42">保存</span>');
+  return `<div class="page">
+    <div class="appbar"><span class="back" data-action="zoneCancel">✕</span><h1>${zoneDraft.formMode==='edit'?'编辑区域':'新增区域'}</h1><span class="spacer"></span>${action}</div>
+    <div class="scroll">${stepper(step,['基本信息','几何与校验'])}${step===1?zoneStep1Screen():zoneStep2Screen()}</div>
+  </div>`;
+}
+
+/* ---------- clipping ---------- */
+function signedArea(pts){
+  let s=0;
+  for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];s+=a[0]*b[1]-b[0]*a[1];}
+  return s/2;
+}
+function isConvex(poly){
+  let sign=0;
+  for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length],c=poly[(i+2)%poly.length];
+    const cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+    if(Math.abs(cross)>1e-7){
+      const s=Math.sign(cross);
+      if(sign===0) sign=s; else if(s!==sign) return false;
+    }
+  }
+  return true;
+}
+function lineIntersect(p1,p2,p3,p4){
+  const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]);
+  if(Math.abs(d)<1e-9) return null;
+  const t=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d;
+  const u=((p3[0]-p1[0])*(p2[1]-p1[1])-(p3[1]-p1[1])*(p2[0]-p1[0]))/d;
+  if(t<-1e-6||t>1+1e-6||u<-1e-6||u>1+1e-6) return null;
+  return [p1[0]+t*(p2[0]-p1[0]),p1[1]+t*(p2[1]-p1[1])];
+}
+function lineIntersectInfinite(p1,p2,p3,p4){
+  const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]);
+  if(Math.abs(d)<1e-9) return null;
+  const t=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d;
+  if(t<-1e-6||t>1+1e-6) return null;
+  return [p1[0]+t*(p2[0]-p1[0]),p1[1]+t*(p2[1]-p1[1])];
+}
+function clipPolygonToPolygon(poly,clip){
+  if(!poly.length||clip.length<3) return [];
+  const pts=signedArea(clip)<0?[...clip].reverse():clip;
+  if(!isConvex(pts)) return null;
+  if(isConvex(pts)){
+    let out=poly;
+    for(let i=0;i<pts.length;i++){
+      const a=pts[i],b=pts[(i+1)%pts.length];
+      const inside=p=>((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))>=-1e-7;
+      const input=out; out=[];
+      if(!input.length) break;
+      for(let j=0;j<input.length;j++){
+        const cur=input[j],prev=input[(j-1+input.length)%input.length];
+        const ci=inside(cur),pi=inside(prev);
+        if(ci){if(!pi){const x=lineIntersectInfinite(prev,cur,a,b);if(x)out.push(x);}out.push(cur);}
+        else if(pi){const x=lineIntersectInfinite(prev,cur,a,b);if(x)out.push(x);}
+      }
+    }
+    return out;
+  }
+  // Concave fallback: inside vertices + edge intersections, angular sort.
+  const insidePts=poly.filter(p=>pointInPolygon(p,pts));
+  const intersections=[];
+  for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length];
+    for(let j=0;j<pts.length;j++){
+      const x=lineIntersect(a,b,pts[j],pts[(j+1)%pts.length]);
+      if(x) intersections.push(x);
+    }
+  }
+  const all=insidePts.concat(intersections);
+  if(all.length<3) return [];
+  const c=all.reduce((s,p)=>[s[0]+p[0],s[1]+p[1]],[0,0]).map(v=>v/all.length);
+  return all.sort((p,q)=>Math.atan2(p[1]-c[1],p[0]-c[0])-Math.atan2(q[1]-c[1],q[0]-c[0]));
+}
+
+/* ---------- render / nav ---------- */
+const SCREENS={monitor:monitorScreen,manage:manageScreen,wizard:wizardScreen,siteDetail:siteDetailScreen,adjacency:adjacencyScreen,boundaryEdit:boundaryEditScreen,zoneForm:zoneFormScreen};
+function render(){
+  const sc=$('#screen');
+  const old=$('.page .scroll',sc);
+  const top=old?old.scrollTop:0;
+  sc.innerHTML=SCREENS[view.screen]();
+  const ns=$('.page .scroll',sc);
+  if(ns) ns.scrollTop=top;
+  if(view.screen==='zoneForm'&&view.zoneStep===2) attachZoneInteractions();
+  if(view.screen==='boundaryEdit') attachBoundaryInteractions();
+}
+function nav(screen,patch={}){
+  stack.push({...view});
+  view={...view,...patch,screen};
+  render();
+}
+function back(){
+  if(!stack.length){return;}
+  view=stack.pop();
+  render();
+}
+function goManage(){
+  stack=[];
+  view={screen:'manage',siteId:null,wizardStep:1,zoneStep:1,zoneMode:null};
+  render();
+}
+
+/* ---------- geometry interaction ---------- */
+function svgPoint(svg,e){
+  const r=svg.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*360,y:(e.clientY-r.top)/r.height*240};
+}
+function refreshZone(){
+  const wrap=$('#zone-map-wrap'); if(wrap) wrap.innerHTML=zoneMapSvg();
+  const card=$('#zone-source-card'); if(card) card.innerHTML=zoneSourceCard();
+  const cs=$('#contain-status'); if(cs) cs.innerHTML=containStatusHtml();
+  const warn=$('#zone-warning'); if(warn) warn.innerHTML=zoneWarningHtml();
+  const ok=zoneValid();
+  const btn=$('#save-zone-btn');
+  if(btn){btn.disabled=!ok;btn.classList.toggle('disabled',!ok);}
+  const act=$('.appbar .action');
+  if(act&&view.screen==='zoneForm'&&view.zoneStep===2){
+    act.textContent='保存';act.style.opacity=ok?'1':'.42';
+    if(ok) act.dataset.action='saveZone'; else delete act.dataset.action;
+  }
+  attachZoneInteractions();
+}
+function refreshBoundary(){
+  const wrap=$('#boundary-map-wrap'); if(wrap) wrap.innerHTML=boundaryMapSvg();
+  const st=$('#boundary-status'); if(st) st.innerHTML=boundaryStatusHtml();
+  const list=$('#boundary-list'); if(list) list.innerHTML=boundaryListHtml();
+  const ok=boundaryAffected().length===0;
+  const btn=$('#save-boundary-btn');
+  if(btn){btn.disabled=!ok;btn.classList.toggle('disabled',!ok);}
+  const act=$('.appbar .action');
+  if(act&&view.screen==='boundaryEdit'){
+    act.textContent='保存';act.style.opacity=ok?'1':'.42';
+    if(ok) act.dataset.action='saveBoundary'; else delete act.dataset.action;
+  }
+  attachBoundaryInteractions();
+}
+function attachZoneInteractions(){
+  const svg=$('#zone-map'); if(!svg) return;
+  svg.addEventListener('pointerdown',e=>{
+    const v=e.target.closest('[data-vertex]'); if(!v) return;
+    e.preventDefault();
+    drag={kind:'vertex',idx:+v.dataset.vertex,moved:false};
+    window.addEventListener('pointermove',onDragMove);
+    window.addEventListener('pointerup',onDragUp,{once:true});
+  });
+  svg.addEventListener('click',e=>{
+    if(Date.now()<suppressClickUntil) return;
+    if(e.target.closest('[data-vertex]')) return;
+    if(zoneDraft.source!=='manual') return;
+    if(zoneDraft.pts.length>=12){toast('最多 12 个顶点');return;}
+    const p=svgPoint(svg,e);
+    zoneDraft.pts.push([clamp(p.x,0,360),clamp(p.y,0,240)]);
+    refreshZone();
+  });
+}
+function attachBoundaryInteractions(){
+  const svg=$('#boundary-map'); if(!svg) return;
+  svg.addEventListener('pointerdown',e=>{
+    const c=e.target.closest('[data-bvertex]'); if(!c) return;
+    e.preventDefault();
+    drag={kind:'bvertex',idx:+c.dataset.bvertex,moved:false};
+    window.addEventListener('pointermove',onDragMove);
+    window.addEventListener('pointerup',onDragUp,{once:true});
+  });
+}
+function onDragMove(e){
+  if(!drag) return;
+  const svg=drag.kind==='vertex'?$('#zone-map'):$('#boundary-map');
+  if(!svg) return;
+  const p=svgPoint(svg,e);
+  if(drag.kind==='vertex'){
+    zoneDraft.pts[drag.idx]=[clamp(p.x,0,360),clamp(p.y,0,240)];
+    drag.moved=true; refreshZone(); return;
+  }
+  const b=boundaryDraft;
+  b.pts[drag.idx]=[clamp(p.x,0,360),clamp(p.y,0,240)];
+  boundarySelected=drag.idx;
+  drag.moved=true; refreshBoundary();
+}
+function onDragUp(){
+  if(drag&&drag.moved) suppressClickUntil=Date.now()+90;
+  drag=null;
+  window.removeEventListener('pointermove',onDragMove);
+}
+
+/* ---------- modal helpers ---------- */
+let gpxTarget='zone';
+function draftDirty(){
+  const d=state.draft;
+  return !!d&&(!!d.name.trim()||d.zones.length>0||!!d.boundary);
+}
+function cancelWizard(){
+  if(!draftDirty()){state.draft=null;back();return;}
+  confirmDialog({title:'放弃新建预警区域？',body:'已填写的内容和已添加的区域将不会保存。',confirmText:'放弃',danger:true,onConfirm:()=>{state.draft=null;back();}});
+}
+function openGpxModal(target){
+  gpxTarget=target;
+  openModal(`<h3>导入 GPX 轨迹</h3><p>支持 RTK 手簿轨迹检验线路 XLSX（A 列名称、H 列坐标）与外部工具导出的 GPX 轨迹（trkpt/rtept），坐标为 WGS-84。</p>
+    <div class="card"><div class="fence-line"><div class="b zone">◇</div><div class="m"><div class="n">demo-pasture.gpx</div><div class="s">24 个轨迹点 · 示例文件</div></div><span class="tag on">已选择</span></div></div>
+    <div class="actions"><button class="btn" data-action="closeModal">取消</button><button class="btn primary" data-action="importGpx">导入</button></div>`);
+}
+function openZoneModeModal(z){
+  const m=zoneMode(z);
+  openModal(`<h3>区域预警参与方式</h3><p>「${esc(z.name)}」当前：${MODE_LABEL[m]}。</p>
+    ${['alert','status','off'].map(x=>`<div class="radio-card ${m===x?'active':''}" data-action="setZoneMode" data-zone="${z.id}" data-mode="${x}"><div class="radio-dot"></div><div class="m"><div class="t">${MODE_LABEL[x]}</div><div class="s">${MODE_DESC[x]}</div></div></div>`).join('')}
+    <div class="actions"><button class="btn" data-action="closeModal">取消</button></div>`);
+}
+function applyZoneMode(z,mode){
+  const old=zoneMode(z);
+  if(mode===old){closeModal();return;}
+  if(MODE_ORDER[mode]<MODE_ORDER[old]){
+    const body=mode==='off'?'停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。':'关闭区域告警后，未恢复的区域告警将自动恢复；状态仍会继续推进。';
+    confirmDialog({title:`切换为${MODE_LABEL[mode]}？`,body,confirmText:'切换',danger:mode==='off',onConfirm:()=>{z.mode=mode;render();toast(`已切换为${MODE_LABEL[mode]}`);}});
+    return;
+  }
+  z.mode=mode;closeModal();render();toast(`已切换为${MODE_LABEL[mode]}`);
+}
+function openChangeSiteModal(){
+  const others=state.sites.filter(s=>s.id!==zoneDraft.siteId);
+  if(!others.length){toast('没有其他预警区域可迁移');return;}
+  openModal(`<h3>更改所属预警区域</h3><p>迁移后会按新预警区域的安全边界重新做包含校验。</p>
+    <div class="card">${others.map(s=>`<div class="setting-row" data-action="setZoneSite" data-site="${s.id}"><div class="m"><div>${esc(s.name)}</div><div class="s">${boundaryLabel(s)}</div></div><span class="chev">›</span></div>`).join('')}</div>
+    <div class="actions"><button class="btn" data-action="closeModal">取消</button></div>`);
+}
+function openRenameModal(){
+  const s=currentSite();
+  openModal(`<h3>编辑预警区域</h3><p>修改名称不影响安全边界、区域与告警历史。</p>
+    <input class="input" id="site-rename" value="${esc(s.name)}" style="margin-bottom:12px">
+    <div class="actions"><button class="btn" data-action="closeModal">取消</button><button class="btn primary" data-action="saveSiteName">保存</button></div>`);
+}
+function addAdjacencyModal(){
+  if(state.sites.length<2){toast('至少需要两个预警区域');return;}
+  const opts=state.sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  openModal(`<h3>新增相邻关系</h3><p>相邻只影响跨预警区域告警的严重度：相邻记 WARNING，未配置按 CRITICAL。</p>
+    <div class="field"><label>预警区域 A</label><select class="input" id="adj-a">${opts}</select></div>
+    <div class="field"><label>预警区域 B</label><select class="input" id="adj-b">${opts}</select></div>
+    <div class="actions"><button class="btn" data-action="closeModal">取消</button><button class="btn primary" data-action="addAdjacency">保存相邻关系</button></div>`);
+}
+
+/* ---------- actions ---------- */
+function handleAction(a,t,e){
+  switch(a){
+    case 'back': back(); break;
+    case 'manage': nav('manage'); break;
+    case 'openSite':
+      view.siteId=t.dataset.site; nav('siteDetail'); break;
+    case 'startWizard':
+      state.draft={name:'',boundary:null,boundarySource:null,zones:[]};
+      stack.push({...view});
+      view={...view,screen:'wizard',wizardStep:1};
+      render(); break;
+    case 'wizardCancel': cancelWizard(); break;
+    case 'wizardBack':
+      if(view.wizardStep>1){view.wizardStep--;render();}else{cancelWizard();}
+      break;
+    case 'wizardNext':
+      if(view.wizardStep===1){
+        if(!state.draft.name.trim()){toast('请输入预警区域名称');const i=$('#wiz-name');if(i)i.focus();return;}
+        view.wizardStep=2;render();return;
+      }
+      if(view.wizardStep===2){view.wizardStep=3;render();return;}
+      finishWizard(); break;
+    case 'wizardSource':
+      state.draft.boundarySource=t.dataset.source;
+      if(t.dataset.source==='gpx'){openGpxModal('boundary');return;}
+      state.draft.boundary=boundaryPreset(t.dataset.source); render(); break;
+    case 'wizardSkipBoundary':
+      state.draft.boundary=null; state.draft.boundarySource=null; view.wizardStep=3; render(); break;
+    case 'wizAddZone':
+      zoneDraft=makeZoneDraft({formMode:'create',context:'wizard'});
+      nav('zoneForm',{zoneStep:1,zoneMode:'create'}); break;
+    case 'wizEditZone': {
+      const idx=+t.dataset.index; const z=state.draft.zones[idx];
+      if(!z) return;
+      zoneDraft=makeZoneDraft({formMode:'edit',context:'wizard',editIndex:idx,zone:z});
+      nav('zoneForm',{zoneStep:1,zoneMode:'edit'}); break;
+    }
+    case 'wizDeleteZone': {
+      const idx=+t.dataset.index; const z=state.draft.zones[idx]; if(!z) return;
+      confirmDialog({title:'删除区域',body:`删除「${esc(z.name)}」后将从本次新建中移除，不影响已保存数据。`,confirmText:'删除',danger:true,onConfirm:()=>{state.draft.zones.splice(idx,1);toast('区域已从草稿移除');render();}});
+      break;
+    }
+    case 'wizardFinish': finishWizard(); break;
+    case 'addZone':
+      zoneDraft=makeZoneDraft({formMode:'create',siteId:view.siteId,context:'site'});
+      nav('zoneForm',{zoneStep:1,zoneMode:'create'}); break;
+    case 'editZone': {
+      const s=currentSite(); const idx=s.zones.findIndex(z=>z.id===t.dataset.zone);
+      if(idx<0) return;
+      zoneDraft=makeZoneDraft({formMode:'edit',siteId:s.id,context:'site',editIndex:idx,zone:s.zones[idx]});
+      nav('zoneForm',{zoneStep:1,zoneMode:'edit'}); break;
+    }
+    case 'deleteZone': {
+      const s=currentSite(); const idx=s.zones.findIndex(z=>z.id===t.dataset.zone);
+      if(idx<0) return; const z=s.zones[idx];
+      confirmDialog({title:'删除区域',body:`删除「${esc(z.name)}」后，该区域未恢复的告警将自动恢复；此操作不可撤销。`,confirmText:'删除',danger:true,onConfirm:()=>{s.zones.splice(idx,1);toast('区域已删除，相关告警已自动恢复');render();}});
+      break;
+    }
+    case 'editBoundary':
+      boundaryDraft=currentSite().boundary?{pts:clonePts(currentSite().boundary.pts),source:currentSite().boundary.source}:boundaryPreset('manual');
+      boundarySelected=null;
+      nav('boundaryEdit'); break;
+    case 'removeBoundary': {
+      const s=currentSite(); const has=s.zones.length>0;
+      confirmDialog({title:has?'移除安全边界并降级？':'删除安全边界？',body:has?`移除后「${esc(s.name)}」降级为无边界预警区域，${s.zones.length} 个区域保留，只运行区域三级。`:'删除后该预警区域只运行区域三级，可稍后重新配置。',confirmText:has?'移除并降级':'删除',danger:true,onConfirm:()=>{s.boundary=null;toast(has?'已移除边界，降级为无边界预警区域':'安全边界已删除');render();}});
+      break;
+    }
+    case 'toggleActive': {
+      const s=currentSite();
+      confirmDialog({title:s.active?'停用预警区域？':'启用预警区域？',body:s.active?'停用后该预警区域下全部围栏退出评估，牲畜归属置空；可随时重新启用。':'启用后恢复围栏评估，从下一帧定位开始计算。',confirmText:s.active?'停用':'启用',danger:s.active,onConfirm:()=>{s.active=!s.active;toast(s.active?'预警区域已启用':'预警区域已停用');render();}});
+      break;
+    }
+    case 'deleteSite': {
+      const s=currentSite();
+      if(s.zones.length>0||s.livestock>0){
+        openModal(`<h3>暂不能删除</h3><p>「${esc(s.name)}」有 ${s.zones.length} 个区域、${s.livestock} 头牲畜归属。请先迁移或删除区域、转移牲畜；只想停用可返回详情操作。</p><div class="actions"><button class="btn" data-action="closeModal">知道了</button></div>`);
+        return;
+      }
+      confirmDialog({title:'删除预警区域？',body:`「${esc(s.name)}」无区域、无牲畜归属，删除后不可恢复。`,confirmText:'删除',danger:true,onConfirm:()=>{
+        state.sites=state.sites.filter(x=>x.id!==s.id);
+        state.adjacency=state.adjacency.filter(p=>!p.includes(s.id));
+        view={screen:'manage',siteId:null,wizardStep:1,zoneStep:1,zoneMode:null};stack=[];render();toast('预警区域已删除');
+      }});
+      break;
+    }
+    case 'editSiteName': openRenameModal(); break;
+    case 'saveSiteName': {
+      const v=$('#site-rename'); const s=currentSite(); const name=v?v.value.trim():'';
+      if(!name){toast('名称不能为空');return;}
+      s.name=name; closeModal(); toast('名称已保存'); render(); break;
+    }
+    case 'adjacency': nav('adjacency'); break;
+    case 'addAdjacencyModal': addAdjacencyModal(); break;
+    case 'addAdjacency': {
+      const a=$('#adj-a')?.value,b=$('#adj-b')?.value;
+      if(!a||!b){toast('请选择两个预警区域');return;}
+      if(a===b){toast('不能选择同一个预警区域');return;}
+      if(state.adjacency.some(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a))){toast('该相邻关系已存在');return;}
+      state.adjacency.push([a,b]);closeModal();render();toast('相邻关系已保存');break;
+    }
+    case 'removeAdjacency': {
+      const i=+t.dataset.index;state.adjacency.splice(i,1);render();toast('相邻关系已解除');break;
+    }
+    case 'zoneCancel': zoneDraft=null; back(); break;
+    case 'zoneNext': {
+      if(view.zoneStep===1){
+        if(!zoneDraft.name.trim()){toast('请输入区域名称');const i=$('#zone-name');if(i)i.focus();return;}
+        view.zoneStep=2;render();return;
+      }
+      saveZone(); break;
+    }
+    case 'zoneBack': view.zoneStep=1;render();break;
+    case 'zoneSource':
+      zoneDraft.source=t.dataset.source;zoneDraft.pts=[];zoneDraft.clipPreview=false;clipPts=null;
+      if(t.dataset.source==='gpx'){openGpxModal('zone');return;}
+      render();break;
+    case 'useTrack':
+      zoneDraft.pts=zoneDraft.source==='phone'?[[95,85],[205,85],[205,150],[95,150]]:[[85,75],[190,75],[190,145],[85,145]];
+      zoneDraft.clipPreview=false;clipPts=null;refreshZone();break;
+    case 'undoPoint': zoneDraft.pts.pop();refreshZone();break;
+    case 'clearPoints': zoneDraft.pts=[];zoneDraft.clipPreview=false;clipPts=null;refreshZone();break;
+    case 'zoneMode': {
+      const mode=t.dataset.mode;
+      if(!zoneDraft||mode===zoneDraft.participation) return;
+      if(MODE_ORDER[mode]<MODE_ORDER[zoneDraft.participation]){
+        const body=mode==='off'?'停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。':'关闭区域告警后，未恢复的区域告警将自动恢复；状态仍会继续推进。';
+        confirmDialog({title:`切换为${MODE_LABEL[mode]}？`,body,confirmText:'切换',danger:mode==='off',onConfirm:()=>{zoneDraft.participation=mode;render();toast(`已切换为${MODE_LABEL[mode]}`);}});
+      }else{zoneDraft.participation=mode;render();}
+      break;
+    }
+    case 'zoneParticipation': {
+      const s=currentSite();const z=s&&s.zones.find(x=>x.id===t.dataset.zone);if(z)openZoneModeModal(z);break;
+    }
+    case 'setZoneMode': {
+      const s=currentSite();const z=s&&s.zones.find(x=>x.id===t.dataset.zone);if(z)applyZoneMode(z,t.dataset.mode);break;
+    }
+    case 'ackNoBoundary': zoneDraft.noBoundaryAck=!zoneDraft.noBoundaryAck;refreshZone();break;
+    case 'clipPreview': {
+      if(!zoneDraft.boundary){toast('未配置安全边界，无需裁剪');return;}
+      if(!isConvex(boundaryPts(zoneDraft.boundary))){toast('当前安全边界为凹多边形，原型暂不支持裁剪预览；请调整顶点或更改预警区域。');return;}
+      if(zoneDraft.pts.length<3){toast('至少需要 3 个顶点');return;}
+      const clipped=clipPolygonToPolygon(zoneDraft.pts,boundaryPts(zoneDraft.boundary));
+      if(!clipped||clipped.length<3){toast('裁剪后没有有效区域，请调整顶点');return;}
+      clipPts=clipped;zoneDraft.clipPreview=true;refreshZone();break;
+    }
+    case 'applyClip':
+      if(clipPts&&clipPts.length>=3){zoneDraft.pts=clipPts.map(p=>[...p]);zoneDraft.clipPreview=false;clipPts=null;refreshZone();toast('已应用裁剪');}
+      break;
+    case 'cancelClip': zoneDraft.clipPreview=false;clipPts=null;refreshZone();break;
+    case 'adjustVertices':
+      toast('拖动红色顶点回到安全边界内');$('#zone-map-wrap')?.scrollIntoView({block:'center',behavior:'smooth'});break;
+    case 'changeZoneSite': if(zoneDraft.formMode==='edit'&&zoneDraft.context!=='wizard') openChangeSiteModal(); break;
+    case 'setZoneSite': {
+      const s=site(t.dataset.site); if(!s) return;
+      zoneDraft.siteId=s.id;zoneDraft.boundary=s.boundary?{...s.boundary}:null;zoneDraft.noBoundaryAck=false;
+      closeModal();render();toast('所属预警区域已更改，请重新校验');break;
+    }
+    case 'saveZone': saveZone(); break;
+    case 'boundaryCancel': boundaryDraft=null;boundarySelected=null;back();break;
+    case 'boundaryAddVertex': {
+      const pts=boundaryDraft.pts;
+      if(pts.length>=12){toast('最多 12 个顶点');return;}
+      let best=0,bestLen=-1;
+      for(let i=0;i<pts.length;i++){
+        const a=pts[i],b=pts[(i+1)%pts.length];
+        const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(len>bestLen){bestLen=len;best=i;}
+      }
+      const a=pts[best],b=pts[(best+1)%pts.length];
+      pts.splice(best+1,0,[(a[0]+b[0])/2,(a[1]+b[1])/2]);
+      boundarySelected=best+1;refreshBoundary();break;
+    }
+    case 'boundaryDeleteVertex': {
+      const pts=boundaryDraft.pts;
+      if(pts.length<=3){toast('至少保留 3 个顶点');return;}
+      const idx=boundarySelected!=null&&boundarySelected<pts.length?boundarySelected:pts.length-1;
+      pts.splice(idx,1);boundarySelected=null;refreshBoundary();break;
+    }
+    case 'boundaryReset':
+      boundaryDraft=boundaryPreset(boundaryDraft.source||'manual');boundarySelected=null;refreshBoundary();toast('已重置为默认多边形');break;
+    case 'saveBoundary': {
+      const aff=boundaryAffected();
+      if(aff.length){toast('仍有区域越界，保存已禁用');return;}
+      const s=currentSite();s.boundary={pts:clonePts(boundaryDraft.pts),source:boundaryDraft.source};boundaryDraft=null;boundarySelected=null;back();toast('安全边界已保存并完成重校验');break;
+    }
+    case 'openGpx': openGpxModal('zone');break;
+    case 'importGpx':
+      if(gpxTarget==='zone'&&zoneDraft){
+        zoneDraft.pts=[[110,70],[220,70],[220,145],[110,145]];zoneDraft.source='gpx';closeModal();refreshZone();toast('已导入示例轨迹');
+      }else if(state.draft){
+        state.draft.boundary=boundaryPreset('gpx');state.draft.boundarySource='gpx';closeModal();render();toast('已导入边界轨迹');
+      }
+      break;
+    case 'confirmOk': {
+      const fn=confirmAction;confirmAction=null;closeModal();if(fn)fn();break;
+    }
+    case 'confirmCancel': confirmAction=null;closeModal();break;
+    case 'closeModal': closeModal();break;
+    case 'resetDemo':
+      state={sites:initialSites(),adjacency:[['s1','s2']],draft:null};
+      stack=[];zoneDraft=null;boundaryDraft=null;boundarySelected=null;clipPts=null;confirmAction=null;
+      view={screen:'monitor',siteId:null,wizardStep:1,zoneStep:1,zoneMode:null};
+      closeModal();render();toast('演示已重置');break;
+    default: break;
+  }
+}
+
+function finishWizard(){
+  const d=state.draft;
+  if(!d.name.trim()){toast('请输入预警区域名称');view.wizardStep=1;render();return;}
+  const s={id:nid('s'),name:d.name.trim(),boundary:d.boundary?{...d.boundary}:null,boundarySource:d.boundarySource,
+    zones:d.zones.map(z=>({...z,pts:z.pts.map(p=>[...p])})),livestock:0,active:true,alerts:0};
+  state.sites.push(s);state.draft=null;
+  view={screen:'manage',siteId:null,wizardStep:1,zoneStep:1,zoneMode:null};stack=[];
+  nav('siteDetail',{siteId:s.id});
+  toast(`已创建「${s.name}」`);
+}
+function saveZone(){
+  if(!zoneDraft) return;
+  if(!zoneDraft.name.trim()){toast('请输入区域名称');view.zoneStep=1;render();return;}
+  if(!zoneValid()){
+    toast(zoneDraft.boundary?'请先让区域完全位于安全边界内':'请勾选“我已知晓并继续”');
+    return;
+  }
+  const d=zoneDraft;
+  const z={id:d.zoneId||nid('z'),name:d.name.trim(),mode:d.participation,source:d.source,pts:d.pts.map(p=>[...p])};
+  let msg;
+  if(d.context==='wizard'){
+    if(d.editIndex!==null&&d.editIndex>=0&&state.draft.zones[d.editIndex]){state.draft.zones[d.editIndex]=z;msg='区域已保存';}
+    else{state.draft.zones.push(z);msg='区域已添加（随预警区域提交）';}
+  }else if(d.formMode==='edit'&&d.originalSiteId!=null){
+    const oldSite=site(d.originalSiteId),newSite=site(d.siteId);
+    const oldIdx=oldSite?oldSite.zones.findIndex(x=>x.id===d.zoneId):-1;
+    if(oldSite&&newSite&&oldSite.id!==newSite.id){
+      if(oldIdx>=0) oldSite.zones.splice(oldIdx,1);
+      newSite.zones.push(z);
+      msg=`区域已迁移到「${newSite.name}」`;
+      const parent=stack[stack.length-1];
+      if(parent&&parent.screen==='siteDetail') parent.siteId=newSite.id;
+    }else if(newSite){
+      if(oldIdx>=0) newSite.zones[oldIdx]=z; else newSite.zones.push(z);
+      msg='区域已保存';
+    }
+  }else{
+    const target=site(d.siteId);if(target)target.zones.push(z);
+    msg='区域已添加';
+  }
+  zoneDraft=null;back();toast(msg);
+}
+
+/* ---------- bind ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-action]');
+  if(!t) return;
+  if(t.classList.contains('modal-backdrop')&&e.target.closest('.modal-card')) return;
+  const a=t.dataset.action;
+  if(a==='closeModal'){closeModal();return;}
+  handleAction(a,t,e);
+});
+document.addEventListener('input',e=>{
+  const f=e.target.dataset.field;
+  if(!f) return;
+  if(f==='wizardName'&&state.draft) state.draft.name=e.target.value;
+  if(f==='zoneName'&&zoneDraft) zoneDraft.name=e.target.value;
+});
+render();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.interfaces.support.AppOwnershipGuard;
@@ -76,14 +77,15 @@ class FenceZoneControllerTest {
 
     @Mock
     private AlertRepository alertRepository;
+    @Mock
+    private SiteRepository siteRepository;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         LocaleContextHolder.setLocale(Locale.ENGLISH); // stable message assertions
-        AppOwnershipGuard guard = new AppOwnershipGuard(
-                livestockRepository, fenceRepository, alertRepository);
+        AppOwnershipGuard guard = new AppOwnershipGuard(livestockRepository, fenceRepository, alertRepository, siteRepository);
         GlobalExceptionHandler advice = new GlobalExceptionHandler(
                 new MessageResolver(testMessageSource()));
         mvc = MockMvcBuilders.standaloneSetup(new FenceZoneController(

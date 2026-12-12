@@ -95,11 +95,19 @@
   "adminApiAuthDisableConfirmTitle": "禁用这个 API Key？",
   "@adminApiAuthDisableConfirmTitle": {},
   "adminApiAuthDisableConfirmBody": "禁用后，使用该 Key 的调用会立即失败。Key：{name}",
-  "@adminApiAuthDisableConfirmBody": {"placeholders": {"name": {}}},
+  "@adminApiAuthDisableConfirmBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "adminApiAuthRevokeConfirmTitle": "删除这个 API Key？",
   "@adminApiAuthRevokeConfirmTitle": {},
   "adminApiAuthRevokeConfirmBody": "删除后无法恢复，使用该 Key 的调用会立即失败。Key：{name}",
-  "@adminApiAuthRevokeConfirmBody": {"placeholders": {"name": {}}},
+  "@adminApiAuthRevokeConfirmBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "navLogin": "登录",
   "@navLogin": {},
   "navRanch": "牧场",
@@ -157,17 +165,41 @@
     }
   },
   "commonLoadFailedWith": "加载失败: {message}",
-  "@commonLoadFailedWith": {"placeholders": {"message": {}}},
+  "@commonLoadFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonUpdateFailedWith": "更新失败: {message}",
-  "@commonUpdateFailedWith": {"placeholders": {"message": {}}},
+  "@commonUpdateFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonOperationFailedWith": "操作失败: {message}",
-  "@commonOperationFailedWith": {"placeholders": {"message": {}}},
+  "@commonOperationFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonRemoveFailedWith": "移除失败: {message}",
-  "@commonRemoveFailedWith": {"placeholders": {"message": {}}},
+  "@commonRemoveFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonCreateFailedWith": "创建失败: {message}",
-  "@commonCreateFailedWith": {"placeholders": {"message": {}}},
+  "@commonCreateFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "commonSaveFailedWith": "保存失败: {message}",
-  "@commonSaveFailedWith": {"placeholders": {"message": {}}},
+  "@commonSaveFailedWith": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "highfiStateNormal": "正常",
   "@highfiStateNormal": {},
   "highfiStateLoading": "加载中",
@@ -4816,6 +4848,14 @@
   "@forcedChangeMismatch": {},
   "errorPasswordWeak": "新密码至少 8 位，且须包含大写字母、小写字母、数字和特殊符号",
   "@errorPasswordWeak": {},
+  "errorSiteQuotaExceeded": "围栏配额不足，无法创建",
+  "@errorSiteQuotaExceeded": {},
+  "errorFenceInvalidField": "请求包含不允许的字段",
+  "@errorFenceInvalidField": {},
+  "errorBoundaryZonesOutside": "安全边界缩小后仍有区域越界，保存已拒绝",
+  "@errorBoundaryZonesOutside": {},
+  "errorFenceDeleteAlertsNotAllowed": "三级农场不允许物理删除告警历史",
+  "@errorFenceDeleteAlertsNotAllowed": {},
   "loginCopyEnrollmentInfo": "复制登记信息（发给厂商）",
   "@loginCopyEnrollmentInfo": {},
   "loginEnrollmentCopied": "登记信息已复制，请发送给厂商获取授权文件",
@@ -7617,9 +7657,21 @@
   "livestockMovementStepsNote": "设备加速度计估算，仅供趋势参考",
   "@livestockMovementStepsNote": {},
   "livestockMovementAboveBaseline": "高于自身近 7 日均值 {percent}%",
-  "@livestockMovementAboveBaseline": {"placeholders": {"percent": {"type": "int"}}},
+  "@livestockMovementAboveBaseline": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementBelowBaseline": "低于自身近 7 日均值 {percent}%",
-  "@livestockMovementBelowBaseline": {"placeholders": {"percent": {"type": "int"}}},
+  "@livestockMovementBelowBaseline": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementOnBaseline": "与自身近 7 日均值持平",
   "@livestockMovementOnBaseline": {},
   "livestockMovementNoBaseline": "暂无自身基线",
@@ -7627,19 +7679,58 @@
   "livestockMovementStateSuspended": "定位核实中，围栏预警暂缓",
   "@livestockMovementStateSuspended": {},
   "livestockMovementSpeedValue": "{value} 公里/小时",
-  "@livestockMovementSpeedValue": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementSpeedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "livestockMovementKm": "{value} 公里",
-  "@livestockMovementKm": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "livestockMovementMeters": "{value} 米",
-  "@livestockMovementMeters": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementMeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "livestockMovementNoData": "暂无定位记录",
   "@livestockMovementNoData": {},
   "livestockMovementProfileLearned": "按自身轨迹判定（已学习 {days} 天）",
-  "@livestockMovementProfileLearned": {"placeholders": {"days": {"type": "int"}}},
+  "@livestockMovementProfileLearned": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementProfileDefault": "按物种默认阈值（合格日 {days}/{required}，满 {required} 天转个人画像）",
-  "@livestockMovementProfileDefault": {"placeholders": {"days": {"type": "int"}, "required": {"type": "int"}}},
+  "@livestockMovementProfileDefault": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "required": {
+        "type": "int"
+      }
+    }
+  },
   "livestockMovementThreshold": "判定阈值 {value} 米/秒",
-  "@livestockMovementThreshold": {"placeholders": {"value": {"type": "String"}}},
+  "@livestockMovementThreshold": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "fencePhaseApproaching": "接近围栏",
   "@fencePhaseApproaching": {},
   "fencePhaseJustLeft": "刚离开围栏",
@@ -7659,9 +7750,21 @@
   "fenceQualityDefault": "未标定默认",
   "@fenceQualityDefault": {},
   "alertFenceDistanceInside": "距边界 {meters} 米",
-  "@alertFenceDistanceInside": {"placeholders": {"meters": {"type": "String"}}},
+  "@alertFenceDistanceInside": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
   "alertFenceDistanceOutside": "已出界 {meters} 米",
-  "@alertFenceDistanceOutside": {"placeholders": {"meters": {"type": "String"}}},
+  "@alertFenceDistanceOutside": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
   "alertFenceRebasedTag": "重基线",
   "@alertFenceRebasedTag": {},
   "fenceSmallFenceApproachUnavailable": "该围栏较小（缓冲区 D ≥ 等效半径 R），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。",
@@ -7669,7 +7772,16 @@
   "alertDetailConfidenceBasis": "置信依据",
   "@alertDetailConfidenceBasis": {},
   "alertFencePhaseTitle": "{phase} · {fence}",
-  "@alertFencePhaseTitle": {"placeholders": {"phase": {"type": "String"}, "fence": {"type": "String"}}},
+  "@alertFencePhaseTitle": {
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      },
+      "fence": {
+        "type": "String"
+      }
+    }
+  },
   "deviceQualityTitle": "定位质量",
   "@deviceQualityTitle": {},
   "deviceQualityE": "定位误差 E（p95）",
@@ -7695,5 +7807,861 @@
   "deviceQualityUncalibrated": "未标定",
   "@deviceQualityUncalibrated": {},
   "deviceQualityMeters": "{value} 米",
-  "@deviceQualityMeters": {"placeholders": {"value": {"type": "String"}}}
+  "@deviceQualityMeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sites": "`id, farm_id, name, status(ACTIVE/DISABLED), created_at, updated_at`",
+  "@sites": {},
+  "fences": "`id, farm_id, site_id, name, vertices(jsonb), fence_type(sub/boundary), shape, status(ACTIVE/DISABLED), alert_on_exit, buffer_distance, version`",
+  "@fences": {},
+  "livestock": "`site_id` nullable",
+  "@livestock": {},
+  "fenceSiteTitle": "围栏预警区域",
+  "@fenceSiteTitle": {},
+  "fenceSiteManage": "管理 ›",
+  "@fenceSiteManage": {},
+  "fenceSiteAdd": "＋ 新建",
+  "@fenceSiteAdd": {},
+  "fenceSiteIntro": "每个预警区域 = 1 条安全边界（预警区域范围）+ 0..N 个区域。先建预警区域，再配置安全边界和区域。",
+  "@fenceSiteIntro": {},
+  "fenceSiteReadOnly": "只读监控",
+  "@fenceSiteReadOnly": {},
+  "fenceSiteEmptyTitle": "还没有围栏预警区域",
+  "@fenceSiteEmptyTitle": {},
+  "fenceSiteEmptyBody": "点右上「＋ 新建」开始",
+  "@fenceSiteEmptyBody": {},
+  "fenceSiteEmptyForbidden": "还没有围栏预警区域，请联系牧场主配置",
+  "@fenceSiteEmptyForbidden": {},
+  "fenceSiteDeleteRule": "删除约束：预警区域需无区域、无牲畜归属才可删除；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。",
+  "@fenceSiteDeleteRule": {},
+  "fenceSiteRename": "重命名",
+  "@fenceSiteRename": {},
+  "fenceSiteName": "名称",
+  "@fenceSiteName": {},
+  "fenceSiteNameHint": "例如：主放牧区",
+  "@fenceSiteNameHint": {},
+  "fenceSiteNotes": "备注（可选）",
+  "@fenceSiteNotes": {},
+  "fenceSiteNotesHint": "例如：北侧草场，含饮水区",
+  "@fenceSiteNotesHint": {},
+  "fenceSiteActive": "启用",
+  "@fenceSiteActive": {},
+  "fenceSiteStatusDisabled": "停用",
+  "@fenceSiteStatusDisabled": {},
+  "fenceSiteBoundary": "安全边界",
+  "@fenceSiteBoundary": {},
+  "fenceSiteBoundaryScope": "安全边界 · 预警区域范围",
+  "@fenceSiteBoundaryScope": {},
+  "fenceSiteNoBoundary": "未配置安全边界",
+  "@fenceSiteNoBoundary": {},
+  "fenceSiteZoneCount": "区域（{n} 个）",
+  "@fenceSiteZoneCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteZoneSummary": "{n} 个 · 参与 {m}",
+  "@fenceSiteZoneSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteUnassigned": "未归属围栏：{n} 个 · 未分配预警区域牲畜：{m} 头",
+  "@fenceSiteUnassigned": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteNoZones": "暂无区域",
+  "@fenceSiteNoZones": {},
+  "fenceSiteNoZonesSub": "仅安全边界聚合",
+  "@fenceSiteNoZonesSub": {},
+  "fenceSiteBoundaryParticipation": "参与方式",
+  "@fenceSiteBoundaryParticipation": {},
+  "fenceSiteBoundaryParticipationValue": "随预警区域启用",
+  "@fenceSiteBoundaryParticipationValue": {},
+  "fenceSiteDisableSub": "停用后全部围栏退出评估，牲畜归属置空",
+  "@fenceSiteDisableSub": {},
+  "fenceSiteEnableSub": "启用后恢复围栏评估",
+  "@fenceSiteEnableSub": {},
+  "fenceSiteAdjacencySub": "已配置相邻关系，跨入按预警区域转移",
+  "@fenceSiteAdjacencySub": {},
+  "fenceSiteAdjacencySubNone": "未配置相邻，跨入按异常",
+  "@fenceSiteAdjacencySubNone": {},
+  "fenceSiteBoundaryOverlap": "边界重叠",
+  "@fenceSiteBoundaryOverlap": {},
+  "fenceSiteBoundaryOverlapNone": "无",
+  "@fenceSiteBoundaryOverlapNone": {},
+  "fenceSiteDeleteBlocked": "有 {zones} 个区域、{livestock} 头牲畜，需先迁移或删除",
+  "@fenceSiteDeleteBlocked": {
+    "placeholders": {
+      "zones": {
+        "type": "String"
+      },
+      "livestock": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeleteAvailable": "无区域、无牲畜归属，可删除",
+  "@fenceSiteDeleteAvailable": {},
+  "fenceSiteZoneEmpty": "还没有区域。区域可选，先加安全边界也可以。",
+  "@fenceSiteZoneEmpty": {},
+  "fenceSiteParticipationNote": "区域参与方式：参与预警 = 状态 + 区域告警；仅状态 = 只推进状态；不参与 = 退出评估，几何保留。点区域右侧徽标可快速调整。",
+  "@fenceSiteParticipationNote": {},
+  "fenceSiteDeleteNote": "严格删除：无区域、无牲畜归属才能删预警区域；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。",
+  "@fenceSiteDeleteNote": {},
+  "fenceSiteDeviceQuality": "设备定位质量",
+  "@fenceSiteDeviceQuality": {},
+  "fenceSiteDeviceQualitySummary": "设备质量：{n} 台 · {low} 台低置信",
+  "@fenceSiteDeviceQualitySummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeviceQualityNone": "暂无设备质量数据",
+  "@fenceSiteDeviceQualityNone": {},
+  "fenceWizardTitle": "新建预警区域",
+  "@fenceWizardTitle": {},
+  "fenceWizardStepBasic": "基本信息",
+  "@fenceWizardStepBasic": {},
+  "fenceWizardStepBoundary": "安全边界",
+  "@fenceWizardStepBoundary": {},
+  "fenceWizardStepZones": "区域",
+  "@fenceWizardStepZones": {},
+  "fenceWizardBasicNote": "一个预警区域只有一条安全边界。下一步可配置边界，也可以先跳过、稍后配置。",
+  "@fenceWizardBasicNote": {},
+  "fenceWizardBoundaryNote": "边界预览（虚线 = 预警区域范围）",
+  "@fenceWizardBoundaryNote": {},
+  "fenceWizardBoundaryGenerated": "已生成安全边界预览（多边形，{n} 个顶点）。保存后仍可在管理详情里编辑。",
+  "@fenceWizardBoundaryGenerated": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardBoundaryMissing": "尚未配置安全边界：创建后只运行区域三级，可稍后补配。",
+  "@fenceWizardBoundaryMissing": {},
+  "fenceWizardOverlap": "检测到与「{site}」安全边界重叠约 {percent}%。保存不阻断，但重叠区域归属可能产生歧义。",
+  "@fenceWizardOverlap": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardSkip": "跳过",
+  "@fenceWizardSkip": {},
+  "fenceWizardZonesNote": "区域可跳过，稍后在管理详情里新增。新增区域时必须完全位于安全边界内。",
+  "@fenceWizardZonesNote": {},
+  "fenceWizardZoneEmpty": "还没有区域，可跳过，创建后在管理详情里添加",
+  "@fenceWizardZoneEmpty": {},
+  "fenceWizardNoBoundaryWarning": "当前未配置安全边界，新增区域时不做包含校验，需要勾选确认。",
+  "@fenceWizardNoBoundaryWarning": {},
+  "fenceWizardAddZone": "＋ 添加区域",
+  "@fenceWizardAddZone": {},
+  "fenceWizardFinish": "完成创建",
+  "@fenceWizardFinish": {},
+  "fenceWizardCreated": "已创建「{name}」",
+  "@fenceWizardCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardDiscardTitle": "放弃新建预警区域？",
+  "@fenceWizardDiscardTitle": {},
+  "fenceWizardDiscardBody": "已填写的内容和已添加的区域将不会保存。",
+  "@fenceWizardDiscardBody": {},
+  "fenceWizardDiscardConfirm": "放弃",
+  "@fenceWizardDiscardConfirm": {},
+  "fenceWizardSourceNote": "几何来源",
+  "@fenceWizardSourceNote": {},
+  "fenceZoneAddTitle": "新增区域",
+  "@fenceZoneAddTitle": {},
+  "fenceZoneEditTitle": "编辑区域",
+  "@fenceZoneEditTitle": {},
+  "fenceZoneStepBasic": "基本信息",
+  "@fenceZoneStepBasic": {},
+  "fenceZoneStepGeometry": "几何与校验",
+  "@fenceZoneStepGeometry": {},
+  "fenceZoneSite": "所属预警区域",
+  "@fenceZoneSite": {},
+  "fenceZoneSiteFromEntry": "入口已确定",
+  "@fenceZoneSiteFromEntry": {},
+  "fenceZoneSiteNote": "从向导第 3 步进入时区域随预警区域一起提交；管理详情进入时直接归属当前预警区域。",
+  "@fenceZoneSiteNote": {},
+  "fenceZoneSiteCreating": "{site}（新建中）",
+  "@fenceZoneSiteCreating": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneChangeSite": "更改 ›",
+  "@fenceZoneChangeSite": {},
+  "fenceZoneName": "名称",
+  "@fenceZoneName": {},
+  "fenceZoneNameHint": "例如：3号放牧区",
+  "@fenceZoneNameHint": {},
+  "fenceZoneParticipation": "预警参与方式",
+  "@fenceZoneParticipation": {},
+  "fenceZoneModeAlert": "参与预警",
+  "@fenceZoneModeAlert": {},
+  "fenceZoneModeStatus": "仅状态（默认）",
+  "@fenceZoneModeStatus": {},
+  "fenceZoneModeOff": "不参与",
+  "@fenceZoneModeOff": {},
+  "fenceZoneModeAlertDesc": "推进接近/离开状态，并生成区域告警",
+  "@fenceZoneModeAlertDesc": {},
+  "fenceZoneModeStatusDesc": "只推进状态，不生成区域告警",
+  "@fenceZoneModeStatusDesc": {},
+  "fenceZoneModeOffDesc": "退出告警评估，几何保留，可随时重新启用",
+  "@fenceZoneModeOffDesc": {},
+  "fenceZoneModeNote": "默认「仅状态」。要接收区域告警请选「参与预警」；安全边界随预警区域启用/停用，不单独设置参与方式。",
+  "@fenceZoneModeNote": {},
+  "fenceZoneGeometryNote": "下一步选择几何来源并做包含校验：区域必须完全位于所属安全边界内，且不能与安全边界完全重合。",
+  "@fenceZoneGeometryNote": {},
+  "fenceZoneBoundaryPreview": "边界预览（虚线 = 所属安全边界，不可超出）",
+  "@fenceZoneBoundaryPreview": {},
+  "fenceZoneNeedVertices": "至少需要 3 个顶点。选择轨迹来源后点「使用轨迹生成区域」，或用手动绘制点击地图。",
+  "@fenceZoneNeedVertices": {},
+  "fenceZoneInside": "包含关系校验通过：区域完全位于「{site}」安全边界内 · {area} ha。",
+  "@fenceZoneInside": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneOutside": "包含关系校验：{n} 个顶点超出「{site}」安全边界，保存已禁用。",
+  "@fenceZoneOutside": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneEqual": "区域与安全边界完全重合，保存已禁用：区域离开预警会与预警区域聚合告警重复。请调整顶点或缩小区域。",
+  "@fenceZoneEqual": {},
+  "fenceZoneNoBoundary": "所属预警区域未配置安全边界，本次不做包含校验。",
+  "@fenceZoneNoBoundary": {},
+  "fenceZoneAckNoBoundary": "我已知晓并继续",
+  "@fenceZoneAckNoBoundary": {},
+  "fenceZoneClipPreview": "裁剪预览",
+  "@fenceZoneClipPreview": {},
+  "fenceZoneApplyClip": "应用裁剪",
+  "@fenceZoneApplyClip": {},
+  "fenceZoneCancelClip": "取消",
+  "@fenceZoneCancelClip": {},
+  "fenceZoneClipResult": "裁剪预览：裁剪后区域完全位于「{site}」安全边界内 · {area} ha。",
+  "@fenceZoneClipResult": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneAdjustVertices": "调整顶点",
+  "@fenceZoneAdjustVertices": {},
+  "fenceZoneChangeSiteButton": "更改区域",
+  "@fenceZoneChangeSiteButton": {},
+  "fenceZoneSave": "保存区域",
+  "@fenceZoneSave": {},
+  "fenceZoneSaved": "区域已保存",
+  "@fenceZoneSaved": {},
+  "fenceZoneAdded": "区域已添加",
+  "@fenceZoneAdded": {},
+  "fenceZoneStaged": "区域已添加（随预警区域提交）",
+  "@fenceZoneStaged": {},
+  "fenceZoneDeleted": "区域已删除，相关告警已自动恢复",
+  "@fenceZoneDeleted": {},
+  "fenceZoneDeleteTitle": "删除区域",
+  "@fenceZoneDeleteTitle": {},
+  "fenceZoneDeleteBody": "删除「{name}」后，该区域未恢复的告警将自动恢复；此操作不可撤销。",
+  "@fenceZoneDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneUseTrack": "使用轨迹生成区域",
+  "@fenceZoneUseTrack": {},
+  "fenceZoneRegenerateTrack": "重新生成区域",
+  "@fenceZoneRegenerateTrack": {},
+  "fenceZoneDeviceTrack": "设备 154 · 近 24h",
+  "@fenceZoneDeviceTrack": {},
+  "fenceZoneDeviceTrackSub": "128 个定位点 · 已抽稀",
+  "@fenceZoneDeviceTrackSub": {},
+  "fenceZonePhoneTrack": "手机轨迹 · 近 7 天",
+  "@fenceZonePhoneTrack": {},
+  "fenceZonePhoneTrackSub": "86 个定位点 · 已抽稀",
+  "@fenceZonePhoneTrackSub": {},
+  "fenceZoneManualTrack": "手动绘制",
+  "@fenceZoneManualTrack": {},
+  "fenceZoneManualSub": "点击地图加点，至少 3 个；可拖顶点微调",
+  "@fenceZoneManualSub": {},
+  "fenceZoneUndoPoint": "撤销上一个点",
+  "@fenceZoneUndoPoint": {},
+  "fenceZoneClearPoints": "清空",
+  "@fenceZoneClearPoints": {},
+  "fenceZoneGpxTitle": "导入 GPX / XLSX",
+  "@fenceZoneGpxTitle": {},
+  "fenceZoneGpxSub": "支持 RTK 手簿 XLSX 与 GPX",
+  "@fenceZoneGpxSub": {},
+  "fenceZoneGpxChoose": "选择轨迹文件",
+  "@fenceZoneGpxChoose": {},
+  "fenceZoneGpxImported": "已导入示例轨迹",
+  "@fenceZoneGpxImported": {},
+  "fenceZoneGpxTitleDialog": "导入 GPX 轨迹",
+  "@fenceZoneGpxTitleDialog": {},
+  "fenceZoneGpxNote": "支持 RTK 手簿轨迹检验线路 XLSX（A 列名称、H 列坐标）与外部工具导出的 GPX 轨迹（trkpt/rtept），坐标为 WGS-84。",
+  "@fenceZoneGpxNote": {},
+  "fenceZoneGpxFile": "demo-pasture.gpx",
+  "@fenceZoneGpxFile": {},
+  "fenceZoneGpxFileSub": "24 个轨迹点 · 示例文件",
+  "@fenceZoneGpxFileSub": {},
+  "fenceZoneGpxSelected": "已选择",
+  "@fenceZoneGpxSelected": {},
+  "fenceZoneGpxImport": "导入",
+  "@fenceZoneGpxImport": {},
+  "fenceZoneChangeSiteTitle": "更改所属预警区域",
+  "@fenceZoneChangeSiteTitle": {},
+  "fenceZoneChangeSiteNote": "迁移后会按新预警区域的安全边界重新做包含校验。",
+  "@fenceZoneChangeSiteNote": {},
+  "fenceZoneChangedSite": "所属预警区域已更改，请重新校验",
+  "@fenceZoneChangedSite": {},
+  "fenceZoneSmallFence": "该围栏较小（D ≥ R，R≈{r}m），无法计算「接近围栏」预警，仅保留「刚离开围栏」与「已经远离围栏」。",
+  "@fenceZoneSmallFence": {
+    "placeholders": {
+      "r": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneParticipationTitle": "区域预警参与方式",
+  "@fenceZoneParticipationTitle": {},
+  "fenceZoneParticipationCurrent": "「{name}」当前：{mode}。",
+  "@fenceZoneParticipationCurrent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeSwitchTitle": "切换为{mode}？",
+  "@fenceZoneModeSwitchTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeDowngradeStatus": "关闭区域告警后，未恢复的区域告警将自动恢复；状态仍会继续推进。",
+  "@fenceZoneModeDowngradeStatus": {},
+  "fenceZoneModeDowngradeOff": "停用后该区域退出评估，未恢复的区域告警将自动恢复；几何与历史保留，可随时重新启用。",
+  "@fenceZoneModeDowngradeOff": {},
+  "fenceZoneModeDowngradeStatusTitle": "切换为仅状态？",
+  "@fenceZoneModeDowngradeStatusTitle": {},
+  "fenceZoneModeDowngradeOffTitle": "切换为不参与？",
+  "@fenceZoneModeDowngradeOffTitle": {},
+  "fenceZoneModeSwitched": "已切换为{mode}",
+  "@fenceZoneModeSwitched": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeSwitch": "切换",
+  "@fenceZoneModeSwitch": {},
+  "fenceBoundaryEditTitle": "编辑安全边界",
+  "@fenceBoundaryEditTitle": {},
+  "fenceBoundaryConfigTitle": "配置安全边界",
+  "@fenceBoundaryConfigTitle": {},
+  "fenceBoundaryNote": "本边界定义「{site}」的范围，一个预警区域仅一条安全边界。多边形边界可拖动任意顶点；保存后所有区域重新校验包含关系。",
+  "@fenceBoundaryNote": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryMapHint": "安全边界 · 拖顶点调整",
+  "@fenceBoundaryMapHint": {},
+  "fenceBoundaryAddVertex": "＋ 添加顶点",
+  "@fenceBoundaryAddVertex": {},
+  "fenceBoundaryDeleteVertex": "－ 删除顶点",
+  "@fenceBoundaryDeleteVertex": {},
+  "fenceBoundaryReset": "重置为默认",
+  "@fenceBoundaryReset": {},
+  "fenceBoundaryResetToast": "已重置为默认多边形",
+  "@fenceBoundaryResetToast": {},
+  "fenceBoundaryVertexCount": "当前 {n} 个顶点。添加会在最长边插入中点；至少保留 3 个顶点。",
+  "@fenceBoundaryVertexCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryMinVertices": "至少保留 3 个顶点",
+  "@fenceBoundaryMinVertices": {},
+  "fenceBoundaryMaxVertices": "最多 12 个顶点",
+  "@fenceBoundaryMaxVertices": {},
+  "fenceBoundaryAffected": "受影响区域",
+  "@fenceBoundaryAffected": {},
+  "fenceBoundaryInRange": "范围内",
+  "@fenceBoundaryInRange": {},
+  "fenceBoundaryWillCross": "将越界",
+  "@fenceBoundaryWillCross": {},
+  "fenceBoundaryEqual": "与边界重合",
+  "@fenceBoundaryEqual": {},
+  "fenceBoundaryRevalidateOk": "全部 {n} 个区域仍完全位于安全边界内，可保存。",
+  "@fenceBoundaryRevalidateOk": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryRevalidateBad": "保存后：{inside} 个区域仍在范围内，{outside} 个区域将越界或与边界完全重合（{names}）。不允许保存，请先调整边界或区域。",
+  "@fenceBoundaryRevalidateBad": {
+    "placeholders": {
+      "inside": {
+        "type": "String"
+      },
+      "outside": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryNoZones": "当前没有区域，可自由调整安全边界；保存后范围立即生效。",
+  "@fenceBoundaryNoZones": {},
+  "fenceBoundarySave": "保存并重校验",
+  "@fenceBoundarySave": {},
+  "fenceBoundarySaved": "安全边界已保存并完成重校验",
+  "@fenceBoundarySaved": {},
+  "fenceBoundaryRemove": "移除边界并降级",
+  "@fenceBoundaryRemove": {},
+  "fenceBoundaryDelete": "删除边界",
+  "@fenceBoundaryDelete": {},
+  "fenceBoundaryRemoveTitle": "移除安全边界并降级？",
+  "@fenceBoundaryRemoveTitle": {},
+  "fenceBoundaryRemoveBody": "移除后「{site}」降级为无边界预警区域，{n} 个区域保留，只运行区域三级。",
+  "@fenceBoundaryRemoveBody": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryDeleteTitle": "删除安全边界？",
+  "@fenceBoundaryDeleteTitle": {},
+  "fenceBoundaryDeleteBody": "删除后该预警区域只运行区域三级，可稍后重新配置。",
+  "@fenceBoundaryDeleteBody": {},
+  "fenceBoundaryRemoved": "已移除边界，降级为无边界预警区域",
+  "@fenceBoundaryRemoved": {},
+  "fenceBoundaryDeleted": "安全边界已删除",
+  "@fenceBoundaryDeleted": {},
+  "fenceBoundaryOverlap": "检测到与「{site}」安全边界重叠约 {percent}%。保存不阻断，但重叠区域归属可能产生歧义。",
+  "@fenceBoundaryOverlap": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryStatus": "正常 · {area} ha",
+  "@fenceBoundaryStatus": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryNoBoundaryStatus": "未配置安全边界 · 只跑区域三级",
+  "@fenceBoundaryNoBoundaryStatus": {},
+  "fenceBoundaryD": "预警带宽 D",
+  "@fenceBoundaryD": {},
+  "fenceBoundaryDValue": "50 米",
+  "@fenceBoundaryDValue": {},
+  "fenceBoundaryZones": "区域",
+  "@fenceBoundaryZones": {},
+  "fenceAdjacencyTitle": "预警区域相邻关系",
+  "@fenceAdjacencyTitle": {},
+  "fenceAdjacencyNote": "相邻 = 牲畜在 home 预警区域外进入该预警区域时记为「预警区域转移」（WARNING）；未配置相邻按「跨预警区域异常」（CRITICAL）。",
+  "@fenceAdjacencyNote": {},
+  "fenceAdjacencyAdd": "＋ 新增相邻关系",
+  "@fenceAdjacencyAdd": {},
+  "fenceAdjacencyA": "预警区域 A",
+  "@fenceAdjacencyA": {},
+  "fenceAdjacencyB": "预警区域 B",
+  "@fenceAdjacencyB": {},
+  "fenceAdjacencySave": "保存相邻关系",
+  "@fenceAdjacencySave": {},
+  "fenceAdjacencyRemove": "解除",
+  "@fenceAdjacencyRemove": {},
+  "fenceAdjacencyEmpty": "还没有相邻关系。未配置相邻时，跨预警区域进入按 CRITICAL 异常处理。",
+  "@fenceAdjacencyEmpty": {},
+  "fenceAdjacencySaved": "相邻关系已保存",
+  "@fenceAdjacencySaved": {},
+  "fenceAdjacencyRemoved": "相邻关系已解除",
+  "@fenceAdjacencyRemoved": {},
+  "fenceAdjacencyDuplicate": "该相邻关系已存在",
+  "@fenceAdjacencyDuplicate": {},
+  "fenceAdjacencySelf": "不能选择同一个预警区域",
+  "@fenceAdjacencySelf": {},
+  "fenceAdjacencyNeedTwo": "至少需要两个预警区域",
+  "@fenceAdjacencyNeedTwo": {},
+  "fenceAdjacencyDeleted": "已删除",
+  "@fenceAdjacencyDeleted": {},
+  "fenceSiteDisableTitle": "停用预警区域？",
+  "@fenceSiteDisableTitle": {},
+  "fenceSiteDisableBody": "停用后该预警区域下全部围栏退出评估，牲畜归属置空；可随时重新启用。",
+  "@fenceSiteDisableBody": {},
+  "fenceSiteEnableTitle": "启用预警区域？",
+  "@fenceSiteEnableTitle": {},
+  "fenceSiteEnableBody": "启用后恢复围栏评估，从下一帧定位开始计算。",
+  "@fenceSiteEnableBody": {},
+  "fenceSiteDeleteTitle": "删除预警区域？",
+  "@fenceSiteDeleteTitle": {},
+  "fenceSiteDeleteBody": "「{name}」无区域、无牲畜归属，删除后不可恢复。",
+  "@fenceSiteDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeleteBlockedTitle": "暂不能删除",
+  "@fenceSiteDeleteBlockedTitle": {},
+  "fenceSiteDeleteBlockedBody": "「{name}」有 {zones} 个区域、{livestock} 头牲畜归属。请先迁移或删除区域、转移牲畜；只想停用可返回详情操作。",
+  "@fenceSiteDeleteBlockedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "zones": {
+        "type": "String"
+      },
+      "livestock": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteDeleted": "预警区域已删除",
+  "@fenceSiteDeleted": {},
+  "fenceSiteDisabledToast": "预警区域已停用",
+  "@fenceSiteDisabledToast": {},
+  "fenceSiteEnabledToast": "预警区域已启用",
+  "@fenceSiteEnabledToast": {},
+  "fenceSiteRenameTitle": "编辑预警区域",
+  "@fenceSiteRenameTitle": {},
+  "fenceSiteRenameNote": "修改名称不影响安全边界、区域与告警历史。",
+  "@fenceSiteRenameNote": {},
+  "fenceSiteRenamed": "名称已保存",
+  "@fenceSiteRenamed": {},
+  "fenceSiteNameEmpty": "名称不能为空",
+  "@fenceSiteNameEmpty": {},
+  "fenceSiteCreateForbidden": "请从围栏预警区域管理创建",
+  "@fenceSiteCreateForbidden": {},
+  "commonPrevious": "上一步",
+  "@commonPrevious": {},
+  "commonSwitch": "切换",
+  "@commonSwitch": {},
+  "commonDiscard": "放弃",
+  "@commonDiscard": {},
+  "commonGotIt": "知道了",
+  "@commonGotIt": {},
+  "fenceSiteTileSites": "预警区域",
+  "@fenceSiteTileSites": {},
+  "fenceSiteTileSitesSub": "含 {n} 个区域",
+  "@fenceSiteTileSitesSub": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteTileLivestock": "牲畜",
+  "@fenceSiteTileLivestock": {},
+  "fenceSiteTileLivestockSubGps": "{n} 无定位",
+  "@fenceSiteTileLivestockSubGps": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteTileAlerts": "告警",
+  "@fenceSiteTileAlerts": {},
+  "fenceSiteTileAlertsPending": "待处理",
+  "@fenceSiteTileAlertsPending": {},
+  "fenceSiteTileAlertsClear": "无告警",
+  "@fenceSiteTileAlertsClear": {},
+  "commonRename": "重命名",
+  "@commonRename": {},
+  "commonAdd": "新增",
+  "@commonAdd": {},
+  "fenceSiteQuotaUsage": "已用 {used}/{limit}",
+  "@fenceSiteQuotaUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceWizardNameRequired": "请输入预警区域名称",
+  "@fenceWizardNameRequired": {},
+  "fenceZoneModeHintAlert": "区域告警开",
+  "@fenceZoneModeHintAlert": {},
+  "fenceZoneModeHintStatus": "只推进状态",
+  "@fenceZoneModeHintStatus": {},
+  "fenceZoneModeHintOff": "退出评估",
+  "@fenceZoneModeHintOff": {},
+  "fenceSiteLivestockCount": "牲畜 {n} 头",
+  "@fenceSiteLivestockCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteBoundaryLine": "{area} ha · D=50m · 正常",
+  "@fenceSiteBoundaryLine": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteNoBoundaryLineTitle": "未配置安全边界",
+  "@fenceSiteNoBoundaryLineTitle": {},
+  "fenceSiteNoBoundaryLineSub": "只运行区域三级",
+  "@fenceSiteNoBoundaryLineSub": {},
+  "fenceSiteEmptyMonitor": "还没有围栏预警区域。点「管理 ›」进入配置。",
+  "@fenceSiteEmptyMonitor": {},
+  "fenceSiteBoundaryNormalPill": "边界正常",
+  "@fenceSiteBoundaryNormalPill": {},
+  "fenceSiteBoundaryMissingPill": "未配置边界",
+  "@fenceSiteBoundaryMissingPill": {},
+  "fenceSiteBoundaryScopeNote": "（本预警区域唯一，定义范围）",
+  "@fenceSiteBoundaryScopeNote": {},
+  "fenceBoundaryLegendEditing": "正在编辑的边界",
+  "@fenceBoundaryLegendEditing": {},
+  "fenceZoneNoOtherSite": "没有其他预警区域可迁移",
+  "@fenceZoneNoOtherSite": {},
+  "fenceZoneClipEmpty": "裁剪后没有有效区域，请调整顶点",
+  "@fenceZoneClipEmpty": {},
+  "fenceAdjacencyModalNote": "相邻只影响跨预警区域告警的严重度：相邻记 WARNING，未配置按 CRITICAL。",
+  "@fenceAdjacencyModalNote": {},
+  "fenceZoneStagedDeleteTitle": "删除区域",
+  "@fenceZoneStagedDeleteTitle": {},
+  "fenceZoneStagedDeleteBody": "删除「{name}」后将从本次新建中移除，不影响已保存数据。",
+  "@fenceZoneStagedDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneStagedDeleted": "区域已从草稿移除",
+  "@fenceZoneStagedDeleted": {},
+  "fenceAdjacencySelectTwo": "请选择两个预警区域",
+  "@fenceAdjacencySelectTwo": {},
+  "fenceZoneClipNoBoundary": "未配置安全边界，无需裁剪",
+  "@fenceZoneClipNoBoundary": {},
+  "fenceZoneClipApplied": "已应用裁剪",
+  "@fenceZoneClipApplied": {},
+  "fenceZoneAdjustHint": "拖动红色顶点回到安全边界内",
+  "@fenceZoneAdjustHint": {},
+  "fenceBoundaryGpxImported": "已导入边界轨迹",
+  "@fenceBoundaryGpxImported": {},
+  "fenceBoundaryNoZonesShort": "当前没有区域",
+  "@fenceBoundaryNoZonesShort": {},
+  "fenceSitePillZones": "区域 {n}",
+  "@fenceSitePillZones": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillZonesParticipating": "区域 {n} · 参与 {m}",
+  "@fenceSitePillZonesParticipating": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillLivestock": "牲畜 {n}",
+  "@fenceSitePillLivestock": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillAlerts": "告警 {n}",
+  "@fenceSitePillAlerts": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSitePillAdjacency": "有相邻关系",
+  "@fenceSitePillAdjacency": {},
+  "fenceSitePillAdjacencyNone": "未配置相邻",
+  "@fenceSitePillAdjacencyNone": {},
+  "fenceSiteSubtitleBoundary": "安全边界 · {area} ha",
+  "@fenceSiteSubtitleBoundary": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneModeBadgeStatus": "仅状态",
+  "@fenceZoneModeBadgeStatus": {},
+  "fenceZoneSourceSelected": "已选",
+  "@fenceZoneSourceSelected": {},
+  "fenceZoneSourceGenerated": "已生成",
+  "@fenceZoneSourceGenerated": {},
+  "fenceZoneSourceImported": "已导入",
+  "@fenceZoneSourceImported": {},
+  "fenceZoneSourceUnselected": "未选择",
+  "@fenceZoneSourceUnselected": {},
+  "fenceZoneVertexCountShort": "{n} 个顶点",
+  "@fenceZoneVertexCountShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryLegendOutside": "越界顶点",
+  "@fenceBoundaryLegendOutside": {},
+  "fenceSiteSettingDisable": "停用预警区域",
+  "@fenceSiteSettingDisable": {},
+  "fenceSiteSettingEnable": "启用预警区域",
+  "@fenceSiteSettingEnable": {},
+  "fenceSiteSettingDelete": "删除预警区域",
+  "@fenceSiteSettingDelete": {},
+  "fenceSiteBoundaryOverlapValue": "与其他安全边界重叠约 {percent}%",
+  "@fenceSiteBoundaryOverlapValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteZoneCountShort": "{n} 个",
+  "@fenceSiteZoneCountShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceBoundaryRemoveConfirm": "移除并降级",
+  "@fenceBoundaryRemoveConfirm": {},
+  "fenceAdjacencyAddTitle": "新增相邻关系",
+  "@fenceAdjacencyAddTitle": {},
+  "fenceZoneChangeBasic": "更改 ›",
+  "@fenceZoneChangeBasic": {},
+  "fenceZoneCrossing": "区域边线穿过「{Site}」安全边界（凹口），保存已禁用。",
+  "@fenceZoneCrossing": {
+    "placeholders": {
+      "Site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSiteQuotaExceeded": "配额不足，无法创建（已用 {used}/{limit}）",
+  "@fenceSiteQuotaExceeded": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceZoneClipConcaveUnsupported": "当前安全边界为凹多边形，原型暂不支持裁剪预览；请调整顶点或更改预警区域。",
+  "@fenceZoneClipConcaveUnsupported": {},
+  "fenceZoneMigrationSaved": "区域已迁移到「{site}」",
+  "@fenceZoneMigrationSaved": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "fenceSourceDevice": "设备轨迹",
+  "@fenceSourceDevice": {},
+  "fenceSourcePhone": "手机轨迹",
+  "@fenceSourcePhone": {},
+  "fenceSourceManual": "手动绘制",
+  "@fenceSourceManual": {},
+  "fenceSourceGpx": "导入 GPX",
+  "@fenceSourceGpx": {}
 }

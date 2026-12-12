@@ -53,4 +53,14 @@ public interface SpringDataLivestockRepository extends JpaRepository<LivestockJp
 
     @Query("SELECT DISTINCT l.farmId FROM LivestockJpaEntity l WHERE l.deletedAt IS NULL")
     List<Long> findDistinctFarmIds();
+
+    @Query("SELECT l FROM LivestockJpaEntity l WHERE l.farmId = :farmId AND l.siteId = :siteId AND l.deletedAt IS NULL")
+    List<LivestockJpaEntity> findByFarmIdAndSiteId(@Param("farmId") Long farmId, @Param("siteId") Long siteId);
+
+    @Query("SELECT COUNT(l) FROM LivestockJpaEntity l WHERE l.farmId = :farmId AND l.siteId = :siteId AND l.deletedAt IS NULL")
+    long countByFarmIdAndSiteId(@Param("farmId") Long farmId, @Param("siteId") Long siteId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE LivestockJpaEntity l SET l.siteId = NULL WHERE l.siteId = :siteId")
+    int clearSiteId(@Param("siteId") Long siteId);
 }
