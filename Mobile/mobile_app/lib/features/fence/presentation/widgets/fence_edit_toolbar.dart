@@ -33,65 +33,76 @@ class FenceEditToolbar extends StatelessWidget {
       color: AppColors.surfaceAlt,
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              key: const Key('fence-edit-exit'),
-              onPressed: canExit ? onExit : null,
-              icon: const Icon(Icons.close),
-              tooltip: l10n.fenceEditExit,
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _ToolButton(
-                      widgetKey: 'fence-edit-tool-move',
-                      icon: Icons.open_with,
-                      label: l10n.fenceEditToolMoveVertex,
-                      active: activeTool == FenceEditTool.moveVertex,
-                      onPressed: canSelectTool
-                          ? () => onSelectTool(FenceEditTool.moveVertex)
-                          : null,
-                    ),
-                    _ToolButton(
-                      widgetKey: 'fence-edit-tool-insert',
-                      icon: Icons.add_circle_outline,
-                      label: l10n.fenceEditToolInsertVertex,
-                      active: activeTool == FenceEditTool.insertVertex,
-                      onPressed: canSelectTool
-                          ? () => onSelectTool(FenceEditTool.insertVertex)
-                          : null,
-                    ),
-                    _ToolButton(
-                      widgetKey: 'fence-edit-tool-delete',
-                      icon: Icons.remove_circle_outline,
-                      label: l10n.fenceEditToolDeleteVertex,
-                      active: activeTool == FenceEditTool.deleteVertex,
-                      onPressed: canSelectTool
-                          ? () => onSelectTool(FenceEditTool.deleteVertex)
-                          : null,
-                    ),
-                    _ToolButton(
-                      widgetKey: 'fence-edit-tool-translate',
-                      icon: Icons.pan_tool_alt_outlined,
-                      label: l10n.fenceEditToolTranslate,
-                      active: activeTool == FenceEditTool.translate,
-                      onPressed: canSelectTool
-                          ? () => onSelectTool(FenceEditTool.translate)
-                          : null,
-                    ),
-                  ],
+            Row(
+              children: [
+                IconButton(
+                  key: const Key('fence-edit-exit'),
+                  onPressed: canExit ? onExit : null,
+                  icon: const Icon(Icons.close),
+                  tooltip: l10n.fenceEditExit,
                 ),
-              ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _ToolButton(
+                          widgetKey: 'fence-edit-tool-move',
+                          icon: Icons.open_with,
+                          label: l10n.fenceEditToolMoveVertex,
+                          active: activeTool == FenceEditTool.moveVertex,
+                          onPressed: canSelectTool
+                              ? () => onSelectTool(FenceEditTool.moveVertex)
+                              : null,
+                        ),
+                        _ToolButton(
+                          widgetKey: 'fence-edit-tool-insert',
+                          icon: Icons.add_circle_outline,
+                          label: l10n.fenceEditToolInsertVertex,
+                          active: activeTool == FenceEditTool.insertVertex,
+                          onPressed: canSelectTool
+                              ? () => onSelectTool(FenceEditTool.insertVertex)
+                              : null,
+                        ),
+                        _ToolButton(
+                          widgetKey: 'fence-edit-tool-delete',
+                          icon: Icons.remove_circle_outline,
+                          label: l10n.fenceEditToolDeleteVertex,
+                          active: activeTool == FenceEditTool.deleteVertex,
+                          onPressed: canSelectTool
+                              ? () => onSelectTool(FenceEditTool.deleteVertex)
+                              : null,
+                        ),
+                        _ToolButton(
+                          widgetKey: 'fence-edit-tool-translate',
+                          icon: Icons.pan_tool_alt_outlined,
+                          label: l10n.fenceEditToolTranslate,
+                          active: activeTool == FenceEditTool.translate,
+                          onPressed: canSelectTool
+                              ? () => onSelectTool(FenceEditTool.translate)
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Flexible(
-              child: FilledButton(
-                key: const Key('fence-edit-save'),
-                onPressed: canSave ? onSave : null,
-                child: Text(l10n.commonSave),
-              ),
+            // Save button gets its own row so it is never squeezed by the
+            // tool buttons on narrow screens (#95).
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                FilledButton(
+                  key: const Key('fence-edit-save'),
+                  onPressed: canSave ? onSave : null,
+                  child: Text(l10n.commonSave),
+                ),
+              ],
             ),
           ],
         ),
