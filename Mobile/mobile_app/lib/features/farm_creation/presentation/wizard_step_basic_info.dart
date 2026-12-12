@@ -123,7 +123,12 @@ class _WizardStepBasicInfoState extends ConsumerState<WizardStepBasicInfo> {
         return;
       }
 
+      // GitLab #103: persist the new farm as active AND refresh the farm
+      // switcher, otherwise session.activeFarmId and
+      // farmSwitcherControllerProvider diverge — farm-scoped pages and the
+      // mine page's timezone label keep pointing at the previous farm.
       ref.read(sessionControllerProvider.notifier).updateActiveFarm(farmId);
+      ref.read(farmSwitcherControllerProvider.notifier).loadFarms();
       widget.onComplete(farmId, _nameController.text.trim(), _selectedCenter);
     } catch (e) {
       if (!mounted) return;

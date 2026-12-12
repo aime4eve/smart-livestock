@@ -8,6 +8,8 @@ import 'package:hkt_livestock_agentic/core/api/jwt_storage.dart';
 import 'package:hkt_livestock_agentic/app/session/app_session.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
+import 'package:hkt_livestock_agentic/features/mine/presentation/mine_controller.dart';
+import 'package:hkt_livestock_agentic/features/subscription/presentation/subscription_controller.dart';
 
 /// Provider for the initial session state (overridden in main.dart on web).
 final initialSessionProvider = Provider<AppSession>((ref) => AppSession.loggedOut);
@@ -218,6 +220,11 @@ class SessionController extends Notifier<AppSession> {
     await ApiClient.instance.logout();
     state = AppSession.loggedOut;
     ApiClient.instance.setActiveFarmId(null);
+    // GitLab #106: drop account-scoped caches at the login boundary so the
+    // next account re-fetches its own data instead of inheriting the
+    // previous account's profile/subscription state.
+    ref.invalidate(mineControllerProvider);
+    ref.invalidate(subscriptionControllerProvider);
   }
 }
 

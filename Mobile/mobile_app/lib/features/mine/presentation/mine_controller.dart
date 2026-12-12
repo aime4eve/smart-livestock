@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/features/mine/data/mine_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/mine/domain/mine_repository.dart';
 
@@ -9,6 +10,12 @@ final mineRepositoryProvider = Provider<MineRepository>((ref) {
 class MineController extends AsyncNotifier<UserProfile> {
   @override
   Future<UserProfile> build() async {
+    // GitLab #106: the profile belongs to the logged-in account. Watching the
+    // session identity makes the controller rebuild (and re-fetch) whenever
+    // the account changes, so a stale profile from user A can never be shown
+    // after A logs out and B logs in.
+    ref.watch(sessionControllerProvider
+        .select((s) => (s.isLoggedIn, s.userId, s.tenantId, s.role)));
     return ref.read(mineRepositoryProvider).loadProfile();
   }
 
