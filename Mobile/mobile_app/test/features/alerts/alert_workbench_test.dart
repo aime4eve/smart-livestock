@@ -291,6 +291,86 @@ void main() {
     expect(navigations.single, contains('tab=fence'));
   });
 
+  // #100: a resolved device row must show its own asset entry point, never
+  // a cattle label pointing at a livestock page that cannot open.
+  testWidgets('resolved device row navigates to the device detail page',
+      (tester) async {
+    final navigations = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: AlertWorkbenchDetailSheet(
+            item: _item(id: 'device-r', bucket: 'resolved', asset: 'device'),
+            role: UserRole.owner,
+            onMarkRead: (_) async {},
+            onDismiss: (_) async {},
+            onNavigate: navigations.add,
+            onTrajectory: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('牛详情'), findsNothing);
+    expect(find.text('设备'), findsWidgets);
+    // A route exists, so the button must be enabled (no dead disabled state).
+    await tester.tap(find.byKey(const Key('alert-primary-action-device-r')));
+    await tester.pumpAndSettle();
+    expect(navigations.single, '/devices/3');
+  });
+
+  // #105: the primary action must pop the bottom sheet before navigating,
+  // otherwise the sheet stays stacked on the target page and breaks the
+  // back chain.
+  testWidgets('primary action pops the sheet before navigating', (tester) async {
+    final navigations = <String>[];
+    late BuildContext capturedContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              capturedContext = context;
+              return TextButton(
+                key: const Key('open-sheet'),
+                onPressed: () => showAlertWorkbenchDetailSheet(
+                  context,
+                  item: _item(id: 'pop-1', bucket: 'resolved', asset: 'fence'),
+                  role: UserRole.owner,
+                  onMarkRead: (_) async {},
+                  onDismiss: (_) async {},
+                  onNavigate: navigations.add,
+                  onTrajectory: (_) {},
+                ),
+                child: const Text('open'),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open-sheet')));
+    await tester.pumpAndSettle();
+    expect(find.text('联动地图'), findsOneWidget);
+
+    await tester.tap(find.text('联动地图'));
+    await tester.pumpAndSettle();
+
+    // The sheet closed itself and the route was still delivered.
+    expect(find.text('联动地图'), findsNothing);
+    expect(navigations.single, contains('tab=fence'));
+    expect(capturedContext, isNotNull);
+  });
+
   testWidgets(
     'ESTRUS item shows confirm/reject actions wired to the underlying alertId',
     (tester) async {

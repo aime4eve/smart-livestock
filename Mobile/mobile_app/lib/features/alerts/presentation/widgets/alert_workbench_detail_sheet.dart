@@ -911,20 +911,29 @@ class _ActionBar extends StatelessWidget {
           ],
           Row(
             children: [
-              Expanded(
-                flex: 3,
-                child: _button(
-                  context,
-                  label: primaryLabel,
-                  color: AppColors.primary,
-                  foreground: Colors.white,
-                  onTap: primaryRoute == null
-                      ? null
-                      : () {
-                          onNavigate(primaryRoute);
-                        },
+              // #100: only render the primary action when a route exists —
+              // a disabled dead button that promises a page never reached is
+              // worse than no button at all.
+              if (primaryRoute != null) ...[
+                Expanded(
+                  flex: 3,
+                  child: _button(
+                    context,
+                    key: Key('alert-primary-action-${item.id}'),
+                    label: primaryLabel,
+                    color: AppColors.primary,
+                    foreground: Colors.white,
+                    onTap: () {
+                      // #105: pop the bottom sheet first so the target page
+                      // is not stacked under a lingering modal and the
+                      // back chain stays intact (mirrors the trajectory
+                      // button below).
+                      Navigator.of(context).pop();
+                      onNavigate(primaryRoute);
+                    },
+                  ),
                 ),
-              ),
+              ],
               if (_canTrajectory) ...[
                 const SizedBox(width: 5),
                 Expanded(
@@ -976,6 +985,7 @@ class _ActionBar extends StatelessWidget {
 
   Widget _button(
     BuildContext context, {
+    Key? key,
     required String label,
     required Color color,
     required Color foreground,
@@ -983,6 +993,7 @@ class _ActionBar extends StatelessWidget {
     bool border = false,
   }) {
     return SizedBox(
+      key: key,
       height: 32,
       child: TextButton(
         onPressed: onTap,
