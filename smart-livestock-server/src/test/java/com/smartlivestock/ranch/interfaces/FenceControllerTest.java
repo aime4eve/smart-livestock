@@ -535,7 +535,7 @@ class FenceControllerTest {
         when(fenceApplicationService.removeBoundary(FARM_ID, 55L)).thenReturn(3L);
         when(siteApplicationService.getSite(FARM_ID, 3L)).thenReturn(
                 new com.smartlivestock.ranch.application.dto.SiteDetailDto(
-                        3L, "Area", "ACTIVE", null, List.of(), 0L, 0L, false, List.of()));
+                        3L, "Area", "ACTIVE", null, List.of(), 0L, 0L, false, List.of(), null, null));
 
         mvc.perform(post(BASE + "/55/remove-boundary"))
                 .andExpect(status().isOk())

@@ -137,6 +137,12 @@ class _FakeSiteRepository implements SiteRepository {
     required List<LatLng> boundary,
     required List<LatLng> zone,
   }) async => zone;
+
+  @override
+  Future<double> overlapPercent({
+    required List<LatLng> boundary,
+    required List<LatLng> other,
+  }) async => 0;
 }
 
 const _points = [

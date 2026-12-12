@@ -184,6 +184,18 @@ class SiteApiRepository implements SiteRepository {
     ];
   }
 
+  @override
+  Future<double> overlapPercent({
+    required List<LatLng> boundary,
+    required List<LatLng> other,
+  }) async {
+    final data = await ApiClient.instance.farmPost('/sites/overlap', body: {
+      'boundaryVertices': _vertexPayload(boundary),
+      'otherBoundaryVertices': _vertexPayload(other),
+    });
+    return (data['percent'] as num?)?.toDouble() ?? 0;
+  }
+
   List<Map<String, num>> _vertexPayload(List<LatLng> points) => [
         for (final point in points)
           {'lat': point.latitude, 'lng': point.longitude},

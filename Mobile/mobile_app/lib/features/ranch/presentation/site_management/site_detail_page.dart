@@ -77,7 +77,12 @@ class SiteDetailPage extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               _BoundaryCard(
                 detail: current,
-                overlap: _maxOverlap(data, current),
+                overlap: current.boundaryOverlapPercent == null
+                    ? null
+                    : (
+                        site: current.boundaryOverlapSite ?? '',
+                        percent: current.boundaryOverlapPercent!,
+                      ),
                 onEdit: onEditBoundary ?? () => _editBoundary(context, current),
                 onRemove: () => _removeBoundary(context, ref, current),
               ),
@@ -111,26 +116,6 @@ class SiteDetailPage extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  ({String site, double percent})? _maxOverlap(
-    SiteManagementData data,
-    SiteDetail current,
-  ) {
-    final boundary = current.boundary;
-    if (boundary == null || boundary.points.length < 3) return null;
-    ({String site, double percent})? best;
-    for (final site in data.sites) {
-      if (site.id == current.id) continue;
-      final other = data.detailOf(site.id)?.boundary;
-      if (other == null || other.points.length < 3) continue;
-      final percent = SiteGeo.overlapPercent(boundary.points, other.points);
-      if (best == null || percent > best.percent) {
-        best = (site: site.name, percent: percent);
-      }
-    }
-    if (best == null || best.percent < 0.5) return null;
-    return best;
   }
 
   Future<void> _editBoundary(BuildContext context, SiteDetail detail) async {

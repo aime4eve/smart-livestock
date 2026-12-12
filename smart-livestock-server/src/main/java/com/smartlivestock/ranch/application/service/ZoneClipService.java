@@ -46,6 +46,18 @@ public class ZoneClipService {
         return result;
     }
 
+    public double overlapPercent(List<GpsCoordinate> a, List<GpsCoordinate> b) {
+        Polygon pa = polygon(a);
+        Polygon pb = polygon(b);
+        if (!pa.isValid() || !pb.isValid()) {
+            return 0;
+        }
+        double base = Math.min(pa.getArea(), pb.getArea());
+        if (base <= 0) return 0;
+        double overlap = pa.intersection(pb).getArea();
+        return Math.max(0, Math.min(100, overlap / base * 100));
+    }
+
     private Polygon largestPolygon(Geometry geometry) {
         if (geometry instanceof Polygon polygon) {
             return polygon;

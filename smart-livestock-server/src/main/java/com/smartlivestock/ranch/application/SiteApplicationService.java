@@ -9,6 +9,7 @@ import com.smartlivestock.ranch.application.dto.SiteQuotaDto;
 import com.smartlivestock.ranch.application.dto.SiteSummaryDto;
 import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.ranch.application.service.SiteDeviceQualityService;
+import com.smartlivestock.ranch.application.service.ZoneClipService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.Fence;
@@ -52,6 +53,7 @@ public class SiteApplicationService {
     private final FenceQuotaPort fenceQuotaPort;
     private final FenceAlertInvalidationService fenceAlertInvalidationService;
     private final SiteDeviceQualityService siteDeviceQualityService;
+    private final ZoneClipService zoneClipService;
 
     @Transactional(readOnly = true)
     public List<SiteSummaryDto> listSites(Long farmId) {
@@ -239,6 +241,21 @@ public class SiteApplicationService {
         List<FenceDto> zones = zonesOf(fences).stream()
                 .map(fence -> FenceDto.from(fence))
                 .toList();
+        double maxOverlap = 0;
+        String overlapSite = null;
+        if (boundary != null) {
+            for (Site other : siteRepository.findByFarmId(farmId)) {
+                if (other.getId().equals(site.getId())) continue;
+                Fence otherBoundary = boundaryOf(siteFences(farmId, other.getId()));
+                if (otherBoundary == null) continue;
+                double percent = zoneClipService.overlapPercent(
+                        boundary.getVertices(), otherBoundary.getVertices());
+                if (percent > maxOverlap) {
+                    maxOverlap = percent;
+                    overlapSite = other.getName();
+                }
+            }
+        }
         return new SiteDetailDto(
                 site.getId(),
                 site.getName(),
@@ -248,7 +265,9 @@ public class SiteApplicationService {
                 livestockRepository.countByFarmIdAndSiteId(farmId, site.getId()),
                 activeAlertCount(farmId, fences),
                 !siteAdjacencyRepository.findAdjacentSiteIds(farmId, site.getId()).isEmpty(),
-                siteDeviceQualityService.forSite(farmId, site.getId()));
+                siteDeviceQualityService.forSite(farmId, site.getId()),
+                maxOverlap >= 0.5 ? maxOverlap : null,
+                overlapSite);
     }
 
     private List<Fence> siteFences(Long farmId, Long siteId) {

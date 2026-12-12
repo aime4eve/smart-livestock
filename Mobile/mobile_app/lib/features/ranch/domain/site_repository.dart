@@ -66,4 +66,9 @@ abstract class SiteRepository {
     required List<LatLng> boundary,
     required List<LatLng> zone,
   });
+
+  Future<double> overlapPercent({
+    required List<LatLng> boundary,
+    required List<LatLng> other,
+  });
 }
