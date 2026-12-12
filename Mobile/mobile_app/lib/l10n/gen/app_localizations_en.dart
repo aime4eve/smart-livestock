@@ -3474,6 +3474,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livestockTrajectoryRangeCustom => 'Custom Date';
 
   @override
+  String livestockTrajectoryRangeCustomDates(Object start, Object end) {
+    return '$start ~ $end';
+  }
+
+  @override
   String get livestockTrajectoryFollow => 'Follow';
 
   @override

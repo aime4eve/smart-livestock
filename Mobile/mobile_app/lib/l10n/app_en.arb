@@ -2829,6 +2829,13 @@
   "@livestockTrajectoryRange30d": {},
   "livestockTrajectoryRangeCustom": "Custom Date",
   "@livestockTrajectoryRangeCustom": {},
+  "livestockTrajectoryRangeCustomDates": "{start} ~ {end}",
+  "@livestockTrajectoryRangeCustomDates": {
+    "placeholders": {
+      "start": {},
+      "end": {}
+    }
+  },
   "livestockTrajectoryFollow": "Follow",
   "@livestockTrajectoryFollow": {},
   "livestockTrajectoryFitAll": "Fit All",

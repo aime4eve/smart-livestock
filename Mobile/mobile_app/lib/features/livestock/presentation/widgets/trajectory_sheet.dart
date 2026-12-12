@@ -237,6 +237,10 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
     try {
       final now = DateTime.now();
       late DateTime start;
+      // #102: custom mode must query exactly the picked window — the end
+      // used to be pinned to `now`, so any past range silently expanded to
+      // "start day → today".
+      late DateTime end;
       switch (_range) {
         case _TrajectoryRange.h24:
           start = now.subtract(const Duration(hours: 24));
@@ -249,10 +253,21 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
           break;
         case _TrajectoryRange.custom:
           final r = _customRange;
-          start = r != null
-              ? DateTime(r.start.year, r.start.month, r.start.day)
-              : now.subtract(const Duration(hours: 24));
+          if (r != null) {
+            // Defensive swap in case the picker ever yields start > end.
+            final (from, to) =
+                !r.start.isAfter(r.end) ? (r.start, r.end) : (r.end, r.start);
+            start = DateTime(from.year, from.month, from.day);
+            // Inclusive of the whole last picked day.
+            end = DateTime(to.year, to.month, to.day, 23, 59, 59, 999);
+          } else {
+            start = now.subtract(const Duration(hours: 24));
+            end = now;
+          }
           break;
+      }
+      if (_range != _TrajectoryRange.custom || _customRange == null) {
+        end = now;
       }
 
       final sampleSize = _computeSampleSize(_rangeDuration);
@@ -269,7 +284,7 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
         raw = widget.debugGpsItems!;
       } else {
         var url =
-           '/livestock/${widget.livestockId}/gps-logs?startTime=${ts(start)}&endTime=${ts(now)}';
+           '/livestock/${widget.livestockId}/gps-logs?startTime=${ts(start)}&endTime=${ts(end)}';
        if (sampleSize != null) {
          url += '&sampleSize=$sampleSize';
        }
@@ -278,7 +293,7 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
       final isDeviceMode = widget.deviceId != null;
       final deviceGpsPath =
           '/devices/${widget.deviceId}/gps-logs'
-          '?startTime=${ts(start)}&endTime=${ts(now)}'
+          '?startTime=${ts(start)}&endTime=${ts(end)}'
           '${sampleSize != null ? '&sampleSize=$sampleSize' : ''}';
       final data = isDeviceMode
           ? (widget.useFarmScope
@@ -580,11 +595,19 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
  }
 
   Widget _buildHeaderRow(AppLocalizations l10n) {
+    // MM-DD label for the picked custom range (#102).
+    String fmtMd(DateTime d) =>
+        '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
     final rangeLabel = switch (_range) {
       _TrajectoryRange.h24 => l10n.livestockTrajectoryRange24h,
       _TrajectoryRange.d7 => l10n.livestockTrajectoryRange7d,
       _TrajectoryRange.d30 => l10n.livestockTrajectoryRange30d,
-      _TrajectoryRange.custom => l10n.livestockTrajectoryRangeCustom,
+      // #102: show the actually picked dates, not a bare "custom" chip.
+      _TrajectoryRange.custom => _customRange != null
+          ? l10n.livestockTrajectoryRangeCustomDates(
+              fmtMd(_customRange!.start), fmtMd(_customRange!.end))
+          : l10n.livestockTrajectoryRangeCustom,
     };
 
     return Padding(

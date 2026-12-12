@@ -3391,6 +3391,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get livestockTrajectoryRangeCustom => '自定义日期';
 
   @override
+  String livestockTrajectoryRangeCustomDates(Object start, Object end) {
+    return '$start ~ $end';
+  }
+
+  @override
   String get livestockTrajectoryFollow => '跟随';
 
   @override
