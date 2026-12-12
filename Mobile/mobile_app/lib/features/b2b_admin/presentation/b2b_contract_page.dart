@@ -7,6 +7,7 @@ import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_contro
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/widgets/confirm_dialog.dart';
 import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
 class B2bContractPage extends ConsumerWidget {
   const B2bContractPage({super.key});
@@ -514,6 +515,21 @@ class _ContractContent extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _ExpiryReminderBar extends StatelessWidget {
+  static const _renewalSiteUrl = 'https://www.hktlora.com';
+
+  /// Opens the official site in an external browser / new tab (#109).
+  /// Failures are swallowed so no raw exception reaches the user.
+  Future<void> _openRenewalSite(BuildContext context) async {
+    try {
+      await url_launcher.launchUrl(
+        Uri.parse(_renewalSiteUrl),
+        mode: url_launcher.LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // Ignore launch failures silently.
+    }
+  }
+
   const _ExpiryReminderBar({required this.expiresAt});
 
   final String expiresAt;
@@ -606,7 +622,7 @@ class _ExpiryReminderBar extends StatelessWidget {
             height: 32,
             child: FilledButton(
               key: const Key('b2b-contract-renew-btn'),
-              onPressed: () {},
+              onPressed: () => _openRenewalSite(context),
               style: FilledButton.styleFrom(
                 backgroundColor: _buttonColor,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
