@@ -88,18 +88,30 @@ class SiteManagementController extends FarmScopedAsyncNotifier<SiteManagementDat
 
   Future<SiteManagementData> _load() async {
     final repository = ref.read(siteRepositoryProvider);
-    final results = await Future.wait([
-      repository.loadSites(),
-      repository.loadQuota(),
-    ]);
-    final sites = results[0] as List<SiteSummary>;
+    final sites = await repository.loadSites();
+    // One malformed detail must not blank the whole S1 list.
     final details = await Future.wait(
-      sites.map((site) => repository.loadSite(site.id)),
+      sites.map((site) async {
+        try {
+          return await repository.loadSite(site.id);
+        } catch (_) {
+          return null;
+        }
+      }),
     );
+    SiteQuota quota;
+    try {
+      quota = await repository.loadQuota();
+    } catch (_) {
+      quota = const SiteQuota(used: 0);
+    }
     return SiteManagementData(
       sites: sites,
-      details: {for (final detail in details) detail.id: detail},
-      quota: results[1] as SiteQuota,
+      details: {
+        for (final detail in details)
+          if (detail != null) detail.id: detail,
+      },
+      quota: quota,
     );
   }
 }
