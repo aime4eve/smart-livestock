@@ -6320,6 +6320,12 @@ abstract class AppLocalizations {
   /// **'自定义日期'**
   String get livestockTrajectoryRangeCustom;
 
+  /// No description provided for @livestockTrajectoryRangeCustomDates.
+  ///
+  /// In zh, this message translates to:
+  /// **'{start} ~ {end}'**
+  String livestockTrajectoryRangeCustomDates(Object start, Object end);
+
   /// No description provided for @livestockTrajectoryFollow.
   ///
   /// In zh, this message translates to:

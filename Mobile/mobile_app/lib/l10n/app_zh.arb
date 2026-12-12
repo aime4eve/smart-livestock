@@ -2826,6 +2826,13 @@
   "@livestockTrajectoryRange30d": {},
   "livestockTrajectoryRangeCustom": "自定义日期",
   "@livestockTrajectoryRangeCustom": {},
+  "livestockTrajectoryRangeCustomDates": "{start} ~ {end}",
+  "@livestockTrajectoryRangeCustomDates": {
+    "placeholders": {
+      "start": {},
+      "end": {}
+    }
+  },
   "livestockTrajectoryFollow": "跟随",
   "@livestockTrajectoryFollow": {},
   "livestockTrajectoryFitAll": "全览",
