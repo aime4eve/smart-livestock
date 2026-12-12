@@ -175,6 +175,18 @@ class SessionController extends Notifier<AppSession> {
     JwtStorage.instance.saveActiveFarmId(farmId);
   }
 
+  /// #108/#103: 清空内存与持久化的 activeFarmId。残留值指向已软删或无权限
+  /// 的牧场时，会话恢复后 AppSession 仍"以为有牧场"，空态引导页与建场向导
+  /// 入口被跳过；/farms 返回空或列表中无该牧场时必须清干净。
+  void clearActiveFarm() {
+    if (state.activeFarmId == null && ApiClient.instance.activeFarmId == null) {
+      return;
+    }
+    state = state.copyWith(clearActiveFarm: true);
+    ApiClient.instance.setActiveFarmId(null);
+    unawaited(JwtStorage.instance.deleteActiveFarmId());
+  }
+
   /// NIX-191: re-arms the forced password-change lock when a restored session
   /// turns out to still carry must_change_password (first PASSWORD_CHANGE_REQUIRED
   /// 403 after a page refresh). The router sends the user to the change page.

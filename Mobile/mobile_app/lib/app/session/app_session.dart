@@ -55,7 +55,11 @@ class AppSession {
 
   bool get isLoggedIn => role != null;
 
-  AppSession copyWith({String? activeFarmId, bool? mustChangePassword}) {
+  AppSession copyWith({
+    String? activeFarmId,
+    bool clearActiveFarm = false,
+    bool? mustChangePassword,
+  }) {
     return AppSession._(
       role: role,
       accessToken: accessToken,
@@ -64,7 +68,7 @@ class AppSession {
       phone: phone,
       tenantId: tenantId,
       username: username,
-      activeFarmId: activeFarmId ?? this.activeFarmId,
+      activeFarmId: clearActiveFarm ? null : (activeFarmId ?? this.activeFarmId),
       mustChangePassword: mustChangePassword ?? this.mustChangePassword,
       impersonated: impersonated,
       impersonatedTenantName: impersonatedTenantName,

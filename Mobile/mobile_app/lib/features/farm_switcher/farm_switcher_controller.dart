@@ -110,7 +110,7 @@ class FarmSwitcherController extends Notifier<FarmSwitcherState> {
     if (state.isLoading) return;
     state = const FarmSwitcherState(farms: [], isLoading: true);
     try {
-      final data = await ApiClient.instance.get('/farms');
+      final data = await fetchFarms();
       final items = data['items'] as List<dynamic>? ?? [];
       final farms = items.whereType<Map<String, dynamic>>().map((json) {
         final rawId = json['id'];
@@ -125,15 +125,26 @@ class FarmSwitcherController extends Notifier<FarmSwitcherState> {
       }).toList();
 
       if (farms.isEmpty) {
+        // #108/#103: 无关联牧场时清掉残留 activeFarmId（可能指向已软删或
+        // 无权限的牧场），否则会话恢复后始终走"有牧场"分支，空态引导页
+        // 与建场向导入口不可达。
+        ref.read(sessionControllerProvider.notifier).clearActiveFarm();
         state = const FarmSwitcherState.loadedEmpty();
         return;
       }
 
       final session = ref.read(sessionControllerProvider);
-      final activeFarmId = session.activeFarmId ?? farms.first.id;
+      final requested = session.activeFarmId;
+      final valid = requested != null && farms.any((farm) => farm.id == requested);
+      // #108/#103: 残留 activeFarmId 不在可见牧场列表中（已软删/无权限）时
+      // 回落第一个可见牧场，并清空内存与持久化的残留值。
+      final activeFarmId = valid ? requested : farms.first.id;
+      if (!valid) {
+        ref.read(sessionControllerProvider.notifier).clearActiveFarm();
+      }
 
       ApiClient.instance.setActiveFarmId(activeFarmId);
-      if (session.activeFarmId == null) {
+      if (!valid) {
         ref.read(sessionControllerProvider.notifier).updateActiveFarm(activeFarmId);
       }
 
@@ -153,6 +164,9 @@ class FarmSwitcherController extends Notifier<FarmSwitcherState> {
       state = const FarmSwitcherState(farms: [], error: '加载牧场失败', loadFailed: true);
     }
   }
+
+  /// GET /farms data source; overridable in tests to avoid real network.
+  Future<Map<String, dynamic>> fetchFarms() => ApiClient.instance.get('/farms');
 
   void switchFarm(String farmId) {
     final exists = state.farms.any((farm) => farm.id == farmId);
