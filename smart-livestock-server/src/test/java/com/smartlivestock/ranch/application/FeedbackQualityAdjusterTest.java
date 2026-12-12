@@ -2,6 +2,7 @@ package com.smartlivestock.ranch.application;
 
 import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.repository.AlertFeedbackRepository;
+import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,8 @@ class FeedbackQualityAdjusterTest {
     void downgradesConfidenceWhenFalseRateExceedsThirtyPercent() {
         AlertFeedbackRepository feedbacks = mock(AlertFeedbackRepository.class);
         DeviceGpsQualityRepository qualityRepo = mock(DeviceGpsQualityRepository.class);
-        FeedbackQualityAdjuster adjuster = new FeedbackQualityAdjuster(feedbacks, qualityRepo);
+        InstallationRepository installations = mock(InstallationRepository.class);
+        FeedbackQualityAdjuster adjuster = new FeedbackQualityAdjuster(feedbacks, qualityRepo, installations);
 
         DeviceGpsQuality quality = new DeviceGpsQuality();
         quality.setDeviceId(11L);
@@ -29,7 +31,7 @@ class FeedbackQualityAdjusterTest {
         when(qualityRepo.findById(11L)).thenReturn(Optional.of(quality));
         when(qualityRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        adjuster.apply(11L);
+        adjuster.apply(11L, null);
 
         assertThat(quality.getConfidence()).isEqualTo("MEDIUM");
     }

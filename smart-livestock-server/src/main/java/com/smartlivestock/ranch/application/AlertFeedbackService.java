@@ -49,7 +49,7 @@ public class AlertFeedbackService {
         AlertFeedback saved = feedbackRepository.save(feedback);
         log.info("audit.alert.feedback farmId={} alertId={} userId={} verdict={}",
                 farmId, alertId, userId, normalized);
-        feedbackQualityAdjuster.apply(alert.getDeviceId());
+        feedbackQualityAdjuster.apply(alert.getDeviceId(), alert.getLivestockId());
         return saved;
     }
 }
