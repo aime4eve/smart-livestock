@@ -448,8 +448,12 @@ class MinePage extends ConsumerWidget {
     }
     final timeZoneId = ref.watch(timeZoneControllerProvider);
     // 跟随系统时,时间呈现实际由 活跃牧场(→租户)链 决定 —— 展示真实生效来源
-    final activeFarm = ref.watch(farmSwitcherControllerProvider).farms
-        .where((f) => f.id == ref.watch(farmSwitcherControllerProvider).activeFarmId)
+    // GitLab #103: single watch over the farm-switcher state keeps this
+    // section reactive to activeFarmId changes — switching ranches must
+    // refresh the timezone label immediately.
+    final farmState = ref.watch(farmSwitcherControllerProvider);
+    final activeFarm = farmState.farms
+        .where((f) => f.id == farmState.activeFarmId)
         .toList();
     final activeTz = activeFarm.isEmpty ? null : activeFarm.first.timezone;
     final timeZoneLabel = timeZoneId == null
