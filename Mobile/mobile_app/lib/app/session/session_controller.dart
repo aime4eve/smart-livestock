@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
@@ -183,6 +185,10 @@ class SessionController extends Notifier<AppSession> {
   /// password has been replaced successfully.
   void markPasswordChanged() {
     state = state.copyWith(mustChangePassword: false);
+    // #110: 持久化的 userInfo 同样携带 mustChangePassword；只清内存的话，
+    // 杀进程/Web 刷新后 _restoreSession 会把锁重新装回来。读-改-写同步落盘，
+    // 旧持久化数据没有该键时无需处理（null != true，天然安全）。
+    unawaited(_clearPersistedPasswordChangeFlag());
     // 改密锁生效期间 /farms 会被拦截器拒掉，loadFarms 以 loadFailed 终态收场；
     // 锁一解除就补一次加载，牧场页无需重启应用。
     final role = state.role;
@@ -191,6 +197,20 @@ class SessionController extends Notifier<AppSession> {
       if (!farms.hasFarms && !farms.isLoading) {
         _farmSwitcher.loadFarms();
       }
+    }
+  }
+
+  /// #110: best-effort persistence of mustChangePassword=false; storage
+  /// failures never block the in-memory unlock already applied above.
+  Future<void> _clearPersistedPasswordChangeFlag() async {
+    try {
+      final info = await JwtStorage.instance.getUserInfo();
+      if (info == null || info['mustChangePassword'] != true) return;
+      await JwtStorage.instance
+          .saveUserInfo({...info, 'mustChangePassword': false});
+    } catch (_) {
+      // Storage failure must not break the unlock flow; the next login
+      // refreshes userInfo from the server anyway.
     }
   }
 

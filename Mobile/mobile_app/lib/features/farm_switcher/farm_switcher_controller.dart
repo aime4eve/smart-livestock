@@ -34,13 +34,26 @@ class FarmSwitcherState {
     this.isLoading = false,
     this.error,
     this.loadFailed = false,
+    this.loadedEmpty = false,
   });
   const FarmSwitcherState.empty()
       : farms = const [],
         activeFarmId = null,
         isLoading = false,
         error = null,
-        loadFailed = false;
+        loadFailed = false,
+        loadedEmpty = false;
+
+  /// #108 终态哨兵：本次登录已确认没有关联牧场。区别于 initial empty
+  ///（尚未加载），MainShell 看到 loadedEmpty 后不再重触发 loadFarms，
+  /// 避免空牧场账号每次 build 重打 /farms 的请求风暴。
+  const FarmSwitcherState.loadedEmpty()
+      : farms = const [],
+        activeFarmId = null,
+        isLoading = false,
+        error = null,
+        loadFailed = false,
+        loadedEmpty = true;
 
   final List<FarmInfo> farms;
   final String? activeFarmId;
@@ -50,6 +63,9 @@ class FarmSwitcherState {
   /// 终态标记：本次加载已失败，MainShell 不得再自动触发
   ///（否则 build→loadFarms→失败→重建 形成每秒 ~30 次的请求风暴）。
   final bool loadFailed;
+
+  /// #108：farms 已确认为空（服务器返回空列表）的终态标记。
+  final bool loadedEmpty;
 
   bool get hasMultipleFarms => farms.length > 1;
   bool get hasFarms => farms.isNotEmpty;
@@ -109,7 +125,7 @@ class FarmSwitcherController extends Notifier<FarmSwitcherState> {
       }).toList();
 
       if (farms.isEmpty) {
-        state = const FarmSwitcherState.empty();
+        state = const FarmSwitcherState.loadedEmpty();
         return;
       }
 

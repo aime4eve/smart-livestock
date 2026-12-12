@@ -47,11 +47,13 @@ class MainShell extends ConsumerWidget {
     // loaded yet. loadFailed 是终态：失败后不再自动重试（否则每次 build 都会
     // 重新发起请求，形成 ~30 req/s 的风暴）；改密锁解除后由
     // SessionController.markPasswordChanged 统一补一次加载。
+    // loadedEmpty 同为终态（#108）：已确认无关联牧场，不再重试。
     if (showFarmContext &&
         farmState != null &&
         !farmState.hasFarms &&
         !farmState.isLoading &&
-        !farmState.loadFailed) {
+        !farmState.loadFailed &&
+        !farmState.loadedEmpty) {
       Future.microtask(() {
         ref.read(farmSwitcherControllerProvider.notifier).loadFarms();
       });
@@ -153,19 +155,59 @@ class MainShell extends ConsumerWidget {
   }
 }
 
-class _FarmEmptyGuidance extends StatelessWidget {
+/// #108：空牧场引导页。除文案外提供「退出登录」入口，否则无牧场账号
+/// 停在此页无任何出口，只能杀进程。
+class _FarmEmptyGuidance extends ConsumerWidget {
   const _FarmEmptyGuidance();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       key: const Key('farm-empty-guidance'),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Text(
-          AppLocalizations.of(context)!.farmEmptyGuidance,
-          style: Theme.of(context).textTheme.titleMedium,
-          textAlign: TextAlign.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.farmEmptyGuidance,
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton.icon(
+              key: const Key('farm-empty-logout'),
+              icon: const Icon(Icons.logout),
+              label: Text(l10n.commonLogout),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: Text(
+                        AppLocalizations.of(dialogContext)!.commonConfirmLogout),
+                    content: Text(AppLocalizations.of(dialogContext)!
+                        .commonConfirmLogoutMessage),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: Text(
+                            AppLocalizations.of(dialogContext)!.commonCancel),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        child: Text(
+                            AppLocalizations.of(dialogContext)!.commonConfirm),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true) {
+                  await ref.read(sessionControllerProvider.notifier).logout();
+                }
+              },
+            ),
+          ],
         ),
       ),
     );
