@@ -94,11 +94,12 @@ echo "==> [4.1/5] Injecting TLS certs into named volume (Issue #81)..."
 # Snap Docker cannot bind-mount host paths (they materialize as empty dirs),
 # so the self-signed intranet cert is docker-cp'd into the nginx cert volume.
 CERT_VOL="$PROJECT-nginx-certs"
-ssh "$REMOTE" "cd $REMOTE_DIR && \
-  docker volume create $CERT_VOL >/dev/null && \
-  docker cp secrets/certs/fullchain.pem $CERT_VOL:/fullchain.pem && \
-  docker cp secrets/certs/privkey.pem $CERT_VOL:/privkey.pem && \
-  docker compose --env-file $ENV_FILE -f $COMPOSE_FILE -p $PROJECT restart nginx"
+# docker cp cannot target a named volume on this snap docker build, so the PEMs
+# are streamed through stdin into a helper container that mounts the volume.
+ssh "$REMOTE" "docker volume create $CERT_VOL >/dev/null" && \
+  ssh "$REMOTE" "docker run -i --rm -v $CERT_VOL:/certs alpine:3.19 sh -c 'cat > /certs/fullchain.pem'" < secrets/certs/fullchain.pem && \
+  ssh "$REMOTE" "docker run -i --rm -v $CERT_VOL:/certs alpine:3.19 sh -c 'cat > /certs/privkey.pem'" < secrets/certs/privkey.pem && \
+  ssh "$REMOTE" "cd $REMOTE_DIR && docker compose --env-file $ENV_FILE -f $COMPOSE_FILE -p $PROJECT restart nginx"
 
 echo "==> [4.2/5] Verifying frontend entry..."
 ./scripts/verify-web-entry.sh "$ENV"
