@@ -82,6 +82,25 @@ class FenceAssociationServiceTest {
                 .containsExactly(1L);
     }
 
+    @Test
+    void filterInsideLivestockReturnsOnlyAnimalsInsideOrApproaching() {
+        java.util.Map<Long, GpsCoordinate> positions = new java.util.HashMap<>();
+        positions.put(10L, center());     // deep inside
+        positions.put(11L, nearInside()); // approach band, still inside
+        positions.put(12L, farOutside()); // never inside
+        positions.put(13L, null);         // malformed position is skipped
+        assertThat(service.filterInsideLivestock(fence, positions))
+                .containsExactly(10L, 11L);
+    }
+
+    @Test
+    void filterInsideLivestockWithMalformedFenceReturnsNothing() {
+        Fence zeroBuffer = squareFence();
+        zeroBuffer.setBufferDistance(0);
+        assertThat(service.filterInsideLivestock(zeroBuffer,
+                java.util.Map.of(10L, center()))).isEmpty();
+    }
+
     // ── geometry ─────────────────────────────────────────────────────────
 
     private static Fence squareFence() {

@@ -58,6 +58,8 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     private final FenceStateMachine stateMachine;
     private final FenceEvaluationGate gate;
     private final FenceAssociationService associationService;
+    private final com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository
+            fenceLivestockAssociationRepository;
     private final FenceAggregationService aggregationService;
     private final FenceAlertLifecycleService lifecycleService;
     private final DeviceQualityProvider qualityProvider;
@@ -358,6 +360,11 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         Instant since = Instant.now().minus(ASSOCIATION_WINDOW);
         Set<Long> alertedFenceIds = new HashSet<>(
                 alertRepository.findAssociatedFenceIds(context.livestock().getId(), since));
+        // Issue #53: initialization rows written when the fence was created
+        // around the animal share the same 7-day window, so they expire like
+        // alert-based associations instead of fanning out forever.
+        alertedFenceIds.addAll(fenceLivestockAssociationRepository
+                .findFenceIdsByLivestockSince(context.livestock().getId(), since));
         return associationService.associate(context.previous(), context.position(),
                 fences.evaluable(), alertedFenceIds);
     }

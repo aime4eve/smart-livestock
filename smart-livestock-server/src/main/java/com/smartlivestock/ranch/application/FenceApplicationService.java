@@ -9,11 +9,13 @@ import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
+import com.smartlivestock.ranch.application.fence.FenceAssociationService;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.FenceZoneRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
@@ -54,6 +56,10 @@ public class FenceApplicationService {
     private final SignedDistanceService signedDistanceService;
     private final FenceAlertInvalidationService fenceAlertInvalidationService;
     private final FenceGeometryValidator fenceGeometryValidator;
+    private final FenceAssociationService fenceAssociationService;
+    private final FenceLivestockAssociationRepository fenceLivestockAssociationRepository;
+    private final com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository
+            livestockLocationSnapshotRepository;
     private final com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
 
     /** Persisted form shapes (NIX-410) — mirrors the front-end FenceType enum. */
@@ -115,7 +121,38 @@ public class FenceApplicationService {
         signalRevisionService.bumpFenceGeometry(
                 command.farmId(), SignalEventType.FENCE_GEOMETRY_CHANGED,
                 "FENCE", saved.getId());
+        // Issue #53: batch pre-associate the animals already inside the new
+        // fence (credible fixes from livestock_location_snapshots). The anti
+        // fan-out rule (#78 §4.8) does not apply to creation-time
+        // initialization; without it such a fence can never raise an exit
+        // alert. Failures are logged, never fail the create.
+        initializeAssociations(saved);
         return FenceDto.from(saved);
+    }
+
+    /**
+     * Issue #53: write one association row per animal whose credible fix is
+     * inside / APPROACHING the given fence. The engine reads these rows with
+     * the same 7-day window as FENCE_* alerts, so stale rows expire.
+     */
+    private void initializeAssociations(Fence fence) {
+        try {
+            Map<Long, GpsCoordinate> positions = new java.util.HashMap<>();
+            livestockLocationSnapshotRepository.findByFarmId(fence.getFarmId())
+                    .forEach(snapshot -> positions.put(snapshot.getLivestockId(),
+                            new GpsCoordinate(java.math.BigDecimal.valueOf(snapshot.getLatitude()),
+                                    java.math.BigDecimal.valueOf(snapshot.getLongitude()))));
+            List<Long> insideIds = fenceAssociationService.filterInsideLivestock(fence, positions);
+            fenceLivestockAssociationRepository.replaceForFence(
+                    fence.getFarmId(), fence.getId(), insideIds, "FENCE_CREATE_INIT");
+            if (!insideIds.isEmpty()) {
+                log.info("audit.fence.initAssociation fenceId={} livestockIds={}",
+                        fence.getId(), insideIds);
+            }
+        } catch (Exception e) {
+            log.warn("Fence {} association initialization failed; exits fall back "
+                    + "to per-fix geometry association: {}", fence.getId(), e.toString());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -436,6 +473,7 @@ public class FenceApplicationService {
             alertRepository.clearFenceReference(id);
         }
         fenceZoneRepository.deleteByFenceId(id);
+        fenceLivestockAssociationRepository.deleteByFenceId(id);
         fenceRepository.deleteById(id);
         try {
             fenceRepository.flush();
