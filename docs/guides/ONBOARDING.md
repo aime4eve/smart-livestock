@@ -137,8 +137,8 @@ docker compose up -d          # PostgreSQL + Redis + RocketMQ + App
 ```
 
 **种子数据登录：**
-- owner：`13800138000` / `password123`
-- platform_admin：`13800000000` / `password123`
+- owner：`13800138000` / `123`（库内已规范化为 `+8613800138000`，裸号仍可登录；详见 docs/reference/deployment.md）
+- platform_admin：`13800000000` / `123`（库内为 `+8613800000000`）
 
 ### 前端
 

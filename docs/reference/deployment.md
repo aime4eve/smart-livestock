@@ -59,12 +59,31 @@ cd smart-livestock-server
 
 ## 种子数据登录凭据
 
-| 角色 | 手机号 | 密码 | 说明 |
-|------|--------|------|------|
-| super_admin（超级管理员） | —（账号登录 `Admin@hkt.com`，2026-10-20 由 `Admin@HKT` 改名） | `Admin@2026`（**首登必改**） | 登录后选角色进入系统（2026-10-19 设计）；仅 Flyway 种子建号；dev/test 首登改密均已完成，现密码均为 `Hkt@Super2026!`（2026-10-20 v0.6.1-b763 发版） |
-| platform_admin（平台管理员） | 13800000000 | 123 | 平台级管理，无租户归属 |
-| b2b_admin（B端管理员） | 13900139000 | 123 | B端管理员，关联 Demo 租户（V13 seed） |
-| owner（牧场主） | 13800138000 | 123 | Demo 租户 owner，关联主牧场 |
+| 角色 | 登录 identifier | 密码 | 说明 |
+|------|----------------|------|------|
+| super_admin（超级管理员） | 账号登录 `Admin@hkt.com`（2026-10-20 由 `Admin@HKT` 改名） | `Hkt@Super2026!` | 首登改密已完成（2026-10-20 v0.6.1-b763 发版，dev/test 均生效）；登录后选角色进入系统（2026-10-19 设计）；仅 Flyway 种子建号 |
+| platform_admin（平台管理员） | `+8613800000000`（裸号 `13800000000` 也可登录，见下方说明） | `123` | 平台级管理，无租户归属 |
+| b2b_admin（B端管理员） | `+8613900139000`（裸号同上） | `123` | B端管理员，关联 Demo 租户（V13 seed） |
+| owner（牧场主） | `+8613800138000`（裸号同上） | `123`（2026-12-11 重置为 `123`，原 `Hkt@Owner2026!` 已失效） | Demo 租户 owner，关联主牧场 |
+| worker（牧场员工，V16 seed） | `+8613800138001` | `123` | Demo 租户员工 |
+| E2E 冒烟账号（id=15） | `+861399990017` / 账号 `e2e_lock_test` | `Zcode#B780x5`（2026-12-12 终测重置；标准无牧场 owner 验收账号，登录落空态引导页） | 专用于无牧场空态/改密类场景验证 |
+
+**已核对命令（2026-12-13，dev 环境）**：
+
+```bash
+# 逐账号登录冒烟，全部 200（除标注"已失效"行）
+curl -s -X POST http://172.22.1.123:19080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"<登录 identifier>","password":"<密码>"}'
+# dev 库核对：docker exec sl-dev-postgres-1 psql -U postgres -d <dev库名> \
+#   -c "select id, account, phone, role, is_active, must_change_password from users order by id"
+```
+
+**登录接口字段**：`POST /auth/login` 请求体字段是 `identifier`（`LoginCommand(String identifier, String password)`，账号/E.164 手机号/邮箱均可，服务端自动分类）——冒烟脚本写 `account` 或 `phone` 会全 401。
+
+**+86 前缀来历**：种子迁移（V4/V13/V16）写入的是裸 11 位手机号；`V20261015100000__normalize_legacy_phone.sql` 在 2026-10-15 全局登录上线后把 `1[3-9]` 开头的 11 位裸号统一改写为 `+86` 前缀（E.164）。裸号登录仍可用（登录侧保留 legacy 裸号 fallback 查询），但库内正本与文档引用一律以 `+86` 形式为准。
+
+**密码重置记录**：2026-12-11 dev 冒烟发现 +86 前缀账号密码不可用，已重置 +8613800138000（id=2，Rancher Zhang，OWNER）为 `123` 并激活；+861399990017（id=15）于 2026-12-12 终测重置为 `Zcode#B780x5`，作为标准无牧场 owner 验收账号保留。
 
 ## 服务内部凭据
 
