@@ -90,6 +90,16 @@ ssh "$REMOTE" "cd $REMOTE_DIR && docker compose --env-file $ENV_FILE -f $COMPOSE
 # index.html (transient mount/build fault), nginx:alpine's default welcome page
 # stays in the image: "/" answers 200 with a tiny body, the API stays healthy, and
 # only the login page disappears. main.dart.js alone cannot catch that.
+echo "==> [4.1/5] Injecting TLS certs into named volume (Issue #81)..."
+# Snap Docker cannot bind-mount host paths (they materialize as empty dirs),
+# so the self-signed intranet cert is docker-cp'd into the nginx cert volume.
+CERT_VOL="$PROJECT-nginx-certs"
+ssh "$REMOTE" "cd $REMOTE_DIR && \
+  docker volume create $CERT_VOL >/dev/null && \
+  docker cp secrets/certs/fullchain.pem $CERT_VOL:/fullchain.pem && \
+  docker cp secrets/certs/privkey.pem $CERT_VOL:/privkey.pem && \
+  docker compose --env-file $ENV_FILE -f $COMPOSE_FILE -p $PROJECT restart nginx"
+
 echo "==> [4.2/5] Verifying frontend entry..."
 ./scripts/verify-web-entry.sh "$ENV"
 
