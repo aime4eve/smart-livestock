@@ -6,6 +6,31 @@ import 'package:hkt_livestock_agentic/features/devices/presentation/devices_cont
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
+/// F1 (#67): form-local UI state moved from setState to Riverpod
+/// (Mobile convention: no setState in Consumer widgets).
+class DeviceFormTypeNotifier extends Notifier<DeviceType> {
+  @override
+  DeviceType build() => DeviceType.gps;
+
+  void select(DeviceType type) => state = type;
+}
+
+final deviceFormTypeProvider = NotifierProvider<DeviceFormTypeNotifier, DeviceType>(
+  DeviceFormTypeNotifier.new,
+);
+
+class DeviceFormSubmittingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final deviceFormSubmittingProvider =
+    NotifierProvider<DeviceFormSubmittingNotifier, bool>(
+      DeviceFormSubmittingNotifier.new,
+    );
+
 class DeviceFormSheet extends ConsumerStatefulWidget {
   const DeviceFormSheet({super.key, this.existing});
 
@@ -18,17 +43,23 @@ class DeviceFormSheet extends ConsumerStatefulWidget {
 class _DeviceFormSheetState extends ConsumerState<DeviceFormSheet> {
   late final TextEditingController _codeCtrl;
   late final TextEditingController _euiCtrl;
-  DeviceType _type = DeviceType.gps;
-  bool _loading = false;
-
   bool get _isEdit => widget.existing != null;
 
   @override
   void initState() {
     super.initState();
+    // F3 (#67): seed the devEui field with the existing value so a blind
+    // "save" in edit mode cannot wipe the stored EUI by omitting it.
     _codeCtrl = TextEditingController(text: widget.existing?.name ?? '');
-    _euiCtrl = TextEditingController();
-    if (widget.existing != null) _type = widget.existing!.type;
+    _euiCtrl = TextEditingController(text: widget.existing?.devEui ?? '');
+    // Provider writes are not allowed while the tree is building — defer
+    // the per-open reset to a microtask.
+    Future.microtask(() {
+      if (!mounted) return;
+      ref
+          .read(deviceFormTypeProvider.notifier)
+          .select(widget.existing?.type ?? DeviceType.gps);
+    });
   }
 
   @override
@@ -89,8 +120,11 @@ class _DeviceFormSheetState extends ConsumerState<DeviceFormSheet> {
                 ButtonSegment(value: DeviceType.rumenCapsule, label: Text(l10n.deviceTypeRumenCapsule)),
                 ButtonSegment(value: DeviceType.earTag, label: Text(l10n.deviceTypeEarTag)),
               ],
-              selected: {_type},
-              onSelectionChanged: _isEdit ? null : (s) => setState(() => _type = s.first),
+              selected: {ref.watch(deviceFormTypeProvider)},
+              onSelectionChanged: _isEdit
+                  ? null
+                  : (s) =>
+                        ref.read(deviceFormTypeProvider.notifier).select(s.first),
             ),
             const SizedBox(height: AppSpacing.md),
             // devEui
@@ -116,8 +150,10 @@ class _DeviceFormSheetState extends ConsumerState<DeviceFormSheet> {
                 Expanded(
                   child: FilledButton(
                     key: const Key('device-form-submit'),
-                    onPressed: _loading ? null : _submit,
-                    child: _loading
+                    onPressed: ref.watch(deviceFormSubmittingProvider)
+                        ? null
+                        : _submit,
+                    child: ref.watch(deviceFormSubmittingProvider)
                         ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(l10n.commonConfirm),
                   ),
@@ -133,10 +169,10 @@ class _DeviceFormSheetState extends ConsumerState<DeviceFormSheet> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _loading = true);
+    ref.read(deviceFormSubmittingProvider.notifier).set(true);
     final body = <String, dynamic>{
       'deviceCode': _codeCtrl.text.trim(),
-      'deviceType': _typeToApi(_type),
+      'deviceType': _typeToApi(ref.read(deviceFormTypeProvider)),
       if (_euiCtrl.text.trim().isNotEmpty) 'devEui': _euiCtrl.text.trim(),
     };
     try {
@@ -159,7 +195,9 @@ class _DeviceFormSheetState extends ConsumerState<DeviceFormSheet> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingErrorMessage(e, l10n))));
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        ref.read(deviceFormSubmittingProvider.notifier).set(false);
+      }
     }
   }
 }
