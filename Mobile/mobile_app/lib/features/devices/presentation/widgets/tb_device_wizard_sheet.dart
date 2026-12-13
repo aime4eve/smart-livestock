@@ -404,6 +404,16 @@ class _ConfirmStep extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final candidate = preflight.selectedCandidate;
     final activeLivestockId = preflight.activeInstallationLivestockId;
+    // Issue #52: show the livestock code, not the raw livestock id (UUID),
+    // in the already-installed warning; fall back to the id only when the
+    // livestock is missing from the picker list.
+    final activeLivestockCode = activeLivestockId == null
+        ? null
+        : livestock
+                .where((item) => item.id == activeLivestockId)
+                .firstOrNull
+                ?.livestockCode ??
+            activeLivestockId;
     final installationConflict = activeLivestockId != null &&
         selectedLivestockId != null &&
         selectedLivestockId != activeLivestockId;
@@ -460,7 +470,8 @@ class _ConfirmStep extends StatelessWidget {
             ),
           if (activeLivestockId != null)
             _MessageTile(
-              message: l10n.tbWizardInstalledLivestockWarning(activeLivestockId),
+              message:
+                  l10n.tbWizardInstalledLivestockWarning(activeLivestockCode!),
               backgroundColor: installationConflict
                   ? AppColors.dangerSoft
                   : AppColors.warningSoft,

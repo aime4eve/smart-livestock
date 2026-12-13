@@ -5901,8 +5901,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String tbWizardInstalledLivestockWarning(String livestockId) {
-    return 'This device is installed on livestock $livestockId; uninstall it before selecting another target.';
+  String tbWizardInstalledLivestockWarning(String livestockCode) {
+    return 'This device is installed on livestock $livestockCode; uninstall it before selecting another target.';
   }
 
   @override

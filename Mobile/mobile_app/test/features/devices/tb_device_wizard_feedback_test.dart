@@ -122,6 +122,24 @@ void main() {
       expect(find.text(_deviceExistsText), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'the already-installed warning shows the livestock code, not the raw id (#52)',
+    (tester) async {
+      final repo = _FakeDevicesRepository(
+        activeInstallationLivestockId: _installedLivestockId,
+      );
+      await _openAndPreflight(tester, repo);
+
+      // The warning resolves the livestock id to its display code from the
+      // picker list instead of leaking the raw UUID.
+      expect(find.textContaining(_installedLivestockId), findsNothing);
+      expect(
+        find.text('该设备已安装在牲畜 $_livestockDisplayCode；更换目标前请先解绑。'),
+        findsOneWidget,
+      );
+    },
+  );
 }
 
 class _FakeSessionController extends SessionController {
@@ -148,8 +166,8 @@ class _FakeLivestockRepository implements LivestockRepository {
   }) async => LivestockListData(
     items: const [
       LivestockSummary(
-        id: '188',
-        livestockCode: '188',
+        id: _installedLivestockId,
+        livestockCode: _livestockDisplayCode,
         breed: Breed.other,
         health: LivestockHealth.healthy,
         fenceId: '1',
@@ -176,6 +194,9 @@ class _FakeLivestockRepository implements LivestockRepository {
   Future<void> delete(String id) async {}
 }
 
+const _livestockDisplayCode = 'A-00188';
+const _installedLivestockId = '9c1f6d2e-4b70-4e8a-9f3d-2a1c5b7e8d90';
+
 class _FakeDevicesRepository implements DevicesRepository {
   @override
   Future<DeviceGpsQuality?> loadGpsQuality(String id) async => null;
@@ -196,6 +217,7 @@ class _FakeDevicesRepository implements DevicesRepository {
     this.localDeviceId,
     this.provisionException,
     this.hubShapedResult = false,
+    this.activeInstallationLivestockId,
   });
 
   /// Non-empty emulates a preflight for an EUI that already maps to a local
@@ -207,6 +229,9 @@ class _FakeDevicesRepository implements DevicesRepository {
 
   /// Emulates an older hub-form result whose status fields are empty.
   final bool hubShapedResult;
+
+  /// Non-null emulates a device already installed on a livestock (#52).
+  final String? activeInstallationLivestockId;
 
   static const _candidate = TbDeviceCandidate(
     tbDeviceId: 'f80c52a0-a295-11f1-8ac2-9b57e1be74c1',
@@ -229,8 +254,8 @@ class _FakeDevicesRepository implements DevicesRepository {
         localDeviceId: localDeviceId,
         localDeviceCode: localDeviceId,
         bindingStatus: null,
-        activeInstallation: false,
-        activeInstallationLivestockId: null,
+        activeInstallation: activeInstallationLivestockId != null,
+        activeInstallationLivestockId: activeInstallationLivestockId,
       );
 
   @override
