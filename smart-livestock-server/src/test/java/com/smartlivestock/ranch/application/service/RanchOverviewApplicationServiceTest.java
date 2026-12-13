@@ -211,12 +211,80 @@ class RanchOverviewApplicationServiceTest {
 
         assertThat(response.fences().get(0).livestockCount()).isEqualTo(1);
         assertThat(response.fences().get(1).livestockCount()).isZero();
-        // Location breakdown reconciles with totalLivestock:
-        // 3 = 1 inside + 1 outside + 1 without GPS fix
+        // #57 (方案A): outsideFenceCount follows the alert episode caliber —
+        // livestock "outside" only with an ACTIVE FENCE_BREACH alert. No
+        // alerts here, so the geometrically-outside animal is not counted.
         assertThat(response.overallStats().totalLivestock()).isEqualTo(3);
         assertThat(response.overallStats().noGpsCount()).isEqualTo(1);
-        assertThat(response.overallStats().outsideFenceCount()).isEqualTo(1);
+        assertThat(response.overallStats().outsideFenceCount()).isZero();
         assertThat(response.overallStats().inFenceRate()).isEqualTo(0.5);
+    }
+
+    @Test
+    @DisplayName("outsideFenceCount equals the ACTIVE FENCE_BREACH alert count (episode caliber)")
+    void outsideCountEqualsActiveFenceBreachAlerts() {
+        setupDefaultMocks();
+        Fence activeFence = new Fence(1L, "东区", List.of(
+                new GpsCoordinate("28.0", "112.0"),
+                new GpsCoordinate("28.1", "112.0"),
+                new GpsCoordinate("28.1", "112.1"),
+                new GpsCoordinate("28.0", "112.1")
+        ), "#4CAF50");
+        activeFence.setId(10L);
+
+        Livestock geometricallyOutside = new Livestock(1L, "SL-001", "Holstein", "F", null, null);
+        geometricallyOutside.setId(1L);
+        geometricallyOutside.updatePosition(new BigDecimal("28.2"), new BigDecimal("112.05"));
+        Livestock insideAnimal = new Livestock(1L, "SL-002", "Holstein", "F", null, null);
+        insideAnimal.setId(2L);
+        insideAnimal.updatePosition(new BigDecimal("28.05"), new BigDecimal("112.05"));
+
+        // One open breach episode for the geometrically-outside animal; the
+        // overview count must equal this ACTIVE FENCE_BREACH count (1).
+        Alert breach = new Alert(1L, 1L, 10L, AlertType.FENCE_BREACH,
+                Severity.CRITICAL, "outside fence");
+
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(activeFence));
+        when(fenceZoneRepository.findByFarmId(1L)).thenReturn(Collections.emptyList());
+        when(livestockRepository.findByFarmId(1L))
+                .thenReturn(List.of(geometricallyOutside, insideAnimal));
+        when(alertRepository.findByFarmId(1L)).thenReturn(List.of(breach));
+        when(healthQueryPort.findHealthByFarmId(1L)).thenReturn(Collections.emptyList());
+
+        RanchOverviewResponse response = service.getOverview(1L, 1L, 1L);
+
+        long activeBreachAlerts = response.alerts().stream()
+                .filter(a -> "FENCE_BREACH".equals(a.type()))
+                .count();
+        assertThat(activeBreachAlerts).isEqualTo(1);
+        // Same data, same number: overview == alert list (GitLab #57).
+        assertThat(response.overallStats().outsideFenceCount())
+                .isEqualTo((int) activeBreachAlerts);
+    }
+
+    @Test
+    @DisplayName("resolved breach and active approach alerts do not inflate outsideFenceCount")
+    void approachAndResolvedBreachDoNotCount() {
+        setupDefaultMocks();
+        Livestock animal = new Livestock(1L, "SL-001", "Holstein", "F", null, null);
+        animal.setId(1L);
+        animal.updatePosition(new BigDecimal("28.05"), new BigDecimal("112.05"));
+
+        Alert approach = new Alert(1L, 1L, 10L, AlertType.FENCE_APPROACH,
+                Severity.WARNING, "approaching boundary");
+        Alert resolvedBreach = new Alert(1L, 1L, 10L, AlertType.FENCE_BREACH,
+                Severity.CRITICAL, "outside fence");
+        resolvedBreach.setStatus(AlertStatus.AUTO_RESOLVED);
+
+        when(fenceRepository.findByFarmId(1L)).thenReturn(Collections.emptyList());
+        when(fenceZoneRepository.findByFarmId(1L)).thenReturn(Collections.emptyList());
+        when(livestockRepository.findByFarmId(1L)).thenReturn(List.of(animal));
+        when(alertRepository.findByFarmId(1L)).thenReturn(List.of(approach, resolvedBreach));
+        when(healthQueryPort.findHealthByFarmId(1L)).thenReturn(Collections.emptyList());
+
+        RanchOverviewResponse response = service.getOverview(1L, 1L, 1L);
+
+        assertThat(response.overallStats().outsideFenceCount()).isZero();
     }
 
     @Test
