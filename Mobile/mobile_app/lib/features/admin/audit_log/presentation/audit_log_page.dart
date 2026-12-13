@@ -9,6 +9,39 @@ import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 class AuditLogPage extends ConsumerStatefulWidget {
   const AuditLogPage({super.key});
 
+  // Issue #107: must mirror the action values actually written by the
+  // backend audit writers (grep auditLogRepository.save across
+  // smart-livestock-server); the previous list contained fictional values
+  // (TENANT_CREATED / USER_CREATED / API_KEY_* ...) that never match any
+  // record, while real values were missing from the filter.
+  /// Filter options exposed for tests; must mirror backend audit actions.
+  static const List<String> auditLogActionOptions = <String>[
+    'TENANT_STATUS_CHANGED',
+    'TENANT_DELETED',
+    'TENANT_RESTORED',
+    'AUTH_CONTEXT_SWITCHED',
+    'USER_LOGIN_IDENTIFIER_CHANGED',
+    'DEVICE_TENANT_TRANSFERRED',
+    'DATA_EXPORT_REQUESTED',
+    'DATA_EXPORT_REQUEST_DENIED',
+    'DATA_EXPORT_DELIVERED',
+    'DATA_EXPORT_CLEANED',
+    'PLATFORM_DISPLAY_SETTINGS_UPDATED',
+    'SUBSCRIPTION_HEALTH_SETTINGS_UPDATED',
+    'DATAGEN_CONTROL_CHANGED',
+    'DATAGEN_DATA_CLEARED',
+    'TB_DEVICE_PROVISIONED',
+    'TB_DEVICE_IMPORTED',
+    'DEVICEHUB_DEVICE_PROVISIONED',
+    'DEVICEHUB_DEVICES_IMPORTED',
+    'DEVICE_PROFILE_RULE_CREATED',
+    'DEVICE_PROFILE_RULE_UPDATED',
+    'DEVICE_PROFILE_RULE_DELETED',
+    'PILOT_LICENSE_GRANT',
+    'PILOT_LICENSE_REJECTED',
+  ];
+
+
   @override
   ConsumerState<AuditLogPage> createState() => _AuditLogPageState();
 }
@@ -18,21 +51,11 @@ class _AuditLogPageState extends ConsumerState<AuditLogPage> {
   DateTimeRange? _dateRange;
   int _currentPage = 1;
 
-  static const _actionOptions = <String>[
-    'TENANT_CREATED',
-    'TENANT_UPDATED',
-    'TENANT_STATUS_CHANGED',
-    'USER_CREATED',
-    'USER_UPDATED',
-    'USER_STATUS_CHANGED',
-    'FARM_CREATED',
-    'SUBSCRIPTION_UPGRADED',
-    'SUBSCRIPTION_CANCELLED',
-    'CONTRACT_SIGNED',
-    'API_KEY_CREATED',
-    'API_KEY_REVOKED',
-  ];
-
+  // Issue #107: must mirror the action values actually written by the
+  // backend audit writers (grep auditLogRepository.save across
+  // smart-livestock-server); the previous list contained fictional values
+  // (TENANT_CREATED / USER_CREATED / API_KEY_* ...) that never match any
+  // record, while real values were missing from the filter.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -88,7 +111,7 @@ class _AuditLogPageState extends ConsumerState<AuditLogPage> {
                 ),
                 items: [
                   DropdownMenuItem(value: null, child: Text(l10n.commonAll)),
-                  ..._actionOptions.map((a) => DropdownMenuItem(value: a, child: Text(a))),
+                  ...AuditLogPage.auditLogActionOptions.map((a) => DropdownMenuItem(value: a, child: Text(a))),
                 ],
                 onChanged: (v) => setState(() => _selectedAction = v),
               ),
