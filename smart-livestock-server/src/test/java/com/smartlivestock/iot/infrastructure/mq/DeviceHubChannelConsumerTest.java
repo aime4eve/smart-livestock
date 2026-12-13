@@ -243,6 +243,24 @@ class DeviceHubChannelConsumerTest {
     }
 
     @Test
+    void shouldCountAndLogInactiveDeviceFrameSkip() throws Exception {
+        // Issue #67 / L3: a non-ACTIVE device's frames are skipped, but the skip
+        // must leave a counter trace instead of a mute debug line.
+        Device inventoryDevice = activeCapsule();
+        inventoryDevice.setStatus(DeviceStatus.INVENTORY);
+        when(bindingRepository.findByProviderAndExternalDeviceId(
+                TbDeviceBinding.PROVIDER_THINGSBOARD, TB_ID))
+                .thenReturn(Optional.of(resolvedBinding()));
+        when(deviceRepository.findById(122L)).thenReturn(Optional.of(inventoryDevice));
+        String message = frameJson(Map.of("battery", 80), Map.of());
+
+        assertThatCode(() -> consumer.onMessage(message)).doesNotThrowAnyException();
+
+        verify(ingestionService, never()).ingest(any(), any(), any(), any());
+        assertThat(consumer.getInactiveSkipCount()).isEqualTo(1);
+    }
+
+    @Test
     void shouldDropFrameWithMissingContractFields() throws Exception {
         Map<String, Object> frame = new HashMap<>();
         frame.put("version", 1);

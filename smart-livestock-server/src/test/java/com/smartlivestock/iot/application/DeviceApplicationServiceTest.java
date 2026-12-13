@@ -6,6 +6,13 @@ import com.smartlivestock.iot.domain.model.Device;
 import com.smartlivestock.iot.domain.model.DeviceStatus;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
+import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
+import com.smartlivestock.iot.infrastructure.client.agenticplatform.client.AgenticPlatformDeviceClient;
+import com.smartlivestock.iot.infrastructure.client.agenticplatform.client.AgenticPlatformLicenseClient;
+import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.DeviceRegistrationReq;
+import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.DeviceRegistrationResp;
+import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.InternalResponse;
+import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.LicenseStatusResp;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import org.junit.jupiter.api.Test;
@@ -28,6 +35,18 @@ class DeviceApplicationServiceTest {
     @Mock
     private DeviceRepository deviceRepository;
 
+    @Mock
+    private AgenticPlatformDeviceClient platformDeviceClient;
+
+    @Mock
+    private AgenticPlatformLicenseClient platformLicenseClient;
+
+    @Mock
+    private TbDeviceBindingRepository tbDeviceBindingRepository;
+
+    @Mock
+    private com.smartlivestock.identity.application.TenantZoneResolver tenantZoneResolver;
+
     @InjectMocks
     private DeviceApplicationService service;
 
@@ -46,6 +65,93 @@ class DeviceApplicationServiceTest {
         assertThat(result.deviceCode()).isEqualTo("DEV-001");
         assertThat(result.devEui()).isEqualTo("aabbccddeeff0011");
         verify(deviceRepository).findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L);
+    }
+
+    // ── Issue #67 / H1: business vs transient platform failures ─────────────
+
+    private void stubPlatformTimeZone() {
+        when(tenantZoneResolver.zoneForTenantStrict(1L))
+                .thenReturn(java.time.ZoneId.of("Asia/Shanghai"));
+    }
+
+    @Test
+    void shouldKeepDeviceInInventoryAndReportPlatformRegisteredFalseOnTransientFailure() {
+        stubPlatformTimeZone();
+        when(deviceRepository.findByDeviceCode("DEV-001")).thenReturn(Optional.empty());
+        when(deviceRepository.findAllByDevEuiIncludeDeleted("aabbccddeeff0011")).thenReturn(java.util.List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L))
+                .thenReturn(java.util.List.of());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(inv -> {
+            Device d = inv.getArgument(0);
+            d.setId(1L);
+            return d;
+        });
+        when(platformDeviceClient.registerDevice(any(DeviceRegistrationReq.class)))
+                .thenThrow(new RuntimeException("connection refused"));
+
+        var cmd = new RegisterDeviceCommand("DEV-001", DeviceType.TRACKER, 1L, "AABBCCDDEEFF0011", null);
+        var result = service.registerDevice(cmd);
+
+        // Transient platform outage: registration flow must not fail the request,
+        // the device stays INVENTORY and the response admits it is not registered.
+        assertThat(result.status()).isEqualTo(DeviceStatus.INVENTORY.name());
+        assertThat(result.platformRegistered()).isFalse();
+    }
+
+    @Test
+    void shouldReportPlatformRegisteredTrueOnSuccess() {
+        stubPlatformTimeZone();
+        when(deviceRepository.findByDeviceCode("DEV-001")).thenReturn(Optional.empty());
+        when(deviceRepository.findAllByDevEuiIncludeDeleted("aabbccddeeff0011")).thenReturn(java.util.List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L))
+                .thenReturn(java.util.List.of());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(inv -> {
+            Device d = inv.getArgument(0);
+            d.setId(1L);
+            return d;
+        });
+        InternalResponse<DeviceRegistrationResp> resp = new InternalResponse<>();
+        resp.setSuccess(true);
+        resp.setCode(200);
+        DeviceRegistrationResp data = new DeviceRegistrationResp();
+        data.setDeviceId("123");
+        resp.setData(data);
+        when(platformDeviceClient.registerDevice(any(DeviceRegistrationReq.class))).thenReturn(resp);
+
+        var cmd = new RegisterDeviceCommand("DEV-001", DeviceType.TRACKER, 1L, "AABBCCDDEEFF0011", null);
+        var result = service.registerDevice(cmd);
+
+        assertThat(result.status()).isEqualTo(DeviceStatus.ACTIVE.name());
+        assertThat(result.platformRegistered()).isTrue();
+    }
+
+    @Test
+    void shouldPropagateBusinessPlatformFailureInsteadOfSwallowing() {
+        when(deviceRepository.findByDeviceCode("DEV-001")).thenReturn(Optional.empty());
+        when(deviceRepository.findAllByDevEuiIncludeDeleted("aabbccddeeff0011")).thenReturn(java.util.List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L))
+                .thenReturn(java.util.List.of());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(inv -> {
+            Device d = inv.getArgument(0);
+            d.setId(1L);
+            return d;
+        });
+        InternalResponse<LicenseStatusResp> resp = new InternalResponse<>();
+        resp.setSuccess(true);
+        resp.setCode(200);
+        LicenseStatusResp license = new LicenseStatusResp();
+        license.setIsValid(Boolean.FALSE);
+        license.setDeviceSn("SN-9");
+        resp.setData(license);
+        when(platformLicenseClient.getLicenseStatusBySn("SN-9")).thenReturn(resp);
+        stubPlatformTimeZone();
+        var cmd = new RegisterDeviceCommand("DEV-001", DeviceType.TRACKER, 1L, "AABBCCDDEEFF0011", "SN-9");
+
+        // Business failure (invalid license): must reach the caller, not be
+        // swallowed while the device row keeps a half-registered state.
+        assertThatThrownBy(() -> service.registerDevice(cmd))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getCode()).isEqualTo(ErrorCode.AGENTIC_PLATFORM_LICENSE_INVALID));
     }
 
     @Test

@@ -22,6 +22,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -54,9 +57,16 @@ class DeviceHubProvisioningServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Issue #67 / H2: provision() runs hub I/O outside the transaction and
+        // commits the local writes through a TransactionTemplate — use a no-op
+        // transaction manager so the callback still executes in tests.
+        PlatformTransactionManager txManager = org.mockito.Mockito.mock(PlatformTransactionManager.class);
+        org.mockito.Mockito.lenient()
+                .when(txManager.getTransaction(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new SimpleTransactionStatus());
         service = new DeviceHubProvisioningService(deviceHubClient, deviceRepository,
                 bindingRepository, installationRepository, auditLogRepository,
-                ranchQueryPort, new ObjectMapper());
+                ranchQueryPort, new ObjectMapper(), new TransactionTemplate(txManager));
     }
 
     @Test
@@ -125,6 +135,47 @@ class DeviceHubProvisioningServiceTest {
         assertThat(result.installationCreated()).isFalse();
         assertThat(result.deviceType()).isNull();
         verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void provisionShouldRejectDuplicateDeviceCodeBeforeCallingHub() {
+        // Issue #67 / H2: local business guards run BEFORE the hub registration —
+        // a locally-failing request must not leave hub-side state behind.
+        Device other = new Device();
+        other.setId(77L);
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, TENANT_ID))
+                .thenReturn(List.of());
+        when(deviceRepository.findByDeviceCode("TB-CAP-1")).thenReturn(Optional.of(other));
+
+        assertThatThrownBy(() -> service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, "TB-CAP-1", DeviceType.CAPSULE, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getMessage()).isEqualTo("error.deviceCodeDuplicate");
+                    assertThat(exception.getCode()).isEqualTo(ErrorCode.DUPLICATE_RESOURCE);
+                });
+        verify(deviceHubClient, never()).register(any());
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void provisionShouldRejectCrossTenantClaimBeforeCallingHub() {
+        Device foreign = new Device();
+        foreign.setId(88L);
+        foreign.setTenantId(999L);
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of(foreign));
+
+        assertThatThrownBy(() -> service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, "TB-CAP-1", DeviceType.CAPSULE, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getMessage()).isEqualTo("error.deviceEuiOwnedByOtherTenant");
+                    assertThat(exception.getCode()).isEqualTo(ErrorCode.DUPLICATE_RESOURCE);
+                });
+        verify(deviceHubClient, never()).register(any());
     }
 
     @Test

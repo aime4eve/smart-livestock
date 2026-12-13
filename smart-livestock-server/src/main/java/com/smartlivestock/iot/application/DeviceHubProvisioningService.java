@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -62,6 +63,7 @@ public class DeviceHubProvisioningService {
     private final AuditLogRepository auditLogRepository;
     private final RanchQueryPort ranchQueryPort;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
 
     public record ProvisionCommand(
             String eui, String deviceCode, DeviceType deviceType, Long livestockId) {}
@@ -79,18 +81,17 @@ public class DeviceHubProvisioningService {
 
     public record ImportReport(List<RegisterDeviceResult> results, long bindingsWritten) {}
 
-    @Transactional
     public ProvisionResult provision(ProvisionCommand command, Long tenantId, Long farmId, Long operatorId) {
         String eui = requireEui(command.eui());
         validateLivestock(farmId, command.livestockId());
 
-        Map<String, Object> capabilities = command.deviceType() == null ? null
-                : Map.of("deviceType", command.deviceType().name());
-        RegisterDeviceResult result = registerViaHub(eui, command.deviceCode(), capabilities);
-
-        // Global ownership guard (ruling 2026-10-12): an EUI maps 1:1 to exactly
-        // one tenant; a cross-tenant claim (active or soft-deleted) is rejected
-        // before the local creation branch would hit the global unique index.
+        // Issue #67 / H2: all local business guards run BEFORE the hub call.
+        // Previously the cross-tenant guard and duplicate-code checks fired only
+        // after the device had already been registered on the hub, leaving
+        // remote state that no local rollback could undo. The hub I/O itself
+        // also runs outside any transaction; only the local writes below are
+        // transactional (via TransactionTemplate — a self-invoked @Transactional
+        // would be ignored by the Spring proxy).
         boolean ownedByOtherTenant = deviceRepository.findAllByDevEuiIncludeDeleted(eui).stream()
                 .anyMatch(item -> !tenantId.equals(item.getTenantId()));
         if (ownedByOtherTenant) {
@@ -101,23 +102,70 @@ public class DeviceHubProvisioningService {
         Device device = matches.stream().filter(item -> item.getDeletedAt() == null).findFirst().orElse(null);
         Device softDeletedDevice = matches.stream()
                 .filter(item -> item.getDeletedAt() != null).findFirst().orElse(null);
+        String reviveCode = guardReviveCode(device, softDeletedDevice, command);
+        String createCode = guardCreateCode(device, softDeletedDevice, command);
+
+        Map<String, Object> capabilities = command.deviceType() == null ? null
+                : Map.of("deviceType", command.deviceType().name());
+        RegisterDeviceResult result = registerViaHub(eui, command.deviceCode(), capabilities);
+
+        return transactionTemplate.execute(tx -> persistProvisionedDevice(
+                command, tenantId, operatorId, result, device, softDeletedDevice,
+                reviveCode, createCode, eui));
+    }
+
+    /**
+     * Issue #67 / H2: when a soft-deleted device would be revived, resolve and
+     * pre-check the revive device_code against the active set BEFORE the hub
+     * registration (uq_devices_code_active guard; same fallback code as the
+     * revive branch). Returns null when the revive branch will not run.
+     */
+    private String guardReviveCode(Device device, Device softDeletedDevice, ProvisionCommand command) {
+        if (device != null || softDeletedDevice == null || command.deviceType() == null) {
+            return null;
+        }
+        String reviveCode = command.deviceCode() == null || command.deviceCode().isBlank()
+                ? "TB-" + command.eui()
+                : command.deviceCode();
+        deviceRepository.findByDeviceCode(reviveCode).ifPresent(active -> {
+            throw new ApiException(ErrorCode.DUPLICATE_RESOURCE,
+                    "error.deviceCodeDuplicate", new Object[]{reviveCode});
+        });
+        return reviveCode;
+    }
+
+    /**
+     * Issue #67 / H2: same pre-check for the fresh-device branch — resolve the
+     * device_code (with the "TB-" + EUI fallback) and reject duplicates before
+     * the hub call. Returns null when the create branch will not run.
+     */
+    private String guardCreateCode(Device device, Device softDeletedDevice, ProvisionCommand command) {
+        if (device != null || softDeletedDevice != null || command.deviceType() == null) {
+            return null;
+        }
+        String deviceCode = command.deviceCode() == null || command.deviceCode().isBlank()
+                ? "TB-" + command.eui()
+                : command.deviceCode();
+        deviceRepository.findByDeviceCode(deviceCode).ifPresent(existing -> {
+            throw new ApiException(ErrorCode.DUPLICATE_RESOURCE,
+                    "error.deviceCodeDuplicate", new Object[]{deviceCode});
+        });
+        return deviceCode;
+    }
+
+    // Transactional local half of provision(): revive / create the device,
+    // activate it, write back the binding, install on livestock and audit.
+    // Runs inside the TransactionTemplate opened by provision().
+    private ProvisionResult persistProvisionedDevice(
+            ProvisionCommand command, Long tenantId, Long operatorId, RegisterDeviceResult result,
+            Device device, Device softDeletedDevice, String reviveCode, String createCode, String eui) {
         if (device == null && softDeletedDevice != null && command.deviceType() != null) {
             // Issue #92: revive the soft-deleted device (same semantics as the
             // plain register flow) instead of rejecting with 409. device_code is
             // checked against the active set and written in one native UPDATE
-            // (restoreById) to keep uq_devices_code_active safe. Without a
-            // deviceType the revive cannot proceed and the row keeps its
-            // soft-deleted state; the null-deviceType branch below reports it.
-            String reviveCode = command.deviceCode() == null || command.deviceCode().isBlank()
-                    ? "TB-" + eui
-                    : command.deviceCode();
-            final String resolvedReviveCode = reviveCode;
-            deviceRepository.findByDeviceCode(resolvedReviveCode).ifPresent(active -> {
-                throw new ApiException(ErrorCode.DUPLICATE_RESOURCE,
-                        "error.deviceCodeDuplicate", new Object[]{resolvedReviveCode});
-            });
+            // (restoreById) to keep uq_devices_code_active safe.
             softDeletedDevice.restore();
-            softDeletedDevice.setDeviceCode(resolvedReviveCode);
+            softDeletedDevice.setDeviceCode(reviveCode);
             softDeletedDevice.setDeviceType(command.deviceType());
             // native UPDATE must run before save() so merge's internal SELECT
             // can load the row (same pattern as DeviceApplicationService.registerDevice)
@@ -138,18 +186,9 @@ public class DeviceHubProvisioningService {
 
         boolean installationCreated = false;
         if (device == null) {
-            String deviceCode = command.deviceCode();
-            if (deviceCode == null || deviceCode.isBlank()) {
-                deviceCode = "TB-" + eui;
-            }
-            final String resolvedDeviceCode = deviceCode;
-            deviceRepository.findByDeviceCode(resolvedDeviceCode).ifPresent(existing -> {
-                throw new ApiException(ErrorCode.DUPLICATE_RESOURCE,
-                        "error.deviceCodeDuplicate", new Object[]{resolvedDeviceCode});
-            });
             device = new Device();
             device.setTenantId(tenantId);
-            device.setDeviceCode(resolvedDeviceCode);
+            device.setDeviceCode(createCode);
             device.setSerialNo(eui);
             device.setDevEui(eui);
             device.setDeviceType(command.deviceType());
