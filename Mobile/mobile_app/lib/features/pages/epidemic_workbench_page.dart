@@ -1404,11 +1404,37 @@ class _NetworkView extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.border),
           ),
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: _NetworkPainter(
-              data.network,
-              sourceLabel: l10n.epidemicSuspectedSource,
+          child: GestureDetector(
+            key: const Key('epidemic-network-graph'),
+            behavior: HitTestBehavior.opaque,
+            // Issue #86: the hint says "tap a node for details" but the graph
+            // was a bare CustomPaint with no hit testing — taps did nothing.
+            // Route the tapped node to the livestock detail page.
+            onTapUp: (details) {
+              final positions = _networkNodePositions(
+                data.network,
+                context.size ?? Size.zero,
+              );
+              String? hitId;
+              var bestDistance = double.infinity;
+              positions.forEach((id, offset) {
+                final distance = (details.localPosition - offset).distance;
+                if (distance <= _networkHitRadius && distance < bestDistance) {
+                  hitId = id;
+                  bestDistance = distance;
+                }
+              });
+              final id = hitId;
+              if (id != null && context.mounted) {
+                context.push('/livestock/$id');
+              }
+            },
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _NetworkPainter(
+                data.network,
+                sourceLabel: l10n.epidemicSuspectedSource,
+              ),
             ),
           ),
         ),
@@ -1441,6 +1467,8 @@ class _NetworkView extends StatelessWidget {
                   // Ear-tag codes, not raw internal ids: nodes carry the
                   // id→code mapping, so "2 → 1" renders as "21 → 10" with
                   // the path origin tagged as the suspected source.
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   path.livestockIds
                       .asMap()
                       .entries
@@ -1472,6 +1500,32 @@ class _NetworkView extends StatelessWidget {
   }
 }
 
+/// Node layout shared by [_NetworkPainter] and the tap hit-test, so the
+/// drawn bubbles and the tappable areas never drift apart.
+Map<String, Offset> _networkNodePositions(
+  EpidemicNetworkData network,
+  Size size,
+) {
+  final positions = <String, Offset>{};
+  final source = network.nodes.where((node) => node.kind == 'SOURCE').toList();
+  final contacts = network.nodes
+      .where((node) => node.kind == 'CONTACT')
+      .toList();
+  final center = Offset(size.width / 2, size.height / 2);
+  if (source.isNotEmpty) positions[source.first.livestockId] = center;
+  for (var index = 0; index < contacts.length; index++) {
+    final angle = -math.pi / 2 + (2 * math.pi * index / contacts.length);
+    final radius = math.min(size.width * .34, size.height * .34);
+    positions[contacts[index].livestockId] =
+        center + Offset(radius * math.cos(angle), radius * math.sin(angle));
+  }
+  return positions;
+}
+
+/// Hit-test radius matching the drawn bubble (source 30, contact 25); the
+/// larger value keeps small contact bubbles comfortably tappable.
+const double _networkHitRadius = 30.0;
+
 class _NetworkPainter extends CustomPainter {
   const _NetworkPainter(this.network, {required this.sourceLabel});
   final EpidemicNetworkData network;
@@ -1479,21 +1533,7 @@ class _NetworkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final positions = <String, Offset>{};
-    final source = network.nodes
-        .where((node) => node.kind == 'SOURCE')
-        .toList();
-    final contacts = network.nodes
-        .where((node) => node.kind == 'CONTACT')
-        .toList();
-    final center = Offset(size.width / 2, size.height / 2);
-    if (source.isNotEmpty) positions[source.first.livestockId] = center;
-    for (var index = 0; index < contacts.length; index++) {
-      final angle = -math.pi / 2 + (2 * math.pi * index / contacts.length);
-      final radius = math.min(size.width * .34, size.height * .34);
-      positions[contacts[index].livestockId] =
-          center + Offset(radius * math.cos(angle), radius * math.sin(angle));
-    }
+    final positions = _networkNodePositions(network, size);
 
     final edgePaint = Paint()
       ..strokeWidth = 4
@@ -1524,6 +1564,7 @@ class _NetworkPainter extends CustomPainter {
         offset,
         isSource ? 11 : 10,
         Colors.white,
+        maxWidth: radius * 2 - 6,
       );
       _text(
         canvas,
@@ -1531,6 +1572,7 @@ class _NetworkPainter extends CustomPainter {
         offset + Offset(0, radius + 11),
         10,
         AppColors.textSecondary,
+        maxWidth: radius * 3.2,
       );
     });
   }
@@ -1540,8 +1582,9 @@ class _NetworkPainter extends CustomPainter {
     String value,
     Offset offset,
     double size,
-    Color color,
-  ) {
+    Color color, {
+    double? maxWidth,
+  }) {
     if (value.isEmpty) return;
     final painter = TextPainter(
       text: TextSpan(
@@ -1553,7 +1596,12 @@ class _NetworkPainter extends CustomPainter {
         ),
       ),
       textDirection: TextDirection.ltr,
-    )..layout();
+      maxLines: 1,
+    )
+      // Long ear-tag codes must not spill outside the node bubble or into
+      // neighbouring labels (issue #87): clamp to the given width with an
+      // ellipsis instead of overflowing.
+      ..layout(maxWidth: maxWidth ?? double.infinity);
     painter.paint(
       canvas,
       offset - Offset(painter.width / 2, painter.height / 2),
