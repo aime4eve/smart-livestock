@@ -32,6 +32,9 @@ variables:
   key: gradle-server-$CI_COMMIT_REF_SLUG
   paths:
     - .gradle/
+  # Persist the wrapper/distro and dependency cache even on failed jobs,
+  # so retries on the flaky external link do not re-download everything.
+  when: always
 
 build:
   extends: .server-rules
