@@ -73,7 +73,8 @@ class TelemetryIngestionServiceDedupGateTest {
                 deviceRepository, deviceTelemetryLogRepository, installationRepository,
                 ranchQueryPort, gpsIngestionTaskRepository, alertRepository, eventPublisher,
                 gpsDistanceDerivationService, gpsDataGovernanceService, deviceLinkQualityService,
-                new ObjectMapper(), signalRevisionService, telemetryDedupService);
+                new ObjectMapper(), signalRevisionService, telemetryDedupService,
+                new DeviceClockDefenseService());
     }
 
     private Observation observation(Result result) {

@@ -4523,6 +4523,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alertTypeDeviceTamper => '设备拆卸';
 
   @override
+  String get alertTypeDeviceClockAbnormal => '设备时钟异常';
+
+  @override
   String get alertTypeDeviceLowBattery => '低电量';
 
   @override

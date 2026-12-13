@@ -793,6 +793,7 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
       'EPIDEMIC' => l10n.alertTypeEpidemic,
       'AI_ANOMALY' => l10n.alertTypeAiAnomaly,
       'DEVICE_TAMPER' => l10n.alertTypeDeviceTamper,
+      'DEVICE_CLOCK_ABNORMAL' => l10n.alertTypeDeviceClockAbnormal,
       'DEVICE_LOW_BATTERY' => l10n.alertTypeDeviceLowBattery,
       _ => _alert.type,
     };

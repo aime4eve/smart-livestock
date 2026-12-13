@@ -4633,6 +4633,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTypeDeviceTamper => 'Device Tamper';
 
   @override
+  String get alertTypeDeviceClockAbnormal => 'Device Clock Abnormal';
+
+  @override
   String get alertTypeDeviceLowBattery => 'Low Battery';
 
   @override

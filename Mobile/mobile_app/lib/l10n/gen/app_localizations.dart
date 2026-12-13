@@ -8459,6 +8459,12 @@ abstract class AppLocalizations {
   /// **'设备拆卸'**
   String get alertTypeDeviceTamper;
 
+  /// No description provided for @alertTypeDeviceClockAbnormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备时钟异常'**
+  String get alertTypeDeviceClockAbnormal;
+
   /// No description provided for @alertTypeDeviceLowBattery.
   ///
   /// In zh, this message translates to:
