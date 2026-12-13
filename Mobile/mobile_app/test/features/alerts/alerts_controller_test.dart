@@ -13,6 +13,7 @@ class _FakeAlertsRepository implements AlertsRepository {
   _FakeAlertsRepository();
 
   int loadCallCount = 0;
+  int summaryCallCount = 0;
   String? lastStatus;
   List<String> markedRead = [];
   List<String> dismissed = [];
@@ -51,7 +52,9 @@ class _FakeAlertsRepository implements AlertsRepository {
   }
 
   @override
-  Future<RanchAlertSummary> loadSummary({Set<String>? types}) async => const RanchAlertSummary(
+  Future<RanchAlertSummary> loadSummary({Set<String>? types}) async {
+    summaryCallCount++;
+    return const RanchAlertSummary(
         activeTotal: 0,
         unread: 0,
         critical: 0,
@@ -61,6 +64,7 @@ class _FakeAlertsRepository implements AlertsRepository {
         byGroupUnread: GroupCounts(),
         resolved: 0,
       );
+  }
 
   @override
   Future<AlertDetail> loadDetail(String alertId) async => AlertDetail(
@@ -302,5 +306,22 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(repo.loadCallCount, greaterThanOrEqualTo(2));
+  });
+
+  test('#77 summary silentRefresh forces a fresh /alerts/summary fetch',
+      () async {
+    final container = setup();
+    addTearDown(container.dispose);
+
+    container.read(alertSummaryControllerProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final callsAfterBuild = repo.summaryCallCount;
+
+    await container.read(alertSummaryControllerProvider.notifier).silentRefresh();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // Opening the alert center calls this: the badge counters must be
+    // re-fetched, not served from the stale poll snapshot.
+    expect(repo.summaryCallCount, callsAfterBuild + 1);
   });
 }

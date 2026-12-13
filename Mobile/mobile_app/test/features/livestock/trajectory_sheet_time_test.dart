@@ -37,4 +37,23 @@ void main() {
       expect(formatTrajectoryStamp(dt), '01-02 04:00:00');
     });
   });
+
+  group('trajectoryQueryTs (#71)', () {
+    test('local +08:00 wall clock encodes as true UTC, not fake UTC', () {
+      // Parsed with an explicit offset, this is host-TZ independent:
+      // 17:00 local (+08:00) is 09:00Z — the old DateTime.utc(dt.year,...)
+      // encoding would have emitted 17:00Z (+8h window shift).
+      final local = DateTime.parse('2026-12-13T17:00:00+08:00');
+      final out = trajectoryQueryTs(local);
+      expect(out, '2026-12-13T09:00:00.000Z');
+    });
+
+    test('output is always a UTC instant representing the same moment', () {
+      final local = DateTime.parse('2026-06-01T00:30:00+08:00');
+      final out = trajectoryQueryTs(local);
+      final parsed = DateTime.parse(out);
+      expect(parsed.isUtc, isTrue);
+      expect(parsed.isAtSameMomentAs(local), isTrue);
+    });
+  });
 }

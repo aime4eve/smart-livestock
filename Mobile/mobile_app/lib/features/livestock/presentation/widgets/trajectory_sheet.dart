@@ -18,6 +18,14 @@ import 'package:hkt_livestock_agentic/features/fence/presentation/fence_controll
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
 
+/// Encodes a local wall-clock [dt] as a true UTC instant for backend query
+/// windows (forensics #71). The backend stores real UTC, so the window must
+/// carry the actual instant — never the local wall clock re-labeled as UTC
+/// (the old `DateTime.utc(dt.year, ...)` shifted the window by the device
+/// offset, e.g. +8h on UTC+8 phones, hiding data older than ~16h).
+@visibleForTesting
+String trajectoryQueryTs(DateTime dt) => dt.toUtc().toIso8601String();
+
 /// Shows a bottom sheet displaying livestock GPS trajectory with a time
 /// slider for dynamic playback.
 ///
@@ -271,12 +279,7 @@ class _TrajectorySheetState extends ConsumerState<_TrajectorySheet> {
       }
 
       final sampleSize = _computeSampleSize(_rangeDuration);
-      // Use local time values as-is (no UTC conversion) to match the
-      // backend's reportTime-as-UTC storage basis.
-      String ts(DateTime dt) => DateTime.utc(
-              dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second,
-              dt.millisecond)
-          .toIso8601String();
+      String ts(DateTime dt) => trajectoryQueryTs(dt);
 
       List<Map<String, dynamic>> raw;
       if (widget.debugGpsItems != null) {
