@@ -358,17 +358,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoute.fenceSites.path,
             name: AppRoute.fenceSites.routeName,
-            builder: (context, state) => SiteManagementListPage(
-              onOpenSite: (site) =>
-                  context.push('/fence/sites/${site.id}'),
-              onCreate: () async {
-                final createdId = await context.push<String>(
-                  AppRoute.fenceSiteWizard.path,
-                );
-                if (createdId != null && context.mounted) {
-                  context.push('/fence/sites/$createdId');
-                }
-              },
+            // Bottom-nav tab swaps must be instant (issue #25): the default
+            // Cupertino transition keeps the outgoing map-heavy page
+            // compositing for ~500ms — the iOS "ghost map".
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: SiteManagementListPage(
+                onOpenSite: (site) =>
+                    context.push('/fence/sites/${site.id}'),
+                onCreate: () async {
+                  final createdId = await context.push<String>(
+                    AppRoute.fenceSiteWizard.path,
+                  );
+                  if (createdId != null && context.mounted) {
+                    context.push('/fence/sites/$createdId');
+                  }
+                },
+              ),
             ),
           ),
           GoRoute(

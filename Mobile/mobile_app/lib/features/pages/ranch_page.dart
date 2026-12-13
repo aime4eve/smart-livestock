@@ -105,7 +105,19 @@ class _RanchPageState extends ConsumerState<RanchPage>
     );
     _initTileProvider();
     _freshnessTicker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _freshnessNow = DateTime.now());
+      if (!mounted) return;
+      // Issue #25: while a route transition covers/replaces this page (the
+      // outgoing side of a slide transition still composites on iOS), stop
+      // repainting the map so its texture cannot ghost onto the new tab.
+      final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+      if (!routeCurrent) {
+        if (_breathingController.isAnimating) _breathingController.stop();
+        return;
+      }
+      if (_selectedFenceId != null && !_breathingController.isAnimating) {
+        _breathingController.repeat(reverse: true);
+      }
+      setState(() => _freshnessNow = DateTime.now());
     });
   }
 
