@@ -5,6 +5,7 @@ import com.smartlivestock.iot.application.command.RegisterDeviceCommand;
 import com.smartlivestock.iot.application.dto.DeviceDto;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.shared.common.ApiResponse;
+import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.security.ApiKeyAuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -66,15 +67,33 @@ public class OpenDeviceRegisterController {
         // serialNo doubles as the display deviceCode for self-registered devices.
         RegisterDeviceCommand command = new RegisterDeviceCommand(
                 serialNo, deviceType, tenantId, (String) body.get("devEui"), serialNo);
-        DeviceDto device = deviceApplicationService.registerDevice(command);
+
+        DeviceDto device;
+        String idempotencyStatus;
+        try {
+            device = deviceApplicationService.registerDevice(command);
+            idempotencyStatus = "MISS";
+        } catch (ApiException e) {
+            if (e.getCode() != ErrorCode.DUPLICATE_RESOURCE) {
+                throw e;
+            }
+            // Issue #67 / M5: re-registration of an already-known device
+            // (e.g. power-cycle) replays the existing result instead of 409.
+            device = deviceApplicationService.findExistingForSelfRegistration(
+                    serialNo, (String) body.get("devEui"), tenantId)
+                    .orElseThrow(() -> e);
+            idempotencyStatus = "HIT";
+        }
 
         if (idempotencyKey != null) {
-            return ResponseEntity.status(HttpStatus.CREATED)
+            return ResponseEntity.status("HIT".equals(idempotencyStatus)
+                            ? HttpStatus.OK : HttpStatus.CREATED)
                     .header("Idempotency-Key", idempotencyKey)
-                    .header("X-Idempotency-Status", "MISS")  // Phase 1: always MISS
+                    .header("X-Idempotency-Status", idempotencyStatus)
                     .body(ApiResponse.ok(device));
         }
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity.status("HIT".equals(idempotencyStatus)
+                        ? HttpStatus.OK : HttpStatus.CREATED)
                 .body(ApiResponse.ok(device));
     }
 
@@ -89,7 +108,9 @@ public class OpenDeviceRegisterController {
         try {
             return DeviceType.valueOf(normalized);
         } catch (IllegalArgumentException e) {
-            return DeviceType.TRACKER;
+            // Issue #67 / M3: unknown deviceType is a client error (400).
+            throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                    "error.deviceTypeInvalid", new Object[]{input});
         }
     }
 

@@ -67,6 +67,42 @@ class DeviceApplicationServiceTest {
         verify(deviceRepository).findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L);
     }
 
+    @Test
+    void shouldTrimAndLowercaseEuiBeforeAllLookupsAndStorage() {
+        // Issue #67 / M1: untrimmed EUI input must not bypass the global
+        // unique index — normalization now trims + lowercases in one shared
+        // entry point shared with TbDeviceProvisioningService.
+        stubPlatformTimeZone();
+        when(deviceRepository.findByDeviceCode("DEV-EUI")).thenReturn(Optional.empty());
+        when(deviceRepository.findAllByDevEuiIncludeDeleted("aabbccddeeff0011"))
+                .thenReturn(java.util.List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L))
+                .thenReturn(java.util.List.of());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(inv -> {
+            Device d = inv.getArgument(0);
+            d.setId(2L);
+            return d;
+        });
+        InternalResponse<DeviceRegistrationResp> resp = new InternalResponse<>();
+        resp.setSuccess(true);
+        resp.setCode(200);
+        DeviceRegistrationResp data = new DeviceRegistrationResp();
+        data.setDeviceId("456");
+        resp.setData(data);
+        when(platformDeviceClient.registerDevice(any(DeviceRegistrationReq.class))).thenReturn(resp);
+
+        var cmd = new RegisterDeviceCommand(
+                "DEV-EUI", DeviceType.TRACKER, 1L, "  AABBccDDEEFF0011  ", null);
+        var result = service.registerDevice(cmd);
+
+        assertThat(result.devEui()).isEqualTo("aabbccddeeff0011");
+        verify(deviceRepository).findAllByDevEuiIncludeDeleted("aabbccddeeff0011");
+        verify(deviceRepository).findAllByDevEuiAndTenantIdIncludeDeleted("aabbccddeeff0011", 1L);
+        verify(deviceRepository, org.mockito.Mockito.atLeastOnce())
+                .save(org.mockito.ArgumentMatchers.argThat(
+                        device -> "aabbccddeeff0011".equals(device.getDevEui())));
+    }
+
     // ── Issue #67 / H1: business vs transient platform failures ─────────────
 
     private void stubPlatformTimeZone() {
