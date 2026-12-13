@@ -5,7 +5,11 @@ workflow:
       when: never
     - if: $CI_COMMIT_BRANCH
 
-stages: [test]
+# Activate the real backend pipeline (#90): include smart-livestock-server/.gitlab-ci.yml.
+# Its jobs run with cwd = repo root and cd into smart-livestock-server themselves.
+include:
+  - local: smart-livestock-server/.gitlab-ci.yml
+
 
 unit-test:
   stage: test
