@@ -1,3 +1,6 @@
+# Backend pipeline for smart-livestock-server (#90).
+# Included from the repository-root .gitlab-ci.yml, so every job runs with
+# cwd = repository root; scripts cd into smart-livestock-server first.
 stages:
   - build
   - test
@@ -8,21 +11,42 @@ variables:
   DOCKER_REGISTRY: 172.22.1.123:5000
   IMAGE_NAME: smart-livestock-server
   IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+  GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+# Rate-limit rule (#90): heavy backend jobs only run when backend paths
+# change (or on the default branch). Docs/mobile-only MRs skip them.
+.server-rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths:
+          - smart-livestock-server/**/*
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths:
+          - smart-livestock-server/**/*
+
+.gradle-cache: &gradle-cache
+  key: gradle-server-$CI_COMMIT_REF_SLUG
+  paths:
+    - .gradle/
 
 build:
+  extends: .server-rules
   stage: build
   image: eclipse-temurin:17-jdk
+  cache: *gradle-cache
   script:
+    - cd smart-livestock-server
     - ./gradlew compileJava
-  cache:
-    key: gradle-$CI_COMMIT_REF_SLUG
-    paths:
-      - .gradle/
-      - build/
 
 test:
+  extends: .server-rules
   stage: test
   image: eclipse-temurin:17-jdk
+  cache: *gradle-cache
   services:
     - postgres:16
     - redis:7
@@ -35,10 +59,36 @@ test:
     REDIS_HOST: redis
     REDIS_PORT: 6379
   script:
+    - cd smart-livestock-server
     - ./gradlew test
   artifacts:
+    when: always
     reports:
-      junit: build/test-results/test/TEST-*.xml
+      junit: smart-livestock-server/build/test-results/test/TEST-*.xml
+
+# Migration gate (#78/#90): run the Flyway chain on a fresh PostgreSQL via
+# Testcontainers against docker-in-docker, so schema regressions block the MR.
+migration-test:
+  extends: .server-rules
+  stage: test
+  image: eclipse-temurin:17-jdk
+  cache: *gradle-cache
+  services:
+    - name: docker:24-dind
+      command: ["--mtu=1400"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+    TESTCONTAINERS_HOST_OVERRIDE: docker
+    TESTCONTAINERS_RYUK_DISABLED: "true"
+  script:
+    - cd smart-livestock-server
+    - ./gradlew test --tests 'FenceSiteMigrationIT'
+  artifacts:
+    when: always
+    reports:
+      junit: smart-livestock-server/build/test-results/test/TEST-*.xml
 
 docker-build:
   stage: docker
@@ -46,10 +96,10 @@ docker-build:
   services:
     - docker:24-dind
   script:
-    - docker build -t $DOCKER_REGISTRY/$IMAGE_NAME:$IMAGE_TAG .
+    - docker build -t $DOCKER_REGISTRY/$IMAGE_NAME:$IMAGE_TAG smart-livestock-server
     - docker push $DOCKER_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
-  only:
-    - master
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 deploy:
   stage: deploy
@@ -60,6 +110,6 @@ deploy:
     - sshpass -p $SSH_PASSWORD ssh -o StrictHostKeyChecking=no root@172.22.1.123 "
         cd /opt/smart-livestock &&
         IMAGE_TAG=$IMAGE_TAG docker compose up -d"
-  only:
-    - master
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   when: manual
