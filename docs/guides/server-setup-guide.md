@@ -82,11 +82,11 @@ cd smart-livestock-server
 ```bash
 curl -s -X POST "http://172.22.1.123:19080/api/v1/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"phone":"13800138000","password":"123"}'   # dev
+  -d '{"identifier":"13800138000","password":"123"}'   # dev（登录字段是 identifier；+86 前缀/裸号均可）
 
 curl -s -X POST "http://172.22.1.123:18080/api/v1/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"phone":"13800138000","password":"123"}'   # test
+  -d '{"identifier":"13800138000","password":"123"}'   # test（登录字段是 identifier；+86 前缀/裸号均可）
 ```
 
 ## 磁盘维护
