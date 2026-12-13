@@ -1,4 +1,4 @@
-import 'dart:async' show StreamSubscription;
+import 'dart:async' show StreamSubscription, unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +15,11 @@ import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'gateway_controller.dart' show gatewayRepositoryProvider;
+// #82: also need the list controller — a successful mark must refresh the
+// farm-scoped discovery list, otherwise the gateway stays under "unmarked"
+// after popping back even though the backend write succeeded.
+import 'gateway_controller.dart'
+    show gatewayListControllerProvider, gatewayRepositoryProvider;
 import '../domain/gateway_models.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
@@ -244,6 +248,10 @@ class _GatewayMarkPageState extends ConsumerState<GatewayMarkPage> {
     }
     if (mounted) {
       setState(() => _submitting = false);
+      // #82: refresh the discovery list before popping so the gateway moves
+      // from "unmarked" to "registered" immediately.
+      unawaited(
+          ref.read(gatewayListControllerProvider.notifier).refresh());
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(widget.item.registered
               ? l10n.gatewayMarkOverwrittenDone
