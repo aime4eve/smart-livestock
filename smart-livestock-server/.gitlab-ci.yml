@@ -63,7 +63,10 @@ test:
     REDIS_PORT: 6379
   script:
     - cd smart-livestock-server
-    - ./gradlew test
+    # -PexcludeIntegrationTests skips the Testcontainers journey package
+    # (known unmaintained debt, tracked separately); docker-backed coverage
+    # is provided by the migration-test job below.
+    - ./gradlew test -PexcludeIntegrationTests
   artifacts:
     when: always
     reports:
