@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/core/map/map_config.dart';
@@ -8,7 +9,6 @@ import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
-import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/widgets/site_toast.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
@@ -31,6 +31,7 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
     this.selectedVertexColor,
     this.cornerLabel,
     this.showLegend = false,
+    this.showLocateButton = false,
   });
 
   final List<LatLng> points;
@@ -44,6 +45,11 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
   final Color? selectedVertexColor;
   final String? cornerLabel;
   final bool showLegend;
+
+  /// GitLab #56: offer a "locate to current position" button that centres
+  /// the map on the device's GPS fix (fence_form_page _locateToGps
+  /// precedent, incl. Web permission degradation to a toast).
+  final bool showLocateButton;
 
   @override
   ConsumerState<PolygonMapEditor> createState() => _PolygonMapEditorState();
@@ -65,7 +71,8 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
     final all = [...widget.points, ...?widget.boundary];
     if (all.isEmpty) return const LatLng(28.229, 112.938);
     final lat = all.map((p) => p.latitude).reduce((a, b) => a + b) / all.length;
-    final lng = all.map((p) => p.longitude).reduce((a, b) => a + b) / all.length;
+    final lng =
+        all.map((p) => p.longitude).reduce((a, b) => a + b) / all.length;
     return LatLng(lat, lng);
   }
 
@@ -83,7 +90,10 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
     if (!_samePoints(oldWidget.points, widget.points)) {
       _screenPoints = _toScreen(widget.points);
     }
-    if (!_samePoints(oldWidget.boundary ?? const [], widget.boundary ?? const [])) {
+    if (!_samePoints(
+      oldWidget.boundary ?? const [],
+      widget.boundary ?? const [],
+    )) {
       _screenBoundary = widget.boundary == null
           ? null
           : _toScreen(widget.boundary!);
@@ -136,10 +146,14 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
       final lats = all.map((p) => p.latitude);
       final lngs = all.map((p) => p.longitude);
       final bounds = LatLngBounds(
-        LatLng(lats.reduce((a, b) => a < b ? a : b),
-            lngs.reduce((a, b) => a < b ? a : b)),
-        LatLng(lats.reduce((a, b) => a > b ? a : b),
-            lngs.reduce((a, b) => a > b ? a : b)),
+        LatLng(
+          lats.reduce((a, b) => a < b ? a : b),
+          lngs.reduce((a, b) => a < b ? a : b),
+        ),
+        LatLng(
+          lats.reduce((a, b) => a > b ? a : b),
+          lngs.reduce((a, b) => a > b ? a : b),
+        ),
       );
       _mapController.fitCamera(
         CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(32)),
@@ -160,7 +174,8 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
         for (var i = 0; i < _screenPoints.length; i++) {
           final a = _screenPoints[i];
           final b = _screenPoints[(i + 1) % _screenPoints.length];
-          final d = (a.latitude - b.latitude).abs() +
+          final d =
+              (a.latitude - b.latitude).abs() +
               (a.longitude - b.longitude).abs();
           if (d > bestDistance) {
             bestDistance = d;
@@ -199,6 +214,35 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
     _emit();
   }
 
+  /// FenceFormPage._locateToGps precedent: ask once, request when still
+  /// denied; degrade to a toast on Web/denied/failed — never crash.
+  Future<void> _locateToCurrentPosition() async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (!mounted) return;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        SiteToast.show(context, l10n.fenceFormLocatePermissionDenied);
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
+      // The GPS fix is WGS-84; convert into the tile screen datum the same
+      // way drawn vertices are converted (_toScreen, NIX-237).
+      final fix = _shouldTransform
+          ? CoordTransform.wgs84ToGcj02(LatLng(pos.latitude, pos.longitude))
+          : LatLng(pos.latitude, pos.longitude);
+      _mapController.move(fix, 16);
+    } catch (_) {
+      // Browser/device location may be unavailable; editing stays usable.
+      if (mounted) SiteToast.show(context, l10n.fenceFormLocateFailed);
+    }
+  }
+
   void _reset() {
     setState(() {
       _screenPoints = _toScreen(widget.points);
@@ -234,106 +278,133 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
               children: [
                 Positioned.fill(
                   child: Listener(
-              key: _mapKey,
-              behavior: HitTestBehavior.translucent,
-              child: FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: _screenPoints.isEmpty
-                      ? _center
-                      : _screenPoints.first,
-                  initialZoom: 15,
-                  onTap: widget.allowMapTap
-                      ? (_, point) {
-                          if (_screenPoints.length >= widget.maxVertices) {
-                            SiteToast.show(
-                              context,
-                              AppLocalizations.of(context)!
-                                  .fenceBoundaryMaxVertices,
-                            );
-                            return;
-                          }
-                          setState(() {
-                            _screenPoints.add(point);
-                            _selectedIndex = _screenPoints.length - 1;
-                          });
-                          _emit();
-                        }
-                      : null,
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                  ),
-                ),
-                children: [
-                  TileLayer(
-                    key: ValueKey(_tileProvider?.activeSourceName),
-                    urlTemplate:
-                        _tileProvider == null ? MapConfig.tileUrlTemplate : null,
-                    tileProvider: _tileProvider,
-                    userAgentPackageName: 'com.smartlivestock.demo',
-                  ),
-                  if (_screenBoundary != null && _screenBoundary!.length >= 3)
-                    PolygonLayer(
-                      polygons: [
-                        Polygon(
-                          points: _screenBoundary!,
-                          color: AppColors.fenceApproach.withValues(alpha: 0.06),
-                          borderColor:
-                              widget.boundaryColor ?? AppColors.fenceApproach,
-                          borderStrokeWidth: 2,
-                          pattern: StrokePattern.dashed(segments: const [6, 4]),
+                    key: _mapKey,
+                    behavior: HitTestBehavior.translucent,
+                    child: FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        initialCenter: _screenPoints.isEmpty
+                            ? _center
+                            : _screenPoints.first,
+                        initialZoom: 15,
+                        onTap: widget.allowMapTap
+                            ? (_, point) {
+                                if (_screenPoints.length >=
+                                    widget.maxVertices) {
+                                  SiteToast.show(
+                                    context,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.fenceBoundaryMaxVertices,
+                                  );
+                                  return;
+                                }
+                                setState(() {
+                                  _screenPoints.add(point);
+                                  _selectedIndex = _screenPoints.length - 1;
+                                });
+                                _emit();
+                              }
+                            : null,
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                         ),
-                      ],
-                    ),
-                  if (_screenPoints.length >= 3)
-                    PolygonLayer(
-                      polygons: [
-                        Polygon(
-                          points: _screenPoints,
-                          color: AppColors.primary.withValues(alpha: 0.14),
-                          borderColor: AppColors.primary,
-                          borderStrokeWidth: 2,
+                      ),
+                      children: [
+                        TileLayer(
+                          key: ValueKey(_tileProvider?.activeSourceName),
+                          urlTemplate: _tileProvider == null
+                              ? MapConfig.tileUrlTemplate
+                              : null,
+                          tileProvider: _tileProvider,
+                          userAgentPackageName: 'com.smartlivestock.demo',
                         ),
-                      ],
-                    ),
-                  MarkerLayer(
-                    markers: [
-                      for (var i = 0; i < _screenPoints.length; i++)
-                        Marker(
-                          key: ValueKey('polygon-vertex-$i'),
-                          point: _screenPoints[i],
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _selectedIndex = i),
-                            onPanUpdate: (details) =>
-                                _onVertexDrag(i, details.globalPosition),
-                            child: Center(
-                              child: Container(
-                                width: _selectedIndex == i ? 28 : 24,
-                                height: _selectedIndex == i ? 28 : 24,
-                                decoration: BoxDecoration(
-                                  color: _selectedIndex == i
-                                      ? (widget.selectedVertexColor ??
-                                          AppColors.warning)
-                                      : AppColors.primary,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 2,
+                        if (_screenBoundary != null &&
+                            _screenBoundary!.length >= 3)
+                          PolygonLayer(
+                            polygons: [
+                              Polygon(
+                                points: _screenBoundary!,
+                                color: AppColors.fenceApproach.withValues(
+                                  alpha: 0.06,
+                                ),
+                                borderColor:
+                                    widget.boundaryColor ??
+                                    AppColors.fenceApproach,
+                                borderStrokeWidth: 2,
+                                pattern: StrokePattern.dashed(
+                                  segments: const [6, 4],
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (_screenPoints.length >= 3)
+                          PolygonLayer(
+                            polygons: [
+                              Polygon(
+                                points: _screenPoints,
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.14,
+                                ),
+                                borderColor: AppColors.primary,
+                                borderStrokeWidth: 2,
+                              ),
+                            ],
+                          ),
+                        MarkerLayer(
+                          markers: [
+                            for (var i = 0; i < _screenPoints.length; i++)
+                              Marker(
+                                key: ValueKey('polygon-vertex-$i'),
+                                point: _screenPoints[i],
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.center,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () =>
+                                      setState(() => _selectedIndex = i),
+                                  onPanUpdate: (details) =>
+                                      _onVertexDrag(i, details.globalPosition),
+                                  child: Center(
+                                    child: Container(
+                                      width: _selectedIndex == i ? 28 : 24,
+                                      height: _selectedIndex == i ? 28 : 24,
+                                      decoration: BoxDecoration(
+                                        color: _selectedIndex == i
+                                            ? (widget.selectedVertexColor ??
+                                                  AppColors.warning)
+                                            : AppColors.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
+                          ],
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ),
+                ),
+                if (widget.showLocateButton)
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: Material(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(20),
+                      child: IconButton(
+                        key: const ValueKey('polygon-editor-locate'),
+                        tooltip: l10n.fenceFormLocate,
+                        icon: const Icon(Icons.my_location, size: 20),
+                        onPressed: _locateToCurrentPosition,
+                      ),
+                    ),
                   ),
                 if (widget.cornerLabel != null)
                   Positioned(
@@ -368,8 +439,9 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        AppLocalizations.of(context)!
-                            .fenceBoundaryLegendEditing,
+                        AppLocalizations.of(
+                          context,
+                        )!.fenceBoundaryLegendEditing,
                         style: const TextStyle(fontSize: 10),
                       ),
                     ),
@@ -393,7 +465,8 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
             Expanded(
               child: OutlinedButton.icon(
                 key: const ValueKey('polygon-editor-delete'),
-                onPressed: _selectedIndex == null ||
+                onPressed:
+                    _selectedIndex == null ||
                         _screenPoints.length <= widget.minVertices
                     ? null
                     : _deleteSelected,

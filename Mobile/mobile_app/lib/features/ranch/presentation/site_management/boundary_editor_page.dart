@@ -70,10 +70,10 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
             key: const ValueKey('boundary-editor-reset'),
             onPressed: () => setState(() {
               _points = [
-      ...(widget.boundary?.points ??
-          widget.initialPoints ??
-          samplePolygonForSource('MANUAL')),
-    ];
+                ...(widget.boundary?.points ??
+                    widget.initialPoints ??
+                    samplePolygonForSource('MANUAL')),
+              ];
             }),
             child: Text(l10n.fenceFormReset),
           ),
@@ -89,6 +89,7 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
             boundaryColor: AppColors.info,
             selectedVertexColor: AppColors.successStrong,
             cornerLabel: l10n.fenceBoundaryMapHint,
+            showLocateButton: true, // #56
             showLegend: true,
             onChanged: (points) => setState(() => _points = points),
           ),
@@ -149,8 +150,8 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
             validation.message,
             key: const ValueKey('boundary-editor-validation'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: validation.ok ? AppColors.successStrong : AppColors.danger,
-                ),
+              color: validation.ok ? AppColors.successStrong : AppColors.danger,
+            ),
           ),
           if (widget.zones.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -262,13 +263,17 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
     try {
       final boundary = widget.boundary;
       if (boundary == null) {
-        await ref.read(siteRepositoryProvider).createBoundary(
+        await ref
+            .read(siteRepositoryProvider)
+            .createBoundary(
               siteId: widget.siteId,
               name: widget.siteName,
               vertices: verticesToMaps(_points),
             );
       } else {
-        await ref.read(siteRepositoryProvider).updateFenceGeometry(
+        await ref
+            .read(siteRepositoryProvider)
+            .updateFenceGeometry(
               fenceId: boundary.fenceId,
               name: boundary.name.isEmpty ? widget.siteName : boundary.name,
               vertices: verticesToMaps(_points),
@@ -290,7 +295,6 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
   }
 }
 
-
 class _AffectedZoneRow extends StatelessWidget {
   const _AffectedZoneRow({required this.zone, required this.boundary});
 
@@ -301,12 +305,13 @@ class _AffectedZoneRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final equal = SiteGeo.polygonsEqual(boundary, zone.points);
-    final inside = !equal && SiteGeo.polygonContainsPolygon(boundary, zone.points);
+    final inside =
+        !equal && SiteGeo.polygonContainsPolygon(boundary, zone.points);
     final status = equal
         ? l10n.fenceBoundaryEqual
         : inside
-            ? l10n.fenceBoundaryInRange
-            : l10n.fenceBoundaryWillCross;
+        ? l10n.fenceBoundaryInRange
+        : l10n.fenceBoundaryWillCross;
     final color = inside ? AppColors.successStrong : AppColors.danger;
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
@@ -321,9 +326,9 @@ class _AffectedZoneRow extends StatelessWidget {
           Text(
             status,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
