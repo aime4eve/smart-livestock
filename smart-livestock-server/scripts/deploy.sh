@@ -30,6 +30,14 @@ cd "$(dirname "$0")/.."
 
 ./scripts/check-env.sh "$ENV"
 
+# Issue #81: the dev/test nginx now terminates TLS on 443 with the
+# self-signed intranet certificate. Generate it (3650-day validity) before
+# the rsync so it lands on the deploy host for the compose volume mount.
+if [ ! -f secrets/certs/fullchain.pem ] || [ ! -f secrets/certs/privkey.pem ]; then
+  echo "==> [0/5] Generating self-signed intranet TLS certificate..."
+  ./infrastructure/nginx/gen-dev-cert.sh
+fi
+
 echo "==> [1/5] Building JAR (skip tests)..."
 ./gradlew bootJar -x test
 
@@ -100,7 +108,9 @@ ssh "$REMOTE" "docker image prune -f"
 echo ""
 echo "==> Deploy complete. $ENV stack is running."
 if [ "$ENV" = "dev" ]; then
-  echo "    Health check: curl http://172.22.1.123:19080/api/v1/actuator/health"
+  echo "    Health check: curl -k https://172.22.1.123:19443/api/v1/actuator/health"
+  echo "    (port 19080 only 308-redirects to HTTPS — Issue #81)"
 else
-  echo "    Health check: curl http://172.22.1.123:18080/api/v1/actuator/health"
+  echo "    Health check: curl -k https://172.22.1.123:18443/api/v1/actuator/health"
+  echo "    (port 18080 only 308-redirects to HTTPS — Issue #81)"
 fi

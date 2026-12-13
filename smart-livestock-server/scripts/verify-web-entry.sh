@@ -18,11 +18,13 @@ PORT_OVERRIDE="${2:-}"
 REMOTE="${REMOTE-agentic@172.22.1.123}"
 
 case "$ENV" in
-  dev)  PROJECT="sl-dev"; PORT=19080 ;;
-  test) PROJECT="smart-livestock-server"; PORT=18080 ;;
+  dev)  PROJECT="sl-dev"; PORT=19080; HTTPS_PORT=19443 ;;
+  test) PROJECT="smart-livestock-server"; PORT=18080; HTTPS_PORT=18443 ;;
   *) echo "Usage: $0 <dev|test> [port]" >&2; exit 2 ;;
 esac
 [ -n "$PORT_OVERRIDE" ] && PORT="$PORT_OVERRIDE"
+# Issue #81: port 80 only 308-redirects now — probe the HTTPS listener instead.
+[ -z "$PORT_OVERRIDE" ] || HTTPS_PORT="$PORT_OVERRIDE"
 CONTAINER="${PROJECT}-nginx-1"
 # nginx:alpine 默认欢迎页 896 字节；真实 Flutter 入口 17KB 左右。
 # 取 10KB 作下限，既能挡住默认页，也不会因模板微调误报。
@@ -55,7 +57,7 @@ fail() {
 warn() { echo "⚠️  $*" >&2; }
 
 # 1) 页面上必须出现 Flutter 启动脚本；默认欢迎页没有它。
-ROOT_HTML=$(run_target "curl -fsS --max-time 10 http://127.0.0.1:${PORT}/ 2>/dev/null" || true)
+ROOT_HTML=$(run_target "curl -kfsS --max-time 10 https://127.0.0.1:${HTTPS_PORT}/ 2>/dev/null" || true)
 [ -n "$ROOT_HTML" ] || fail "/ 无响应或无内容"
 printf '%s' "$ROOT_HTML" | grep -q "flutter_bootstrap.js" \
   || fail "/ 未包含 flutter_bootstrap.js（很可能返回了 nginx 默认页）"

@@ -1,0 +1,3 @@
+
+# Self-signed intranet TLS certs (Issue #81) — generated per deploy host
+secrets/certs/
