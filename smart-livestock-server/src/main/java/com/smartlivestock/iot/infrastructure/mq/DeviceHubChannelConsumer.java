@@ -69,6 +69,9 @@ public class DeviceHubChannelConsumer implements RocketMQListener<String> {
     private final AtomicLong unknownDeviceCount = new AtomicLong();
     private final AtomicLong undecodableCount = new AtomicLong();
     private final AtomicLong malformedCount = new AtomicLong();
+    // Issue #67 / L3: frames silently skipped because the bound device is not
+    // ACTIVE used to leave no trace — count them like the other drop paths.
+    private final AtomicLong inactiveSkipCount = new AtomicLong();
 
     @Override
     public void onMessage(String message) {
@@ -133,8 +136,11 @@ public class DeviceHubChannelConsumer implements RocketMQListener<String> {
             return;
         }
         if (device.getStatus() != DeviceStatus.ACTIVE) {
-            log.debug("[DeviceHub] device {} not ACTIVE ({}), frame {} skipped",
-                    device.getId(), device.getStatus(), frameId);
+            // Issue #67 / L3: non-ACTIVE frames are skipped, but the skip must be
+            // observable — log at warn with a running counter instead of a mute
+            // debug line, so a stuck INVENTORY/PENDING device is diagnosable.
+            log.warn("[DeviceHub] device {} not ACTIVE ({}), frame {} skipped (total {})",
+                    device.getId(), device.getStatus(), frameId, inactiveSkipCount.incrementAndGet());
             return;
         }
 
@@ -178,6 +184,10 @@ public class DeviceHubChannelConsumer implements RocketMQListener<String> {
             }
             throw e;
         }
+    }
+
+    public long getInactiveSkipCount() {
+        return inactiveSkipCount.get();
     }
 
     private void clampGps(Map<String, Object> readings, Long deviceId) {

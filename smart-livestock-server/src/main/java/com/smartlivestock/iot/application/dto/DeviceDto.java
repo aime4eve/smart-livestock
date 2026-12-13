@@ -22,6 +22,11 @@ public record DeviceDto(
         Instant lastOnlineAt,
         @JsonSerialize(using = ToStringSerializer.class)
         Long platformDeviceId,
+        // Issue #67 / H1: tells the caller whether the add-device flow actually
+        // completed platform registration. false + status INVENTORY means the
+        // platform call failed transiently and the device can be re-registered
+        // later; the two facts can no longer diverge silently.
+        boolean platformRegistered,
         Integer rssi,
         BigDecimal snr,
         String lastGateway,
@@ -54,6 +59,7 @@ public record DeviceDto(
                 device.getDevEui(),
                 device.getLastOnlineAt(),
                 device.getPlatformDeviceId(),
+                device.getPlatformDeviceId() != null,
                 device.getRssi(),
                 device.getSnr(),
                 device.getLastGateway(),

@@ -211,6 +211,17 @@ public class DeviceApplicationService {
                     activateOnPlatform(restored);
                     restored.activate();
                     restored = deviceRepository.save(restored);
+                } catch (ApiException e) {
+                    // Issue #67 / H1: business failures (license invalid, the
+                    // platform refusing the registration) must reach the caller —
+                    // swallowing them left the response saying "created" while the
+                    // device stayed INVENTORY. Only a transient platform outage
+                    // (AGENTIC_PLATFORM_SERVICE_UNAVAILABLE) is tolerated.
+                    if (e.getCode() != ErrorCode.AGENTIC_PLATFORM_SERVICE_UNAVAILABLE) {
+                        throw e;
+                    }
+                    log.warn("Platform registration failed (transient) for device {}: {}",
+                            restored.getId(), e.getMessage());
                 } catch (Exception e) {
                     log.warn("Platform registration failed for device {}: {}", restored.getId(), e.getMessage());
                 }
@@ -242,6 +253,13 @@ public class DeviceApplicationService {
             activateOnPlatform(saved);
             saved.activate();
             saved = deviceRepository.save(saved);
+        } catch (ApiException e) {
+            // Issue #67 / H1: same business-vs-transient split as the revive branch.
+            if (e.getCode() != ErrorCode.AGENTIC_PLATFORM_SERVICE_UNAVAILABLE) {
+                throw e;
+            }
+            log.warn("Platform registration failed (transient) for device {}: {}",
+                    saved.getId(), e.getMessage());
         } catch (Exception e) {
             log.warn("Platform registration failed for device {}: {}", saved.getId(), e.getMessage());
         }
@@ -571,7 +589,10 @@ public class DeviceApplicationService {
         try {
             regResp = platformDeviceClient.registerDevice(req);
         } catch (Exception e) {
-            throw new ApiException(ErrorCode.AGENTIC_PLATFORM_REGISTRATION_FAILED,
+            // Issue #67 / H1: I/O failures are classified as SERVICE_UNAVAILABLE
+            // so registerDevice can distinguish "retry later" from a platform
+            // business refusal (below), which stays REGISTRATION_FAILED.
+            throw new ApiException(ErrorCode.AGENTIC_PLATFORM_SERVICE_UNAVAILABLE,
                     "error.agenticPlatformRegistrationFailed", new Object[]{e.getMessage()});
         }
 
