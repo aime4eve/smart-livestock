@@ -148,7 +148,13 @@ public class TbDeviceProvisioningController {
 
     private static DeviceType resolveDeviceType(String value) {
         if (value == null || value.isBlank()) return null;
-        return DeviceType.valueOf(value.toUpperCase().replace("DEVICE_", ""));
+        try {
+            return DeviceType.valueOf(value.toUpperCase().replace("DEVICE_", ""));
+        } catch (IllegalArgumentException e) {
+            // M3 follow-up (#67): unknown deviceType must be a 400, not a 500.
+            throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                    "error.deviceTypeInvalid", new Object[]{value});
+        }
     }
 
     private static Integer toInteger(Object value) {
