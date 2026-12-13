@@ -74,6 +74,8 @@ class ThreeLevelFenceAlertEngineTest {
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
                 new FenceEvaluationGate(),
                 new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
                 lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper());
 

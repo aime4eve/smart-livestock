@@ -67,7 +67,13 @@ class FenceApplicationServiceTest {
                 bufferPolygonCalculator, new FenceLivestockCounter(java.time.Clock.systemUTC()),
                 signalRevisionService, fenceValidationApplicationService,
                 new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
-                fenceAlertInvalidationService, new com.smartlivestock.ranch.application.service.FenceGeometryValidator(), identityQueryPort);
+                fenceAlertInvalidationService, new com.smartlivestock.ranch.application.service.FenceGeometryValidator(),
+                new com.smartlivestock.ranch.application.fence.FenceAssociationService(
+                        new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
+                        new com.smartlivestock.ranch.domain.service.FenceStateClassifier()),
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository.class),
+                identityQueryPort);
         com.smartlivestock.ranch.domain.model.Site defaultSite =
                 new com.smartlivestock.ranch.domain.model.Site(1L, "Main Ranch");
         defaultSite.setId(1L);

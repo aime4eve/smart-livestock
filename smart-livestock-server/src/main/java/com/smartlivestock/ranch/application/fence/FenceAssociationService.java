@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -48,6 +49,23 @@ public class FenceAssociationService {
             }
         }
         return associated;
+    }
+
+    /**
+     * Issue #53: batch inside test for fence-creation initialization. The
+     * anti fan-out rule (#78 §4.8) does not apply here — a fence created
+     * around existing animals must be associated with them immediately, or
+     * its exits never alert. Returns the ids of animals whose credible fix is
+     * inside / APPROACHING the fence; malformed positions are skipped.
+     */
+    public List<Long> filterInsideLivestock(Fence fence, Map<Long, GpsCoordinate> positions) {
+        List<Long> inside = new java.util.ArrayList<>();
+        for (Map.Entry<Long, GpsCoordinate> entry : positions.entrySet()) {
+            if (inside(fence, entry.getValue())) {
+                inside.add(entry.getKey());
+            }
+        }
+        return inside;
     }
 
     private boolean inside(Fence fence, GpsCoordinate point) {
