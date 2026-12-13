@@ -130,7 +130,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // b2b_admin 可访问 /b2b/admin/*、瓦片管理页（/admin/tiles）、设备配置
         // 管理页（/admin/device-profile-rules，后端 @PreAuthorize 均允许 B2B_ADMIN）
         // 以及订阅页（NIX-324：b2b_admin 归订阅端提示，与 owner 同源横幅）
+        // 另放行设备管理页（#48：运营概览「设备」快捷入口；后端设备/安装
+        // 接口对本租户 B2B_ADMIN 放行，页面为 farm-scoped）。
         if (location.startsWith(AppRoute.b2bAdmin.path) ||
+            location == AppRoute.devices.path ||
+            location.startsWith('${AppRoute.devices.path}/') ||
             location.startsWith(AppRoute.platformDatagen.path) ||
             location.startsWith(AppRoute.platformTileAdmin.path) ||
             location.startsWith(AppRoute.platformDeviceProfiles.path) ||
