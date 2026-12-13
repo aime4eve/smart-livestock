@@ -1397,47 +1397,7 @@ class _NetworkView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionHeading(l10n.epidemicFirstLayer, l10n.epidemicTapNodeHint),
-        Container(
-          height: 250,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: GestureDetector(
-            key: const Key('epidemic-network-graph'),
-            behavior: HitTestBehavior.opaque,
-            // Issue #86: the hint says "tap a node for details" but the graph
-            // was a bare CustomPaint with no hit testing — taps did nothing.
-            // Route the tapped node to the livestock detail page.
-            onTapUp: (details) {
-              final positions = _networkNodePositions(
-                data.network,
-                context.size ?? Size.zero,
-              );
-              String? hitId;
-              var bestDistance = double.infinity;
-              positions.forEach((id, offset) {
-                final distance = (details.localPosition - offset).distance;
-                if (distance <= _networkHitRadius && distance < bestDistance) {
-                  hitId = id;
-                  bestDistance = distance;
-                }
-              });
-              final id = hitId;
-              if (id != null && context.mounted) {
-                context.push('/livestock/$id');
-              }
-            },
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _NetworkPainter(
-                data.network,
-                sourceLabel: l10n.epidemicSuspectedSource,
-              ),
-            ),
-          ),
-        ),
+        EpidemicNetworkGraph(network: data.network),
         const SizedBox(height: 16),
         // Risk explanation replaces the bare "spread direction" hint: the
         // opaque numbers ("2 → 1") only make sense once the scale and the
@@ -1525,6 +1485,74 @@ Map<String, Offset> _networkNodePositions(
 /// Hit-test radius matching the drawn bubble (source 30, contact 25); the
 /// larger value keeps small contact bubbles comfortably tappable.
 const double _networkHitRadius = 30.0;
+
+/// The chain-tab contact graph (issue #86): drawn by [_NetworkPainter] and
+/// hit-tested over the SAME coordinate space — both call
+/// [_networkNodePositions] with the size of this 250px box minus its 1px
+/// border, so a tap lands exactly where a bubble is drawn. Exposed for
+/// widget tests.
+@visibleForTesting
+class EpidemicNetworkGraph extends StatelessWidget {
+  const EpidemicNetworkGraph({super.key, required this.network});
+
+  final EpidemicNetworkData network;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      height: 250,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      // LayoutBuilder so the tap hit-test uses the SAME size the painter lays
+      // nodes out with (this box minus the 1px border on each side, 250-2=248
+      // high). e385685c used _NetworkView's own context.size — the whole
+      // Column's height — so the computed node center sat (columnHeight-250)/2
+      // off the drawn bubbles and taps never hit.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final graphSize = Size(constraints.maxWidth - 2, 248);
+          return GestureDetector(
+            key: const Key('epidemic-network-graph'),
+            behavior: HitTestBehavior.opaque,
+            // Issue #86: the hint says "tap a node for details" but the graph
+            // was a bare CustomPaint with no hit testing — taps did nothing.
+            // Route the tapped node to the livestock detail page.
+            onTapUp: (details) {
+              // Shares the coordinate space with _NetworkPainter: both call
+              // _networkNodePositions with this same graphSize.
+              final positions = _networkNodePositions(network, graphSize);
+              String? hitId;
+              var bestDistance = double.infinity;
+              positions.forEach((id, offset) {
+                final distance = (details.localPosition - offset).distance;
+                if (distance <= _networkHitRadius &&
+                    distance < bestDistance) {
+                  hitId = id;
+                  bestDistance = distance;
+                }
+              });
+              final id = hitId;
+              if (id != null && context.mounted) {
+                context.push('/livestock/$id');
+              }
+            },
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _NetworkPainter(
+                network,
+                sourceLabel: l10n.epidemicSuspectedSource,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 
 class _NetworkPainter extends CustomPainter {
   const _NetworkPainter(this.network, {required this.sourceLabel});
