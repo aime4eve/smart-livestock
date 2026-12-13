@@ -1441,6 +1441,8 @@ class _NetworkView extends StatelessWidget {
                   // Ear-tag codes, not raw internal ids: nodes carry the
                   // id→code mapping, so "2 → 1" renders as "21 → 10" with
                   // the path origin tagged as the suspected source.
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   path.livestockIds
                       .asMap()
                       .entries
@@ -1524,6 +1526,7 @@ class _NetworkPainter extends CustomPainter {
         offset,
         isSource ? 11 : 10,
         Colors.white,
+        maxWidth: radius * 2 - 6,
       );
       _text(
         canvas,
@@ -1531,6 +1534,7 @@ class _NetworkPainter extends CustomPainter {
         offset + Offset(0, radius + 11),
         10,
         AppColors.textSecondary,
+        maxWidth: radius * 3.2,
       );
     });
   }
@@ -1540,8 +1544,9 @@ class _NetworkPainter extends CustomPainter {
     String value,
     Offset offset,
     double size,
-    Color color,
-  ) {
+    Color color, {
+    double? maxWidth,
+  }) {
     if (value.isEmpty) return;
     final painter = TextPainter(
       text: TextSpan(
@@ -1553,7 +1558,12 @@ class _NetworkPainter extends CustomPainter {
         ),
       ),
       textDirection: TextDirection.ltr,
-    )..layout();
+      maxLines: 1,
+    )
+      // Long ear-tag codes must not spill outside the node bubble or into
+      // neighbouring labels (issue #87): clamp to the given width with an
+      // ellipsis instead of overflowing.
+      ..layout(maxWidth: maxWidth ?? double.infinity);
     painter.paint(
       canvas,
       offset - Offset(painter.width / 2, painter.height / 2),
