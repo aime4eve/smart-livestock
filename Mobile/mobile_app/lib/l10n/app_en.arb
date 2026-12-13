@@ -3648,6 +3648,8 @@
   "@alertTypeCalvingWarning": {},
   "alertTypeDeviceTamper": "Device Tamper",
   "@alertTypeDeviceTamper": {},
+  "alertTypeDeviceClockAbnormal": "Device Clock Abnormal",
+  "@alertTypeDeviceClockAbnormal": {},
   "alertTypeDeviceLowBattery": "Low Battery",
   "@alertTypeDeviceLowBattery": {},
   "alertSourceRule": "Rule",

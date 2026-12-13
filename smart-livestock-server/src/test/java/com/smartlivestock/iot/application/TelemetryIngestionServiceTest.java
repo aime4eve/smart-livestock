@@ -29,6 +29,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -61,7 +62,8 @@ class TelemetryIngestionServiceTest {
                 new GpsDistanceDerivationService(),
                 gpsDataGovernanceService, deviceLinkQualityService,
                 new com.fasterxml.jackson.databind.ObjectMapper(),
-                signalRevisionService, telemetryDedupService);
+                signalRevisionService, telemetryDedupService,
+                new DeviceClockDefenseService());
     }
 
     private Device createCapsuleDevice(Long id) {
@@ -552,5 +554,84 @@ class TelemetryIngestionServiceTest {
         verify(gpsIngestionTaskRepository).enqueue(taskCaptor.capture());
         assertEquals(TelemetrySource.AGENTIC_PLATFORM, taskCaptor.getValue().getSource());
         assertEquals(recordedAt, taskCaptor.getValue().getRecordedAt());
+    }
+
+    // --- Issue #121: future-stamp defense ---
+
+    private void stubFarmContext(Device device) {
+        Installation installation = createInstallation(device.getId(), 10L);
+        LivestockInfo livestockInfo = new LivestockInfo(10L, 1L, "C001", "FEMALE",
+                new BigDecimal("28.2312"), new BigDecimal("112.9412"));
+        when(deviceRepository.findById(device.getId())).thenReturn(Optional.of(device));
+        when(installationRepository.findActiveByDeviceId(device.getId()))
+                .thenReturn(Optional.of(installation));
+        when(ranchQueryPort.findLivestockById(10L)).thenReturn(Optional.of(livestockInfo));
+    }
+
+    @Test
+    void ingest_futureStampedFrame_rejectedWithoutAnyWrite() {
+        Device device = createTrackerDevice(21L);
+        stubFarmContext(device);
+        Instant future = Instant.now().plusSeconds(601); // beyond +5min tolerance
+
+        service.ingest(21L, new java.util.HashMap<>(Map.of(
+                "battery", 80,
+                "latitude", new BigDecimal("28.23"),
+                "longitude", new BigDecimal("112.94")
+        )), future, TelemetrySource.AGENTIC_PLATFORM);
+
+        // No telemetry row, no GPS outbox entry, no event, no device save.
+        verify(deviceTelemetryLogRepository, never()).save(any());
+        verify(gpsIngestionTaskRepository, never()).enqueue(any());
+        verify(eventPublisher, never()).publishEvent(any());
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void ingest_threeFutureFramesInWindow_raisesDeviceClockAbnormalAlert() {
+        Device device = createTrackerDevice(22L);
+        device.setDeviceCode("DEV-CLOCK");
+        stubFarmContext(device);
+        Instant future = Instant.now().plusSeconds(700);
+
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(22L,
+                com.smartlivestock.ranch.domain.model.AlertType.DEVICE_CLOCK_ABNORMAL,
+                com.smartlivestock.ranch.domain.model.AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        for (int i = 0; i < 3; i++) {
+            service.ingest(22L, new java.util.HashMap<>(Map.of(
+                    "latitude", new BigDecimal("28.23"),
+                    "longitude", new BigDecimal("112.94")
+            )), future.plusSeconds(i), TelemetrySource.AGENTIC_PLATFORM);
+        }
+
+        ArgumentCaptor<com.smartlivestock.ranch.domain.model.Alert> alertCaptor =
+                ArgumentCaptor.forClass(com.smartlivestock.ranch.domain.model.Alert.class);
+        verify(alertRepository).save(alertCaptor.capture());
+        assertEquals(com.smartlivestock.ranch.domain.model.AlertType.DEVICE_CLOCK_ABNORMAL,
+                alertCaptor.getValue().getType());
+        assertEquals("alert.device.clockAbnormal", alertCaptor.getValue().getMessageKey());
+    }
+
+    @Test
+    void ingest_normalFrame_stillIngestedAlongsideRejections() {
+        Device device = createTrackerDevice(23L);
+        stubFarmContext(device);
+        Instant future = Instant.now().plusSeconds(700);
+        Instant normal = Instant.now().minusSeconds(60);
+
+        service.ingest(23L, new java.util.HashMap<>(Map.of(
+                "latitude", new BigDecimal("28.23"),
+                "longitude", new BigDecimal("112.94")
+        )), future, TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(23L, new java.util.HashMap<>(Map.of(
+                "latitude", new BigDecimal("28.23"),
+                "longitude", new BigDecimal("112.94")
+        )), normal, TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(deviceTelemetryLogRepository).save(any(DeviceTelemetryLog.class));
+        verify(gpsIngestionTaskRepository).enqueue(any(GpsIngestionTask.class));
+        verify(alertRepository, never()).save(any());
     }
 }

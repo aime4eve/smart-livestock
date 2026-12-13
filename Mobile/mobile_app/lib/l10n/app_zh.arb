@@ -3645,6 +3645,8 @@
   "@alertTypeCalvingWarning": {},
   "alertTypeDeviceTamper": "设备拆卸",
   "@alertTypeDeviceTamper": {},
+  "alertTypeDeviceClockAbnormal": "设备时钟异常",
+  "@alertTypeDeviceClockAbnormal": {},
   "alertTypeDeviceLowBattery": "低电量",
   "@alertTypeDeviceLowBattery": {},
   "alertSourceRule": "规则触发",

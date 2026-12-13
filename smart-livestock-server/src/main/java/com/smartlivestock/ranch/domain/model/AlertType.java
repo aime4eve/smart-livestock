@@ -15,6 +15,9 @@ public enum AlertType {
     LINK_QUALITY,
     OUTLIER,
     RETURN_HOME,
+    // Issue #121: device clock running ahead — future-stamped frames rejected
+    // at the ingestion layer (>= 3 in a 5-minute window).
+    DEVICE_CLOCK_ABNORMAL,
     // NIX-381: calving risk alert (chk_alerts_type rebuilt in V20261106130000)
     CALVING_WARNING
 }

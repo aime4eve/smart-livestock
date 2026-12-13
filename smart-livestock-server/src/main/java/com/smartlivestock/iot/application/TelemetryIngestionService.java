@@ -71,6 +71,7 @@ public class TelemetryIngestionService {
     private final ObjectMapper objectMapper;
     private final SignalRevisionService signalRevisionService;
     private final TelemetryDedupApplicationService telemetryDedupService;
+    private final DeviceClockDefenseService deviceClockDefenseService;
 
     /** Outcome of a dedup-gated ingest (NIX-370). */
     public enum DedupIngestOutcome { INGESTED, DUPLICATE }
@@ -145,6 +146,28 @@ public class TelemetryIngestionService {
                 farmId = livestock.farmId();
                 species = LivestockSpecies.fromCode(livestock.species());
             }
+        }
+
+        // Issue #121: a frame stamped more than 5 minutes into the future is a
+        // device clock defect, not data. Reject it before any write path: no
+        // gps_logs, no credible-position projection, no telemetry row. Stale
+        // (out-of-order) frames keep their existing skip semantics elsewhere.
+        if (deviceClockDefenseService.isFutureStamped(effectiveRecordedAt)) {
+            long windowCount = deviceClockDefenseService.recordRejection(deviceId);
+            long cumulative = deviceClockDefenseService.cumulativeRejections(deviceId);
+            log.warn("Rejected future-stamped telemetry for device [{}]: recordedAt={} "
+                            + "is beyond +{}min tolerance (window={}, cumulative={})",
+                    deviceId, effectiveRecordedAt,
+                    DeviceClockDefenseService.FUTURE_TOLERANCE.toMinutes(),
+                    windowCount, cumulative);
+            if (windowCount >= DeviceClockDefenseService.ALERT_THRESHOLD && farmId != null) {
+                createDeviceAlertIfNotExists(device, farmId, AlertType.DEVICE_CLOCK_ABNORMAL,
+                        Severity.WARNING,
+                        "设备时钟异常: " + device.getDeviceCode() + " 近5分钟拒收 " + windowCount + " 条未来时间戳数据",
+                        "alert.device.clockAbnormal",
+                        List.of(device.getDeviceCode(), windowCount));
+            }
+            return;
         }
 
         // 0. Data governance (NIX-220): flag invalid frames. Raw rows are still
