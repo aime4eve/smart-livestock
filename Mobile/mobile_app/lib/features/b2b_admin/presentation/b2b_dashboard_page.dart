@@ -246,7 +246,7 @@ class _KpiTab extends StatelessWidget {
                child: _QuickLinkItem(
                  icon: Icons.sensors_outlined,
                   label: l10n.b2bNavLinkDevices,
-                 onTap: () {},
+                  onTap: () => context.go(AppRoute.devices.path),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

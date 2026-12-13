@@ -408,6 +408,18 @@ class _B2bAdminShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    // #48: 设备管理页（/devices）是 farm-scoped（farmGet 依赖 activeFarmId），
+    // B2B shell 不会走 owner/worker 分支的 loadFarms，这里补一次触发，
+    // 否则从运营概览「设备」快捷入口进入时页面空数据（No active farm）。
+    final farmState = ref.watch(farmSwitcherControllerProvider);
+    if (!farmState.hasFarms &&
+        !farmState.isLoading &&
+        !farmState.loadFailed &&
+        !farmState.loadedEmpty) {
+      Future.microtask(() {
+        ref.read(farmSwitcherControllerProvider.notifier).loadFarms();
+      });
+    }
 
     return Scaffold(
       body: Row(
