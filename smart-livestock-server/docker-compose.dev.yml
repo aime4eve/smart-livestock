@@ -131,8 +131,15 @@ services:
     build:
       context: .
       dockerfile: infrastructure/nginx/Dockerfile
+    volumes:
+      # Self-signed intranet TLS cert (Issue #81). deploy.sh injects the PEMs
+      # into this named volume via docker cp — snap docker cannot bind-mount
+      # host paths (they materialize as empty dirs, 2026-12-13 incident).
+      - sl-dev-nginx-certs:/etc/nginx/certs:ro
     ports:
+      # Port 80 now only 308-redirects to HTTPS — no plaintext traffic.
       - "19080:80"
+      - "19443:443"
     depends_on:
       - app
     restart: unless-stopped
@@ -159,3 +166,7 @@ volumes:
   pgdata:
   tileserver-data:
   behavior-models:
+  # TLS certs are injected by deploy.sh via docker cp (snap docker cannot
+  # bind-mount host paths into containers — 2026-12-13 dev deploy incident).
+  sl-dev-nginx-certs:
+    name: sl-dev-nginx-certs

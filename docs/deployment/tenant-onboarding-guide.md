@@ -42,7 +42,7 @@
 
 ## 4. 开通步骤(UI 路径 + 等价 curl)
 
-以下 `$BASE` 为 API 基址(dev:`http://172.22.1.123:19080`;test:`https://livestock.hkttech.cn`)。
+以下 `$BASE` 为 API 基址(dev:`https://172.22.1.123:19443`（自签证书，curl 加 -k）;test:`https://livestock.hkttech.cn`)。
 **UI 路径**:登录平台管理员 → 运营管理 → 租户管理,以下每步括注对应界面入口。
 
 ### S1. 平台管理员登录

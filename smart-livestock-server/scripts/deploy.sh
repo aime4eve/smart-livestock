@@ -30,6 +30,14 @@ cd "$(dirname "$0")/.."
 
 ./scripts/check-env.sh "$ENV"
 
+# Issue #81: the dev/test nginx now terminates TLS on 443 with the
+# self-signed intranet certificate. Generate it (3650-day validity) before
+# the rsync so it lands on the deploy host for the compose volume mount.
+if [ ! -f secrets/certs/fullchain.pem ] || [ ! -f secrets/certs/privkey.pem ]; then
+  echo "==> [0/5] Generating self-signed intranet TLS certificate..."
+  ./infrastructure/nginx/gen-dev-cert.sh
+fi
+
 echo "==> [1/5] Building JAR (skip tests)..."
 ./gradlew bootJar -x test
 
@@ -82,6 +90,17 @@ ssh "$REMOTE" "cd $REMOTE_DIR && docker compose --env-file $ENV_FILE -f $COMPOSE
 # index.html (transient mount/build fault), nginx:alpine's default welcome page
 # stays in the image: "/" answers 200 with a tiny body, the API stays healthy, and
 # only the login page disappears. main.dart.js alone cannot catch that.
+echo "==> [4.1/5] Injecting TLS certs into named volume (Issue #81)..."
+# Snap Docker cannot bind-mount host paths (they materialize as empty dirs),
+# so the self-signed intranet cert is docker-cp'd into the nginx cert volume.
+CERT_VOL="$PROJECT-nginx-certs"
+# docker cp cannot target a named volume on this snap docker build, so the PEMs
+# are streamed through stdin into a helper container that mounts the volume.
+ssh "$REMOTE" "docker volume create $CERT_VOL >/dev/null" && \
+  ssh "$REMOTE" "docker run -i --rm -v $CERT_VOL:/certs alpine:3.19 sh -c 'cat > /certs/fullchain.pem'" < secrets/certs/fullchain.pem && \
+  ssh "$REMOTE" "docker run -i --rm -v $CERT_VOL:/certs alpine:3.19 sh -c 'cat > /certs/privkey.pem'" < secrets/certs/privkey.pem && \
+  ssh "$REMOTE" "cd $REMOTE_DIR && docker compose --env-file $ENV_FILE -f $COMPOSE_FILE -p $PROJECT restart nginx"
+
 echo "==> [4.2/5] Verifying frontend entry..."
 ./scripts/verify-web-entry.sh "$ENV"
 
@@ -100,7 +119,9 @@ ssh "$REMOTE" "docker image prune -f"
 echo ""
 echo "==> Deploy complete. $ENV stack is running."
 if [ "$ENV" = "dev" ]; then
-  echo "    Health check: curl http://172.22.1.123:19080/api/v1/actuator/health"
+  echo "    Health check: curl -k https://172.22.1.123:19443/api/v1/actuator/health"
+  echo "    (port 19080 only 308-redirects to HTTPS — Issue #81)"
 else
-  echo "    Health check: curl http://172.22.1.123:18080/api/v1/actuator/health"
+  echo "    Health check: curl -k https://172.22.1.123:18443/api/v1/actuator/health"
+  echo "    (port 18080 only 308-redirects to HTTPS — Issue #81)"
 fi
