@@ -35,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -61,9 +61,39 @@ public class DeviceApplicationService {
             DeviceType.EAR_TAG, "EAR_TAG"
     );
 
-    /** Device EUIs are case-insensitive and always stored lowercase. */
+    /**
+     * Device EUIs are case-insensitive and always stored lowercase.
+     * Issue #67 / M1: single canonical normalization entry — trims and
+     * lowercases, shared with TbDeviceProvisioningService so both write
+     * paths cannot diverge (untrimmed input used to bypass the global
+     * unique index on dev_eui).
+     */
     private static String normalizeEui(String devEui) {
-        return devEui == null ? null : devEui.toLowerCase(Locale.ROOT);
+        String normalized = TbDeviceProvisioningService.normalizeEui(devEui);
+        return devEui == null ? null : normalized;
+    }
+
+    /**
+     * Issue #67 / M5: locate a previously self-registered device so an open-API
+     * re-registration (device power-cycle re-register) can replay the existing
+     * result instead of failing with DUPLICATE_RESOURCE.
+     */
+    @Transactional(readOnly = true)
+    public Optional<DeviceDto> findExistingForSelfRegistration(
+            String deviceCode, String devEui, Long tenantId) {
+        if (deviceCode != null && !deviceCode.isBlank()) {
+            Optional<Device> byCode = deviceRepository.findByDeviceCode(deviceCode);
+            if (byCode.isPresent()) return byCode.map(DeviceDto::from);
+        }
+        String eui = normalizeEui(devEui);
+        if (eui != null && !eui.isBlank()) {
+            return deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(eui, tenantId)
+                    .stream()
+                    .filter(device -> device.getDeletedAt() == null)
+                    .findFirst()
+                    .map(DeviceDto::from);
+        }
+        return Optional.empty();
     }
 
     // ── Platform-admin device handover (ruling 2026-10-19) ─────────────

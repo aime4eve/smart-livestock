@@ -209,7 +209,10 @@ public class DeviceController {
         try {
             return DeviceType.valueOf(normalized);
         } catch (IllegalArgumentException e) {
-            return DeviceType.TRACKER;
+            // Issue #67 / M3: an unknown deviceType is a client error (400),
+            // not a silent fallback to TRACKER.
+            throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                    "error.deviceTypeInvalid", new Object[]{input});
         }
     }
 }

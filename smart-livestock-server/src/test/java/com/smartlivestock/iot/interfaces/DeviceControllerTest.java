@@ -261,4 +261,39 @@ class DeviceControllerTest {
             verifyNoInteractions(deviceRepository);
         }
     }
+
+    // ── Issue #67 / M3: unknown deviceType must 400, not fall back ──
+
+    @Nested
+    class DeviceTypeValidation {
+
+        @Test
+        void unknownDeviceTypeYieldsValidationError() throws Exception {
+            loginAs();
+
+            mvc.perform(post(BASE)
+                            .contentType("application/json")
+                            .content("{\"deviceCode\":\"DEV-X\",\"serialNo\":\"SN-X\","
+                                    + "\"deviceType\":\"totally_bogus\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+            verifyNoInteractions(deviceApplicationService);
+        }
+
+        @Test
+        void snakeCaseDeviceTypeStillAccepted() throws Exception {
+            loginAs();
+            when(deviceApplicationService.registerDevice(org.mockito.ArgumentMatchers.any()))
+                    .thenReturn(null);
+
+            mvc.perform(post(BASE)
+                            .contentType("application/json")
+                            .content("{\"deviceCode\":\"DEV-X\",\"serialNo\":\"SN-X\","
+                                    + "\"deviceType\":\"device_tracker\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(deviceApplicationService).registerDevice(org.mockito.ArgumentMatchers.any());
+        }
+    }
 }
