@@ -11,6 +11,7 @@ import 'package:hkt_livestock_agentic/features/alerts/data/alerts_api_repository
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/alert_workbench_controller.dart';
+import 'package:hkt_livestock_agentic/features/alerts/presentation/alerts_controller.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/alert_batch_bar.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/alert_workbench_detail_sheet.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/alert_workbench_view.dart';
@@ -75,6 +76,14 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
             asset: _initialAsset,
             fenceId: widget.fenceId,
           );
+      // #77: opening the alert center forces a silent refresh of the
+      // /alerts/summary badge counters, so the ranch badges realign with the
+      // list instead of lingering on the last poll (10s Redis cache window
+      // on /alerts/summary previously left badge and list inconsistent).
+      ref.read(alertSummaryControllerProvider.notifier).silentRefresh();
+      // Ranch tab snapshot provider is autoDispose; invalidating makes the
+      // next ranch visit rebuild from a fresh fetch too.
+      ref.invalidate(ranchAlertWorkbenchProvider);
     });
   }
 
