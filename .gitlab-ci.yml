@@ -10,7 +10,6 @@ workflow:
 include:
   - local: smart-livestock-server/.gitlab-ci.yml
 
-stages: [test]
 
 unit-test:
   stage: test
