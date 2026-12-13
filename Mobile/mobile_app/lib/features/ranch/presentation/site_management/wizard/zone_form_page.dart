@@ -140,11 +140,9 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
                   onPressed: _saving
                       ? null
                       : _step == 0
-                          ? _next
-                          : (canSave ? () => _save(context) : null),
-                  child: Text(
-                    _step == 0 ? l10n.commonNext : l10n.commonSave,
-                  ),
+                      ? _next
+                      : (canSave ? () => _save(context) : null),
+                  child: Text(_step == 0 ? l10n.commonNext : l10n.commonSave),
                 ),
               ),
             ],
@@ -228,7 +226,11 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
         const SizedBox(height: AppSpacing.sm),
         for (final entry in [
           ('ALERTS', l10n.fenceZoneModeAlert, l10n.fenceZoneModeAlertDesc),
-          ('STATUS_ONLY', l10n.fenceZoneModeStatus, l10n.fenceZoneModeStatusDesc),
+          (
+            'STATUS_ONLY',
+            l10n.fenceZoneModeStatus,
+            l10n.fenceZoneModeStatusDesc,
+          ),
           ('OFF', l10n.fenceZoneModeOff, l10n.fenceZoneModeOffDesc),
         ])
           RadioListTile<String>(
@@ -251,16 +253,8 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
 
   Widget _geometryStep(AppLocalizations l10n, _Validation validation) {
     final sources = [
-      (
-        'DEVICE_TRACK',
-        l10n.fenceZoneDeviceTrack,
-        l10n.fenceZoneDeviceTrackSub,
-      ),
-      (
-        'PHONE_TRACK',
-        l10n.fenceZonePhoneTrack,
-        l10n.fenceZonePhoneTrackSub,
-      ),
+      ('DEVICE_TRACK', l10n.fenceZoneDeviceTrack, l10n.fenceZoneDeviceTrackSub),
+      ('PHONE_TRACK', l10n.fenceZonePhoneTrack, l10n.fenceZonePhoneTrackSub),
       ('MANUAL', l10n.fenceZoneManualTrack, l10n.fenceZoneManualSub),
       ('GPX', l10n.fenceZoneGpxTitle, l10n.fenceZoneGpxSub),
     ];
@@ -288,6 +282,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
           boundary: _boundary,
           height: 260,
           allowMapTap: _source == 'MANUAL',
+          showLocateButton: true, // #56
           onChanged: (points) => setState(() => _points = points),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -295,8 +290,8 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
           validation.message,
           key: const ValueKey('zone-form-validation'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: validation.ok ? AppColors.successStrong : AppColors.danger,
-              ),
+            color: validation.ok ? AppColors.successStrong : AppColors.danger,
+          ),
         ),
         if (!validation.ok && _boundary != null && _points.length >= 3)
           Padding(
@@ -304,9 +299,9 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
             child: Text(
               l10n.fenceZoneAdjustHint,
               key: const ValueKey('zone-form-adjust-hint'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.danger,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppColors.danger),
             ),
           ),
         if (_boundary != null && _clipOriginal != null) ...[
@@ -317,9 +312,9 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
               SiteGeo.areaHectares(_points).toStringAsFixed(1),
             ),
             key: const ValueKey('zone-form-clip-result'),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.infoStrong,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.infoStrong),
           ),
           Row(
             children: [
@@ -379,7 +374,8 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
             contentPadding: EdgeInsets.zero,
             value: _ackNoBoundary,
             title: Text(l10n.fenceZoneAckNoBoundary),
-            onChanged: (value) => setState(() => _ackNoBoundary = value ?? false),
+            onChanged: (value) =>
+                setState(() => _ackNoBoundary = value ?? false),
           ),
       ],
     );
@@ -477,10 +473,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
       return _Validation(false, l10n.fenceZoneNeedVertices);
     }
     if (boundary == null) {
-      return _Validation(
-        _ackNoBoundary,
-        l10n.fenceZoneNoBoundary,
-      );
+      return _Validation(_ackNoBoundary, l10n.fenceZoneNoBoundary);
     }
     if (SiteGeo.polygonsEqual(boundary, _points)) {
       return _Validation(false, l10n.fenceZoneEqual);
@@ -492,10 +485,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
       );
     }
     final area = SiteGeo.areaHectares(_points).toStringAsFixed(1);
-    return _Validation(
-      true,
-      l10n.fenceZoneInside(widget.siteName, area),
-    );
+    return _Validation(true, l10n.fenceZoneInside(widget.siteName, area));
   }
 
   Future<void> _clip() async {
@@ -507,10 +497,9 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     }
     setState(() => _clipping = true);
     try {
-      final clipped = await ref.read(siteRepositoryProvider).clipZone(
-            boundary: boundary,
-            zone: _points,
-          );
+      final clipped = await ref
+          .read(siteRepositoryProvider)
+          .clipZone(boundary: boundary, zone: _points);
       if (!mounted) return;
       if (clipped.length < 3) {
         SiteToast.show(context, l10n.fenceZoneClipEmpty);
@@ -534,12 +523,7 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     final name = _nameController.text.trim();
     if (_wizardMode) {
       Navigator.of(context).pop(
-        ZoneDraft(
-          name: name,
-          points: _points,
-          mode: _mode,
-          source: _source,
-        ),
+        ZoneDraft(name: name, points: _points, mode: _mode, source: _source),
       );
       return;
     }
@@ -547,7 +531,9 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     try {
       final editing = widget.editing;
       if (editing == null) {
-        await ref.read(siteRepositoryProvider).createZone(
+        await ref
+            .read(siteRepositoryProvider)
+            .createZone(
               siteId: widget.siteId!,
               name: name,
               vertices: verticesToMaps(_points),
@@ -555,24 +541,23 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
               source: _source,
             );
       } else {
-        await ref.read(siteRepositoryProvider).updateFenceGeometry(
+        await ref
+            .read(siteRepositoryProvider)
+            .updateFenceGeometry(
               fenceId: editing.fenceId,
               name: name,
               vertices: verticesToMaps(_points),
               expectedVersion: editing.version,
             );
         if (_mode != editing.mode) {
-          await ref.read(siteRepositoryProvider).changeZoneMode(
-                _siteId!,
-                editing.fenceId,
-                _mode,
-              );
+          await ref
+              .read(siteRepositoryProvider)
+              .changeZoneMode(_siteId!, editing.fenceId, _mode);
         }
         if (_siteId != widget.siteId) {
-          await ref.read(siteRepositoryProvider).moveZoneToSite(
-                fenceId: editing.fenceId,
-                siteId: _siteId!,
-              );
+          await ref
+              .read(siteRepositoryProvider)
+              .moveZoneToSite(fenceId: editing.fenceId, siteId: _siteId!);
         }
       }
       await ref.read(siteManagementControllerProvider.notifier).refresh();
@@ -599,12 +584,12 @@ class _StepHeader extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0)
-            const Expanded(child: Divider(color: AppColors.border)),
+          if (i > 0) const Expanded(child: Divider(color: AppColors.border)),
           CircleAvatar(
             radius: 11,
-            backgroundColor:
-                i <= step ? AppColors.primary : AppColors.surfaceMuted,
+            backgroundColor: i <= step
+                ? AppColors.primary
+                : AppColors.surfaceMuted,
             child: Text(
               i < step ? '✓' : '${i + 1}',
               style: TextStyle(
@@ -658,15 +643,19 @@ class _SourceCard extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),
             if (selected)
-              const Icon(Icons.check_circle, color: AppColors.primary, size: 18),
+              const Icon(
+                Icons.check_circle,
+                color: AppColors.primary,
+                size: 18,
+              ),
           ],
         ),
       ),
@@ -699,11 +688,13 @@ class _ZonePreviewPainter extends CustomPainter {
     final maxLng = lngs.reduce((a, b) => a > b ? a : b);
     const pad = 14.0;
     Offset project(LatLng point) {
-      final x = (point.longitude - minLng) /
+      final x =
+          (point.longitude - minLng) /
               (maxLng - minLng == 0 ? 1 : maxLng - minLng) *
               (size.width - pad * 2) +
           pad;
-      final y = (maxLat - point.latitude) /
+      final y =
+          (maxLat - point.latitude) /
               (maxLat - minLat == 0 ? 1 : maxLat - minLat) *
               (size.height - pad * 2) +
           pad;
@@ -712,7 +703,8 @@ class _ZonePreviewPainter extends CustomPainter {
 
     void draw(List<LatLng> points, Color color, bool dashed) {
       if (points.length < 3) return;
-      final path = Path()..addPolygon([for (final p in points) project(p)], true);
+      final path = Path()
+        ..addPolygon([for (final p in points) project(p)], true);
       canvas.drawPath(
         path,
         Paint()
