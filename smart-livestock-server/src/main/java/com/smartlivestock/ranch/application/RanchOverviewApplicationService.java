@@ -154,6 +154,15 @@ public class RanchOverviewApplicationService {
                 ? readStatusRepository.findReadAlertIdsByUserId(userId,
                         activeAlerts.stream().map(Alert::getId).toList())
                 : Set.of();
+        // #57 (方案A): livestock ids behind an open breach episode. FENCE_APPROACH
+        // is still inside the fence (approach band) and must not count; a
+        // livestock with no ACTIVE breach alert is not "outside" however its raw
+        // coordinates look, because the alert engine already gated the frame.
+        Set<Long> breachedLivestockIds = activeAlerts.stream()
+                .filter(a -> a.getType() == AlertType.FENCE_BREACH)
+                .filter(a -> a.getLivestockId() != null)
+                .map(Alert::getLivestockId)
+                .collect(Collectors.toSet());
         // Resolve device serials for device-originated alerts once (batch port call)
         List<Long> alertDeviceIds = activeAlerts.stream()
                 .map(Alert::getDeviceId)
@@ -195,13 +204,24 @@ public class RanchOverviewApplicationService {
                 : null;
 
         // 6. Location breakdown: inFenceRate + no-GPS / outside-fence counts.
-        // total = inside any active fence + outside + no GPS fix.
+        // #57 (方案A): outsideFenceCount follows the alert engine's episode
+        // caliber — the ACTIVE FENCE_BREACH rows the alert list shows — so the
+        // overview reconciles with the alert center by construction instead of
+        // re-running an un-gated point-in-polygon that can disagree with the
+        // gated engine (SKIP/DRIFT frames, un-associated fences, stale fix).
+        // The geometry calibers above (per-fence counts, inFenceRate) keep
+        // their direct polygon semantics with the 24h POSITION_MAX_AGE gate.
+        // Note: total = inside + outside + noGps no longer holds by design;
+        // the three figures now answer different questions.
         LocationBreakdown trackerBreakdown = calculateLocationBreakdown(trackedLivestock, fences);
         int untrackedCount = livestockList.size() - trackedLivestock.size();
+        int outsideFenceCount = (int) trackedLivestock.stream()
+                .filter(l -> breachedLivestockIds.contains(l.getId()))
+                .count();
         LocationBreakdown breakdown = new LocationBreakdown(
                 trackerBreakdown.inFenceRate(),
                 trackerBreakdown.noGpsCount() + untrackedCount,
-                trackerBreakdown.outsideFenceCount()
+                outsideFenceCount
         );
 
         OverallStats overallStats = new OverallStats(
