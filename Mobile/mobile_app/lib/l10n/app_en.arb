@@ -4657,10 +4657,10 @@
       }
     }
   },
-  "tbWizardInstalledLivestockWarning": "This device is installed on livestock {livestockId}; uninstall it before selecting another target.",
+  "tbWizardInstalledLivestockWarning": "This device is installed on livestock {livestockCode}; uninstall it before selecting another target.",
   "@tbWizardInstalledLivestockWarning": {
     "placeholders": {
-      "livestockId": {
+      "livestockCode": {
         "type": "String"
       }
     }

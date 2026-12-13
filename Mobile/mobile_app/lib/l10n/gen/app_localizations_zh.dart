@@ -5754,8 +5754,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String tbWizardInstalledLivestockWarning(String livestockId) {
-    return '该设备已安装在牲畜 $livestockId；更换目标前请先解绑。';
+  String tbWizardInstalledLivestockWarning(String livestockCode) {
+    return '该设备已安装在牲畜 $livestockCode；更换目标前请先解绑。';
   }
 
   @override

@@ -10724,8 +10724,8 @@ abstract class AppLocalizations {
   /// No description provided for @tbWizardInstalledLivestockWarning.
   ///
   /// In zh, this message translates to:
-  /// **'该设备已安装在牲畜 {livestockId}；更换目标前请先解绑。'**
-  String tbWizardInstalledLivestockWarning(String livestockId);
+  /// **'该设备已安装在牲畜 {livestockCode}；更换目标前请先解绑。'**
+  String tbWizardInstalledLivestockWarning(String livestockCode);
 
   /// No description provided for @healthTipAssigned.
   ///
