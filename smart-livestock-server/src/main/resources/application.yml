@@ -173,8 +173,9 @@ smartlivestock:
       # OFF / SHADOW / ENFORCE. SHADOW logs the decision but changes nothing.
       mode: ${GPS_STATIC_GATE_MODE:SHADOW}
     window-motion:
-      # Window-median classifier shadow; the 26 h query per fix is dev/test only.
-      shadow-enabled: ${GPS_WINDOW_MOTION_SHADOW:false}
+      # Required for window-median suppression evidence. The 26 h query runs
+      # only for suspicious static frames (step 0 + rest + excursion >= 30 m).
+      enabled: ${GPS_WINDOW_MOTION_ENABLED:true}
   ns:
     enabled: ${SMARTLIVESTOCK_NS_ENABLED:false}
     base-url: ${SMARTLIVESTOCK_NS_BASE_URL:http://172.17.201.15}

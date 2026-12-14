@@ -36,6 +36,20 @@ public final class StaticDriftGate {
      */
     public static Decision evaluate(MotionEvidence evidence, BigDecimal deviceE,
                                     double excursionMeters, int minRestFrames) {
+        return evaluate(evidence, deviceE, excursionMeters, minRestFrames, null);
+    }
+
+    /**
+     * @param window window-median verdict for the same fix; null when the
+     *               caller did not query it (small excursion / disabled).
+     *               A stable window (short-vs-long median <= 40 m) is the
+     *               evidence that the 101 m single-frame spike is drift, not
+     *               movement. When the window is available and unstable, the
+     *               frame is never suppressed even if steps/accel look rest.
+     */
+    public static Decision evaluate(MotionEvidence evidence, BigDecimal deviceE,
+                                    double excursionMeters, int minRestFrames,
+                                    WindowedMotionClassifier.Result window) {
         boolean staticEvidence = evidence != null
                 && evidence.stepNumber() != null
                 && evidence.stepNumber() == 0
@@ -44,10 +58,17 @@ public final class StaticDriftGate {
 
         double e = deviceE == null ? DEFAULT_DEVICE_E_METERS : deviceE.doubleValue();
         double envelope = ENVELOPE_MULTIPLIER * Math.max(e, MIN_ENVELOPE_METERS);
-        boolean suppress = staticEvidence && excursionMeters > 0 && excursionMeters < envelope;
+        boolean windowAvailable = window != null
+                && window.shortSamples() >= 3 && window.longSamples() >= 3;
+        boolean windowStable = windowAvailable
+                && window.shortToLongMeters() <= WindowedMotionClassifier.MOVING_THRESHOLD_METERS;
+        boolean suppress = staticEvidence && excursionMeters > 0 && excursionMeters < envelope
+                && (!windowAvailable || windowStable);
 
         return new Decision(staticEvidence, suppress, excursionMeters, envelope,
-                evidence == null ? 0 : evidence.restFrameCount());
+                evidence == null ? 0 : evidence.restFrameCount(),
+                windowAvailable, windowStable,
+                windowAvailable ? window.shortToLongMeters() : Double.NaN);
     }
 
     public static boolean isRestAcceleration(BigDecimal accelMagnitudeG) {
@@ -63,7 +84,10 @@ public final class StaticDriftGate {
             boolean suppress,
             double excursionMeters,
             double envelopeMeters,
-            int restFrameCount
+            int restFrameCount,
+            boolean windowAvailable,
+            boolean windowStable,
+            double windowShortToLongMeters
     ) {
     }
 }

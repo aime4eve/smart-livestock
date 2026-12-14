@@ -91,11 +91,11 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
     private String staticGateMode = "SHADOW";
 
     /**
-     * P1.5 window-median classifier shadow. Off by default: the 26 h query
-     * per fix is only acceptable while a dev/test observation campaign runs.
+     * P1.5 window-median evidence. The 26 h query runs only for suspicious
+     * static frames (step 0 + rest accel + excursion >= 30 m), not every fix.
      */
-    @Value("${smartlivestock.gps.window-motion.shadow-enabled:false}")
-    private boolean windowMotionShadowEnabled = false;
+    @Value("${smartlivestock.gps.window-motion.enabled:true}")
+    private boolean windowMotionEnabled = true;
 
     private final ObjectMapper objectMapper;
     private final IoTQueryPort ioTQueryPort;
@@ -188,22 +188,25 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             // stationary-but-large-excursion fix to untrusted, so the DRIFT
             // state holds the credible position and no fence alert fires.
             StaticDriftGate.Decision staticGate = evaluateStaticGate(
-                    deviceId, recordedAt, assessment.distanceMeters());
+                    deviceId, livestockId, recordedAt, assessment.distanceMeters());
             boolean staticSuppressed = "ENFORCE".equalsIgnoreCase(staticGateMode)
                     && staticGate.suppress();
             boolean effectiveTrusted = trusted && !staticSuppressed;
             if (staticGate.suppress()) {
-                log.info("audit.gps.staticGate device={} livestock={} mode={} excursion={}m envelope={}m restFrames={} suppress={}",
+                log.info("audit.gps.staticGate device={} livestock={} mode={} excursion={}m envelope={}m restFrames={} windowStable={} windowDistance={}m suppress={}",
                         deviceId, livestockId, staticGateMode,
                         String.format("%.1f", staticGate.excursionMeters()),
                         String.format("%.1f", staticGate.envelopeMeters()),
-                        staticGate.restFrameCount(), staticSuppressed);
+                        staticGate.restFrameCount(), staticGate.windowStable(),
+                        String.format("%.1f", staticGate.windowShortToLongMeters()),
+                        staticSuppressed);
             } else if (staticGate.staticEvidence()) {
-                log.debug("audit.gps.staticGate evidence-only device={} livestock={} excursion={}m envelope={}m restFrames={}",
+                log.debug("audit.gps.staticGate evidence-only device={} livestock={} excursion={}m envelope={}m restFrames={} windowAvailable={} windowStable={} windowDistance={}m",
                         deviceId, livestockId, String.format("%.1f", staticGate.excursionMeters()),
-                        String.format("%.1f", staticGate.envelopeMeters()), staticGate.restFrameCount());
+                        String.format("%.1f", staticGate.envelopeMeters()), staticGate.restFrameCount(),
+                        staticGate.windowAvailable(), staticGate.windowStable(),
+                        String.format("%.1f", staticGate.windowShortToLongMeters()));
             }
-            logWindowMotionShadow(livestockId, recordedAt);
 
             // Heading of this drift step, from the previous raw fix (which keeps
             // advancing while the credible position is held).
@@ -274,35 +277,47 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
         }
     }
 
-    private void logWindowMotionShadow(Long livestockId, Instant recordedAt) {
-        if (!windowMotionShadowEnabled) {
-            return;
-        }
-        var points = ioTQueryPort.findGpsPointsByLivestockId(
-                livestockId, recordedAt.minus(Duration.ofHours(26)), recordedAt);
-        WindowedMotionClassifier.Result result =
-                WindowedMotionClassifier.classify(points, recordedAt);
-        log.info("audit.gps.windowMotion livestock={} state={} shortToLong={}m currentToShort={}m shortSamples={} longSamples={}",
-                livestockId, result.state(),
-                String.format("%.1f", result.shortToLongMeters()),
-                String.format("%.1f", result.currentToShortMeters()),
-                result.shortSamples(), result.longSamples());
-    }
-
-    private StaticDriftGate.Decision evaluateStaticGate(Long deviceId, Instant recordedAt,
+    private StaticDriftGate.Decision evaluateStaticGate(Long deviceId, Long livestockId,
+                                                        Instant recordedAt,
                                                         double excursionMeters) {
         if ("OFF".equalsIgnoreCase(staticGateMode) || excursionMeters <= 0) {
-            return new StaticDriftGate.Decision(false, false, excursionMeters, 0, 0);
+            return noEvidence(excursionMeters);
         }
         var evidence = ioTQueryPort.findMotionEvidence(
                 deviceId, recordedAt, STATIC_GATE_RECENT_FRAMES);
         if (evidence == null || evidence.isEmpty()) {
-            return new StaticDriftGate.Decision(false, false, excursionMeters, 0, 0);
+            return noEvidence(excursionMeters);
         }
         DeviceGpsQuality quality = qualityRepository.findById(deviceId).orElse(null);
         BigDecimal deviceE = quality == null ? null : quality.getEP95M();
-        return StaticDriftGate.evaluate(
+        StaticDriftGate.Decision base = StaticDriftGate.evaluate(
                 evidence.get(), deviceE, excursionMeters, STATIC_GATE_MIN_REST_FRAMES);
+        if (!windowMotionEnabled || !base.staticEvidence() || excursionMeters < 30) {
+            return base;
+        }
+
+        // Only suspicious static frames pay for the 26 h query. A stable
+        // window is the evidence that a 100 m single-frame spike is drift;
+        // an unstable window vetoes suppression even if steps look rest.
+        var points = ioTQueryPort.findGpsPointsByLivestockId(
+                livestockId, recordedAt.minus(Duration.ofHours(26)), recordedAt);
+        if (points == null || points.isEmpty()) {
+            return base;
+        }
+        WindowedMotionClassifier.Result window =
+                WindowedMotionClassifier.classify(points, recordedAt);
+        log.info("audit.gps.windowMotion livestock={} state={} shortToLong={}m currentToShort={}m shortSamples={} longSamples={}",
+                livestockId, window.state(),
+                String.format("%.1f", window.shortToLongMeters()),
+                String.format("%.1f", window.currentToShortMeters()),
+                window.shortSamples(), window.longSamples());
+        return StaticDriftGate.evaluate(
+                evidence.get(), deviceE, excursionMeters, STATIC_GATE_MIN_REST_FRAMES, window);
+    }
+
+    private static StaticDriftGate.Decision noEvidence(double excursionMeters) {
+        return new StaticDriftGate.Decision(
+                false, false, excursionMeters, 0, 0, false, false, Double.NaN);
     }
 
     /**
