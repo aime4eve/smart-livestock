@@ -3,7 +3,9 @@ package com.smartlivestock.iot.application;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.iot.domain.model.DeviceType;
+import com.smartlivestock.iot.domain.service.DecodedTrackerFrame;
 import com.smartlivestock.iot.domain.service.RumenPayloadDecoder;
+import com.smartlivestock.iot.domain.service.TrackerPayloadDecoder;
 import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.ReportRecordPageResp;
 import com.smartlivestock.iot.infrastructure.client.agenticplatform.util.AccelerometerConverter;
 import lombok.extern.slf4j.Slf4j;
@@ -92,6 +94,8 @@ public class AgenticPlatformReportData {
                 putIfPresent(readings, props, "stepNumber");
                 putIfPresent(readings, props, "workMode");
                 putIfPresent(readings, props, "antiDisassemblyStatus");
+                putAccuracyIfPlausible(readings, props, "accuracy");
+                putAccuracyIfPlausible(readings, props, "gpsAccuracy");
 
                 // Accelerometer raw values
                 Integer accelX = getNullableInt(props, "xAxisDirectionAccelerationValue");
@@ -103,6 +107,16 @@ public class AgenticPlatformReportData {
             } catch (Exception e) {
                 log.warn("Failed to parse decodeData for record {}: {}", record.getId(), e.getMessage());
             }
+        }
+
+        // Tracker hex fallback: the platform's decoder may lag the firmware
+        // (SW7 adds 0x63 accuracy). Decode the raw frame ourselves and fill
+        // only the fields the decoded properties did not provide.
+        if (deviceType == DeviceType.TRACKER && record.getHexData() != null
+                && !record.getHexData().isBlank()) {
+            TrackerPayloadDecoder.decode(parseHex(record.getHexData()))
+                    .map(DecodedTrackerFrame::toReadings)
+                    .ifPresent(hexReadings -> hexReadings.forEach(readings::putIfAbsent));
         }
 
         return readings;
@@ -159,6 +173,24 @@ public class AgenticPlatformReportData {
             } else {
                 readings.put(key, node.asInt());
             }
+        }
+    }
+
+    /**
+     * Metres-valued accuracy only. A raw 0x63 value such as 515 must not be
+     * mistaken for 515 m, so implausible magnitudes are dropped instead of
+     * poisoning gps_logs.accuracy.
+     */
+    private static void putAccuracyIfPlausible(Map<String, Object> readings, JsonNode props,
+                                               String propertyKey) {
+        if (readings.containsKey("accuracy")) return;
+        JsonNode node = props.path(propertyKey);
+        if (node.isMissingNode() || node.isNull() || !node.isNumber()) {
+            return;
+        }
+        BigDecimal value = node.decimalValue();
+        if (value.signum() > 0 && value.compareTo(BigDecimal.valueOf(500)) <= 0) {
+            readings.put("accuracy", value);
         }
     }
 

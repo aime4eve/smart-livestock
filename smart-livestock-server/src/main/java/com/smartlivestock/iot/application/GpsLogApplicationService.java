@@ -31,7 +31,7 @@ public class GpsLogApplicationService {
 
         // Publish domain event for cross-context consumers (e.g., fence breach detection)
         eventPublisher.publishEvent(new GpsLogUpdatedEvent(
-                deviceId, latitude, longitude, recordedAt,
+                deviceId, latitude, longitude, accuracy, recordedAt,
                 source != null ? source.name() : null));
 
         return GpsLogDto.from(saved);

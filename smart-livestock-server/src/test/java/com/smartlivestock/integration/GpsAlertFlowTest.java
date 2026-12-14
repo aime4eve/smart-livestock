@@ -67,7 +67,8 @@ class GpsAlertFlowTest {
                 List.of(legacyEngine),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.application.signal.SignalLocationProjectionService.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository.class),
-                profiles);
+                profiles,
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository.class));
     }
 
     private String gpsMessage(Long deviceId, String lat, String lon) {

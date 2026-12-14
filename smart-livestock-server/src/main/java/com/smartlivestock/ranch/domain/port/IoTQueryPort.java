@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.domain.port;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.MotionEvidence;
 import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.port.dto.TrackerCandidate;
@@ -77,6 +78,13 @@ public interface IoTQueryPort {
      */
     List<java.math.BigDecimal> findGpsAccuraciesByLivestockIds(
             List<Long> livestockIds, Instant from, Instant to);
+
+    /**
+     * Static-drift evidence at one report time: the frame's step count and
+     * acceleration magnitude plus how many recent frames look at rest.
+     * Empty when the telemetry frame is not available for that exact time.
+     */
+    Optional<MotionEvidence> findMotionEvidence(Long deviceId, Instant reportTime, int recentFrames);
 
     /**
      * Raw GPS points of one livestock inside [from, to] — used by the

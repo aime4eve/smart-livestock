@@ -48,6 +48,14 @@ public class JpaDeviceTelemetryLogRepositoryImpl implements DeviceTelemetryLogRe
     }
 
     @Override
+    public List<DeviceTelemetryLog> findRecentByDeviceId(Long deviceId, Instant atOrBefore, int limit) {
+        return springDataRepo.findRecentByDeviceId(deviceId, atOrBefore, PageRequest.of(0, limit))
+                .stream()
+                .map(DeviceTelemetryLogMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public Optional<DeviceTelemetryLog> findLatestStepNumberByDeviceIdAndReportTimeBefore(
             Long deviceId, Instant reportTime) {
         return springDataRepo.findLatestStepNumberByDeviceIdAndReportTimeBefore(

@@ -2,11 +2,13 @@ package com.smartlivestock.ranch.infrastructure.acl;
 
 import com.smartlivestock.iot.application.DeviceApplicationService;
 import com.smartlivestock.iot.domain.model.Device;
+import com.smartlivestock.iot.domain.model.DeviceTelemetryLog;
 import com.smartlivestock.iot.domain.model.GpsLog;
 import com.smartlivestock.iot.domain.model.Installation;
 import com.smartlivestock.iot.domain.model.DeviceStatus;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
+import com.smartlivestock.iot.domain.repository.DeviceTelemetryLogRepository;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -14,6 +16,7 @@ import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.MotionEvidence;
 import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.port.dto.TrackerCandidate;
@@ -38,17 +41,20 @@ public class IoTQueryPortImpl implements IoTQueryPort {
     private final DeviceApplicationService deviceApplicationService;
     private final GpsLogRepository gpsLogRepository;
     private final LivestockRepository livestockRepository;
+    private final DeviceTelemetryLogRepository telemetryLogRepository;
 
     public IoTQueryPortImpl(DeviceRepository deviceRepository,
                              InstallationRepository installationRepository,
                              DeviceApplicationService deviceApplicationService,
                              GpsLogRepository gpsLogRepository,
-                             LivestockRepository livestockRepository) {
+                             LivestockRepository livestockRepository,
+                             DeviceTelemetryLogRepository telemetryLogRepository) {
         this.deviceRepository = deviceRepository;
         this.installationRepository = installationRepository;
         this.deviceApplicationService = deviceApplicationService;
         this.gpsLogRepository = gpsLogRepository;
         this.livestockRepository = livestockRepository;
+        this.telemetryLogRepository = telemetryLogRepository;
     }
 
     @Override
@@ -246,6 +252,44 @@ public class IoTQueryPortImpl implements IoTQueryPort {
             return List.of();
         }
         return gpsLogRepository.findAccuraciesByDeviceIds(deviceIds, from, to);
+    }
+
+    @Override
+    public Optional<MotionEvidence> findMotionEvidence(Long deviceId, Instant reportTime, int recentFrames) {
+        if (deviceId == null || reportTime == null || recentFrames <= 0) {
+            return Optional.empty();
+        }
+        List<DeviceTelemetryLog> frames =
+                telemetryLogRepository.findRecentByDeviceId(deviceId, reportTime, recentFrames);
+        if (frames.isEmpty()
+                || Math.abs(java.time.Duration.between(
+                        frames.get(0).getReportTime(), reportTime).getSeconds()) > 2) {
+            // The event must describe the frame that just landed. Timestamps
+            // cross a DB/MQ round trip (nanos vs micros), so allow 2 seconds;
+            // a missing match means telemetry was not committed or was deduped.
+            return Optional.empty();
+        }
+        DeviceTelemetryLog current = frames.get(0);
+        int restFrames = 0;
+        for (DeviceTelemetryLog frame : frames) {
+            if (isRestFrame(frame)) {
+                restFrames++;
+            }
+        }
+        return Optional.of(new MotionEvidence(
+                current.getStepNumber(),
+                current.getAccelMagnitudeG(),
+                restFrames,
+                frames.size()));
+    }
+
+    private static boolean isRestFrame(DeviceTelemetryLog frame) {
+        if (frame.getStepNumber() == null || frame.getStepNumber() != 0
+                || frame.getAccelMagnitudeG() == null) {
+            return false;
+        }
+        double g = frame.getAccelMagnitudeG().doubleValue();
+        return g >= 0.7 && g <= 1.3;
     }
 
     @Override
