@@ -13,6 +13,7 @@ import com.smartlivestock.ranch.domain.repository.TileRegionRepository;
 import com.smartlivestock.ranch.domain.repository.TileDownloadLogRepository;
 import com.smartlivestock.ranch.domain.service.TileCoverageCalculator;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,7 @@ class TileIntegrationTest {
     @Mock private TileGenerationTaskRepository tileGenerationTaskRepository;
     @Mock private FarmTileTaskRepository farmTileTaskRepository;
     @Mock private TileDownloadLogRepository tileDownloadLogRepository;
+    @Mock private IdentityQueryPort identityQueryPort;
 
     private TileAdminService tileAdminService;
     private TileCoverageCalculator coverageCalculator;
@@ -46,7 +48,7 @@ class TileIntegrationTest {
         coverageCalculator = new TileCoverageCalculator();
         tileAdminService = new TileAdminService(
             tileRegionRepository, tileGenerationTaskRepository,
-            farmTileTaskRepository, tileDownloadLogRepository);
+            farmTileTaskRepository, tileDownloadLogRepository, identityQueryPort);
     }
 
     @Test

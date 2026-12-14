@@ -1,7 +1,7 @@
 package com.smartlivestock.ranch.interfaces;
 
 import com.smartlivestock.ranch.application.TileAdminService;
-import com.smartlivestock.ranch.application.dto.FarmTileStatusDto;
+import com.smartlivestock.ranch.application.dto.FarmTileAssignmentDto;
 import com.smartlivestock.ranch.application.dto.TileGenerationTaskDto;
 import com.smartlivestock.ranch.application.dto.TileRegionDto;
 import com.smartlivestock.shared.common.ApiResponse;
@@ -85,8 +85,8 @@ public class TileAdminController {
     }
 
     @GetMapping("/farm-tasks")
-    public ResponseEntity<ApiResponse<List<FarmTileStatusDto>>> listFarmTasks() {
-        List<FarmTileStatusDto> allStatuses = tileAdminService.listFarmTileStatuses();
-        return ResponseEntity.ok(ApiResponse.ok(allStatuses));
+    public ResponseEntity<ApiResponse<List<FarmTileAssignmentDto>>> listFarmTasks() {
+        List<FarmTileAssignmentDto> assignments = tileAdminService.listFarmTileAssignments();
+        return ResponseEntity.ok(ApiResponse.ok(assignments));
     }
 }
