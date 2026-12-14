@@ -44,7 +44,9 @@ public class SiteController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    // WORKER reads site monitoring (#124): the fence tab shows the site cards
+    // and zone rows read-only for workers. Writes stay owner/b2b.
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
     public ResponseEntity<ApiResponse<List<SiteSummaryDto>>> listSites(@PathVariable Long farmId) {
         verifyFarmOwnership(farmId);
         return ResponseEntity.ok(ApiResponse.ok(siteApplicationService.listSites(farmId)));
@@ -99,7 +101,8 @@ public class SiteController {
     }
 
     @GetMapping("/{siteId}")
-    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    // Read-only detail for workers — same rationale as listSites (#124).
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
     public ResponseEntity<ApiResponse<SiteDetailDto>> getSite(@PathVariable Long farmId,
                                                               @PathVariable Long siteId) {
         verifyFarmOwnership(farmId);
@@ -108,7 +111,8 @@ public class SiteController {
     }
 
     @GetMapping("/{siteId}/adjacency")
-    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
+    // Read-only adjacency for workers — same rationale as listSites (#124).
+    @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN', 'WORKER')")
     public ResponseEntity<ApiResponse<List<SiteSummaryDto>>> listAdjacency(@PathVariable Long farmId,
                                                                            @PathVariable Long siteId) {
         verifyFarmOwnership(farmId);
