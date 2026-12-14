@@ -131,13 +131,18 @@ services:
     build:
       context: .
       dockerfile: infrastructure/nginx/Dockerfile
+      args:
+        # Baked into the 308 target so intranet http redirects land on the
+        # real https port (#81 follow-up; snap docker cannot bind-mount
+        # host paths, hence build-time substitution over a mounted conf).
+        REDIRECT_HTTPS_PORT: "19443"
     volumes:
       # Self-signed intranet TLS cert (Issue #81). deploy.sh injects the PEMs
       # into this named volume via docker cp — snap docker cannot bind-mount
       # host paths (they materialize as empty dirs, 2026-12-13 incident).
       - sl-dev-nginx-certs:/etc/nginx/certs:ro
     ports:
-      # Port 80 now only 308-redirects to HTTPS — no plaintext traffic.
+      # Port 80: public entry serves; direct intranet hits 308 to https:19443.
       - "19080:80"
       - "19443:443"
     depends_on:
