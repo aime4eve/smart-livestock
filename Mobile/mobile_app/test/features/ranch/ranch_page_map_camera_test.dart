@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -14,6 +15,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:hkt_livestock_agentic/app/session/app_session.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
+import 'package:hkt_livestock_agentic/core/map/coord_transform.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_models.dart';
 import 'package:hkt_livestock_agentic/core/sync/signal_store.dart';
@@ -266,7 +268,7 @@ void main() {
   }
 
   testWidgets(
-      'map-tap selection fits the fence; blank tap restores the whole farm (#59)',
+      'real gesture chain: polygon tap selects+fits; blank miss restores (#59)',
       (tester) async {
     Future<void> settle() async {
       for (var i = 0; i < 4; i++) {
@@ -302,19 +304,45 @@ void main() {
 
     await pumpRanchPage(tester);
 
-    // Selection through the map hit pipeline (the surviving entry after the
-    // site-monitoring rework removed the list-row selection): fitCamera
-    // aims at the selected fence and South Pasture (~5 km away) leaves the
-    // viewport, so the whole-farm assertion below can only pass if the
-    // camera actually moves back.
-    final state = tester.state(find.byType(RanchPage));
-    (state as dynamic).debugHandlePolygonHit(hitFenceId: '7');
+    // Select North Pasture by tapping the painted polygon — the real
+    // gesture chain (pointer down runs the layer hit test, which sets the
+    // hitNotifier and drives the same pipeline the deployed build uses).
+    // The painted polygon follows the tile datum: under AMap probing the
+    // vertices are GCJ-02, so aim the camera and the tap at the GCJ centre
+    // (the widget centre — the camera is moved there first), otherwise the
+    // tap lands on the raw-WGS position and misses the painted ring.
+    const northCenterWgs = LatLng(28.005, 112.0033);
+    final northCenterGcj = CoordTransform.wgs84ToGcj02(northCenterWgs);
+    final mapController = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!;
+    mapController.move(northCenterGcj, 15);
     await settle();
+    // The camera centre now sits on the painted polygon centre; its global
+    // position is the map viewport centre (below the app bar).
+    final mapRender = tester.renderObject<RenderBox>(
+      find.byWidgetPredicate((w) => w is FlutterMap),
+    );
+    final centreGlobal = mapRender.localToGlobal(
+      Offset(mapRender.size.width / 2, mapRender.size.height / 2),
+    );
+    expect(
+      centreGlobal.dy,
+      inInclusiveRange(70, 780),
+      reason: 'fence centre must sit above the bottom sheet',
+    );
+    await tester.tapAt(centreGlobal);
+    await settle();
+
     expect(
       selectionVisible(tester),
       isTrue,
-      reason: 'polygon hit must select the fence',
+      reason: 'tapping the painted fence polygon must select it',
     );
+
+    // The selection fit must take South Pasture (~5 km away) out of the
+    // visible area, so the whole-farm assertion can only pass if the camera
+    // actually moves back.
     final cameraAfterSelect = tester
         .widget<FlutterMap>(find.byType(FlutterMap))
         .mapController!
@@ -328,14 +356,18 @@ void main() {
       reason: 'selection fit must take South Pasture out of the visible area',
     );
 
-    // Blank tap path A — real gesture through the map-level onTap: after
-    // the double-tap detection window has passed (runAsync advances the
-    // real wall clock), a blank tap must clear the selection AND restore
-    // the whole-farm view (d29c0169).
+    // Blank tap after the double-tap window: the fitted polygon fills the
+    // viewport, so aim ABOVE its top edge (centre minus the fitted half
+    // height plus margin) where the hit test provably misses. The painter's
+    // hitNotifier then flips from the fence value to null — a real
+    // ValueNotifier change, so the miss branch fires, clearing the
+    // selection and restoring the whole-farm view.
     await tester.runAsync(
       () => Future.delayed(const Duration(milliseconds: 200)),
     );
-    await tester.tapAt(const Offset(215, 500));
+    // Livestock markers sit inside the fence; the map's top-left corner is
+    // clear of both the painted polygon and any marker gesture layer.
+    await tester.tapAt(const Offset(100, 150));
     await settle();
 
     expect(
@@ -344,23 +376,105 @@ void main() {
       reason: 'tapping blank must clear the selection',
     );
     expectWholeFarmVisible();
+  });
 
-    // Blank tap path B — the hitNotifier miss itself (the fix under test):
-    // the layer hit test runs at pointer-down, ahead of the tap
-    // recognizer's double-tap window, so the restore must fire even when
-    // the tap lands inside that window (the natural "select, then tap
-    // away" rhythm that used to leave the camera parked).
+  testWidgets(
+      'hit pipeline state machine: hit keeps, miss clears and restores (#59)',
+      (tester) async {
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+    }
+
+    void expectWholeFarmVisible() {
+      final camera = tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .mapController!
+          .camera;
+      final polygons = mainFenceLayer(tester).polygons;
+      expect(polygons, hasLength(2));
+      for (final polygon in polygons) {
+        for (final vertex in polygon.points) {
+          final screen = camera.latLngToScreenOffset(vertex);
+          expect(
+            screen.dy,
+            inInclusiveRange(47, 825),
+            reason: 'whole-farm view: ${polygon.hitValue ?? 'band'} vertex '
+                'must sit above the bottom sheet',
+          );
+          expect(
+            screen.dx,
+            inInclusiveRange(47, 383),
+            reason: 'whole-farm view: ${polygon.hitValue ?? 'band'} vertex '
+                'must respect the horizontal padding',
+          );
+        }
+      }
+    }
+
+    await pumpRanchPage(tester);
+    final state = tester.state(find.byType(RanchPage));
+
+    // Hit: select + fit.
     (state as dynamic).debugHandlePolygonHit(hitFenceId: '7');
     await settle();
     expect(selectionVisible(tester), isTrue);
 
+    // Miss: clear + restore.
     (state as dynamic).debugHandlePolygonHit(hitFenceId: null);
     await settle();
+    expect(selectionVisible(tester), isFalse);
+    expectWholeFarmVisible();
 
+    // Re-hit, then repeat-hit the SAME fence: the selection must survive
+    // (the hit stamps a fresh _lastFenceTapAt, and the delayed onTap that
+    // follows is short-circuited by the recentFenceTap guard — deployed
+    // round 2 proved the 80 ms wall-clock guard expired before that
+    // callback ran, letting the selecting tap self-deselect).
+    (state as dynamic).debugHandlePolygonHit(hitFenceId: '7');
+    await settle();
+    (state as dynamic).debugHandlePolygonHit(hitFenceId: '7');
+    await settle();
+    expect(
+      selectionVisible(tester),
+      isTrue,
+      reason: 'repeat-hitting the selected fence must keep it selected',
+    );
+
+    // The decisive guard assertion: a real blank tap arriving while the
+    // recentFenceTap window still covers the selecting hit must NOT
+    // self-deselect. flutter_map's single-tap callback lands ~300 ms after
+    // the hit (double-tap window); with the old 80 ms wall-clock guard the
+    // window had already expired at that moment, so the selecting tap's own
+    // delayed onTap cleared the selection — the deployed failure. The hit
+    // pipeline does not touch the hitNotifier here (value stays null, no
+    // miss notification), so this blank tap is only seen by the onTap path,
+    // whose guard must hold.
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.tapAt(const Offset(100, 150));
+    await settle();
+    expect(
+      selectionVisible(tester),
+      isTrue,
+      reason: 'a blank tap inside the recent-hit window must not '
+          'self-deselect the fence (recentFenceTap guard)',
+    );
+
+    // Once the window has passed, the same blank tap deselects and restores
+    // (the hitNotifier flips null -> fence -> null across the two hits, so
+    // the miss notification is delivered this time).
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 800)),
+    );
+    await tester.tapAt(const Offset(100, 150));
+    await settle();
     expect(
       selectionVisible(tester),
       isFalse,
-      reason: 'a blank-tap miss must clear the selection',
+      reason: 'a blank tap after the window must clear the selection',
     );
     expectWholeFarmVisible();
   });
