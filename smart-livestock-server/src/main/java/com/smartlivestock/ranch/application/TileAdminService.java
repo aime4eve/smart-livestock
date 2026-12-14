@@ -1,5 +1,6 @@
 package com.smartlivestock.ranch.application;
 
+import com.smartlivestock.ranch.application.dto.FarmTileAssignmentDto;
 import com.smartlivestock.ranch.application.dto.FarmTileStatusDto;
 import com.smartlivestock.ranch.application.dto.TileGenerationTaskDto;
 import com.smartlivestock.ranch.application.dto.TileRegionDto;
@@ -7,6 +8,8 @@ import com.smartlivestock.ranch.application.dto.TileSourceDto;
 import com.smartlivestock.ranch.domain.model.FarmTileTask;
 import com.smartlivestock.ranch.domain.model.TileGenerationTask;
 import com.smartlivestock.ranch.domain.model.TileRegion;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.repository.FarmTileTaskRepository;
 import com.smartlivestock.ranch.domain.repository.TileGenerationTaskRepository;
 import com.smartlivestock.ranch.domain.repository.TileDownloadLogRepository;
@@ -28,6 +31,7 @@ public class TileAdminService {
     private final TileGenerationTaskRepository tileGenerationTaskRepository;
     private final FarmTileTaskRepository farmTileTaskRepository;
     private final TileDownloadLogRepository tileDownloadLogRepository;
+    private final IdentityQueryPort identityQueryPort;
 
     @Value("${app.tile-server.base-url:http://172.22.1.123:18080}")
     private String tileServerBaseUrl;
@@ -101,7 +105,8 @@ public class TileAdminService {
             tileGenerationTaskRepository.save(genTask);
 
             List<FarmTileStatusDto.RegionStatus> regions = List.of();
-            return new FarmTileStatusDto(farmId, regions, coverageRatio, coverageRatio < 0.3);
+            return new FarmTileStatusDto(farmId, farmNameOf(farmId), regions,
+                    coverageRatio, coverageRatio < 0.3);
         }
 
         for (TileRegion region : intersecting) {
@@ -119,7 +124,8 @@ public class TileAdminService {
                         r.getId(), r.getName(), r.getStatus(), r.getFileSize(), r.getFileName(), r.getMd5()))
                 .toList();
 
-        return new FarmTileStatusDto(farmId, regionStatuses, coverageRatio, coverageWarning);
+        return new FarmTileStatusDto(farmId, farmNameOf(farmId), regionStatuses,
+                coverageRatio, coverageWarning);
     }
 
     /**
@@ -183,38 +189,57 @@ public class TileAdminService {
                                 taskByRegion.containsKey(r.regionId()) ? 0 : 1)
                         .thenComparing(FarmTileStatusDto.RegionStatus::regionName))
                 .toList();
-        return new FarmTileStatusDto(farmId, regionStatuses, 0, false);
+        return new FarmTileStatusDto(farmId, farmNameOf(farmId), regionStatuses, 0, false);
     }
 
+    /**
+     * 管理端「牧场分配」视图（议题 #113）：farm_tile_task 的扁平明细行——每行一个
+     * 牧场×区域瓦片关联，键位（farmName/tileStatus/regionName/lastDownloadAt）直接
+     * 对齐前端 tile_admin_api_repository 的顶层解析，页面无需前端配套改动即可渲染。
+     */
     @Transactional(readOnly = true)
-    public List<FarmTileStatusDto> listFarmTileStatuses() {
-        List<Long> farmIds = farmTileTaskRepository.findAllDistinctFarmIds();
-        return farmIds.stream()
-                .map(this::getLinkedFarmTileStatus)
-                .filter(s -> !s.regions().isEmpty())
-                .toList();
-    }
-
-    /** Admin view: only the regions linked to the farm (old semantics). */
-    @Transactional(readOnly = true)
-    public FarmTileStatusDto getLinkedFarmTileStatus(Long farmId) {
-        List<FarmTileTask> tasks = farmTileTaskRepository.findByFarmId(farmId);
+    public List<FarmTileAssignmentDto> listFarmTileAssignments() {
+        List<FarmTileTask> tasks = farmTileTaskRepository.findAll();
+        java.util.Map<Long, String> farmNames = tasks.stream()
+                .map(FarmTileTask::getFarmId)
+                .distinct()
+                .collect(java.util.stream.Collectors.toMap(f -> f, this::farmNameOf, (a, b) -> a));
         List<Long> regionIds = tasks.stream().map(FarmTileTask::getRegionId).toList();
         java.util.Map<Long, TileRegion> regionMap = tileRegionRepository.findAllByIds(regionIds).stream()
                 .collect(java.util.stream.Collectors.toMap(TileRegion::getId, r -> r));
-        List<FarmTileStatusDto.RegionStatus> regions = tasks.stream()
+        return tasks.stream()
                 .map(t -> {
                     TileRegion region = regionMap.get(t.getRegionId());
-                    return new FarmTileStatusDto.RegionStatus(
-                            t.getRegionId(),
-                            region != null ? region.getName() : "unknown",
+                    return new FarmTileAssignmentDto(
+                            t.getFarmId(),
+                            farmNames.get(t.getFarmId()),
                             t.getStatus(),
-                            t.getFileSize(),
-                            region != null ? region.getFileName() : null,
-                            region != null ? region.getMd5() : null);
+                            region != null ? region.getName() : "unknown",
+                            latestDownloadAtOf(t.getId()));
                 })
+                .sorted(java.util.Comparator
+                        .comparing(FarmTileAssignmentDto::farmName,
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                        .thenComparing(FarmTileAssignmentDto::regionName,
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
                 .toList();
-        return new FarmTileStatusDto(farmId, regions, 0, false);
+    }
+
+    /** 该瓦片关联最近一次下载时间（优先完成时间，中断取开始时间），无日志时 null。 */
+    private String latestDownloadAtOf(Long farmTileTaskId) {
+        return tileDownloadLogRepository.findByFarmTileTaskId(farmTileTaskId).stream()
+                .map(l -> l.getFinishedAt() != null ? l.getFinishedAt() : l.getStartedAt())
+                .filter(java.util.Objects::nonNull)
+                .max(Instant::compareTo)
+                .map(Instant::toString)
+                .orElse(null);
+    }
+
+    /** 牧场名经 identity ACL 端口查询；牧场已删等缺失场景返回 null，由前端兜底。 */
+    private String farmNameOf(Long farmId) {
+        return identityQueryPort.findFarmById(farmId)
+                .map(FarmInfo::name)
+                .orElse(null);
     }
 
     @Transactional(readOnly = true)

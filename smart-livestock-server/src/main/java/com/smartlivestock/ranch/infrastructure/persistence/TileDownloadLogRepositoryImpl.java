@@ -21,4 +21,9 @@ public class TileDownloadLogRepositoryImpl implements TileDownloadLogRepository 
     public List<TileDownloadLog> findByUserId(Long userId) {
         return springDataRepo.findByUserId(userId).stream().map(TileDownloadLogMapper::toDomain).toList();
     }
+    @Override
+    public List<TileDownloadLog> findByFarmTileTaskId(Long farmTileTaskId) {
+        return springDataRepo.findByFarmTileTaskId(farmTileTaskId).stream()
+                .map(TileDownloadLogMapper::toDomain).toList();
+    }
 }

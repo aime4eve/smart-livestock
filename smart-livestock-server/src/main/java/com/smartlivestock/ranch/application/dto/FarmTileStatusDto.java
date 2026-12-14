@@ -4,6 +4,7 @@ import java.util.List;
 
 public record FarmTileStatusDto(
         Long farmId,
+        String farmName,
         List<RegionStatus> regions,
         double coverageRatio,
         boolean coverageWarning
