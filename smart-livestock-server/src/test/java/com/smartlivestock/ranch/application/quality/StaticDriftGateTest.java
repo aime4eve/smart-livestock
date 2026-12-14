@@ -69,6 +69,32 @@ class StaticDriftGateTest {
     }
 
     @Test
+    void stableWindow_suppressesHundredMetreSpike() {
+        WindowedMotionClassifier.Result window = new WindowedMotionClassifier.Result(
+                WindowedMotionClassifier.State.UNKNOWN, 12.0, 101.0, 12, 100);
+
+        StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
+                evidence(0, "1.06", 5), new BigDecimal("92.69"), 101.4, 3, window);
+
+        assertTrue(decision.windowAvailable());
+        assertTrue(decision.windowStable());
+        assertTrue(decision.suppress());
+    }
+
+    @Test
+    void unstableWindow_vetoesSuppression() {
+        WindowedMotionClassifier.Result window = new WindowedMotionClassifier.Result(
+                WindowedMotionClassifier.State.MOVING, 120.0, 5.0, 12, 100);
+
+        StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
+                evidence(0, "1.06", 5), new BigDecimal("92.69"), 101.4, 3, window);
+
+        assertTrue(decision.windowAvailable());
+        assertFalse(decision.windowStable());
+        assertFalse(decision.suppress());
+    }
+
+    @Test
     void nullQualityFallsBackToThirtyMetreDefault() {
         StaticDriftGate.Decision inside = StaticDriftGate.evaluate(
                 evidence(0, "1.06", 5), null, 44.0, 3);

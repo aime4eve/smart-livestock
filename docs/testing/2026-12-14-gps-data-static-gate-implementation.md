@@ -136,7 +136,8 @@ BUILD SUCCESSFUL
 - 短长中位距 > 40 m 且持续 20 分钟 → MOVING；≤ 40 m 且当前帧靠近短窗中位 → STATIONARY；其余 UNKNOWN；
 - 单帧 100 m 跳点不会移动中位，也不会被误判为 MOVING；
 - 纯函数单测 5/5（静止、持续位移、短时位移、样本不足、空输入）；
-- 消费者新增 smartlivestock.gps.window-motion.shadow-enabled，默认 false，仅记录 audit.gps.windowMotion，不改变告警。
+- 消费者新增 smartlivestock.gps.window-motion.enabled，默认 true；只有“步数 0 + 加速度静息 + 位移 >=30m”的可疑帧才查 26h 窗口，记录 audit.gps.windowMotion；
+- 窗口中位已接入 StaticDriftGate：窗口可用且短长中位距 >40m 时，否决静止漂移抑制；窗口稳定时才允许抑制。
 
 ## 6. 当前边界
 
