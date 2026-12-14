@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
@@ -74,10 +76,16 @@ class SiteGroupCard extends StatelessWidget {
     super.key,
     required this.summary,
     this.detail,
+    this.activeAlertsByFence = const {},
   });
 
   final SiteSummary summary;
   final SiteDetail? detail;
+
+  /// GitLab #34: active fence alerts per fence id. A zone row with a
+  /// non-zero count renders a tappable badge that opens the alert center
+  /// filtered to that fence (available to every role, read-only).
+  final Map<String, int> activeAlertsByFence;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +198,11 @@ class SiteGroupCard extends StatelessWidget {
               ),
             )
           else
-            for (final zone in zones) _ZoneRow(zone: zone),
+            for (final zone in zones)
+              _ZoneRow(
+                zone: zone,
+                activeAlerts: activeAlertsByFence[zone.fenceId] ?? 0,
+              ),
         ],
       ),
     );
@@ -206,9 +218,15 @@ class SiteGroupCard extends StatelessWidget {
 }
 
 class _ZoneRow extends StatelessWidget {
-  const _ZoneRow({required this.zone});
+  const _ZoneRow({
+    required this.zone,
+    this.activeAlerts = 0,
+  });
 
   final SiteGeometry zone;
+
+  /// Active fence alerts on this zone's fence (GitLab #34).
+  final int activeAlerts;
 
   @override
   Widget build(BuildContext context) {
@@ -238,6 +256,33 @@ class _ZoneRow extends StatelessWidget {
               ],
             ),
           ),
+          // GitLab #34: restore the fence-alert entry lost in the site
+          // monitoring rework — a count>0 badge taps through to the alert
+          // center filtered by this fence. Read-only, every role.
+          if (activeAlerts > 0)
+            GestureDetector(
+              key: ValueKey('site-zone-alert-badge-${zone.fenceId}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.push(
+                '${AppRoute.alerts.path}?asset=fence&fenceId=${zone.fenceId}&source=fence',
+              ),
+              child: Container(
+                margin: const EdgeInsets.only(left: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.danger.withValues(alpha: 0.1),
+                  borderRadius: AppRadius.pillAll,
+                ),
+                child: Text(
+                  '⚠ ${l10n.alertFenceAlertCount(activeAlerts)}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.danger,
+                      ),
+                ),
+              ),
+            ),
+          const SizedBox(width: 4),
           ZoneModeBadge(mode: zone.mode),
         ],
       ),
