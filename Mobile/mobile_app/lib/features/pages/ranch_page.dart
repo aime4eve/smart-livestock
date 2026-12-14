@@ -2125,9 +2125,21 @@ class _RanchPageState extends ConsumerState<RanchPage>
     // Taps on a fence polygon also arrive here (the polygon hitNotifier does
     // not consume the event) — skip the deselect when a fence was just hit
     // so the two notifications cannot cancel each other regardless of order.
+    // The single-tap callback arrives AFTER flutter_map's double-tap
+    // detection window (positioned_tap_detector_2 holds it ~300 ms before
+    // deciding tap vs double-tap). An 80 ms wall-clock guard expired before
+    // the callback ever ran, so the delayed onTap of the very tap that had
+    // just selected a fence cleared the selection again and restored the
+    // whole-farm view — the selection could never survive, and every later
+    // blank tap was a no-op on an already-deselected map (deployed-build
+    // verification 2026-12-14, second round). Cover the full window: the
+    // hit pipeline stamps _lastFenceTapAt on every hit (including repeat
+    // taps on the selected fence), and blank-tap deselects are handled by
+    // the hitNotifier miss branch at pointer-down, so widening this guard
+    // costs nothing.
     final recentFenceTap = _lastFenceTapAt != null &&
         DateTime.now().difference(_lastFenceTapAt!) <
-            const Duration(milliseconds: 80);
+            const Duration(milliseconds: 700);
     if (recentFenceTap) return;
     final hadSelection = _selectedFenceId != null;
     setState(() {
