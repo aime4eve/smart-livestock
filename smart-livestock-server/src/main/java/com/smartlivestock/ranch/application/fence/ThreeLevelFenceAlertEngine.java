@@ -118,6 +118,9 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         if (from == null || to == null) {
             return;
         }
+        if (!exitConfirmed(context, fence, from, to)) {
+            return;
+        }
         FenceStateMachine.Decision decision = stateMachine.decide(
                 from, to, boundary, fence.isAlertOnExit());
         if (!decision.toResolve().isEmpty()) {
@@ -238,6 +241,11 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 .filter(candidate -> Objects.equals(candidate.getId(), decision.fenceId()))
                 .findFirst()
                 .orElse(null);
+        if (fence != null && decision.phase() != null
+                && !exitConfirmed(context, fence,
+                        stateAt(fence, context.previous()), decision.phase())) {
+            return;
+        }
         if (fence == null || decision.phase() == null) {
             lifecycleService.resolveAggregates(
                     context.livestock().getId(), FenceAlertKeys.AGGREGATE,
@@ -386,6 +394,48 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             return FenceState.SAFE;
         }
         return classifier.classify(distance.signedDistance(), fence.getBufferDistance());
+    }
+
+    /**
+     * P1.6 E-aware exit confirmation: an inside -> outside transition needs
+     * both a distance beyond the device's own error envelope and a second
+     * consecutive raw frame outside. A single 3 m flap or a one-frame spike
+     * cannot open an exit episode on its own.
+     */
+    static final double MIN_EXIT_METERS = 10.0;
+
+    private boolean exitConfirmed(FenceAlertContext context, Fence fence,
+                                  FenceState from, FenceState to) {
+        if (to != FenceState.JUST_LEFT && to != FenceState.FAR) {
+            return true;
+        }
+        if (context.previousRaw() == null) {
+            // Legacy/test contexts and the first fix carry no raw predecessor;
+            // the consumer always supplies it for live frames.
+            return true;
+        }
+        if (from == FenceState.JUST_LEFT || from == FenceState.FAR) {
+            // Already outside on the previous credible fix: not a new exit.
+            return true;
+        }
+        SignedDistanceService.FenceDistance distance =
+                signedDistanceService.evaluate(fence, context.position());
+        if (!distance.valid()) {
+            return false;
+        }
+        double excursion = Math.abs(distance.signedDistance());
+        double deviceE = 0;
+        QualityEstimate estimate = qualityProvider.estimate(context.deviceId());
+        if (estimate != null && estimate.eMeters() != null) {
+            deviceE = estimate.eMeters().doubleValue();
+        }
+        double accuracy = context.accuracy() == null ? 0 : context.accuracy().doubleValue();
+        double threshold = Math.max(MIN_EXIT_METERS, Math.max(deviceE, accuracy));
+        if (excursion <= threshold) {
+            return false;
+        }
+        FenceState previousRawState = stateAt(fence, context.previousRaw());
+        return previousRawState == FenceState.JUST_LEFT || previousRawState == FenceState.FAR;
     }
 
     private String messageKey(Fence fence, FenceState phase) {
