@@ -471,6 +471,14 @@ class LivestockDetailSheet extends StatelessWidget {
       'CALVING_WARNING' => l10n.alertTypeCalvingWarning,
       'EPIDEMIC' => l10n.alertTypeEpidemic,
       'AI_ANOMALY' => l10n.alertTypeAiAnomaly,
+      // GitLab #101: device-originated primary alerts were falling through
+      // the switch and leaking the raw enum (DEVICE_OFFLINE) into the health
+      // card, untranslated in both locales. Map every device type the
+      // backend can put into primaryAlert.
+      'DEVICE_OFFLINE' => l10n.highfiStateOffline,
+      'DEVICE_TAMPER' => l10n.alertTypeDeviceTamper,
+      'DEVICE_LOW_BATTERY' => l10n.alertTypeDeviceLowBattery,
+      'DEVICE_CLOCK_ABNORMAL' => l10n.alertTypeDeviceClockAbnormal,
       _ => alert,
     };
   }

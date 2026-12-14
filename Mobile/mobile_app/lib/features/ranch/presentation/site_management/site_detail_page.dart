@@ -676,9 +676,25 @@ class _ZonesSection extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           if (detail.zones.isEmpty)
-            Text(
-              l10n.fenceSiteZoneEmpty,
-              style: Theme.of(context).textTheme.bodySmall,
+            // GitLab #115: mounts the O8 copy fenceBoundaryNoZonesShort as
+            // the empty-state headline; the pre-existing guidance line
+            // (fenceSiteZoneEmpty) stays as the secondary explanation.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.fenceBoundaryNoZonesShort,
+                  key: const ValueKey('site-detail-zones-empty'),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.fenceSiteZoneEmpty,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             )
           else
             for (final zone in detail.zones)

@@ -85,8 +85,61 @@ class _RanchPageState extends ConsumerState<RanchPage>
     _lastFenceTapAt = DateTime.now();
     final fenceId = hits.hitValues.first;
     if (_selectedFenceId == fenceId) return;
-    setState(() => _selectedFenceId = fenceId);
+    setState(() {
+      _selectedFenceId = fenceId;
+      // GitLab #59 wiring: the site-monitoring rework removed the fence-list
+      // entry that carried the camera fit, leaving the map tap selection
+      // camera-less. Route the tap through the exact fit the
+      // onFenceSelected callback uses (c7228e8a, panel-aware padding
+      // included) so selecting from the map frames the fence too.
+      final fence = _mapFences.where((f) => f.id == fenceId).firstOrNull;
+      if (fence != null) {
+        _fitCameraToFence(fence, _mapShouldTransform);
+      }
+    });
   }
+
+  /// Map-layer inputs as of the latest build. The polygon tap listener is a
+  /// ValueNotifier callback with no build context, so it reads these to
+  /// resolve the tapped fence and the tile datum for the camera fit.
+  List<RanchFenceData> _mapFences = const [];
+  bool _mapShouldTransform = false;
+
+  /// Fits the camera to one fence (c7228e8a): bounds above the bottom
+  /// sheet when the ring is drawable, center-move for degenerate rings.
+  /// Shared by the fence-list selection callback and the map-tap selection
+  /// (GitLab #59 wiring) so both entries keep identical framing.
+  void _fitCameraToFence(RanchFenceData fence, bool shouldTransform) {
+    if (fence.points.length >= 3) {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(
+            fenceDisplayPoints(
+              fence.points,
+              gcjTiles: shouldTransform,
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            48,
+            48,
+            48,
+            _sheetOcclusionHeight(context) + 16,
+          ),
+          maxZoom: 16,
+        ),
+      );
+      return;
+    }
+    // Degenerate ring (< 3 vertices): center on it.
+    final center = fenceDisplayCenter(
+      fence.points,
+      gcjTiles: shouldTransform,
+    );
+    if (center != null) {
+      _mapController.move(center, 16.0);
+    }
+  }
+
   String? _centeredFarmId;
   int _sheetTab = 0; // 0=overview, 1=fence, 2=alerts
 
@@ -242,6 +295,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
         // same anchor precedent as fence_form_page NIX-237).
         : _shouldTransformAtFarmCenter();
     _centerOnFarmOnce(overview, activeFarmId, shouldTransform);
+    // Keep the tap-listener's view of the layer inputs current (GitLab #59
+    // wiring): assignments only — no rebuild loop.
+    _mapFences = fences;
+    _mapShouldTransform = shouldTransform;
 
     if (_selectedFenceId != null) {
       if (!_breathingController.isAnimating) {
@@ -659,38 +716,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
                           // polygon layer (GitLab #59): raw WGS-84 targets on
                           // GCJ-02 tiles land ~660 m away from the drawn fence.
                           if (fence != null && fence.points.isNotEmpty) {
-                            if (fence.points.length >= 3) {
-                              // Fit the fence into the area actually visible
-                              // above the bottom sheet (pad the bottom by the
-                              // current snap height so the sheet never hides
-                              // the selection).
-                              _mapController.fitCamera(
-                                CameraFit.bounds(
-                                  bounds: LatLngBounds.fromPoints(
-                                    fenceDisplayPoints(
-                                      fence.points,
-                                      gcjTiles: shouldTransform,
-                                    ),
-                                  ),
-                                  padding: EdgeInsets.fromLTRB(
-                                    48,
-                                    48,
-                                    48,
-                                    _sheetOcclusionHeight(context) + 16,
-                                  ),
-                                  maxZoom: 16,
-                                ),
-                              );
-                            } else {
-                              // Degenerate ring (< 3 vertices): center on it.
-                              final center = fenceDisplayCenter(
-                                fence.points,
-                                gcjTiles: shouldTransform,
-                              );
-                              if (center != null) {
-                                _mapController.move(center, 16.0);
-                              }
-                            }
+                            _fitCameraToFence(fence, shouldTransform);
                           }
                         } else if (hadSelection) {
                           // GitLab #59 acceptance: collapsing a selection

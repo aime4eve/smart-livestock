@@ -17,12 +17,18 @@ class SiteMonitorList extends ConsumerWidget {
     this.onManage,
     this.unassignedFences = 0,
     this.unassignedLivestock = 0,
+    this.activeAlertsByFence = const {},
   });
 
   final bool canManage;
   final VoidCallback? onManage;
   final int unassignedFences;
   final int unassignedLivestock;
+
+  /// GitLab #34: active fence alerts per fence id; a zone row with a
+  /// non-zero count shows a tappable badge into the fence-filtered
+  /// alert center.
+  final Map<String, int> activeAlertsByFence;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,6 +97,7 @@ class SiteMonitorList extends ConsumerWidget {
                   SiteGroupCard(
                     summary: site,
                     detail: data.detailOf(site.id),
+                    activeAlertsByFence: activeAlertsByFence,
                   ),
                 const SizedBox(height: 2),
                 Align(

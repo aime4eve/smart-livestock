@@ -216,6 +216,10 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
                 : null,
             unassignedFences: widget.outsideFenceCount,
             unassignedLivestock: widget.noGpsCount,
+            // GitLab #34: the per-fence active alert counts feed the zone-row
+            // badges, the only fence-alert entry that survived the site
+            // monitoring rework.
+            activeAlertsByFence: activeByFence,
           ),
           if (widget.noPositionCodes.isNotEmpty)
             Padding(

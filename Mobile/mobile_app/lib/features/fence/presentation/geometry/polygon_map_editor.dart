@@ -32,6 +32,7 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
     this.cornerLabel,
     this.showLegend = false,
     this.showLocateButton = false,
+    this.outsideVertices = const [],
   });
 
   final List<LatLng> points;
@@ -51,6 +52,13 @@ class PolygonMapEditor extends ConsumerStatefulWidget {
   /// precedent, incl. Web permission degradation to a toast).
   final bool showLocateButton;
 
+  /// GitLab #117: vertices of the zones that the revalidation flags as
+  /// falling outside the edited boundary. Rendered as red dots plus a
+  /// matching legend item, so "将越界" in the zone list is locatable on the
+  /// map. Read-only reference dots — they never replace the editable
+  /// vertices.
+  final List<LatLng> outsideVertices;
+
   @override
   ConsumerState<PolygonMapEditor> createState() => _PolygonMapEditorState();
 }
@@ -61,6 +69,7 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
   SmartTileProvider? _tileProvider;
   late List<LatLng> _screenPoints;
   List<LatLng>? _screenBoundary;
+  List<LatLng>? _screenOutside;
   int? _selectedIndex;
   bool _fitted = false;
 
@@ -81,6 +90,9 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
     super.initState();
     _screenPoints = [...widget.points];
     _screenBoundary = widget.boundary == null ? null : [...widget.boundary!];
+    _screenOutside = widget.outsideVertices.isEmpty
+        ? null
+        : [...widget.outsideVertices];
     _loadTiles();
   }
 
@@ -98,6 +110,14 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
           ? null
           : _toScreen(widget.boundary!);
     }
+    if (!_samePoints(
+      oldWidget.outsideVertices,
+      widget.outsideVertices,
+    )) {
+      _screenOutside = widget.outsideVertices.isEmpty
+          ? null
+          : _toScreen(widget.outsideVertices);
+    }
   }
 
   Future<void> _loadTiles() async {
@@ -106,20 +126,25 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
       onSourceChanged: () {
         if (!mounted) return;
         setState(() {
-          _screenPoints = _toScreen(widget.points);
-          _screenBoundary = widget.boundary == null
-              ? null
-              : _toScreen(widget.boundary!);
+          _syncScreenLists();
         });
       },
     );
     if (!mounted) return;
-    setState(() {
-      _screenPoints = _toScreen(widget.points);
-      _screenBoundary = widget.boundary == null
-          ? null
-          : _toScreen(widget.boundary!);
-    });
+    setState(_syncScreenLists);
+  }
+
+  /// Re-derives every screen-datum list from the widget inputs (WGS-84 in,
+  /// tile datum out). One place so the transform decision can never drift
+  /// between points/boundary/outside vertices.
+  void _syncScreenLists() {
+    _screenPoints = _toScreen(widget.points);
+    _screenBoundary = widget.boundary == null
+        ? null
+        : _toScreen(widget.boundary!);
+    _screenOutside = widget.outsideVertices.isEmpty
+        ? null
+        : _toScreen(widget.outsideVertices);
   }
 
   List<LatLng> _toScreen(List<LatLng> points) {
@@ -244,11 +269,15 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
   }
 
   void _reset() {
+    final l10n = AppLocalizations.of(context)!;
     setState(() {
       _screenPoints = _toScreen(widget.points);
       _selectedIndex = null;
     });
     _emit();
+    // GitLab #115: the reset semantics already worked (screen points snap
+    // back to the parent's draft) — only the completion toast was missing.
+    SiteToast.show(context, l10n.fenceBoundaryResetToast);
   }
 
   void _onVertexDrag(int index, Offset globalPosition) {
@@ -387,6 +416,40 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                               ),
                           ],
                         ),
+                        // GitLab #117: red dots on the zone vertices the
+                        // revalidation flagged as outside the boundary.
+                        // Read-only (no gesture child), so they can never
+                        // steal a tap from the editable vertices above.
+                        if (_screenOutside != null &&
+                            _screenOutside!.isNotEmpty)
+                          MarkerLayer(
+                            markers: [
+                              for (var i = 0;
+                                  i < _screenOutside!.length;
+                                  i++)
+                                Marker(
+                                  key: ValueKey('polygon-outside-vertex-$i'),
+                                  point: _screenOutside![i],
+                                  width: 32,
+                                  height: 32,
+                                  alignment: Alignment.center,
+                                  child: Center(
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.danger,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
@@ -438,11 +501,61 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                         color: Colors.white.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
-                        AppLocalizations.of(
-                          context,
-                        )!.fenceBoundaryLegendEditing,
-                        style: const TextStyle(fontSize: 10),
+                      // GitLab #117: when the boundary editor flags zone
+                      // vertices as outside, the legend grows the matching
+                      // "越界顶点" item so the red dots on the map read.
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.fenceBoundaryLegendEditing,
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            ],
+                          ),
+                          if (_screenOutside != null &&
+                              _screenOutside!.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.danger,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.fenceBoundaryLegendOutside,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.danger,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
