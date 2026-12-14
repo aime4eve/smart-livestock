@@ -43,11 +43,14 @@ class SiteManagementController extends FarmScopedAsyncNotifier<SiteManagementDat
     ref.watch(sessionControllerProvider.select((s) => s.accessToken));
     final role = ref.watch(sessionControllerProvider.select((s) => s.role));
     if (farmId == null) return const SiteManagementData.empty();
-    // Workers cannot read /sites (backend 403); skip the request so S1
-    // immediately shows the forbidden empty state instead of a spinner.
-    if (role != UserRole.owner && role != UserRole.b2bAdmin) {
-      return const SiteManagementData.empty();
-    }
+    // Workers read site monitoring too (#124): the backend allows WORKER on
+    // the GET endpoints, and the fence tab shows the site cards / zone rows
+    // read-only. Write actions stay owner/b2b — the read-only S1 surface
+    // never calls them, and the backend still 403s worker writes.
+    final canRead = role == UserRole.owner ||
+        role == UserRole.b2bAdmin ||
+        role == UserRole.worker;
+    if (!canRead) return const SiteManagementData.empty();
     return _load();
   }
 

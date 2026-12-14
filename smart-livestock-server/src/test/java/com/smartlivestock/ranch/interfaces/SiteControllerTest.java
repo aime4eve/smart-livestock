@@ -28,6 +28,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import java.util.Set;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 
@@ -37,6 +39,7 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -87,8 +90,12 @@ class SiteControllerTest {
         LocaleContextHolder.setLocale(null);
     }
 
+    /** GET endpoints workers may read (#124) — everything else stays owner/b2b. */
+    private static final Set<String> WORKER_READ_ENDPOINTS =
+            Set.of("listSites", "getSite", "listAdjacency");
+
     @Test
-    void everySiteEndpointRequiresOwnerOrB2bAdmin() {
+    void everySiteEndpointMatchesTheWorkerReadPolicy() {
         for (var method : SiteController.class.getDeclaredMethods()) {
             boolean mapped = method.isAnnotationPresent(GetMapping.class)
                     || method.isAnnotationPresent(PostMapping.class)
@@ -99,6 +106,13 @@ class SiteControllerTest {
             assertNotNull(guard, () -> method.getName() + " is missing @PreAuthorize");
             assertTrue(guard.value().contains("OWNER"));
             assertTrue(guard.value().contains("B2B_ADMIN"));
+            if (WORKER_READ_ENDPOINTS.contains(method.getName())) {
+                assertTrue(guard.value().contains("WORKER"),
+                        () -> method.getName() + " must allow WORKER reads (#124)");
+            } else {
+                assertFalse(guard.value().contains("WORKER"),
+                        () -> method.getName() + " must stay owner/b2b (#124)");
+            }
         }
     }
 

@@ -212,12 +212,12 @@ SiteDetail _detail({SiteGeometry? boundary, List<SiteGeometry>? zones}) {
 }
 
 Widget _app(Widget child, SiteRepository repository,
-    {bool wrapInScaffold = true}) {
+    {bool wrapInScaffold = true, UserRole role = UserRole.owner}) {
   return ProviderScope(
     overrides: [
       initialSessionProvider.overrideWithValue(
-        const AppSession.authenticated(
-          role: UserRole.owner,
+        AppSession.authenticated(
+          role: role,
           accessToken: 'test-token',
           activeFarmId: 'F1',
         ),
@@ -276,6 +276,29 @@ void main() {
 
     expect(find.byKey(const ValueKey('site-manage-button')), findsNothing);
     expect(find.text('还没有围栏预警区域，请联系牧场主配置'), findsOneWidget);
+  });
+
+  testWidgets('S1 renders site rows for worker role (#124)', (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(
+      const SiteMonitorList(canManage: false),
+      _FakeSiteRepository(
+        sites: [_summary()],
+        details: {'1': _detail()},
+      ),
+      role: UserRole.worker,
+    ));
+    await tester.pumpAndSettle();
+
+    // The controller must fetch sites for WORKER (#124): the read-only
+    // site card renders instead of the forbidden empty state, and the
+    // manage action stays hidden.
+    expect(find.text('主放牧区'), findsWidgets);
+    expect(find.byKey(const ValueKey('site-manage-button')), findsNothing);
   });
 
   testWidgets('S2 renders intro, meta pills, cards and delete rule',
