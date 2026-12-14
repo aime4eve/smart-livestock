@@ -88,5 +88,38 @@ if [ -f "$LOCAL_BUNDLE" ]; then
   fi
 fi
 
-echo "✅ 前端入口正常（$ENV / :${PORT}）：index ${INDEX_BYTES} 字节，bundle ${BUNDLE_BYTES} 字节"
+# 5) http 端口必须 308，且 Location 必须带 https 端口（#81 回归修复的断言——
+#    曾因 Location 缺端口把内网 http 入口弹到死链 443）。
+HTTP_PROBE=$(run_target "curl -si --max-time 10 http://127.0.0.1:${PORT}/api/v1/auth/login 2>/dev/null" || true)
+printf '%s' "$HTTP_PROBE" | head -1 | grep -q "308" \
+  || fail "http :${PORT} 未返回 308（首行：$(printf '%s' "$HTTP_PROBE" | head -1)）"
+LOCATION=$(printf '%s' "$HTTP_PROBE" | grep -i '^Location:' | tr -d '\r' | awk '{print $2}')
+printf '%s' "$LOCATION" | grep -q ":${HTTPS_PORT}" \
+  || fail "308 Location 缺 https 端口 :${HTTPS_PORT}（实际：${LOCATION:-空}）——内网 http 入口会被弹到死链"
+
+# 6) 公网全链路探针（#81 回归的真正盲区：每条腿各自绿、整条链路却是断的）。
+#    从部署工作机直连公网入口，模拟手机 App 的真实路径；链路通的业务特征
+#    是返回业务响应（假凭据 401），链路断则出现 308 重定向或连不上。
+#    仅在无公网出口的环境跳过：PUBLIC_ENTRY_PROBE=skip ./verify-web-entry.sh ...
+if [ "${PUBLIC_ENTRY_PROBE:-}" = "skip" ]; then
+  warn "公网全链路探针已按 PUBLIC_ENTRY_PROBE=skip 跳过"
+else
+  PUBLIC_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
+    --resolve livestock.hkttech.cn:443:58.20.27.224 \
+    -X POST -H 'Content-Type: application/json' -d '{"identifier":"__probe__","password":"__probe__"}' \
+    https://livestock.hkttech.cn/api/v1/auth/login || echo "000")
+  case "$PUBLIC_CODE" in
+    401|200)
+      : # 业务响应 = 请求穿透入口到达后端，全链路通
+      ;;
+    308|301|302|307)
+      fail "公网全链路返回 ${PUBLIC_CODE} 重定向——入口回源被弹（#81 死循环回归）"
+      ;;
+    *)
+      fail "公网全链路不通（HTTP ${PUBLIC_CODE}）——手机 App 将无法登录"
+      ;;
+  esac
+fi
+
+echo "✅ 前端入口正常（$ENV / :${PORT}）：index ${INDEX_BYTES} 字节，bundle ${BUNDLE_BYTES} 字节；308 Location 带 :${HTTPS_PORT}；公网全链路 ${PUBLIC_CODE:-skip}"
 exit 0
