@@ -128,14 +128,24 @@ BUILD SUCCESSFUL
 
 如果这些帧同时满足“步数 0 + 加速度静息 + 最近 3 帧静息”，门控会把它们全部纳入 suppress 范围。该结论是距离与设备质量的逻辑核对，不是运行时全量回放；全量回放需要部署 dev 后用真实 device_telemetry_logs 跑。
 
-## 5. 当前边界
+## 5. P1.5 窗口中位运动分类（影子）
+
+新增 WindowedMotionClassifier：
+
+- 短窗最近 2 小时、长窗此前 24 小时，各自取经纬度中位；
+- 短长中位距 > 40 m 且持续 20 分钟 → MOVING；≤ 40 m 且当前帧靠近短窗中位 → STATIONARY；其余 UNKNOWN；
+- 单帧 100 m 跳点不会移动中位，也不会被误判为 MOVING；
+- 纯函数单测 5/5（静止、持续位移、短时位移、样本不足、空输入）；
+- 消费者新增 smartlivestock.gps.window-motion.shadow-enabled，默认 false，仅记录 audit.gps.windowMotion，不改变告警。
+
+## 6. 当前边界
 
 - 0x63 单位未确认：只保存 accuracyRaw，不写米制 accuracy；
 - 原始 hex 落库、历史 accuracy 回填仍需 Flyway 迁移/历史重拉，尚未执行；
 - 门控默认 SHADOW，线上告警不变；需观察 3 天后再评估 ENFORCE；
 - 概览 marker / 轨迹 / 可信位置三套展示口径统一不在本次范围。
 
-## 6. 后续
+## 7. 后续
 
 1. 部署 dev（SHADOW），观察 audit.gps.staticGate 日志与 307/38 的误报；
 2. 回放 277/317 的 12-10 真实移动数据，确认 ENFORCE 不漏报；

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.fence.FenceAlertContext;
 import com.smartlivestock.ranch.application.fence.FenceAlertEngine;
 import com.smartlivestock.ranch.application.quality.StaticDriftGate;
+import com.smartlivestock.ranch.application.quality.WindowedMotionClassifier;
 import com.smartlivestock.ranch.application.service.MovementProfileService;
 import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -88,6 +89,13 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
      */
     @Value("${smartlivestock.gps.static-gate.mode:SHADOW}")
     private String staticGateMode = "SHADOW";
+
+    /**
+     * P1.5 window-median classifier shadow. Off by default: the 26 h query
+     * per fix is only acceptable while a dev/test observation campaign runs.
+     */
+    @Value("${smartlivestock.gps.window-motion.shadow-enabled:false}")
+    private boolean windowMotionShadowEnabled = false;
 
     private final ObjectMapper objectMapper;
     private final IoTQueryPort ioTQueryPort;
@@ -195,6 +203,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                         deviceId, livestockId, String.format("%.1f", staticGate.excursionMeters()),
                         String.format("%.1f", staticGate.envelopeMeters()), staticGate.restFrameCount());
             }
+            logWindowMotionShadow(livestockId, recordedAt);
 
             // Heading of this drift step, from the previous raw fix (which keeps
             // advancing while the credible position is held).
@@ -263,6 +272,21 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             log.error("Failed to process GPS log message: {}", e.getMessage(), e);
             throw new RuntimeException(e);
         }
+    }
+
+    private void logWindowMotionShadow(Long livestockId, Instant recordedAt) {
+        if (!windowMotionShadowEnabled) {
+            return;
+        }
+        var points = ioTQueryPort.findGpsPointsByLivestockId(
+                livestockId, recordedAt.minus(Duration.ofHours(26)), recordedAt);
+        WindowedMotionClassifier.Result result =
+                WindowedMotionClassifier.classify(points, recordedAt);
+        log.info("audit.gps.windowMotion livestock={} state={} shortToLong={}m currentToShort={}m shortSamples={} longSamples={}",
+                livestockId, result.state(),
+                String.format("%.1f", result.shortToLongMeters()),
+                String.format("%.1f", result.currentToShortMeters()),
+                result.shortSamples(), result.longSamples());
     }
 
     private StaticDriftGate.Decision evaluateStaticGate(Long deviceId, Instant recordedAt,
