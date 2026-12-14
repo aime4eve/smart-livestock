@@ -21,6 +21,10 @@ import java.util.stream.Collectors;
  * prove the addressed resource ∈ path farm. Cross-farm ids answer 404 so the
  * response does not reveal that the id exists elsewhere — the same semantics
  * the NIX-323 telemetry endpoints established.
+ *
+ * 存在性 oracle 防回潮（议题 #70）：unknown-id 与 cross-farm 两条 404 分支的
+ * message 必须逐字相同——若 cross-farm 分支带「不存在于该牧场」类后缀，调用方
+ * 即可据文案差异探测某个 id 是否存在于其他牧场。修改文案时两分支必须同步。
  */
 @Component
 @RequiredArgsConstructor
@@ -35,8 +39,9 @@ public class OpenOwnershipGuard {
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "牲畜不存在: " + livestockId));
         if (!farmId.equals(livestock.getFarmId())) {
+            // 议题 #70：cross-farm 分支文案必须与 unknown-id 分支逐字相同，防存在性探测
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "牲畜不存在于该牧场: " + livestockId);
+                    "牲畜不存在: " + livestockId);
         }
         return livestock;
     }
@@ -46,8 +51,9 @@ public class OpenOwnershipGuard {
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "围栏不存在: " + fenceId));
         if (!farmId.equals(fence.getFarmId())) {
+            // 议题 #70：cross-farm 分支文案必须与 unknown-id 分支逐字相同，防存在性探测
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "围栏不存在于该牧场: " + fenceId);
+                    "围栏不存在: " + fenceId);
         }
         return fence;
     }
@@ -57,8 +63,9 @@ public class OpenOwnershipGuard {
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "告警不存在: " + alertId));
         if (!farmId.equals(alert.getFarmId())) {
+            // 议题 #70：cross-farm 分支文案必须与 unknown-id 分支逐字相同，防存在性探测
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "告警不存在于该牧场: " + alertId);
+                    "告警不存在: " + alertId);
         }
         return alert;
     }

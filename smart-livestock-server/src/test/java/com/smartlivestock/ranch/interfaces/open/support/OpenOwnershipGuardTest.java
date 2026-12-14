@@ -51,6 +51,34 @@ class OpenOwnershipGuardTest {
                         .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
+    private static ApiException capture(Runnable call) {
+        try {
+            call.run();
+        } catch (ApiException e) {
+            return e;
+        }
+        throw new AssertionError("expected ApiException");
+    }
+
+    /**
+     * 议题 #70 防回潮：unknown-id 与 cross-farm 两条 404 分支的 message 必须逐字
+     * 相同（code AND message）——文案不同即存在性 oracle，调用方可据差异探测某 id
+     * 是否存在于其他牧场。回显的 id 两次调用天然不同，比较「: 」之前的模板部分。
+     */
+    private static void assertIndistinguishable(Runnable unknownCall, Runnable foreignCall) {
+        ApiException unknown = capture(unknownCall);
+        ApiException foreign = capture(foreignCall);
+        assertThat(foreign.getCode()).as("errorCode").isEqualTo(unknown.getCode());
+        String unknownTemplate = templateOf(unknown.getMessage());
+        String foreignTemplate = templateOf(foreign.getMessage());
+        assertThat(foreignTemplate).as("message template").isEqualTo(unknownTemplate);
+    }
+
+    private static String templateOf(String message) {
+        int suffix = message.lastIndexOf(": ");
+        return suffix < 0 ? message : message.substring(0, suffix);
+    }
+
     @Nested
     class LivestockInFarm {
         private Livestock inFarmA() {
@@ -150,5 +178,52 @@ class OpenOwnershipGuardTest {
     void livestockIdsOf_emptyFarm() {
         when(livestockRepository.findByFarmId(FARM_B)).thenReturn(List.of());
         assertThat(guard.livestockIdsOf(FARM_B)).isEmpty();
+    }
+
+    /**
+     * 议题 #70：三类资源的 unknown-id 与 cross-farm 两条 404 分支 message 必须逐字
+     * 相同（模板级），否则文案差异即存在性 oracle（2026-12-14 Web 回归复现）。
+     */
+    @Nested
+    class MessageIndistinguishability {
+
+        @Test
+        void livestock_unknownVsCrossFarm_sameMessage() {
+            Livestock inFarmA = new Livestock();
+            inFarmA.setId(1L);
+            inFarmA.setFarmId(FARM_A);
+            when(livestockRepository.findById(1L)).thenReturn(Optional.of(inFarmA));
+            when(livestockRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertIndistinguishable(
+                    () -> guard.requireLivestockInFarm(99L, FARM_A),
+                    () -> guard.requireLivestockInFarm(1L, FARM_B));
+        }
+
+        @Test
+        void fence_unknownVsCrossFarm_sameMessage() {
+            Fence inFarmA = new Fence();
+            inFarmA.setId(2L);
+            inFarmA.setFarmId(FARM_A);
+            when(fenceRepository.findById(2L)).thenReturn(Optional.of(inFarmA));
+            when(fenceRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertIndistinguishable(
+                    () -> guard.requireFenceInFarm(99L, FARM_A),
+                    () -> guard.requireFenceInFarm(2L, FARM_B));
+        }
+
+        @Test
+        void alert_unknownVsCrossFarm_sameMessage() {
+            Alert inFarmA = new Alert();
+            inFarmA.setId(3L);
+            inFarmA.setFarmId(FARM_A);
+            when(alertRepository.findById(3L)).thenReturn(Optional.of(inFarmA));
+            when(alertRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertIndistinguishable(
+                    () -> guard.requireAlertInFarm(99L, FARM_A),
+                    () -> guard.requireAlertInFarm(3L, FARM_B));
+        }
     }
 }

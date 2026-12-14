@@ -147,8 +147,9 @@ public class OpenTelemetryController {
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "牲畜不存在: " + livestockId));
         if (!farmId.equals(livestock.getFarmId())) {
+            // 议题 #70：cross-farm 分支文案必须与 unknown-id 分支逐字相同，防存在性探测
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "牲畜不存在于该牧场: " + livestockId);
+                    "牲畜不存在: " + livestockId);
         }
     }
 
