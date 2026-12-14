@@ -68,13 +68,18 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
         actions: [
           TextButton(
             key: const ValueKey('boundary-editor-reset'),
-            onPressed: () => setState(() {
-              _points = [
-                ...(widget.boundary?.points ??
-                    widget.initialPoints ??
-                    samplePolygonForSource('MANUAL')),
-              ];
-            }),
+            onPressed: () {
+              setState(() {
+                _points = [
+                  ...(widget.boundary?.points ??
+                      widget.initialPoints ??
+                      samplePolygonForSource('MANUAL')),
+                ];
+              });
+              // GitLab #115: reset already restored the draft — surface the
+              // O8 completion toast so the action is observable.
+              SiteToast.show(context, l10n.fenceBoundaryResetToast);
+            },
             child: Text(l10n.fenceFormReset),
           ),
         ],
@@ -91,6 +96,11 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
             cornerLabel: l10n.fenceBoundaryMapHint,
             showLocateButton: true, // #56
             showLegend: true,
+            // GitLab #117: vertices of the zones the revalidation flags as
+            // crossing the boundary — drawn as red dots with a legend item.
+            outsideVertices: [
+              for (final zone in validation.outsideZones) ...zone.points,
+            ],
             onChanged: (points) => setState(() => _points = points),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -169,32 +179,43 @@ class _BoundaryEditorPageState extends ConsumerState<BoundaryEditorPage> {
     );
   }
 
-  ({bool ok, String message}) _validation(AppLocalizations l10n) {
+  ({bool ok, String message, List<SiteGeometry> outsideZones})
+      _validation(AppLocalizations l10n) {
     if (_points.length < 3) {
-      return (ok: false, message: l10n.fenceBoundaryMinVertices);
+      return (
+        ok: false,
+        message: l10n.fenceBoundaryMinVertices,
+        outsideZones: const [],
+      );
     }
     if (widget.zones.isEmpty) {
-      return (ok: true, message: l10n.fenceBoundaryNoZones);
+      return (
+        ok: true,
+        message: l10n.fenceBoundaryNoZones,
+        outsideZones: const [],
+      );
     }
-    final outside = <String>[];
+    final outsideZones = <SiteGeometry>[];
     for (final zone in widget.zones) {
       if (!SiteGeo.polygonContainsPolygon(_points, zone.points)) {
-        outside.add(zone.name);
+        outsideZones.add(zone);
       }
     }
-    if (outside.isEmpty) {
+    if (outsideZones.isEmpty) {
       return (
         ok: true,
         message: l10n.fenceBoundaryRevalidateOk('${widget.zones.length}'),
+        outsideZones: const [],
       );
     }
     return (
       ok: false,
       message: l10n.fenceBoundaryRevalidateBad(
-        '${widget.zones.length - outside.length}',
-        '${outside.length}',
-        outside.join('、'),
+        '${widget.zones.length - outsideZones.length}',
+        '${outsideZones.length}',
+        outsideZones.map((zone) => zone.name).join('、'),
       ),
+      outsideZones: outsideZones,
     );
   }
 
