@@ -80,23 +80,65 @@ class _RanchPageState extends ConsumerState<RanchPage>
 
   void _handleFenceTapHit() {
     final hits = _fenceTapNotifier.value;
-    // Miss (null) is handled by the map-level onTap deselect path.
-    if (hits == null || hits.hitValues.isEmpty) return;
+    if (hits == null || hits.hitValues.isEmpty) {
+      _onFenceHitMiss();
+      return;
+    }
     _lastFenceTapAt = DateTime.now();
-    final fenceId = hits.hitValues.first;
+    _onFenceHit(hits.hitValues.first);
+  }
+
+  /// Blank tap (polygon hit test missed): clear the selection AND bring the
+  /// whole-farm view back. GitLab #59 (deployed-build verification
+  /// 2026-12-14): the whole-farm restore used to ride only on the map-level
+  /// onTap callback, whose single-tap callback is swallowed whenever the
+  /// next tap arrives inside the double-tap detection window (the natural
+  /// "select, then tap away" rhythm) — leaving the camera parked on the
+  /// selection fit. Driving the restore from the hitNotifier miss itself
+  /// closes that gap: the layer hit test runs at pointer-down, ahead of the
+  /// tap recognizer's window, so it cannot be short-circuited by the
+  /// recentFenceTap guard in [_handleMapTap]. hadSelection keeps this
+  /// idempotent with that path, which may still fire for the same tap
+  /// afterwards and sees no selection then.
+  void _onFenceHitMiss() {
+    if (_selectedFenceId == null) return;
+    setState(() {
+      _selectedFenceId = null;
+      _restoreFarmCamera(_mapFences, _mapShouldTransform);
+    });
+  }
+
+  /// Polygon hit: select the fence and fit the camera to it (c7228e8a).
+  /// GitLab #59 wiring: the site-monitoring rework removed the fence-list
+  /// entry that carried the camera fit, leaving the map tap selection
+  /// camera-less. Route the tap through the exact fit the onFenceSelected
+  /// callback uses (panel-aware padding included) so selecting from the map
+  /// frames the fence too.
+  void _onFenceHit(String fenceId) {
     if (_selectedFenceId == fenceId) return;
     setState(() {
       _selectedFenceId = fenceId;
-      // GitLab #59 wiring: the site-monitoring rework removed the fence-list
-      // entry that carried the camera fit, leaving the map tap selection
-      // camera-less. Route the tap through the exact fit the
-      // onFenceSelected callback uses (c7228e8a, panel-aware padding
-      // included) so selecting from the map frames the fence too.
       final fence = _mapFences.where((f) => f.id == fenceId).firstOrNull;
       if (fence != null) {
         _fitCameraToFence(fence, _mapShouldTransform);
       }
     });
+  }
+
+  /// Test seam: drives the same hit pipeline the polygon layer's
+  /// hitNotifier feeds ([hitFenceId] null = blank-tap miss). flutter_map's
+  /// painter-level hit testing does not land in the fake-async widget-test
+  /// environment; the real-gesture behaviour of this pipeline is verified
+  /// by the release regression run (GitLab #59: map-tap selection verified
+  /// working in the deployed build).
+  @visibleForTesting
+  void debugHandlePolygonHit({String? hitFenceId}) {
+    if (hitFenceId == null) {
+      _onFenceHitMiss();
+      return;
+    }
+    _lastFenceTapAt = DateTime.now();
+    _onFenceHit(hitFenceId);
   }
 
   /// Map-layer inputs as of the latest build. The polygon tap listener is a
