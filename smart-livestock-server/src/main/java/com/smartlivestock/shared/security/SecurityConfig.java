@@ -128,6 +128,13 @@ public class SecurityConfig {
                 "http://localhost:*",
                 "http://127.0.0.1:*",
                 "http://172.22.1.123:*",
+                // HTTPS intranet origins (#81 follow-up): the intranet web entry
+                // moved to https://172.22.1.123:{18443|19443}; without these the
+                // browser login POST is rejected with "Invalid CORS request"
+                // (curl probes send no Origin and never caught it).
+                "https://localhost:*",
+                "https://127.0.0.1:*",
+                "https://172.22.1.123:*",
                 "https://livestock.hkttech.cn"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));

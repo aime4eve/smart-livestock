@@ -88,6 +88,19 @@ if [ -f "$LOCAL_BUNDLE" ]; then
   fi
 fi
 
+# 4.5) https 端口登录探针必须带 Origin（CORS 敏感）——浏览器真实行为是
+#    携带 Origin 的，后端 CORS 白名单缺该源时返回 403 "Invalid CORS request"；
+#    不带 Origin 的 curl 探测永远 401/200，抓不到这类回归（#81 后续踩过的坑）。
+HTTPS_LOGIN_CODE=$(run_target "curl -sk -o /dev/null -w '%{http_code}' --max-time 10 \
+  -X POST -H 'Content-Type: application/json' -H 'Origin: https://172.22.1.123:${HTTPS_PORT}' \
+  -d '{\"identifier\":\"__probe__\",\"password\":\"__probe__\"}' \
+  https://127.0.0.1:${HTTPS_PORT}/api/v1/auth/login 2>/dev/null" || echo "000")
+case "$HTTPS_LOGIN_CODE" in
+  401|200) : ;;
+  403) fail "https 登录探针返回 403——CORS 白名单缺 https://172.22.1.123:${HTTPS_PORT} 源（浏览器登录会被拒）" ;;
+  *) fail "https 登录探针异常（HTTP ${HTTPS_LOGIN_CODE}，预期 401/200）" ;;
+esac
+
 # 5) http 端口必须 308，且 Location 必须带 https 端口（#81 回归修复的断言——
 #    曾因 Location 缺端口把内网 http 入口弹到死链 443）。
 HTTP_PROBE=$(run_target "curl -si --max-time 10 http://127.0.0.1:${PORT}/api/v1/auth/login 2>/dev/null" || true)
@@ -106,11 +119,15 @@ if [ "${PUBLIC_ENTRY_PROBE:-}" = "skip" ]; then
 else
   PUBLIC_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
     --resolve livestock.hkttech.cn:443:58.20.27.224 \
-    -X POST -H 'Content-Type: application/json' -d '{"identifier":"__probe__","password":"__probe__"}' \
+    -X POST -H 'Content-Type: application/json' -H 'Origin: https://livestock.hkttech.cn' \
+    -d '{"identifier":"__probe__","password":"__probe__"}' \
     https://livestock.hkttech.cn/api/v1/auth/login || echo "000")
   case "$PUBLIC_CODE" in
     401|200)
-      : # 业务响应 = 请求穿透入口到达后端，全链路通
+      : # 业务响应 = 请求穿透入口到达后端，全链路通（Origin 已带上，CORS 回归也能抓）
+      ;;
+    403)
+      fail "公网全链路 403 Invalid CORS——后端 CORS 白名单缺 https://livestock.hkttech.cn"
       ;;
     308|301|302|307)
       fail "公网全链路返回 ${PUBLIC_CODE} 重定向——入口回源被弹（#81 死循环回归）"
