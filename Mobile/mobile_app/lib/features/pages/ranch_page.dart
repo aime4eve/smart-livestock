@@ -747,12 +747,17 @@ class _RanchPageState extends ConsumerState<RanchPage>
                     selectedFenceId: _selectedFenceId,
                     canManage: canManage,
                     onFenceSelected: (id) {
+                      // Row-level toggle is enough when the row rebuilds, but
+                      // a stale row closure must not be able to re-select:
+                      // the parent also treats "same fence again" as clear.
+                      final nextId =
+                          id.isNotEmpty && id == _selectedFenceId ? '' : id;
                       setState(() {
                         final hadSelection = _selectedFenceId != null;
-                        _selectedFenceId = id.isEmpty ? null : id;
-                        if (id.isNotEmpty) {
+                        _selectedFenceId = nextId.isEmpty ? null : nextId;
+                        if (nextId.isNotEmpty) {
                           final fence = fences
-                              .where((f) => f.id == id)
+                              .where((f) => f.id == nextId)
                               .firstOrNull;
                           // Camera target must live in the same datum as the
                           // polygon layer (GitLab #59): raw WGS-84 targets on

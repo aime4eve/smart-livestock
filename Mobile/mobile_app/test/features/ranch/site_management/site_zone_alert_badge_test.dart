@@ -43,8 +43,9 @@ void main() {
 
   GoRouter routerThatCaptures(
     List<String> pushed,
-    Map<String, int> activeAlertsByFence,
-  ) {
+    Map<String, int> activeAlertsByFence, {
+    void Function(String)? onZoneSelected,
+  }) {
     return GoRouter(
       initialLocation: '/monitor',
       routes: [
@@ -55,6 +56,7 @@ void main() {
               child: SiteMonitorList(
                 canManage: false,
                 activeAlertsByFence: activeAlertsByFence,
+                onZoneSelected: onZoneSelected,
               ),
             ),
           ),
@@ -79,7 +81,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final pushed = <String>[];
-    final router = routerThatCaptures(pushed, const {'z1': 2});
+    final selected = <String>[];
+    final router = routerThatCaptures(
+      pushed,
+      const {'z1': 2},
+      onZoneSelected: selected.add,
+    );
 
     await tester.pumpWidget(app(
       activeAlertsByFence: const {'z1': 2},
@@ -112,6 +119,9 @@ void main() {
     expect(pushed, hasLength(1));
     expect(pushed.single, 'alerts?asset=fence&fenceId=z1');
     expect(find.text('alerts-target-z1'), findsOneWidget);
+    // The alert badge must not also select the zone row (GitLab #59 wiring
+    // added the row's onTap underneath it).
+    expect(selected, isEmpty);
   });
 
   testWidgets('零计数不渲染徽标（count>0 才渲染）', (tester) async {
@@ -138,6 +148,60 @@ void main() {
       findsOneWidget,
     );
     expect(pushed, isEmpty);
+  });
+
+  testWidgets('选中围栏行回调 fenceId，已选行再次点击回调空串（#59）',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final picked = <String>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          initialSessionProvider.overrideWithValue(
+            const AppSession.authenticated(
+              role: UserRole.owner,
+              accessToken: 'test-token',
+              activeFarmId: 'F1',
+            ),
+          ),
+          siteRepositoryProvider.overrideWithValue(_FakeSiteRepository()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SiteMonitorList(
+                canManage: false,
+                selectedFenceId: 'z1',
+                onZoneSelected: picked.add,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // A different zone selects that fence.
+    await tester.tap(find.byKey(const ValueKey('site-zone-row-z2')));
+    await tester.pumpAndSettle();
+    expect(picked, ['z2']);
+
+    // Tapping the already selected zone clears the selection.
+    await tester.tap(find.byKey(const ValueKey('site-zone-row-z1')));
+    await tester.pumpAndSettle();
+    expect(picked, ['z2', '']);
+
+    // The site boundary is also a selectable fence row (#59).
+    await tester.tap(find.byKey(const ValueKey('site-boundary-row-b1')));
+    await tester.pumpAndSettle();
+    expect(picked, ['z2', '', 'b1']);
   });
 }
 
