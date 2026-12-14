@@ -358,6 +358,40 @@ class ThreeLevelFenceAlertEngineTest {
     }
 
     @Test
+    void oneFrameOutsideWithoutRawPredecessorIsNotAConfirmedExit() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normalWithRaw(at(0, 0), at(0, 0), at(0, 30), Duration.ofMinutes(5)));
+
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
+    void twoConsecutiveRawFramesOutsideConfirmTheExit() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normalWithRaw(at(0, 0), at(0, 25), at(0, 35), Duration.ofMinutes(5)));
+
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).fenceId()).isEqualTo(200L);
+        assertThat(specs.get(0).phase()).isEqualTo(FenceState.JUST_LEFT);
+    }
+
+    @Test
+    void excursionInsideTheDeviceEnvelopeIsNotAConfirmedExit() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // 1 m outside the zone: two raw frames outside, but the 10 m floor
+        // (and the mocked device E) says this is still noise.
+        engine.onFix(normalWithRaw(at(0, 0), at(0, 21), at(0, 21.5), Duration.ofMinutes(5)));
+
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
     void reportedAccuracyMapsToTheReportedSource() {
         when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
                 BigDecimal.valueOf(5), "HIGH", "REPORTED_ACCURACY", 100, Instant.now()));
@@ -402,6 +436,14 @@ class ThreeLevelFenceAlertEngineTest {
     }
 
     // ── fixtures ────────────────────────────────────────────────────────
+
+    private FenceAlertContext normalWithRaw(GpsCoordinate previous, GpsCoordinate previousRaw,
+                                            GpsCoordinate current, Duration elapsed) {
+        Instant previousAt = Instant.parse("2026-12-08T00:00:00Z");
+        return new FenceAlertContext(livestock, FARM, 30L, current, previous, previousRaw,
+                MovementState.NORMAL, MovementState.NORMAL, true, true,
+                previousAt, previousAt.plus(elapsed), "AGENTIC_PLATFORM", null);
+    }
 
     private FenceAlertContext normal(GpsCoordinate previous, GpsCoordinate current, Duration elapsed) {
         Instant previousAt = Instant.parse("2026-12-08T00:00:00Z");

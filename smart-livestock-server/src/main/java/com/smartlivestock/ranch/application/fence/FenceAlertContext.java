@@ -17,13 +17,25 @@ public record FenceAlertContext(
         Long deviceId,
         GpsCoordinate position,
         GpsCoordinate previous,
+        GpsCoordinate previousRaw,
         MovementState from,
         MovementState to,
         boolean trusted,
         boolean continuous,
         Instant previousAt,
         Instant recordedAt,
-        String source) {
+        String source,
+        java.math.BigDecimal accuracy) {
+
+    /** Backward-compatible constructor: no raw previous fix / accuracy. */
+    public FenceAlertContext(Livestock livestock, Long farmId, Long deviceId,
+                             GpsCoordinate position, GpsCoordinate previous,
+                             MovementState from, MovementState to, boolean trusted,
+                             boolean continuous, Instant previousAt, Instant recordedAt,
+                             String source) {
+        this(livestock, farmId, deviceId, position, previous, null,
+                from, to, trusted, continuous, previousAt, recordedAt, source, null);
+    }
 
     public boolean hasPrevious() {
         return previous != null;

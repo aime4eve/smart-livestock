@@ -169,6 +169,13 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 return;
             }
 
+            BigDecimal previousRawLatitude = livestock.getLastFixLatitude();
+            BigDecimal previousRawLongitude = livestock.getLastFixLongitude();
+            GpsCoordinate previousRaw = previousRawLatitude != null && previousRawLongitude != null
+                    ? new GpsCoordinate(previousRawLatitude, previousRawLongitude) : null;
+            BigDecimal accuracy = root.path("accuracy").isNumber()
+                    ? root.path("accuracy").decimalValue() : null;
+
             // Assess BEFORE the projection overwrites the credible position. The
             // ruler is the animal's own threshold: its learned profile, else the
             // species ceiling. The profile is only ever recomputed by the
@@ -254,8 +261,9 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             boolean hasPrevious = previousLatitude != null && previousLongitude != null;
             GpsCoordinate previous = hasPrevious ? new GpsCoordinate(previousLatitude, previousLongitude) : null;
             FenceAlertContext context = new FenceAlertContext(
-                    livestock, farmId, deviceId, position, previous, current, nextState,
-                    effectiveTrusted, continuous, previousAt, recordedAt, source);
+                    livestock, farmId, deviceId, position, previous, previousRaw,
+                    current, nextState, effectiveTrusted, continuous, previousAt,
+                    recordedAt, source, accuracy);
             FenceAlertEngine engine = engineFor(farmId);
 
             if (!MovementState.evaluatesAlerts(current, nextState, continuous)) {
