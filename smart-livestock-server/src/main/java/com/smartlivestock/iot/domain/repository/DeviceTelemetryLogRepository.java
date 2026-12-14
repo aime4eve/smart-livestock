@@ -24,6 +24,12 @@ public interface DeviceTelemetryLogRepository {
     /** Find the most recent telemetry log for a device (used for stepNumber delta calculation). */
     Optional<DeviceTelemetryLog> findLatestByDeviceId(Long deviceId);
 
+    /**
+     * Most recent frames at or before a report time, newest first (static
+     * drift evidence: step count + acceleration magnitude).
+     */
+    List<DeviceTelemetryLog> findRecentByDeviceId(Long deviceId, Instant atOrBefore, int limit);
+
     /** Find the latest cumulative counter value reported before a report time. */
     Optional<DeviceTelemetryLog> findLatestStepNumberByDeviceIdAndReportTimeBefore(
             Long deviceId, Instant reportTime);

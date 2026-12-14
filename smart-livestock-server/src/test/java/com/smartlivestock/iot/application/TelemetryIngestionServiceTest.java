@@ -191,6 +191,7 @@ class TelemetryIngestionServiceTest {
                 "stepCount", 1500,
                 "latitude", 28.229,
                 "longitude", 112.938,
+                "accuracy", new BigDecimal("5.5"),
                 "batteryLevel", 85
         );
 
@@ -203,6 +204,7 @@ class TelemetryIngestionServiceTest {
         assertEquals(1L, task.getDeviceId());
         assertEquals(new BigDecimal("28.229"), task.getLatitude());
         assertEquals(new BigDecimal("112.938"), task.getLongitude());
+        assertEquals(new BigDecimal("5.5"), task.getAccuracy());
         assertEquals(recordedAt, task.getRecordedAt());
         assertEquals(TelemetrySource.HTTP, task.getSource());
 

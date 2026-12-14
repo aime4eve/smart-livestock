@@ -436,6 +436,7 @@ public class TelemetryIngestionService {
            task.setDeviceId(device.getId());
            task.setLatitude(latitude);
            task.setLongitude(longitude);
+           task.setAccuracy(parseAccuracy(readings.get("accuracy")));
            task.setRecordedAt(recordedAt);
            task.setSource(source);
            gpsIngestionTaskRepository.enqueue(task);
@@ -495,6 +496,25 @@ public class TelemetryIngestionService {
         if (value instanceof BigDecimal bd) return bd;
         if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
         return new BigDecimal(value.toString());
+    }
+
+    /**
+     * Metres-valued accuracy only. The firmware 0x63 raw value is carried as
+     * {@code accuracyRaw} and must never be written here until its unit is
+     * confirmed; a negative value is not a usable accuracy.
+     */
+    private BigDecimal parseAccuracy(Object value) {
+        if (value == null) return null;
+        try {
+            BigDecimal accuracy = toBigDecimal(value);
+            // Metres only; a raw 0x63 value (515) must not be stored as 515 m.
+            if (accuracy.signum() <= 0 || accuracy.compareTo(BigDecimal.valueOf(500)) > 0) {
+                return null;
+            }
+            return accuracy;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private Integer toInteger(Object value) {

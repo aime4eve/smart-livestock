@@ -18,6 +18,17 @@ public interface SpringDataDeviceTelemetryLogRepository extends JpaRepository<De
     @Query("""
             SELECT t FROM DeviceTelemetryLogJpaEntity t
             WHERE t.deviceId = :deviceId
+              AND t.reportTime <= :atOrBefore
+            ORDER BY t.reportTime DESC
+            """)
+    List<DeviceTelemetryLogJpaEntity> findRecentByDeviceId(
+            @Param("deviceId") Long deviceId,
+            @Param("atOrBefore") Instant atOrBefore,
+            Pageable pageable);
+
+    @Query("""
+            SELECT t FROM DeviceTelemetryLogJpaEntity t
+            WHERE t.deviceId = :deviceId
               AND t.reportTime < :reportTime
               AND t.stepNumber IS NOT NULL
             ORDER BY t.reportTime DESC

@@ -168,6 +168,10 @@ smartlivestock:
     source: ${GPS_QUALITY_SOURCE:AUTO}
     # Daily per-device quality roll (P3-T2); overridable for test/ops.
     recompute-cron: "${GPS_QUALITY_RECOMPUTE_CRON:0 20 3 * * *}"
+  gps:
+    static-gate:
+      # OFF / SHADOW / ENFORCE. SHADOW logs the decision but changes nothing.
+      mode: ${GPS_STATIC_GATE_MODE:SHADOW}
   ns:
     enabled: ${SMARTLIVESTOCK_NS_ENABLED:false}
     base-url: ${SMARTLIVESTOCK_NS_BASE_URL:http://172.17.201.15}

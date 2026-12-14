@@ -4,9 +4,11 @@ import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.ReportRecordPageResp;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class AgenticPlatformReportDataTest {
 
@@ -23,5 +25,46 @@ class AgenticPlatformReportDataTest {
         assertEquals(89, readings.get("battery"));
         assertEquals(16144L, readings.get("gastricMotility"));
         assertEquals(-89, readings.get("rssi"));
+    }
+
+    @Test
+    void toReadings_trackerWithHexOnly_fillsAccuracyRawFromFirmwareFrame() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setHexData(
+                "68 6B 74 00 B8 01 04 07 03 63 10 01 AF 06 0F 11 06 B9 FA 2B 15 00 00 "
+                        + "0B FF 67 0C FF 67 0D 00 99 39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0A 63 02 03");
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertEquals(new BigDecimal("28.247567"), readings.get("latitude"));
+        assertEquals(new BigDecimal("112.851499"), readings.get("longitude"));
+        assertEquals(0, readings.get("stepCount"));
+        assertEquals(515, readings.get("accuracyRaw"));
+        // Raw 0x63 must never masquerade as metres.
+        assertEquals(false, readings.containsKey("accuracy"));
+    }
+
+    @Test
+    void toReadings_trackerWithDecodedAccuracy_keepsMetresValue() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.247567,"longitude":112.851499,"accuracy":5.5}}}
+                """);
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertEquals(new BigDecimal("5.5"), readings.get("accuracy"));
+    }
+
+    @Test
+    void toReadings_rawZeroX63Value_isNotMistakenForMetres() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.247567,"longitude":112.851499,"accuracy":515}}}
+                """);
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertFalse(readings.containsKey("accuracy"));
     }
 }

@@ -34,6 +34,7 @@ public class DecodedTrackerFrame {
     private Integer accelXRaw;
     private Integer accelYRaw;
     private Integer accelZRaw;
+    private Integer accuracyRaw;
     private Integer antiDisassemblyStatus;
 
     DecodedTrackerFrame(int specialType, int packSyncNumber) {
@@ -65,6 +66,13 @@ public class DecodedTrackerFrame {
     public Integer getAccelZRaw() { return accelZRaw; }
     void setAccelZRaw(Integer accelZRaw) { this.accelZRaw = accelZRaw; }
 
+    /**
+     * Raw 0x63 value from firmware SW7+. The unit is not confirmed by the
+     * vendor yet, so it is kept as a raw integer and never treated as metres.
+     */
+    public Integer getAccuracyRaw() { return accuracyRaw; }
+    void setAccuracyRaw(Integer accuracyRaw) { this.accuracyRaw = accuracyRaw; }
+
     public Integer getAntiDisassemblyStatus() { return antiDisassemblyStatus; }
     void setAntiDisassemblyStatus(Integer antiDisassemblyStatus) { this.antiDisassemblyStatus = antiDisassemblyStatus; }
 
@@ -82,6 +90,7 @@ public class DecodedTrackerFrame {
         // Per-cycle steps go straight to stepCount; never write stepNumber
         // (platform cumulative semantics must not be mixed in, spec §4.5).
         if (stepCount != null) readings.put("stepCount", stepCount);
+        if (accuracyRaw != null) readings.put("accuracyRaw", accuracyRaw);
         if (antiDisassemblyStatus != null) readings.put("antiDisassemblyStatus", antiDisassemblyStatus);
         if (accelXRaw != null) readings.put("accelXRaw", accelXRaw);
         if (accelYRaw != null) readings.put("accelYRaw", accelYRaw);

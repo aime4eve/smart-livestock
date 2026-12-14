@@ -40,6 +40,7 @@ public final class TrackerPayloadDecoder {
     private static final int TYPE_STEP_COUNT = 0x15;         // 2 bytes u16 → stepCount (per-cycle, §6.9)
     private static final int TYPE_ACTIVE_SYNC = 0x32;        // 1 byte, skipped
     private static final int TYPE_RUN_MODE_CONFIG = 0x39;    // 15 bytes, skipped
+    private static final int TYPE_ACCURACY = 0x63;           // 2 bytes u16 → accuracyRaw (unit TBD)
     private static final int TYPE_POWER_SUPPLY = 0x81;       // 1 byte, skipped
     private static final int TYPE_WORK_MODE = 0x82;          // 1 byte, skipped
     private static final int TYPE_FAULT_STATUS = 0x83;       // 1 byte, skipped
@@ -87,6 +88,7 @@ public final class TrackerPayloadDecoder {
                 case TYPE_LATITUDE -> frame.setLatitude(readCoordinate(bytes, v));
                 case TYPE_LONGITUDE -> frame.setLongitude(readCoordinate(bytes, v));
                 case TYPE_STEP_COUNT -> frame.setStepCount(readU16(bytes, v));
+                case TYPE_ACCURACY -> frame.setAccuracyRaw(readU16(bytes, v));
                 case TYPE_ANTI_DISASSEMBLY -> frame.setAntiDisassemblyStatus(bytes[v] & 0xFF);
                 default -> {
                     // Consumed for framing only: version, device id,
@@ -111,6 +113,7 @@ public final class TrackerPayloadDecoder {
             case TYPE_STEP_COUNT -> 2;
             case TYPE_ACTIVE_SYNC -> 1;
             case TYPE_RUN_MODE_CONFIG -> 15;
+            case TYPE_ACCURACY -> 2;
             case TYPE_POWER_SUPPLY, TYPE_WORK_MODE, TYPE_FAULT_STATUS,
                  TYPE_ANTI_DISASSEMBLY, TYPE_ACK -> 1;
             default -> -1;

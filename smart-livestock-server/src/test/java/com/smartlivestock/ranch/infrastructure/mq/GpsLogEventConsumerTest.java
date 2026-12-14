@@ -8,6 +8,7 @@ import com.smartlivestock.ranch.application.signal.SignalLocationProjectionServi
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -18,7 +19,9 @@ import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.MotionEvidence;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
@@ -41,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
@@ -84,6 +88,7 @@ class GpsLogEventConsumerTest {
     @Mock private SignalRevisionService signalRevisionService;
     @Mock private LivestockMovementLogRepository movementLogRepository;
     @Mock private MovementProfileService movementProfileService;
+    @Mock private DeviceGpsQualityRepository qualityRepository;
 
     private final List<Alert> alertStore = new ArrayList<>();
     private final List<LivestockMovementLog> movementStore = new ArrayList<>();
@@ -102,7 +107,7 @@ class GpsLogEventConsumerTest {
         consumer = new GpsLogEventConsumer(
                 new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
                 List.of(legacyEngine), locationProjectionService, movementLogRepository,
-                movementProfileService);
+                movementProfileService, qualityRepository);
 
         livestock = new Livestock(1L, "C001", "ANGUS", "FEMALE", null, null);
         livestock.setId(10L);
@@ -203,7 +208,7 @@ class GpsLogEventConsumerTest {
         GpsLogEventConsumer routed = new GpsLogEventConsumer(
                 new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
                 List.of(legacy, threeLevel), locationProjectionService, movementLogRepository,
-                movementProfileService);
+                movementProfileService, qualityRepository);
 
         routed.onMessage(message("28.2460", LNG, T0.plus(STEP), "AGENTIC_PLATFORM"));
 
@@ -398,6 +403,34 @@ class GpsLogEventConsumerTest {
         assertTrue(movementStore.get(1).getSpeedMps().doubleValue() > 15.0,
                 "implied speed is kept for analysis");
         assertEquals(MovementState.DRIFT, movementStore.get(1).getMovementState());
+    }
+
+    @Test
+    void enforceStaticGate_holdsCrediblePositionForStationaryDrift() {
+        // Real SW7 evidence: steps 0, |a| ≈ 1.06 g, E = 92.69 m. A 111 m
+        // excursion is inside 1.5E, so ENFORCE must treat it as drift.
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                consumer, "staticGateMode", "ENFORCE");
+        DeviceGpsQuality quality = new DeviceGpsQuality();
+        quality.setDeviceId(7L);
+        quality.setEP95M(new BigDecimal("92.69"));
+        when(qualityRepository.findById(7L)).thenReturn(Optional.of(quality));
+        when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
+                .thenReturn(Optional.of(new MotionEvidence(
+                        0, new BigDecimal("1.06"), 5, 5)));
+
+        Instant t1 = T0.plusSeconds(14);
+        fix("28.2460", t1, "AGENTIC_PLATFORM");                 // still inside, trusted
+        Instant t2 = t1.plusSeconds(14);
+        fix("28.2480", t2, "AGENTIC_PLATFORM");                 // ~111 m north, still < 139 m envelope
+
+        assertEquals(MovementState.DRIFT, livestock.getMovementState());
+        assertTrue(alertStore.isEmpty(), "static drift must not raise a fence alert");
+        assertEquals(0, new BigDecimal("28.2460").compareTo(livestock.getLastLatitude()),
+                "credible position must not follow the drift frame");
+        assertEquals(t1, livestock.getLastPositionAt());
+        verify(locationProjectionService, times(1)).projectCurrentFix(
+                anyLong(), anyLong(), anyLong(), any(), any(), any(), any(), anyString());
     }
 
     @Test

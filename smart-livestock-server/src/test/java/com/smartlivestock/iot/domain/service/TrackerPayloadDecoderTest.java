@@ -20,6 +20,15 @@ class TrackerPayloadDecoderTest {
             "68 6B 74 00 BC 01 04 04 03 63 10 01 AF 02 F9 11 06 B9 F8 C2 15 00 1B "
                     + "0B FC 67 0C FD 67 0D FB 00 39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01";
 
+    /**
+     * Real SW7 periodic frame from device 00956906000fba16 (2026-12-14):
+     * stationary (steps 0, accel ~1 g) but GPS drifted 101 m outside fence 22.
+     * Carries the new 0x63 accuracy field after the 0x39 config block.
+     */
+    private static final String REAL_SW7_FRAME =
+            "68 6B 74 00 B8 01 04 07 03 63 10 01 AF 06 0F 11 06 B9 FA 2B 15 00 00 "
+                    + "0B FF 67 0C FF 67 0D 00 99 39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0A 63 02 03";
+
     /** ACK-ish frame carrying unknown TLV type 0x30. */
     private static final String UNKNOWN_TYPE_30_FRAME =
             "68 6B 74 02 02 30 02 FF 63 B0 5D 64 50";
@@ -85,6 +94,26 @@ class TrackerPayloadDecoderTest {
         assertEquals("intense", readings.get("activityClass"));
         assertTrue(readings.containsKey("rollDegrees"));
         assertTrue(readings.containsKey("pitchDegrees"));
+    }
+
+    @Test
+    void decode_sw7Frame_extractsAccuracyRawWithoutInventingMetres() {
+        Optional<DecodedTrackerFrame> result = TrackerPayloadDecoder.decode(hex(REAL_SW7_FRAME));
+
+        assertTrue(result.isPresent());
+        DecodedTrackerFrame frame = result.get();
+        assertEquals(99, frame.getBattery());
+        assertEquals(new BigDecimal("28.247567"), frame.getLatitude());
+        assertEquals(new BigDecimal("112.851499"), frame.getLongitude());
+        assertEquals(0, frame.getStepCount());
+        assertEquals(-153, frame.getAccelXRaw());
+        assertEquals(-153, frame.getAccelYRaw());
+        assertEquals(153, frame.getAccelZRaw());
+        assertEquals(515, frame.getAccuracyRaw());
+
+        Map<String, Object> readings = frame.toReadings();
+        assertEquals(515, readings.get("accuracyRaw"));
+        assertFalse(readings.containsKey("accuracy"));
     }
 
     @Test

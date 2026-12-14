@@ -4,16 +4,19 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.fence.FenceAlertContext;
 import com.smartlivestock.ranch.application.fence.FenceAlertEngine;
+import com.smartlivestock.ranch.application.quality.StaticDriftGate;
 import com.smartlivestock.ranch.application.service.MovementProfileService;
 import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.model.LivestockMovementLog;
 import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockMovementLogRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.shared.domain.MovementPhysics;
@@ -21,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +78,17 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
     /** Ruling R5: this many drift fixes in a row, same heading, make a transport. */
     static final int TRANSPORT_DRIFT_FIXES = 3;
 
+    /** P1 static gate: look at this many recent telemetry frames. */
+    static final int STATIC_GATE_RECENT_FRAMES = 5;
+    static final int STATIC_GATE_MIN_REST_FRAMES = 3;
+
+    /**
+     * OFF / SHADOW / ENFORCE. SHADOW is the production default: it logs the
+     * decision but does not change alerts.
+     */
+    @Value("${smartlivestock.gps.static-gate.mode:SHADOW}")
+    private String staticGateMode = "SHADOW";
+
     private final ObjectMapper objectMapper;
     private final IoTQueryPort ioTQueryPort;
     private final LivestockRepository livestockRepository;
@@ -82,6 +97,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
     private final SignalLocationProjectionService locationProjectionService;
     private final LivestockMovementLogRepository movementLogRepository;
     private final MovementProfileService movementProfileService;
+    private final DeviceGpsQualityRepository qualityRepository;
 
     @Override
     @Transactional
@@ -160,10 +176,30 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             // 12 h old; otherwise continuity is broken.
             boolean continuous = assessment.speedMps() != null;
 
+            // P1 static-drift gate. SHADOW logs only; ENFORCE downgrades a
+            // stationary-but-large-excursion fix to untrusted, so the DRIFT
+            // state holds the credible position and no fence alert fires.
+            StaticDriftGate.Decision staticGate = evaluateStaticGate(
+                    deviceId, recordedAt, assessment.distanceMeters());
+            boolean staticSuppressed = "ENFORCE".equalsIgnoreCase(staticGateMode)
+                    && staticGate.suppress();
+            boolean effectiveTrusted = trusted && !staticSuppressed;
+            if (staticGate.suppress()) {
+                log.info("audit.gps.staticGate device={} livestock={} mode={} excursion={}m envelope={}m restFrames={} suppress={}",
+                        deviceId, livestockId, staticGateMode,
+                        String.format("%.1f", staticGate.excursionMeters()),
+                        String.format("%.1f", staticGate.envelopeMeters()),
+                        staticGate.restFrameCount(), staticSuppressed);
+            } else if (staticGate.staticEvidence()) {
+                log.debug("audit.gps.staticGate evidence-only device={} livestock={} excursion={}m envelope={}m restFrames={}",
+                        deviceId, livestockId, String.format("%.1f", staticGate.excursionMeters()),
+                        String.format("%.1f", staticGate.envelopeMeters()), staticGate.restFrameCount());
+            }
+
             // Heading of this drift step, from the previous raw fix (which keeps
             // advancing while the credible position is held).
             Double stepBearing = null;
-            if (!trusted && livestock.getLastFixLatitude() != null && livestock.getLastFixLongitude() != null) {
+            if (!effectiveTrusted && livestock.getLastFixLatitude() != null && livestock.getLastFixLongitude() != null) {
                 double bearing = MovementPhysics.bearingDegrees(
                         livestock.getLastFixLatitude().doubleValue(), livestock.getLastFixLongitude().doubleValue(),
                         latitude.doubleValue(), longitude.doubleValue());
@@ -171,14 +207,15 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 // never satisfies the three-fixes-same-heading rule.
                 stepBearing = Double.isNaN(bearing) ? null : bearing;
             }
-            int streak = trusted ? 0 : livestock.getDriftStreak() + 1;
+            int streak = effectiveTrusted ? 0 : livestock.getDriftStreak() + 1;
             Double previousBearing = livestock.getDriftPrevBearing();
-            boolean sameHeading = !trusted && streak >= TRANSPORT_DRIFT_FIXES
+            boolean sameHeading = !effectiveTrusted && !staticSuppressed
+                    && streak >= TRANSPORT_DRIFT_FIXES
                     && previousBearing != null && stepBearing != null
                     && MovementPhysics.headingDifference(previousBearing, stepBearing) <= HEADING_TOLERANCE_DEGREES;
 
             MovementState current = livestock.getMovementState();
-            MovementState nextState = MovementState.next(current, trusted, continuous, sameHeading);
+            MovementState nextState = MovementState.next(current, effectiveTrusted, continuous, sameHeading);
 
             // DRIFT keeps the credible position where it was; every other state advances it.
             if (nextState.advancesPosition()) {
@@ -193,18 +230,20 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             livestock.recordFix(latitude, longitude,
                     recordedAt.isAfter(clockLimit) ? clockLimit : recordedAt);
             livestock.setMovementState(nextState);
-            livestock.recordDrift(trusted, stepBearing);
+            livestock.recordDrift(effectiveTrusted, stepBearing);
             livestockRepository.save(livestock);
 
+            MovementPhysics.Assessment effectiveAssessment = new MovementPhysics.Assessment(
+                    assessment.distanceMeters(), assessment.speedMps(), effectiveTrusted);
             recordMovement(livestockId, farmId, deviceId, previousLatitude, previousLongitude,
-                    previousAt, recordedAt, assessment, nextState, source);
+                    previousAt, recordedAt, effectiveAssessment, nextState, source);
 
             GpsCoordinate position = new GpsCoordinate(latitude, longitude);
             boolean hasPrevious = previousLatitude != null && previousLongitude != null;
             GpsCoordinate previous = hasPrevious ? new GpsCoordinate(previousLatitude, previousLongitude) : null;
             FenceAlertContext context = new FenceAlertContext(
                     livestock, farmId, deviceId, position, previous, current, nextState,
-                    trusted, continuous, previousAt, recordedAt, source);
+                    effectiveTrusted, continuous, previousAt, recordedAt, source);
             FenceAlertEngine engine = engineFor(farmId);
 
             if (!MovementState.evaluatesAlerts(current, nextState, continuous)) {
@@ -224,6 +263,22 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             log.error("Failed to process GPS log message: {}", e.getMessage(), e);
             throw new RuntimeException(e);
         }
+    }
+
+    private StaticDriftGate.Decision evaluateStaticGate(Long deviceId, Instant recordedAt,
+                                                        double excursionMeters) {
+        if ("OFF".equalsIgnoreCase(staticGateMode) || excursionMeters <= 0) {
+            return new StaticDriftGate.Decision(false, false, excursionMeters, 0, 0);
+        }
+        var evidence = ioTQueryPort.findMotionEvidence(
+                deviceId, recordedAt, STATIC_GATE_RECENT_FRAMES);
+        if (evidence == null || evidence.isEmpty()) {
+            return new StaticDriftGate.Decision(false, false, excursionMeters, 0, 0);
+        }
+        DeviceGpsQuality quality = qualityRepository.findById(deviceId).orElse(null);
+        BigDecimal deviceE = quality == null ? null : quality.getEP95M();
+        return StaticDriftGate.evaluate(
+                evidence.get(), deviceE, excursionMeters, STATIC_GATE_MIN_REST_FRAMES);
     }
 
     /**
