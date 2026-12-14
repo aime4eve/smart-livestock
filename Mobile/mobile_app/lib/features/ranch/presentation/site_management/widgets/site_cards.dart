@@ -77,6 +77,8 @@ class SiteGroupCard extends StatelessWidget {
     required this.summary,
     this.detail,
     this.activeAlertsByFence = const {},
+    this.selectedFenceId,
+    this.onZoneSelected,
   });
 
   final SiteSummary summary;
@@ -86,6 +88,12 @@ class SiteGroupCard extends StatelessWidget {
   /// non-zero count renders a tappable badge that opens the alert center
   /// filtered to that fence (available to every role, read-only).
   final Map<String, int> activeAlertsByFence;
+
+  /// GitLab #59: the zone row is the "select a fence below" entry that the
+  /// site-monitoring rework left without an onTap. Selecting a row drives
+  /// the same onFenceSelected camera fit the map polygon tap uses.
+  final String? selectedFenceId;
+  final void Function(String fenceId)? onZoneSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -146,39 +154,61 @@ class SiteGroupCard extends StatelessWidget {
               sub: l10n.fenceSiteNoBoundaryLineSub,
             )
           else
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 7,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
+            Material(
+              color: selectedFenceId == boundary.fenceId
+                  ? AppColors.primary.withValues(alpha: 0.08)
+                  : AppColors.surfaceMuted,
+              borderRadius: AppRadius.smAll,
+              child: InkWell(
+                key: ValueKey('site-boundary-row-${boundary.fenceId}'),
                 borderRadius: AppRadius.smAll,
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.crop_square, size: 14, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.fenceSiteBoundaryScope,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                onTap: onZoneSelected == null
+                    ? null
+                    : () => onZoneSelected!(
+                          selectedFenceId == boundary.fenceId
+                              ? ''
+                              : boundary.fenceId,
                         ),
-                        Text(
-                          l10n.fenceSiteBoundaryLine(
-                            boundary.areaHectares.toStringAsFixed(1),
-                          ),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 7,
                   ),
-                ],
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.crop_square,
+                        size: 14,
+                        color: selectedFenceId == boundary.fenceId
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.fenceSiteBoundaryScope,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight:
+                                    selectedFenceId == boundary.fenceId
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              l10n.fenceSiteBoundaryLine(
+                                boundary.areaHectares.toStringAsFixed(1),
+                              ),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           const SizedBox(height: AppSpacing.sm),
@@ -202,6 +232,12 @@ class SiteGroupCard extends StatelessWidget {
               _ZoneRow(
                 zone: zone,
                 activeAlerts: activeAlertsByFence[zone.fenceId] ?? 0,
+                selected: selectedFenceId == zone.fenceId,
+                onTap: onZoneSelected == null
+                    ? null
+                    : () => onZoneSelected!(
+                          selectedFenceId == zone.fenceId ? '' : zone.fenceId,
+                        ),
               ),
         ],
       ),
@@ -221,12 +257,19 @@ class _ZoneRow extends StatelessWidget {
   const _ZoneRow({
     required this.zone,
     this.activeAlerts = 0,
+    this.selected = false,
+    this.onTap,
   });
 
   final SiteGeometry zone;
 
   /// Active fence alerts on this zone's fence (GitLab #34).
   final int activeAlerts;
+
+  /// GitLab #59: selected zone row; tapping it again clears the selection
+  /// and restores the whole-farm camera through onFenceSelected('').
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -239,52 +282,86 @@ class _ZoneRow extends StatelessWidget {
     return Padding(
       key: ValueKey('site-group-zone-${zone.fenceId}'),
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          const SizedBox(width: 20),
-          const Icon(Icons.crop_din, size: 12, color: AppColors.primary),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: selected
+            ? AppColors.primary.withValues(alpha: 0.08)
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.smAll,
+          side: selected
+              ? BorderSide(color: AppColors.primary.withValues(alpha: 0.45))
+              : BorderSide.none,
+        ),
+        child: Semantics(
+          selected: selected,
+          button: onTap != null,
+          child: InkWell(
+            key: ValueKey('site-zone-row-${zone.fenceId}'),
+            borderRadius: AppRadius.smAll,
+            onTap: onTap,
+            child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+            child: Row(
               children: [
-                Text(zone.name, style: Theme.of(context).textTheme.bodyMedium),
-                Text(
-                  '${l10n.alertFenceArea(zone.areaHectares.toStringAsFixed(1))} · $hint',
-                  style: Theme.of(context).textTheme.bodySmall,
+                const SizedBox(width: 16),
+                Icon(
+                  Icons.crop_din,
+                  size: 12,
+                  color: selected ? AppColors.primary : AppColors.textSecondary,
                 ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        zone.name,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight:
+                                  selected ? FontWeight.w700 : FontWeight.w400,
+                            ),
+                      ),
+                      Text(
+                        '${l10n.alertFenceArea(zone.areaHectares.toStringAsFixed(1))} · $hint',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                // GitLab #34: restore the fence-alert entry lost in the site
+                // monitoring rework — a count>0 badge taps through to the alert
+                // center filtered by this fence. Read-only, every role.
+                if (activeAlerts > 0)
+                  GestureDetector(
+                    key: ValueKey('site-zone-alert-badge-${zone.fenceId}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.push(
+                      '${AppRoute.alerts.path}?asset=fence&fenceId=${zone.fenceId}&source=fence',
+                    ),
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 4),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.danger.withValues(alpha: 0.1),
+                        borderRadius: AppRadius.pillAll,
+                      ),
+                      child: Text(
+                        '⚠ ${l10n.alertFenceAlertCount(activeAlerts)}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.danger,
+                            ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 4),
+                ZoneModeBadge(mode: zone.mode),
               ],
             ),
           ),
-          // GitLab #34: restore the fence-alert entry lost in the site
-          // monitoring rework — a count>0 badge taps through to the alert
-          // center filtered by this fence. Read-only, every role.
-          if (activeAlerts > 0)
-            GestureDetector(
-              key: ValueKey('site-zone-alert-badge-${zone.fenceId}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => context.push(
-                '${AppRoute.alerts.path}?asset=fence&fenceId=${zone.fenceId}&source=fence',
-              ),
-              child: Container(
-                margin: const EdgeInsets.only(left: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.danger.withValues(alpha: 0.1),
-                  borderRadius: AppRadius.pillAll,
-                ),
-                child: Text(
-                  '⚠ ${l10n.alertFenceAlertCount(activeAlerts)}',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.danger,
-                      ),
-                ),
-              ),
-            ),
-          const SizedBox(width: 4),
-          ZoneModeBadge(mode: zone.mode),
-        ],
+        ),
+      ),
       ),
     );
   }

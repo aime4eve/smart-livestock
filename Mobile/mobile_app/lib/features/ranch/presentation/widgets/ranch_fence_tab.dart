@@ -220,6 +220,10 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
             // badges, the only fence-alert entry that survived the site
             // monitoring rework.
             activeAlertsByFence: activeByFence,
+            // GitLab #59: the zone row is the "select a fence below" entry.
+            // It drives the same camera fit/restore as the map polygon tap.
+            selectedFenceId: widget.selectedFenceId,
+            onZoneSelected: widget.onFenceSelected,
           ),
           if (widget.noPositionCodes.isNotEmpty)
             Padding(

@@ -18,6 +18,8 @@ class SiteMonitorList extends ConsumerWidget {
     this.unassignedFences = 0,
     this.unassignedLivestock = 0,
     this.activeAlertsByFence = const {},
+    this.selectedFenceId,
+    this.onZoneSelected,
   });
 
   final bool canManage;
@@ -29,6 +31,11 @@ class SiteMonitorList extends ConsumerWidget {
   /// non-zero count shows a tappable badge into the fence-filtered
   /// alert center.
   final Map<String, int> activeAlertsByFence;
+
+  /// GitLab #59: zone rows are the "select a fence below" entry; the
+  /// selected row drives the map camera and tapping it again clears.
+  final String? selectedFenceId;
+  final void Function(String fenceId)? onZoneSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,6 +105,8 @@ class SiteMonitorList extends ConsumerWidget {
                     summary: site,
                     detail: data.detailOf(site.id),
                     activeAlertsByFence: activeAlertsByFence,
+                    selectedFenceId: selectedFenceId,
+                    onZoneSelected: onZoneSelected,
                   ),
                 const SizedBox(height: 2),
                 Align(
