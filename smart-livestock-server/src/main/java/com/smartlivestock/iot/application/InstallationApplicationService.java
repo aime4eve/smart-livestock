@@ -8,6 +8,7 @@ import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.model.Installation;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
+import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
@@ -29,6 +30,7 @@ public class InstallationApplicationService {
     private final InstallationRepository installationRepository;
     private final RanchQueryPort ranchQueryPort;
     private final SignalRevisionService signalRevisionService;
+    private final DeviceAlertLifecycleService deviceAlertLifecycleService;
 
     @Transactional
     public InstallationDto install(InstallDeviceCommand command) {
@@ -62,6 +64,8 @@ public class InstallationApplicationService {
 
     /**
      * Remove (uninstall) the currently active installation for the given device.
+     * The device leaves the farm's monitored set, so its device-scoped alerts
+     * are resolved as DEVICE_UNBOUND (GitLab issue #125).
      *
      * @param deviceId   the device whose active installation should be removed
      * @param operatorId the user performing the removal
@@ -73,6 +77,8 @@ public class InstallationApplicationService {
         installation.remove();
         installationRepository.save(installation);
         bumpLivestockStatus(installation.getLivestockId(), installation.getId());
+        deviceAlertLifecycleService.resolveDeviceAlerts(
+                deviceId, DeviceAlertLifecycleService.RESOLVED_DEVICE_UNBOUND);
     }
 
     @Transactional(readOnly = true)
@@ -111,6 +117,8 @@ public class InstallationApplicationService {
         installation.remove();
         Installation saved = installationRepository.save(installation);
         bumpLivestockStatus(installation.getLivestockId(), saved.getId());
+        deviceAlertLifecycleService.resolveDeviceAlerts(
+                installation.getDeviceId(), DeviceAlertLifecycleService.RESOLVED_DEVICE_UNBOUND);
         return InstallationDto.from(saved);
     }
 

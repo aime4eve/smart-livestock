@@ -23,6 +23,7 @@ import com.smartlivestock.iot.domain.model.DeviceStatus;
 import com.smartlivestock.iot.domain.model.TbDeviceBinding;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
+import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.tenant.TenantContext;
@@ -53,6 +54,7 @@ public class DeviceApplicationService {
     private final com.smartlivestock.identity.domain.repository.TenantRepository tenantRepository;
     private final AuditLogRepository auditLogRepository;
     private final TbDeviceBindingRepository tbDeviceBindingRepository;
+    private final DeviceAlertLifecycleService deviceAlertLifecycleService;
 
     /** Platform device type code mapping (local DeviceType → platform code). */
     private static final Map<DeviceType, String> PLATFORM_TYPE_CODES = Map.of(
@@ -720,6 +722,8 @@ public class DeviceApplicationService {
      * <ol>
      *   <li>Validate existence + tenant scope (cross-tenant lookup reports NOT_FOUND,
      *       existence is not exposed);</li>
+     *   <li>Resolve the device-scoped alerts as DEVICE_DELETED — before the unbind
+     *       below, so the reason names the real cause (GitLab issue #125);</li>
      *   <li>Unbind the active installation if present (primary mechanism to stop datagen);</li>
      *   <li>Mark deleted_at — the global @SQLRestriction filter stops blade sync for
      *       platform-bound devices. Lifecycle status is NOT changed;
@@ -735,6 +739,8 @@ public class DeviceApplicationService {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                     "error.deviceNotFound", new Object[]{id});
         }
+        deviceAlertLifecycleService.resolveDeviceAlerts(
+                id, DeviceAlertLifecycleService.RESOLVED_DEVICE_DELETED);
         if (installationApplicationService.getActiveInstallation(id).isPresent()) {
             installationApplicationService.remove(id, operatorId);
         }

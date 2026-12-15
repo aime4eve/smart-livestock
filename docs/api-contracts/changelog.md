@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — 设备解绑或删除时自动解除设备级告警（GitLab issue #125）
+
+**来源**: GitLab issue #125（设备解绑后设备级告警长期保持进行中），2026-12-15 用户裁决先出仅后端补丁，并入 1.0.1-b920。
+
+**变更**:
+- **行为变更（服务端内部）**：三条让设备离开牧场监控范围的路径，现在会自动解除该设备进行中的五类设备级告警，即 LINK_QUALITY、DEVICE_OFFLINE、DEVICE_LOW_BATTERY、DEVICE_TAMPER、DEVICE_CLOCK_ABNORMAL。状态置为 AUTO_RESOLVED，并刷新牧场的告警修订号。
+  - `PUT /api/v1/farms/{farmId}/installations/{installationId}/uninstall`：关闭原因 `DEVICE_UNBOUND`。
+  - `DELETE /api/v1/farms/{farmId}/devices/{deviceId}`：关闭原因 `DEVICE_DELETED`，先于解绑执行。
+  - 删除牲畜时批量解绑它的设备：关闭原因 `DEVICE_UNBOUND`。
+- 围栏告警与其他设备不受影响。响应字段 `resolvedType` 新增两个取值，字段长度与接口结构不变。
+- 长期离线告警的老化策略、解绑后围栏告警的处理、关闭原因在界面上的可读显示，并入 issue #126。
+
 ## 2026-12-15 — 牲畜 GPS 历史轨迹默认整窗返回（GitLab issue #122）
 
 **来源**: GitLab issue #122（约 3 分钟一个点的高频设备，24 小时轨迹只返回最旧 100 行，尾点滞后近一天），2026-12-15 用户裁决先出仅后端的补丁。
