@@ -68,6 +68,12 @@ public interface SpringDataGpsLogRepository extends JpaRepository<GpsLogJpaEntit
     @Query("SELECT g FROM GpsLogJpaEntity g WHERE g.id IN :ids ORDER BY g.recordedAt ASC")
     List<GpsLogJpaEntity> findAllByIdInOrderByRecordedAt(@Param("ids") List<Long> ids);
 
+    // GitLab issue #122: window-less trajectory requests take the newest fixes
+    // (idx_gps_logs_device_time backward scan) instead of the oldest page of
+    // the device's whole history. The page only carries the limit.
+    @Query("SELECT g FROM GpsLogJpaEntity g WHERE g.deviceId = :deviceId AND (g.latitude <> 0 OR g.longitude <> 0) ORDER BY g.recordedAt DESC")
+    List<GpsLogJpaEntity> findRecentByDeviceId(@Param("deviceId") Long deviceId, Pageable pageable);
+
     Optional<GpsLogJpaEntity> findFirstByDeviceIdAndRecordedAtGreaterThanEqualOrderByRecordedAtDesc(
             Long deviceId, Instant recordedAt);
 

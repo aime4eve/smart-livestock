@@ -90,4 +90,19 @@ public class GpsLogApplicationService {
         }
         return trajectoryTrustService.mark(raw, maxSpeedMps);
     }
+
+    /**
+     * Newest {@code limit} fixes of a device with the trusted-trajectory
+     * verdict, oldest first (GitLab issue #122): the bounded answer to a
+     * window-less trajectory request, which used to hand back the oldest page
+     * of the device's whole history.
+     */
+    @Transactional(readOnly = true)
+    public List<TrajectoryPointDto> getRecentTrustedTrajectory(Long deviceId, int limit, double maxSpeedMps) {
+        return trajectoryTrustService.mark(
+                gpsLogRepository.findRecentByDeviceId(deviceId, limit).stream()
+                        .map(GpsLogDto::from)
+                        .toList(),
+                maxSpeedMps);
+    }
 }

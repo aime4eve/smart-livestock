@@ -17,6 +17,13 @@ public interface GpsLogRepository {
 
     List<GpsLog> sampleByDeviceIdAndTimeRange(Long deviceId, Instant from, Instant to, long stride);
 
+    /**
+     * Newest {@code limit} fixes of a device, newest first (index backward
+     * scan). Bounded read for window-less trajectory requests (GitLab issue
+     * #122): never loads the device's whole history.
+     */
+    List<GpsLog> findRecentByDeviceId(Long deviceId, int limit);
+
     /** GPS points joined with telemetry (step/motion/activity) for a device time window. */
     List<GpsPointWithTelemetry> findByDeviceIdAndTimeRangeWithTelemetry(Long deviceId, Instant from, Instant to);
 
