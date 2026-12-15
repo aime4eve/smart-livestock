@@ -33,6 +33,15 @@ class StaticDriftGateTest {
     }
 
     @Test
+    void lowGravityRestDevice_isStillRest() {
+        StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
+                evidence(0, "0.46", 5), new BigDecimal("49.90"), 10.0, 3);
+
+        assertTrue(decision.staticEvidence());
+        assertTrue(decision.suppress());
+    }
+
+    @Test
     void stepsPresent_meansMovementAndIsNeverSuppressed() {
         StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
                 evidence(12, "1.06", 0), new BigDecimal("92.69"), 101.4, 3);
