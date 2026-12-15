@@ -82,7 +82,9 @@ public final class StaticDriftGate {
         return new Decision(staticEvidence, suppress, excursionMeters, envelope,
                 evidence == null ? 0 : evidence.restFrameCount(),
                 windowAvailable, windowStable,
-                windowAvailable ? window.shortToLongMeters() : Double.NaN);
+                windowAvailable ? window.shortToLongMeters() : Double.NaN,
+                evidence == null ? null : evidence.stepNumber(),
+                evidence == null ? null : evidence.accelMagnitudeG());
     }
 
     public static boolean isRestAcceleration(BigDecimal accelMagnitudeG) {
@@ -101,7 +103,9 @@ public final class StaticDriftGate {
             int restFrameCount,
             boolean windowAvailable,
             boolean windowStable,
-            double windowShortToLongMeters
+            double windowShortToLongMeters,
+            Integer stepNumber,
+            BigDecimal accelMagnitudeG
     ) {
     }
 }

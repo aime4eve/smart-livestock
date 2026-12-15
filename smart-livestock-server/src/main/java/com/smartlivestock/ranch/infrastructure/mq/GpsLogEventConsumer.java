@@ -239,6 +239,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             Double previousBearing = livestock.getDriftPrevBearing();
             boolean sameHeading = !effectiveTrusted && !staticSuppressed
                     && streak >= TRANSPORT_DRIFT_FIXES
+                    && transportMovementEvidence(staticGate)
                     && previousBearing != null && stepBearing != null
                     && MovementPhysics.headingDifference(previousBearing, stepBearing) <= HEADING_TOLERANCE_DEGREES;
 
@@ -334,7 +335,20 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
 
     private static StaticDriftGate.Decision noEvidence(double excursionMeters) {
         return new StaticDriftGate.Decision(
-                false, false, excursionMeters, 0, 0, false, false, Double.NaN);
+                false, false, excursionMeters, 0, 0, false, false, Double.NaN, null, null);
+    }
+
+    /**
+     * TRANSPORT must not adopt a location on heading alone: a stationary LBS
+     * fallback can repeat a far point with a steady heading. Require steps or
+     * a clearly active acceleration (>=2 g) before accepting a new position.
+     */
+    private static boolean transportMovementEvidence(StaticDriftGate.Decision gate) {
+        if (gate.stepNumber() != null && gate.stepNumber() > 0) {
+            return true;
+        }
+        return gate.accelMagnitudeG() != null
+                && gate.accelMagnitudeG().doubleValue() >= 2.0;
     }
 
     private static String fmt(double meters) {

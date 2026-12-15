@@ -534,6 +534,9 @@ class GpsLogEventConsumerTest {
 
     @Test
     void threeDriftFixesHeadingTheSameWay_isTransport_trackedNotAlerted() {
+        when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
+                .thenReturn(Optional.of(new MotionEvidence(
+                        10, new BigDecimal("3.5"), 0, 5)));
         // 2.2 km north every 5 min = 7.3 m/s: beyond the ceiling every step.
         Instant t1 = T0.plus(Duration.ofMinutes(5));
         fix("28.2660", t1, "AGENTIC_PLATFORM");
@@ -563,7 +566,30 @@ class GpsLogEventConsumerTest {
     }
 
     @Test
+    void sameHeadingButNoMovementEvidence_staysDriftAndHoldsPosition() {
+        // Far LBS point repeated with step 0 and light acceleration: heading
+        // alone must not be accepted as a vehicle transport.
+        when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
+                .thenReturn(Optional.of(new MotionEvidence(
+                        0, new BigDecimal("1.445"), 5, 5)));
+
+        Instant t1 = T0.plus(Duration.ofMinutes(5));
+        fix("28.2660", t1, "AGENTIC_PLATFORM");
+        fix("28.2860", t1.plus(Duration.ofMinutes(5)), "AGENTIC_PLATFORM");
+        fix("28.3060", t1.plus(Duration.ofMinutes(10)), "AGENTIC_PLATFORM");
+
+        assertEquals(MovementState.DRIFT, livestock.getMovementState(),
+                "no steps and light acceleration: not a transport");
+        assertEquals(new BigDecimal("28.2460"), livestock.getLastLatitude(),
+                "credible position must stay at the real point");
+        assertTrue(alertStore.isEmpty());
+    }
+
+    @Test
     void transportRecoveryInsideAFence_closesTheOpenBreach() {
+        when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
+                .thenReturn(Optional.of(new MotionEvidence(
+                        10, new BigDecimal("3.5"), 0, 5)));
         fix("28.2490", T0.plus(STEP), "AGENTIC_PLATFORM");                     // breach A, credible at 28.2490
         // Carried north in three same-heading steps of ~111 m every 20 s (5.6 m/s),
         // landing inside paddock B (28.2510-28.2530).
@@ -600,6 +626,9 @@ class GpsLogEventConsumerTest {
 
     @Test
     void aBendingRoadIsStillTheSameHeading() {
+        when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
+                .thenReturn(Optional.of(new MotionEvidence(
+                        10, new BigDecimal("3.5"), 0, 5)));
         // 60° apart is the tolerance (ruling D4): a vehicle taking a bend is a transport.
         double lat = 28.2460, lng = 112.8510;
         Instant t = T0;
