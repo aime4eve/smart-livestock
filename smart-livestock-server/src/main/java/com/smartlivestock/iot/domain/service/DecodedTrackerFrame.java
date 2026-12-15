@@ -90,7 +90,13 @@ public class DecodedTrackerFrame {
         // Per-cycle steps go straight to stepCount; never write stepNumber
         // (platform cumulative semantics must not be mixed in, spec §4.5).
         if (stepCount != null) readings.put("stepCount", stepCount);
-        if (accuracyRaw != null) readings.put("accuracyRaw", accuracyRaw);
+        if (accuracyRaw != null) {
+            readings.put("accuracyRaw", accuracyRaw);
+            // Unit confirmed against 319/Blade: raw is 0.1 m.
+            if (accuracyRaw > 0) {
+                readings.put("accuracy", BigDecimal.valueOf(accuracyRaw, 1));
+            }
+        }
         if (antiDisassemblyStatus != null) readings.put("antiDisassemblyStatus", antiDisassemblyStatus);
         if (accelXRaw != null) readings.put("accelXRaw", accelXRaw);
         if (accelYRaw != null) readings.put("accelYRaw", accelYRaw);

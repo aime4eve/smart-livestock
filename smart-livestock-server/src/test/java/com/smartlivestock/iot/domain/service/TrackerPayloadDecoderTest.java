@@ -113,7 +113,7 @@ class TrackerPayloadDecoderTest {
 
         Map<String, Object> readings = frame.toReadings();
         assertEquals(515, readings.get("accuracyRaw"));
-        assertFalse(readings.containsKey("accuracy"));
+        assertEquals(new BigDecimal("51.5"), readings.get("accuracy"));
     }
 
     @Test

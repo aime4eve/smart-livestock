@@ -137,6 +137,8 @@ public final class TbTelemetryFrameParser {
         Map<String, Object> readings = new LinkedHashMap<>();
         copyDecimal(readings, props, "latitude");
         copyDecimal(readings, props, "longitude");
+        copyDecimal(readings, props, "accuracy", "accuracy");
+        copyDecimal(readings, props, "gpsAccuracy", "accuracy");
         copyInt(readings, props, "stepNumber", "stepNumber");
         copyInt(readings, props, "battery", "battery");
         copyInt(readings, props, "workMode", "workMode");
@@ -218,8 +220,14 @@ public final class TbTelemetryFrameParser {
     }
 
     private static void copyDecimal(Map<String, Object> readings, JsonNode props, String key) {
-        JsonNode node = props.path(key);
-        if (node.isNumber()) readings.put(key, node.decimalValue());
+        copyDecimal(readings, props, key, key);
+    }
+
+    private static void copyDecimal(Map<String, Object> readings, JsonNode props,
+                                    String sourceKey, String targetKey) {
+        if (readings.containsKey(targetKey)) return;
+        JsonNode node = props.path(sourceKey);
+        if (node.isNumber()) readings.put(targetKey, node.decimalValue());
     }
 
     private static void copyText(Map<String, Object> readings, JsonNode props,
