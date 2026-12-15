@@ -75,6 +75,14 @@ public interface DeviceRepository {
     List<Device> findAllByDevEuiIncludeDeleted(String devEui);
 
     /**
+     * All non-deleted devices whose devEui starts with the given prefix,
+     * across tenants (issue #130 family-prior cross-check: the type
+     * distribution of devices sharing an EUI family prefix is independent
+     * evidence against the profile-rule-derived type).
+     */
+    List<Device> findAllByDevEuiStartingWithAndDeletedAtIsNull(String prefix);
+
+    /**
      * Revive persistence: native UPDATE clearing deleted_at, resetting status to INVENTORY
      * and writing the final deviceCode (must already be checked against the active set).
      * Must run before save() on a soft-deleted row (see Device.restore()).

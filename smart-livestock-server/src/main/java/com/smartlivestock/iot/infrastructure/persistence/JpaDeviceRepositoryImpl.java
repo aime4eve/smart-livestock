@@ -170,6 +170,13 @@ public class JpaDeviceRepositoryImpl implements DeviceRepository {
     }
 
     @Override
+    public List<Device> findAllByDevEuiStartingWithAndDeletedAtIsNull(String prefix) {
+        return springDataRepo.findAllByDevEuiStartingWithAndDeletedAtIsNull(prefix).stream()
+                .map(DeviceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public void restoreById(Long id, String deviceCode) {
         springDataRepo.restoreById(id, deviceCode);
     }

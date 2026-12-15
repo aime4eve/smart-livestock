@@ -43,6 +43,7 @@ public class TbDeviceProvisioningService {
     private final InstallationRepository installationRepository;
     private final AuditLogRepository auditLogRepository;
     private final RanchQueryPort ranchQueryPort;
+    private final FamilyPriorCheckService familyPriorCheckService;
 
     @Transactional(readOnly = true)
     public ReconciliationReport reconcile(Integer nsProjectId, Long tenantId) {
@@ -148,6 +149,12 @@ public class TbDeviceProvisioningService {
         NsClient.NsDevice nsDevice = nsClient.findDeviceByEui(normalized).orElse(null);
         TbInventory tb = tbInventory(normalized, tbClient.fetchDeviceProfiles(),
                 profileRuleService.resolveActiveTypeMap());
+        // Issue #130: family-prior warning is advisory only — it must not
+        // alter the PENDING_* status machine.
+        String typePriorWarning = tb.selected() == null ? null
+                : familyPriorCheckService.check(normalized, tb.selected().deviceType())
+                        .map(prior -> "family-prior:" + prior.dominant().name())
+                        .orElse(null);
         LocalInventory local = localInventory(normalized, tenantId);
         Instant latestTelemetry = tb.selected() == null ? null
                 : tbClient.fetchLatestTelemetryTs(tb.selected().tbDeviceId());
@@ -174,7 +181,8 @@ public class TbDeviceProvisioningService {
                 local.device() == null ? null : local.device().getDeviceType(),
                 local.binding() == null ? null : local.binding().getStatus().name(),
                 local.installation() != null,
-                local.installation() == null ? null : local.installation().getLivestockId());
+                local.installation() == null ? null : local.installation().getLivestockId(),
+                typePriorWarning);
     }
 
     @Transactional
@@ -192,6 +200,15 @@ public class TbDeviceProvisioningService {
         if (command.deviceType() != null && command.deviceType() != tb.selected().deviceType()) {
             throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.deviceTypeMismatch", new Object[]{eui});
         }
+        // Issue #130: the App-echoed type and the rule-mapped type share the
+        // same origin (device_profile_rules), so the check above cannot see a
+        // drifted rule. Cross-check against the independent fact of what types
+        // the EUI family prefix already produced; block provisioning on conflict.
+        DeviceType mappedType = tb.selected().deviceType();
+        familyPriorCheckService.check(eui, mappedType).ifPresent(prior -> {
+            throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.typePriorMismatch",
+                    new Object[]{eui, mappedType.name(), prior.dominant().name(), prior.count()});
+        });
         validateLivestock(farmId, command.livestockId());
 
         LocalInventory local = localInventory(eui, tenantId);
@@ -526,7 +543,9 @@ public class TbDeviceProvisioningService {
             List<TbCandidate> tbCandidates, Instant latestTelemetryAt,
             Long localDeviceId, String localDeviceCode, DeviceType localDeviceType,
             String bindingStatus, boolean activeInstallation,
-            Long activeInstallationLivestockId) {}
+            Long activeInstallationLivestockId,
+            /** Issue #130 family-prior advisory, e.g. "family-prior:TRACKER"; null = no conflict. */
+            String typePriorWarning) {}
 
     public record ProvisionResult(
             String eui, Long localDeviceId, String deviceCode, String deviceStatus,

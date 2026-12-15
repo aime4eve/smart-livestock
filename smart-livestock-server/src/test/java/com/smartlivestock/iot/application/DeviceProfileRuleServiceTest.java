@@ -97,6 +97,25 @@ class DeviceProfileRuleServiceTest {
     }
 
     @Test
+    void updateShouldRecordBeforeSnapshotInAuditDetails() {
+        // Issue #130: the device_type drift (TRACKER flipped to CAPSULE) went
+        // unnoticed because audit details only carried the after-value; the
+        // update audit must keep both sides of the change.
+        when(ruleRepository.findById(1L))
+                .thenReturn(Optional.of(rule("牛羊追踪器-OC-配置-v2", DeviceType.TRACKER, true)));
+        when(ruleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.update(1L, DeviceType.CAPSULE, true, null, 2L);
+
+        ArgumentCaptor<com.smartlivestock.identity.domain.model.AuditLog> audit =
+                ArgumentCaptor.forClass(com.smartlivestock.identity.domain.model.AuditLog.class);
+        verify(auditLogRepository).save(audit.capture());
+        assertThat(audit.getValue().getEventType()).isEqualTo("DEVICE_PROFILE_RULE_UPDATED");
+        assertThat(audit.getValue().getDetails().get("beforeDeviceType")).isEqualTo("TRACKER");
+        assertThat(audit.getValue().getDetails().get("deviceType")).isEqualTo("CAPSULE");
+    }
+
+    @Test
     void deleteShouldRequireExistingRule() {
         when(ruleRepository.findById(5L)).thenReturn(Optional.empty());
 

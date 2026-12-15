@@ -56,7 +56,7 @@ public class DeviceProfileRuleService {
         applyMutableFields(rule, deviceType, enabled, remark, operatorId);
         rule.setCreatedBy(operatorId);
         DeviceProfileRule saved = ruleRepository.save(rule);
-        recordAudit("DEVICE_PROFILE_RULE_CREATED", operatorId, saved);
+        recordAudit("DEVICE_PROFILE_RULE_CREATED", operatorId, saved, Map.of());
         return saved;
     }
 
@@ -66,9 +66,12 @@ public class DeviceProfileRuleService {
         DeviceProfileRule rule = ruleRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "iot.profileRule.notFound", new Object[]{id}));
+        // Capture the pre-change snapshot before mutation so audit details keep
+        // both old and new values (issue #130: device_type drift forensics).
+        Map<String, Object> before = beforeSnapshot(rule);
         applyMutableFields(rule, deviceType, enabled, remark, operatorId);
         DeviceProfileRule saved = ruleRepository.save(rule);
-        recordAudit("DEVICE_PROFILE_RULE_UPDATED", operatorId, saved);
+        recordAudit("DEVICE_PROFILE_RULE_UPDATED", operatorId, saved, before);
         return saved;
     }
 
@@ -78,7 +81,7 @@ public class DeviceProfileRuleService {
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "iot.profileRule.notFound", new Object[]{id}));
         ruleRepository.deleteById(id);
-        recordAudit("DEVICE_PROFILE_RULE_DELETED", operatorId, rule);
+        recordAudit("DEVICE_PROFILE_RULE_DELETED", operatorId, rule, beforeSnapshot(rule));
     }
 
     private void applyMutableFields(DeviceProfileRule rule, DeviceType deviceType,
@@ -101,13 +104,27 @@ public class DeviceProfileRuleService {
         return profileName.trim();
     }
 
-    private void recordAudit(String action, Long operatorId, DeviceProfileRule rule) {
+    private void recordAudit(String action, Long operatorId, DeviceProfileRule rule,
+                             Map<String, Object> before) {
+        // details = after-values + before-snapshot; create passes an empty map.
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("ruleId", rule.getId() == null ? "" : rule.getId());
+        details.put("profileName", rule.getProfileName());
+        details.put("deviceType", rule.getDeviceType() == null ? "" : rule.getDeviceType().name());
+        details.put("enabled", rule.isEnabled());
+        details.putAll(before);
         auditLogRepository.save(new AuditLog(UUID.randomUUID().toString(), action,
-                null, operatorId, action,
-                Map.of("ruleId", rule.getId() == null ? "" : rule.getId(),
-                        "profileName", rule.getProfileName(),
-                        "deviceType", rule.getDeviceType() == null ? "" : rule.getDeviceType().name(),
-                        "enabled", rule.isEnabled()),
+                null, operatorId, action, details,
                 java.time.Instant.now()));
+    }
+
+    /**
+     * Pre-change snapshot of the mutable fields; nulls are replaced with empty
+     * strings because Map.of rejects null values (issue #130 audit trail).
+     */
+    private static Map<String, Object> beforeSnapshot(DeviceProfileRule rule) {
+        return Map.of("beforeDeviceType", rule.getDeviceType() == null ? "" : rule.getDeviceType().name(),
+                "beforeEnabled", rule.isEnabled(),
+                "beforeRemark", rule.getRemark() == null ? "" : rule.getRemark());
     }
 }

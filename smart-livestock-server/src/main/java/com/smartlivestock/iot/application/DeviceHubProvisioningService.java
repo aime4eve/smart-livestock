@@ -64,6 +64,7 @@ public class DeviceHubProvisioningService {
     private final RanchQueryPort ranchQueryPort;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
+    private final FamilyPriorCheckService familyPriorCheckService;
 
     public record ProvisionCommand(
             String eui, String deviceCode, DeviceType deviceType, Long livestockId) {}
@@ -104,6 +105,20 @@ public class DeviceHubProvisioningService {
                 .filter(item -> item.getDeletedAt() != null).findFirst().orElse(null);
         String reviveCode = guardReviveCode(device, softDeletedDevice, command);
         String createCode = guardCreateCode(device, softDeletedDevice, command);
+
+        // Issue #130: the hub path's type comes from command.deviceType() —
+        // the App echo whose source is the same device_profile_rules mapping —
+        // so it carries the identical same-origin blindness as the TB-native
+        // path (whose rule-mapped type was trusted blindly until the drift
+        // incident). The family-prior cross-check must therefore run here too,
+        // ahead of the hub I/O like every other local guard (issue #67 / H2),
+        // otherwise the hub rollout path silently bypasses the TB-path guard.
+        if (command.deviceType() != null) {
+            familyPriorCheckService.check(eui, command.deviceType()).ifPresent(prior -> {
+                throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.typePriorMismatch",
+                        new Object[]{eui, command.deviceType().name(), prior.dominant().name(), prior.count()});
+            });
+        }
 
         Map<String, Object> capabilities = command.deviceType() == null ? null
                 : Map.of("deviceType", command.deviceType().name());

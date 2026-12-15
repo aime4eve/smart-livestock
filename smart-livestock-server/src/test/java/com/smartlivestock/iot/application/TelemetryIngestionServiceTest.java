@@ -1,5 +1,9 @@
 package com.smartlivestock.iot.application;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.smartlivestock.iot.domain.event.TelemetryReceivedEvent;
 import com.smartlivestock.iot.domain.model.Device;
 import com.smartlivestock.iot.domain.model.DeviceStatus;
@@ -25,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
@@ -230,6 +235,40 @@ class TelemetryIngestionServiceTest {
         Map<String, Object> readings = Map.of("temperatures", java.util.List.of(new BigDecimal("38.6")));
         service.ingest(51L, readings, Instant.now());
 
+        verifyNoInteractions(gpsIngestionTaskRepository);
+    }
+
+    @Test
+    void ingest_capsuleWithCoordinates_warnsProfileRuleDriftAndSkipsGps() {
+        // Issue #130: a TRACKER misclassified as CAPSULE by a drifted
+        // device_profile_rules row used to lose its GPS stream silently.
+        // A non-GPS device type carrying coordinates must now log a drift
+        // warning (still without enqueueing GPS, and capsules without
+        // coordinates stay silent as before).
+        Device device = createCapsuleDevice(52L);
+        device.setDeviceCode("TRK-52");
+        when(deviceRepository.findById(52L)).thenReturn(Optional.of(device));
+        when(installationRepository.findActiveByDeviceId(52L)).thenReturn(Optional.empty());
+
+        Logger serviceLogger = (Logger) LoggerFactory.getLogger(TelemetryIngestionService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        serviceLogger.addAppender(appender);
+        try {
+            service.ingest(52L, Map.of(
+                    "latitude", 28.229,
+                    "longitude", 112.938
+            ), Instant.parse("2026-08-31T01:00:00Z"), TelemetrySource.THINGSBOARD);
+        } finally {
+            serviceLogger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getFormattedMessage()).contains("[52]");
+            assertThat(event.getFormattedMessage()).contains("TRK-52");
+            assertThat(event.getFormattedMessage()).contains("suspected profile rule drift");
+        });
         verifyNoInteractions(gpsIngestionTaskRepository);
     }
 

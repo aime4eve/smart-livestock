@@ -96,6 +96,13 @@ public interface SpringDataDeviceRepository extends JpaRepository<DeviceJpaEntit
     List<DeviceJpaEntity> findByDeviceTypeOrderById(@Param("deviceType") String deviceType);
 
     /**
+     * All non-deleted devices whose devEui starts with the given prefix
+     * (issue #130 family-prior cross-check: devices sharing an EUI family
+     * prefix are independent evidence of the expected device type).
+     */
+    List<DeviceJpaEntity> findAllByDevEuiStartingWithAndDeletedAtIsNull(String prefix);
+
+    /**
      * Lookup by devEui including soft-deleted rows (native query bypasses @SQLRestriction).
      * Used for revive detection on the re-add paths.
      */

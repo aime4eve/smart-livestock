@@ -52,6 +52,7 @@ class DeviceHubProvisioningServiceTest {
     @Mock private InstallationRepository installationRepository;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private RanchQueryPort ranchQueryPort;
+    @Mock private FamilyPriorCheckService familyPriorCheckService;
 
     private DeviceHubProvisioningService service;
 
@@ -66,7 +67,8 @@ class DeviceHubProvisioningServiceTest {
                 .thenReturn(new SimpleTransactionStatus());
         service = new DeviceHubProvisioningService(deviceHubClient, deviceRepository,
                 bindingRepository, installationRepository, auditLogRepository,
-                ranchQueryPort, new ObjectMapper(), new TransactionTemplate(txManager));
+                ranchQueryPort, new ObjectMapper(), new TransactionTemplate(txManager),
+                familyPriorCheckService);
     }
 
     @Test
@@ -215,6 +217,30 @@ class DeviceHubProvisioningServiceTest {
                     assertThat(exception.getMessageArgs())
                             .containsExactly(EUI, "FAILED: TB connection refused");
                 });
+    }
+
+    @Test
+    void provisionShouldRejectFamilyPriorConflictBeforeCallingHub() {
+        // Issue #130: the hub path's type comes from command.deviceType() —
+        // the same device_profile_rules-derived echo as the TB path — so the
+        // family-prior cross-check must fire here too, ahead of the hub I/O
+        // (issue #67 / H2: all local guards precede remote state changes).
+        when(familyPriorCheckService.check(EUI, DeviceType.CAPSULE))
+                .thenReturn(Optional.of(new FamilyPriorCheckService.FamilyPrior(DeviceType.TRACKER, 3L)));
+
+        assertThatThrownBy(() -> service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, "TB-CAP-1", DeviceType.CAPSULE, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.getMessage()).isEqualTo("iot.tb.typePriorMismatch");
+                    assertThat(exception.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT);
+                    assertThat(exception.getMessageArgs())
+                            .containsExactly(EUI, "CAPSULE", "TRACKER", 3L);
+                });
+        verify(deviceHubClient, never()).register(any());
+        verify(deviceRepository, never()).save(any());
+        verify(auditLogRepository, never()).save(any());
     }
 
     private static FeignException hubUnprocessableEntity(String body) {

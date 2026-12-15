@@ -13,6 +13,8 @@ import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
 import com.smartlivestock.iot.infrastructure.client.ns.NsClient;
 import com.smartlivestock.iot.infrastructure.client.thingsboard.TbClient;
+import com.smartlivestock.shared.common.ApiException;
+import com.smartlivestock.shared.common.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +49,7 @@ class TbDeviceProvisioningServiceTest {
     @Mock private InstallationRepository installationRepository;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private RanchQueryPort ranchQueryPort;
+    @Mock private FamilyPriorCheckService familyPriorCheckService;
 
     private TbDeviceProvisioningService service;
 
@@ -54,7 +57,7 @@ class TbDeviceProvisioningServiceTest {
     void setUp() {
         service = new TbDeviceProvisioningService(nsClient, tbClient, profileRuleService,
                 deviceRepository, bindingRepository, installationRepository, auditLogRepository,
-                ranchQueryPort);
+                ranchQueryPort, familyPriorCheckService);
     }
 
     @Test
@@ -188,6 +191,82 @@ class TbDeviceProvisioningServiceTest {
         verify(bindingRepository, never()).save(any());
         verify(installationRepository, never()).save(any());
         verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void provisionShouldRejectWhenFamilyPriorConflictsWithMappedType() {
+        // Issue #130: the App-echoed type and the rule-mapped type share the
+        // same device_profile_rules origin, so a drifted rule (TRACKER family
+        // flipped to CAPSULE) passes the existing deviceTypeMismatch check.
+        // The independent family-prior fact (3 same-prefix TRACKERs) must block.
+        stubTbInventoryMappedTo(DeviceType.CAPSULE);
+        stubFamilyPriorConflict();
+
+        assertThatThrownBy(() -> service.provision(
+                new TbDeviceProvisioningService.ProvisionCommand(EUI, null, DeviceType.CAPSULE, null),
+                1L, 1L, 2L))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT));
+
+        verify(deviceRepository, never()).save(any(Device.class));
+        verify(bindingRepository, never()).save(any());
+        verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void preflightShouldSurfaceFamilyPriorWarningWithoutChangingStatus() {
+        stubTbInventoryMappedTo(DeviceType.CAPSULE);
+        stubFamilyPriorConflict();
+
+        var result = service.preflight(EUI, 1L);
+
+        assertThat(result.typePriorWarning()).isEqualTo("family-prior:TRACKER");
+        // Advisory only: the PENDING_* status machine must be untouched.
+        assertThat(result.status()).isEqualTo("PENDING_TELEMETRY");
+    }
+
+    @Test
+    void familyBelowThresholdShouldNotBlockProvisionNorWarn() {
+        stubTbInventoryMappedTo(DeviceType.CAPSULE);
+        // Small/spread family: the prior vote is not trusted, nothing blocks.
+        when(familyPriorCheckService.check(EUI, DeviceType.CAPSULE))
+                .thenReturn(Optional.empty());
+        Device existing = device(100L, DeviceStatus.ACTIVE);
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of(existing));
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, 1L))
+                .thenReturn(List.of(existing));
+        when(bindingRepository.findByDeviceIdAndProvider(100L, "THINGSBOARD"))
+                .thenReturn(Optional.of(binding(9L, 100L)));
+        when(bindingRepository.findByProviderAndExternalDeviceId("THINGSBOARD", "tb-1"))
+                .thenReturn(Optional.of(binding(9L, 100L)));
+        when(bindingRepository.save(any(TbDeviceBinding.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(installationRepository.findActiveByDeviceId(100L)).thenReturn(Optional.empty());
+
+        var preflightResult = service.preflight(EUI, 1L);
+        var provisionResult = service.provision(
+                new TbDeviceProvisioningService.ProvisionCommand(EUI, null, DeviceType.CAPSULE, null),
+                1L, 1L, 2L);
+
+        assertThat(preflightResult.typePriorWarning()).isNull();
+        assertThat(provisionResult.localDeviceId()).isEqualTo(100L);
+        assertThat(provisionResult.deviceType()).isEqualTo("CAPSULE");
+    }
+
+    /** Shared stub: 3 same-prefix TRACKERs vs the rule-mapped CAPSULE. */
+    private void stubFamilyPriorConflict() {
+        when(familyPriorCheckService.check(EUI, DeviceType.CAPSULE))
+                .thenReturn(Optional.of(new FamilyPriorCheckService.FamilyPrior(DeviceType.TRACKER, 3L)));
+    }
+
+    private void stubTbInventoryMappedTo(DeviceType mappedType) {
+        String profileName = "瘤胃胶囊-OC-配置-v2";
+        when(nsClient.findDeviceByEui(EUI)).thenReturn(Optional.of(
+                new NsClient.NsDevice(EUI, 89, 18, "drifted-device")));
+        when(tbClient.fetchDeviceProfiles()).thenReturn(Map.of("profile-1", profileName));
+        when(profileRuleService.resolveActiveTypeMap()).thenReturn(Map.of(profileName, mappedType));
+        when(tbClient.findDevices(EUI)).thenReturn(List.of(
+                new TbClient.TbDeviceView("tb-1", EUI, "profile-1")));
     }
 
     private static Device device(Long id, DeviceStatus status) {
