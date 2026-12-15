@@ -11,6 +11,7 @@ import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.DeviceTelemetryLogRepository;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
+import com.smartlivestock.ranch.application.quality.StaticDriftGate;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
@@ -263,10 +264,10 @@ public class IoTQueryPortImpl implements IoTQueryPort {
                 telemetryLogRepository.findRecentByDeviceId(deviceId, reportTime, recentFrames);
         if (frames.isEmpty()
                 || Math.abs(java.time.Duration.between(
-                        frames.get(0).getReportTime(), reportTime).getSeconds()) > 2) {
-            // The event must describe the frame that just landed. Timestamps
-            // cross a DB/MQ round trip (nanos vs micros), so allow 2 seconds;
-            // a missing match means telemetry was not committed or was deduped.
+                        frames.get(0).getReportTime(), reportTime).toMillis()) > 1) {
+            // The event must describe the frame that just landed. A 1 ms
+            // allowance covers DB/MQ precision only; a 1-2 second neighbour
+            // must never be mistaken for the current frame.
             return Optional.empty();
         }
         DeviceTelemetryLog current = frames.get(0);
@@ -284,12 +285,9 @@ public class IoTQueryPortImpl implements IoTQueryPort {
     }
 
     private static boolean isRestFrame(DeviceTelemetryLog frame) {
-        if (frame.getStepNumber() == null || frame.getStepNumber() != 0
-                || frame.getAccelMagnitudeG() == null) {
-            return false;
-        }
-        double g = frame.getAccelMagnitudeG().doubleValue();
-        return g >= 0.7 && g <= 1.3;
+        return frame.getStepNumber() != null
+                && frame.getStepNumber() == 0
+                && StaticDriftGate.isRestAcceleration(frame.getAccelMagnitudeG());
     }
 
     @Override

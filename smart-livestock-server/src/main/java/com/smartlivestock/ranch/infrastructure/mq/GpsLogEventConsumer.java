@@ -194,25 +194,34 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             // P1 static-drift gate. SHADOW logs only; ENFORCE downgrades a
             // stationary-but-large-excursion fix to untrusted, so the DRIFT
             // state holds the credible position and no fence alert fires.
-            StaticDriftGate.Decision staticGate = evaluateStaticGate(
-                    deviceId, livestockId, recordedAt, assessment.distanceMeters());
+            StaticDriftGate.Decision staticGate;
+            try {
+                staticGate = evaluateStaticGate(
+                        deviceId, livestockId, recordedAt, assessment.distanceMeters());
+            } catch (RuntimeException e) {
+                // SHADOW must not turn an evidence query failure into a lost
+                // fix. Treat it as no evidence and keep the pre-gate path.
+                log.warn("audit.gps.staticGate query failed device={} livestock={} treating as no evidence: {}",
+                        deviceId, livestockId, e.toString());
+                staticGate = noEvidence(assessment.distanceMeters());
+            }
             boolean staticSuppressed = "ENFORCE".equalsIgnoreCase(staticGateMode)
                     && staticGate.suppress();
             boolean effectiveTrusted = trusted && !staticSuppressed;
             if (staticGate.suppress()) {
                 log.info("audit.gps.staticGate device={} livestock={} mode={} excursion={}m envelope={}m restFrames={} windowStable={} windowDistance={}m suppress={}",
                         deviceId, livestockId, staticGateMode,
-                        String.format("%.1f", staticGate.excursionMeters()),
-                        String.format("%.1f", staticGate.envelopeMeters()),
+                        fmt(staticGate.excursionMeters()),
+                        fmt(staticGate.envelopeMeters()),
                         staticGate.restFrameCount(), staticGate.windowStable(),
-                        String.format("%.1f", staticGate.windowShortToLongMeters()),
+                        fmt(staticGate.windowShortToLongMeters()),
                         staticSuppressed);
             } else if (staticGate.staticEvidence()) {
                 log.debug("audit.gps.staticGate evidence-only device={} livestock={} excursion={}m envelope={}m restFrames={} windowAvailable={} windowStable={} windowDistance={}m",
-                        deviceId, livestockId, String.format("%.1f", staticGate.excursionMeters()),
-                        String.format("%.1f", staticGate.envelopeMeters()), staticGate.restFrameCount(),
+                        deviceId, livestockId, fmt(staticGate.excursionMeters()),
+                        fmt(staticGate.envelopeMeters()), staticGate.restFrameCount(),
                         staticGate.windowAvailable(), staticGate.windowStable(),
-                        String.format("%.1f", staticGate.windowShortToLongMeters()));
+                        fmt(staticGate.windowShortToLongMeters()));
             }
 
             // Heading of this drift step, from the previous raw fix (which keeps
@@ -316,8 +325,8 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                 WindowedMotionClassifier.classify(points, recordedAt);
         log.info("audit.gps.windowMotion livestock={} state={} shortToLong={}m currentToShort={}m shortSamples={} longSamples={}",
                 livestockId, window.state(),
-                String.format("%.1f", window.shortToLongMeters()),
-                String.format("%.1f", window.currentToShortMeters()),
+                fmt(window.shortToLongMeters()),
+                fmt(window.currentToShortMeters()),
                 window.shortSamples(), window.longSamples());
         return StaticDriftGate.evaluate(
                 evidence.get(), deviceE, excursionMeters, STATIC_GATE_MIN_REST_FRAMES, window);
@@ -326,6 +335,10 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
     private static StaticDriftGate.Decision noEvidence(double excursionMeters) {
         return new StaticDriftGate.Decision(
                 false, false, excursionMeters, 0, 0, false, false, Double.NaN);
+    }
+
+    private static String fmt(double meters) {
+        return Double.isFinite(meters) ? String.format("%.1f", meters) : "n/a";
     }
 
     /**

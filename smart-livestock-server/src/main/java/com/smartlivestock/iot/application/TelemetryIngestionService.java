@@ -385,7 +385,14 @@ public class TelemetryIngestionService {
         logEntry.setGatewayId(gatewayId != null ? gatewayId : device.getLastGateway());
         logEntry.setLatitude(getBigDecimal(readings, "latitude"));
         logEntry.setLongitude(getBigDecimal(readings, "longitude"));
-        logEntry.setStepNumber(getInteger(readings, "stepNumber"));
+        // Hex fallback writes per-cycle steps as stepCount. Persist it when
+        // the platform decodeData carries no stepNumber, otherwise the
+        // static-drift gate would silently lose its step evidence.
+        Integer stepNumber = getInteger(readings, "stepNumber");
+        if (stepNumber == null) {
+            stepNumber = getInteger(readings, "stepCount");
+        }
+        logEntry.setStepNumber(stepNumber);
         logEntry.setGastricMotility(getLong(readings, "gastricMotility"));
         logEntry.setAccelXRaw(getInteger(readings, "accelXRaw"));
         logEntry.setAccelYRaw(getInteger(readings, "accelYRaw"));
