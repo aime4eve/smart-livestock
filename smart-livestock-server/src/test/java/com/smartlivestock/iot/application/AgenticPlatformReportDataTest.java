@@ -40,8 +40,8 @@ class AgenticPlatformReportDataTest {
         assertEquals(new BigDecimal("112.851499"), readings.get("longitude"));
         assertEquals(0, readings.get("stepCount"));
         assertEquals(515, readings.get("accuracyRaw"));
-        // Raw 0x63 must never masquerade as metres.
-        assertEquals(false, readings.containsKey("accuracy"));
+        // Raw 0x63 is 0.1 m: 515 -> 51.5 m.
+        assertEquals(new BigDecimal("51.5"), readings.get("accuracy"));
     }
 
     @Test
@@ -54,6 +54,22 @@ class AgenticPlatformReportDataTest {
         Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
 
         assertEquals(new BigDecimal("5.5"), readings.get("accuracy"));
+    }
+
+    @Test
+    void toReadings_bladeAccuracyMatchingRawScale_isKept() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.255477,"longitude":112.899988,"accuracy":9.4}}}
+                """);
+        record.setHexData(
+                "68 6B 74 00 3E 01 04 07 03 63 10 01 AF 24 F5 11 06 BA B7 94 15 00 00 "
+                        + "0B FF 9A 0C FF 67 0D FF 9A 39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0A 63 00 5E");
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertEquals(94, readings.get("accuracyRaw"));
+        assertEquals(new BigDecimal("9.4"), readings.get("accuracy"));
     }
 
     @Test

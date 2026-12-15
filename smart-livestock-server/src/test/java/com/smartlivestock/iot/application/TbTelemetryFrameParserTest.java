@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -51,6 +52,22 @@ class TbTelemetryFrameParserTest {
         assertThat(frame.readings().get("softwareVersion")).isEqualTo("1.2.3");
         assertThat(frame.readings().get("rssi")).isEqualTo(-67);
         assertThat(frame.readings().get("gatewayId")).isEqualTo("gw-01");
+    }
+
+    @Test
+    void shouldMapTrackerAccuracyFromDecodedProperties() throws Exception {
+        String result = resultValue(Map.of(
+                "latitude", 28.255477,
+                "longitude", 112.899988,
+                "accuracy", 9.4));
+        var node = mapper.readTree(mapper.writeValueAsString(Map.of(
+                "result", List.of(Map.of("ts", 1000, "value", result)))));
+
+        var frames = TbTelemetryFrameParser.extract(node, DeviceType.TRACKER).frames();
+
+        assertThat(frames).hasSize(1);
+        assertThat(frames.get(0).readings().get("accuracy"))
+                .isEqualTo(new BigDecimal("9.4"));
     }
 
     @Test

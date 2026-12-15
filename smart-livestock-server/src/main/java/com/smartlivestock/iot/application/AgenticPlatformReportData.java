@@ -119,12 +119,26 @@ public class AgenticPlatformReportData {
                     .ifPresent(hexReadings -> hexReadings.forEach(readings::putIfAbsent));
         }
 
-        // Firmware SW7 sends 0x63. The platform's decoder exposes the same
-        // field as "accuracy", but its unit is not calibrated; a raw value
-        // <=500 would otherwise masquerade as metres and lift the exit
-        // threshold. Until the unit is confirmed, the raw field wins.
-        if (readings.containsKey("accuracyRaw")) {
-            readings.remove("accuracy");
+        // Firmware SW7 sends 0x63. Blade decodes it as accuracy = raw / 10
+        // (confirmed on 200 consecutive 319 records). Keep Blade's metres
+        // when they agree with that scale; drop an unscaled value such as
+        // raw 290 exposed as 290; fill from raw only when Blade omitted it.
+        Object rawValue = readings.get("accuracyRaw");
+        if (rawValue instanceof Number rawNumber) {
+            int raw = rawNumber.intValue();
+            BigDecimal expected = raw > 0
+                    ? BigDecimal.valueOf(raw, 1) : null;
+            Object decodedValue = readings.get("accuracy");
+            BigDecimal decoded = decodedValue instanceof BigDecimal bd ? bd
+                    : decodedValue instanceof Number n ? BigDecimal.valueOf(n.doubleValue()) : null;
+            if (raw <= 0) {
+                // No usable raw value: keep whatever Blade supplied.
+            } else if (decoded == null) {
+                readings.put("accuracy", expected);
+            } else if (decoded.subtract(expected).abs()
+                    .compareTo(BigDecimal.valueOf(0.5)) > 0) {
+                readings.remove("accuracy");
+            }
         }
 
         return readings;
