@@ -21,6 +21,7 @@ import com.smartlivestock.iot.infrastructure.client.agenticplatform.client.Agent
 import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.DevicePageResp;
 import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.DeviceRegistrationResp;
 import com.smartlivestock.iot.infrastructure.client.agenticplatform.dto.InternalResponse;
+import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.tenant.TenantContext;
@@ -46,6 +47,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -80,6 +82,9 @@ class DeviceApplicationServiceTest {
 
     @Mock
     private com.smartlivestock.identity.application.TenantZoneResolver tenantZoneResolver;
+
+    @Mock
+    private DeviceAlertLifecycleService deviceAlertLifecycleService;
 
     @InjectMocks
     private DeviceApplicationService service;
@@ -249,7 +254,12 @@ class DeviceApplicationServiceTest {
 
         service.deleteDevice(1L, 42L);
 
-        InOrder inOrder = inOrder(installationApplicationService, deviceRepository);
+        // GitLab issue #125: the device's own alerts close as deleted before anything is
+        // unbound, so no alert can still be produced for a binding that is about to end.
+        InOrder inOrder = inOrder(installationApplicationService, deviceRepository,
+                deviceAlertLifecycleService);
+        inOrder.verify(deviceAlertLifecycleService).resolveDeviceAlerts(
+                1L, DeviceAlertLifecycleService.RESOLVED_DEVICE_DELETED);
         inOrder.verify(installationApplicationService).getActiveInstallation(1L);
         inOrder.verify(installationApplicationService).remove(1L, 42L);
         ArgumentCaptor<Device> captor = ArgumentCaptor.forClass(Device.class);
@@ -273,6 +283,9 @@ class DeviceApplicationServiceTest {
         ArgumentCaptor<Device> captor = ArgumentCaptor.forClass(Device.class);
         verify(deviceRepository).save(captor.capture());
         assertThat(captor.getValue().getDeletedAt()).isNotNull();
+        // An unbound device can still carry open device-scoped alerts.
+        verify(deviceAlertLifecycleService).resolveDeviceAlerts(
+                1L, DeviceAlertLifecycleService.RESOLVED_DEVICE_DELETED);
     }
 
     @Test
@@ -289,6 +302,8 @@ class DeviceApplicationServiceTest {
 
         verify(installationApplicationService, never()).getActiveInstallation(any());
         verify(deviceRepository, never()).save(any());
+        // The tenant check comes first: another tenant's alerts are never touched.
+        verifyNoInteractions(deviceAlertLifecycleService);
     }
 
     // --- Revive via findOrCreateByEui ---

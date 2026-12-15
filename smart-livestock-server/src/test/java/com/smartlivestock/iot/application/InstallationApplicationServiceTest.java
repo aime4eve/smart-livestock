@@ -10,6 +10,7 @@ import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
+import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +43,9 @@ class InstallationApplicationServiceTest {
 
     @Mock
     private SignalRevisionService signalRevisionService;
+
+    @Mock
+    private DeviceAlertLifecycleService deviceAlertLifecycleService;
 
     @InjectMocks
     private InstallationApplicationService service;
@@ -120,6 +127,7 @@ class InstallationApplicationServiceTest {
         assertThat(result.active()).isTrue();
         org.mockito.Mockito.verify(signalRevisionService).bumpStatus(
                 1L, SignalEventType.INSTALLATION_CHANGED, "INSTALLATION", 1L);
+        verifyNoInteractions(deviceAlertLifecycleService);
     }
 
     @Test
@@ -175,5 +183,51 @@ class InstallationApplicationServiceTest {
         assertThat(service.findActiveByLivestockIds(java.util.List.of())).isEmpty();
         assertThat(service.findActiveByLivestockIds(null)).isEmpty();
         org.mockito.Mockito.verifyNoInteractions(installationRepository);
+    }
+
+    // ── Unbind closes the device's alerts (GitLab issue #125) ─────────
+
+    @Test
+    void removeClosesTheDeviceAlertsAsUnbound() {
+        Installation installation = new Installation(7L, 10L, 100L);
+        installation.setId(50L);
+        when(installationRepository.findActiveByDeviceId(7L)).thenReturn(Optional.of(installation));
+        when(ranchQueryPort.findLivestockById(10L)).thenReturn(Optional.of(
+                new com.smartlivestock.iot.domain.port.dto.LivestockInfo(
+                        10L, 1L, "LIV-010", "FEMALE", null, null)));
+
+        service.remove(7L, 100L);
+
+        assertThat(installation.getRemovedAt()).isNotNull();
+        verify(installationRepository).save(installation);
+        verify(deviceAlertLifecycleService).resolveDeviceAlerts(
+                7L, DeviceAlertLifecycleService.RESOLVED_DEVICE_UNBOUND);
+    }
+
+    @Test
+    void removeByIdClosesTheDeviceAlertsAsUnbound() {
+        Installation installation = new Installation(7L, 10L, 100L);
+        installation.setId(50L);
+        when(installationRepository.findById(50L)).thenReturn(Optional.of(installation));
+        when(installationRepository.save(any(Installation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var result = service.removeById(50L);
+
+        assertThat(result.active()).isFalse();
+        assertThat(result.removedAt()).isNotNull();
+        verify(deviceAlertLifecycleService).resolveDeviceAlerts(
+                7L, DeviceAlertLifecycleService.RESOLVED_DEVICE_UNBOUND);
+    }
+
+    @Test
+    void removeWithoutActiveInstallationTouchesNoAlerts() {
+        when(installationRepository.findActiveByDeviceId(7L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.remove(7L, 100L))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+
+        verify(deviceAlertLifecycleService, never()).resolveDeviceAlerts(any(), any());
     }
 }
