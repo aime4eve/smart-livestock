@@ -25,8 +25,11 @@ import java.math.BigDecimal;
  */
 public final class StaticDriftGate {
 
-    static final double REST_MIN_G = 0.7;
-    static final double REST_MAX_G = 1.3;
+    // Device mounting and accelerometer scale vary: 317 rests at 0.46-0.74 g
+    // while 277/307 rest at 0.9-1.2 g. The step counter remains the primary
+    // signal; this band only excludes clearly active frames (2 g+).
+    static final double REST_MIN_G = 0.25;
+    static final double REST_MAX_G = 1.4;
     static final double DEFAULT_DEVICE_E_METERS = 30.0;
     static final double MIN_ENVELOPE_METERS = 10.0;
     static final double ENVELOPE_MULTIPLIER = 1.5;
