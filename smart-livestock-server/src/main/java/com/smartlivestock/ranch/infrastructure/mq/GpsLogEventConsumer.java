@@ -340,15 +340,11 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
 
     /**
      * TRANSPORT must not adopt a location on heading alone: a stationary LBS
-     * fallback can repeat a far point with a steady heading. Require steps or
-     * a clearly active acceleration (>=2 g) before accepting a new position.
+     * fallback can repeat a far point with a steady heading. Only a positive
+     * step count is trusted; a single acceleration spike (>=2 g) is noise.
      */
     private static boolean transportMovementEvidence(StaticDriftGate.Decision gate) {
-        if (gate.stepNumber() != null && gate.stepNumber() > 0) {
-            return true;
-        }
-        return gate.accelMagnitudeG() != null
-                && gate.accelMagnitudeG().doubleValue() >= 2.0;
+        return gate.stepNumber() != null && gate.stepNumber() > 0;
     }
 
     private static String fmt(double meters) {

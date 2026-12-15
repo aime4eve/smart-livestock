@@ -567,11 +567,11 @@ class GpsLogEventConsumerTest {
 
     @Test
     void sameHeadingButNoMovementEvidence_staysDriftAndHoldsPosition() {
-        // Far LBS point repeated with step 0 and light acceleration: heading
-        // alone must not be accepted as a vehicle transport.
+        // Far LBS point repeated with step 0 and a 2.1 g spike: neither
+        // heading nor acceleration alone may open a transport.
         when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
                 .thenReturn(Optional.of(new MotionEvidence(
-                        0, new BigDecimal("1.445"), 5, 5)));
+                        0, new BigDecimal("2.106"), 5, 5)));
 
         Instant t1 = T0.plus(Duration.ofMinutes(5));
         fix("28.2660", t1, "AGENTIC_PLATFORM");
