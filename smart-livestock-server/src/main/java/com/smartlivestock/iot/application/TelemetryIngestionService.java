@@ -298,7 +298,16 @@ public class TelemetryIngestionService {
 
     private void deriveGpsDistance(Device device, Map<String, Object> readings, Instant recordedAt,
                                    LivestockSpecies species, TelemetrySource source) {
-        if (!device.getDeviceType().supportsGps() || readings.containsKey("distanceMeters")) {
+        if (readings.containsKey("distanceMeters")) {
+            return;
+        }
+        boolean hasCoordinates = readings.get("latitude") != null && readings.get("longitude") != null;
+        if (!device.getDeviceType().supportsGps()) {
+            // Same drift guard as enqueueGps: coordinates on a non-GPS device
+            // type point to a device_profile_rules drift (issue #130).
+            if (hasCoordinates) {
+                warnGpsOnNonGpsDevice(device, readings.get("latitude"), readings.get("longitude"));
+            }
             return;
         }
 
@@ -328,6 +337,18 @@ public class TelemetryIngestionService {
                                 source, device.getId(), recordedAt, derivation.impliedSpeedMps());
                     }
                 });
+    }
+
+    /**
+     * Drift observability (issue #130): a frame carrying coordinates for a
+     * device type whose {@code supportsGps()} is false is normal for capsules,
+     * but a GPS-capable device misclassified by a drifted device_profile_rules
+     * row would silently lose its GPS stream. The warn keeps that case visible.
+     */
+    private void warnGpsOnNonGpsDevice(Device device, Object latitude, Object longitude) {
+        log.warn("Non-GPS device type {} on device [{}] ({}) carries coordinates lat={}, lng={} "
+                        + "- suspected profile rule drift (issue #130); GPS processing skipped",
+                device.getDeviceType(), device.getId(), device.getDeviceCode(), latitude, longitude);
     }
 
     private void updateDeviceRuntimeStatus(Device device, Map<String, Object> readings) {
@@ -412,11 +433,20 @@ public class TelemetryIngestionService {
 
    private void enqueueGps(Device device, Map<String, Object> readings, Instant recordedAt,
                            TelemetrySource source) {
-       if (!device.getDeviceType().supportsGps()) return;
-
        Object latObj = readings.get("latitude");
        Object lngObj = readings.get("longitude");
-       if (latObj != null && lngObj != null) {
+       boolean hasCoordinates = latObj != null && lngObj != null;
+       if (!device.getDeviceType().supportsGps()) {
+           // A non-GPS device type reporting coordinates usually means the
+           // device_profile_rules type mapping drifted (issue #130, 2026-12-15
+           // test-env incident); surface it instead of dropping the frame silently.
+           if (hasCoordinates) {
+               warnGpsOnNonGpsDevice(device, latObj, lngObj);
+           }
+           return;
+       }
+
+       if (hasCoordinates) {
            BigDecimal latitude;
            BigDecimal longitude;
            try {
