@@ -26,23 +26,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class TbDeviceProvisioningService {
 
     private static final Pattern EUI_PATTERN = Pattern.compile("^[0-9a-f]{16}$");
-
-    /** EUI family prefix length for the prior-type cross-check (issue #130). */
-    private static final int FAMILY_PREFIX_LENGTH = 10;
-    /** Minimum family size before the prior-type vote is trusted (issue #130). */
-    private static final int FAMILY_MIN_SIZE = 3;
-    /** Minimum dominant-type share (percent) before the vote is trusted (issue #130). */
-    private static final int FAMILY_DOMINANT_MIN_PERCENT = 60;
 
     private final NsClient nsClient;
     private final TbClient tbClient;
@@ -52,6 +43,7 @@ public class TbDeviceProvisioningService {
     private final InstallationRepository installationRepository;
     private final AuditLogRepository auditLogRepository;
     private final RanchQueryPort ranchQueryPort;
+    private final FamilyPriorCheckService familyPriorCheckService;
 
     @Transactional(readOnly = true)
     public ReconciliationReport reconcile(Integer nsProjectId, Long tenantId) {
@@ -160,7 +152,7 @@ public class TbDeviceProvisioningService {
         // Issue #130: family-prior warning is advisory only — it must not
         // alter the PENDING_* status machine.
         String typePriorWarning = tb.selected() == null ? null
-                : familyPrior(normalized, tb.selected().deviceType())
+                : familyPriorCheckService.check(normalized, tb.selected().deviceType())
                         .map(prior -> "family-prior:" + prior.dominant().name())
                         .orElse(null);
         LocalInventory local = localInventory(normalized, tenantId);
@@ -213,7 +205,7 @@ public class TbDeviceProvisioningService {
         // drifted rule. Cross-check against the independent fact of what types
         // the EUI family prefix already produced; block provisioning on conflict.
         DeviceType mappedType = tb.selected().deviceType();
-        familyPrior(eui, mappedType).ifPresent(prior -> {
+        familyPriorCheckService.check(eui, mappedType).ifPresent(prior -> {
             throw new ApiException(ErrorCode.STATE_CONFLICT, "iot.tb.typePriorMismatch",
                     new Object[]{eui, mappedType.name(), prior.dominant().name(), prior.count()});
         });
@@ -453,43 +445,6 @@ public class TbDeviceProvisioningService {
         return new TbInventory(candidates, selected);
     }
 
-    /**
-     * Independent-fact cross-check for the rule-mapped device type (issue #130):
-     * the App-echoed type and the profile-rule-mapped type share the same origin
-     * (device_profile_rules), so their agreement proves nothing when the rule has
-     * drifted. The type distribution of already-provisioned devices sharing the
-     * EUI family prefix (first 10 chars) is independent evidence. When the family
-     * holds >= {@link #FAMILY_MIN_SIZE} devices, one type covers >=
-     * {@link #FAMILY_DOMINANT_MIN_PERCENT}% of them, and that dominant type differs
-     * from the rule-mapped type, the dominant type is returned; otherwise empty.
-     */
-    private Optional<FamilyPrior> familyPrior(String eui, DeviceType mappedType) {
-        if (mappedType == null || eui.length() < FAMILY_PREFIX_LENGTH) {
-            return Optional.empty();
-        }
-        String prefix = eui.substring(0, FAMILY_PREFIX_LENGTH);
-        List<DeviceType> familyTypes = deviceRepository
-                .findAllByDevEuiStartingWithAndDeletedAtIsNull(prefix).stream()
-                .filter(device -> !eui.equals(device.getDevEui()))
-                .map(Device::getDeviceType)
-                .filter(Objects::nonNull)
-                .toList();
-        if (familyTypes.size() < FAMILY_MIN_SIZE) {
-            return Optional.empty();
-        }
-        Map<DeviceType, Long> distribution = familyTypes.stream()
-                .collect(Collectors.groupingBy(type -> type, Collectors.counting()));
-        Map.Entry<DeviceType, Long> dominant = distribution.entrySet().stream()
-                .max(Map.Entry.comparingByValue())
-                .orElse(null);
-        if (dominant == null
-                || dominant.getValue() * 100 < familyTypes.size() * FAMILY_DOMINANT_MIN_PERCENT
-                || dominant.getKey() == mappedType) {
-            return Optional.empty();
-        }
-        return Optional.of(new FamilyPrior(dominant.getKey(), dominant.getValue()));
-    }
-
     private LocalInventory localInventory(String eui, Long tenantId) {
         // Global ownership guard (ruling 2026-10-12): an EUI maps 1:1 to exactly
         // one tenant. Provisioning/import/reconcile/preflight all funnel through
@@ -591,9 +546,6 @@ public class TbDeviceProvisioningService {
             Long activeInstallationLivestockId,
             /** Issue #130 family-prior advisory, e.g. "family-prior:TRACKER"; null = no conflict. */
             String typePriorWarning) {}
-
-    /** Dominant type of the EUI family prior (issue #130). */
-    private record FamilyPrior(DeviceType dominant, long count) {}
 
     public record ProvisionResult(
             String eui, Long localDeviceId, String deviceCode, String deviceStatus,

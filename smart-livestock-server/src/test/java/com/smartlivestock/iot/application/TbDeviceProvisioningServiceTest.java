@@ -40,11 +40,6 @@ class TbDeviceProvisioningServiceTest {
 
     private static final String EUI = "001a0103ff000262";
     private static final Instant LATEST = Instant.ofEpochMilli(1787938283391L);
-    // EUI family prefix (first 10 chars) shared by all family devices below.
-    private static final String FAMILY_PREFIX = EUI.substring(0, 10);
-    private static final String FAMILY_EUI_1 = "001a0103ff000263";
-    private static final String FAMILY_EUI_2 = "001a0103ff000264";
-    private static final String FAMILY_EUI_3 = "001a0103ff000265";
 
     @Mock private NsClient nsClient;
     @Mock private TbClient tbClient;
@@ -54,6 +49,7 @@ class TbDeviceProvisioningServiceTest {
     @Mock private InstallationRepository installationRepository;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private RanchQueryPort ranchQueryPort;
+    @Mock private FamilyPriorCheckService familyPriorCheckService;
 
     private TbDeviceProvisioningService service;
 
@@ -61,7 +57,7 @@ class TbDeviceProvisioningServiceTest {
     void setUp() {
         service = new TbDeviceProvisioningService(nsClient, tbClient, profileRuleService,
                 deviceRepository, bindingRepository, installationRepository, auditLogRepository,
-                ranchQueryPort);
+                ranchQueryPort, familyPriorCheckService);
     }
 
     @Test
@@ -204,11 +200,7 @@ class TbDeviceProvisioningServiceTest {
         // flipped to CAPSULE) passes the existing deviceTypeMismatch check.
         // The independent family-prior fact (3 same-prefix TRACKERs) must block.
         stubTbInventoryMappedTo(DeviceType.CAPSULE);
-        when(deviceRepository.findAllByDevEuiStartingWithAndDeletedAtIsNull(FAMILY_PREFIX))
-                .thenReturn(List.of(
-                        familyDevice(201L, FAMILY_EUI_1, DeviceType.TRACKER),
-                        familyDevice(202L, FAMILY_EUI_2, DeviceType.TRACKER),
-                        familyDevice(203L, FAMILY_EUI_3, DeviceType.TRACKER)));
+        stubFamilyPriorConflict();
 
         assertThatThrownBy(() -> service.provision(
                 new TbDeviceProvisioningService.ProvisionCommand(EUI, null, DeviceType.CAPSULE, null),
@@ -224,11 +216,7 @@ class TbDeviceProvisioningServiceTest {
     @Test
     void preflightShouldSurfaceFamilyPriorWarningWithoutChangingStatus() {
         stubTbInventoryMappedTo(DeviceType.CAPSULE);
-        when(deviceRepository.findAllByDevEuiStartingWithAndDeletedAtIsNull(FAMILY_PREFIX))
-                .thenReturn(List.of(
-                        familyDevice(201L, FAMILY_EUI_1, DeviceType.TRACKER),
-                        familyDevice(202L, FAMILY_EUI_2, DeviceType.TRACKER),
-                        familyDevice(203L, FAMILY_EUI_3, DeviceType.TRACKER)));
+        stubFamilyPriorConflict();
 
         var result = service.preflight(EUI, 1L);
 
@@ -240,11 +228,9 @@ class TbDeviceProvisioningServiceTest {
     @Test
     void familyBelowThresholdShouldNotBlockProvisionNorWarn() {
         stubTbInventoryMappedTo(DeviceType.CAPSULE);
-        // Only 2 family devices (< 3): the prior vote is not trusted.
-        when(deviceRepository.findAllByDevEuiStartingWithAndDeletedAtIsNull(FAMILY_PREFIX))
-                .thenReturn(List.of(
-                        familyDevice(201L, FAMILY_EUI_1, DeviceType.TRACKER),
-                        familyDevice(202L, FAMILY_EUI_2, DeviceType.TRACKER)));
+        // Small/spread family: the prior vote is not trusted, nothing blocks.
+        when(familyPriorCheckService.check(EUI, DeviceType.CAPSULE))
+                .thenReturn(Optional.empty());
         Device existing = device(100L, DeviceStatus.ACTIVE);
         when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of(existing));
         when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, 1L))
@@ -267,6 +253,12 @@ class TbDeviceProvisioningServiceTest {
         assertThat(provisionResult.deviceType()).isEqualTo("CAPSULE");
     }
 
+    /** Shared stub: 3 same-prefix TRACKERs vs the rule-mapped CAPSULE. */
+    private void stubFamilyPriorConflict() {
+        when(familyPriorCheckService.check(EUI, DeviceType.CAPSULE))
+                .thenReturn(Optional.of(new FamilyPriorCheckService.FamilyPrior(DeviceType.TRACKER, 3L)));
+    }
+
     private void stubTbInventoryMappedTo(DeviceType mappedType) {
         String profileName = "瘤胃胶囊-OC-配置-v2";
         when(nsClient.findDeviceByEui(EUI)).thenReturn(Optional.of(
@@ -286,19 +278,6 @@ class TbDeviceProvisioningServiceTest {
         device.setDevEui(EUI);
         device.setDeviceType(DeviceType.CAPSULE);
         device.setStatus(status);
-        return device;
-    }
-
-    /** A family member: same EUI prefix as EUI but a different device row. */
-    private static Device familyDevice(long id, String devEui, DeviceType type) {
-        Device device = new Device();
-        device.setId(id);
-        device.setTenantId(1L);
-        device.setDeviceCode("FAM-" + id);
-        device.setSerialNo(devEui);
-        device.setDevEui(devEui);
-        device.setDeviceType(type);
-        device.setStatus(DeviceStatus.ACTIVE);
         return device;
     }
 
