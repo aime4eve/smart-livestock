@@ -12,6 +12,7 @@ import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.common.ApiResponse;
 import com.smartlivestock.shared.domain.LivestockSpecies;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -54,6 +55,12 @@ public class GpsLogController {
     }
 
     /**
+     * Point budget for a request that names neither paging nor sampling
+     * (GitLab issue #122). Mirrors the app trajectory sheet's slider budget.
+     */
+    public static final int DEFAULT_TRAJECTORY_POINTS = 500;
+
+    /**
      * GET /api/v1/farms/{farmId}/livestock/{livestockId}/gps-logs
      * Get GPS history for a specific livestock.
      * Path: livestock -> installation -> device -> gps_logs
@@ -62,6 +69,22 @@ public class GpsLogController {
      * (GitLab issue #29, additive fields — raw rows untouched, NIX-220). The
      * ruler is the animal's own: learned movement threshold, else species
      * ceiling (issue #23), resolved through the Ranch ACL port.
+     *
+     * <p>Request modes (GitLab issue #122 — the default used to return only
+     * the oldest 100 rows of the window). A time window needs both bounds;
+     * a lone {@code startTime} or {@code endTime} counts as no window.
+     * <ul>
+     *   <li>{@code sampleSize &gt; 0}: stride-sampled over the time window and
+     *       returned whole (without a window, the device's whole history —
+     *       unchanged); a value of 0 or less counts as not sent;</li>
+     *   <li>{@code page} / {@code pageSize} present in the query: oldest-first
+     *       paging, unchanged contract for clients that page on purpose;</li>
+     *   <li>time window only: the whole window stride-sampled on a
+     *       {@link #DEFAULT_TRAJECTORY_POINTS} point budget, first and last
+     *       fix kept;</li>
+     *   <li>no window, no paging: the newest {@link #DEFAULT_TRAJECTORY_POINTS}
+     *       fixes of the device.</li>
+     * </ul>
      */
     @GetMapping("/livestock/{livestockId}/gps-logs")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getLivestockGpsHistory(
@@ -69,45 +92,68 @@ public class GpsLogController {
             @PathVariable Long livestockId,
             @RequestParam(required = false) String startTime,
             @RequestParam(required = false) String endTime,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "100") int pageSize,
-            @RequestParam(required = false) Integer sampleSize) {
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Integer sampleSize,
+            HttpServletRequest request) {
         // Ruler first (empty livestock → CATTLE ceiling, same fallback as
         // LivestockSpecies.fromCode) so an unknown id degrades gracefully.
         double maxSpeedMps = ranchQueryPort.findMovementThresholdMps(livestockId)
                 .orElse(LivestockSpecies.CATTLE.normalMaxSpeedMps());
+        boolean windowed = startTime != null && endTime != null;
+        int currentPage = page != null ? page : 1;
+        int size = pageSize != null ? pageSize : 100;
+        // Paging intent is the parameter's presence, not its value: `page=`
+        // has always fallen back to the default page and still paged.
+        Map<String, String[]> query = request.getParameterMap();
+        boolean paged = query.containsKey("page") || query.containsKey("pageSize");
         // Cross-context: livestock → active installation → device → GPS logs
         return installationApplicationService.getActiveInstallationByLivestock(livestockId)
                 .map(inst -> {
-                    boolean windowed = startTime != null && endTime != null;
-                    List<TrajectoryPointDto> allLogs = gpsLogApplicationService.getTrustedTrajectory(
-                            inst.deviceId(),
-                            windowed ? parseInstant(startTime) : null,
-                            windowed ? parseInstant(endTime) : null,
-                            sampleSize,
-                            maxSpeedMps);
-                    int total = allLogs.size();
-                    // When sampling is requested, return all sampled points
-                    // without further pagination — the sample IS the page.
+                    Instant windowStart = windowed ? parseInstant(startTime) : null;
+                    Instant windowEnd = windowed ? parseInstant(endTime) : null;
+                    Long deviceId = inst.deviceId();
+                    List<TrajectoryPointDto> logs;
+                    boolean returnedWhole;
                     if (sampleSize != null && sampleSize > 0) {
+                        // Explicit sampling: the sample IS the page.
+                        logs = gpsLogApplicationService.getTrustedTrajectory(
+                                deviceId, windowStart, windowEnd, sampleSize, maxSpeedMps);
+                        returnedWhole = true;
+                    } else if (paged) {
+                        logs = gpsLogApplicationService.getTrustedTrajectory(
+                                deviceId, windowStart, windowEnd, null, maxSpeedMps);
+                        returnedWhole = false;
+                    } else if (windowed) {
+                        logs = gpsLogApplicationService.getTrustedTrajectory(
+                                deviceId, windowStart, windowEnd,
+                                DEFAULT_TRAJECTORY_POINTS, maxSpeedMps);
+                        returnedWhole = true;
+                    } else {
+                        logs = gpsLogApplicationService.getRecentTrustedTrajectory(
+                                deviceId, DEFAULT_TRAJECTORY_POINTS, maxSpeedMps);
+                        returnedWhole = true;
+                    }
+                    if (returnedWhole) {
                         return ResponseEntity.ok(ApiResponse.ok(Map.of(
-                                "items", allLogs,
-                                "total", total
+                                "items", logs,
+                                "total", logs.size()
                         )));
                     }
-                    int from = Math.min((page - 1) * pageSize, total);
-                    int to = Math.min(from + pageSize, total);
+                    int total = logs.size();
+                    int fromIndex = Math.min((currentPage - 1) * size, total);
+                    int toIndex = Math.min(fromIndex + size, total);
 
                     Map<String, Object> data = Map.of(
-                            "items", allLogs.subList(from, to),
-                            "page", page,
-                            "pageSize", pageSize,
+                            "items", logs.subList(fromIndex, toIndex),
+                            "page", currentPage,
+                            "pageSize", size,
                             "total", total
                     );
                     return ResponseEntity.ok(ApiResponse.ok(data));
                 })
                 .orElseGet(() -> ResponseEntity.ok(ApiResponse.ok(Map.of(
-                        "items", List.of(), "page", page, "pageSize", pageSize, "total", 0
+                        "items", List.of(), "page", currentPage, "pageSize", size, "total", 0
                 ))));
     }
 

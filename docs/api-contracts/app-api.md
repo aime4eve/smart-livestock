@@ -1053,19 +1053,45 @@ Response 200:
 
 #### GET /farms/{farmId}/livestock/{livestockId}/gps-logs
 
-单牲畜 GPS 历史轨迹。`?startTime=2026-05-01T00:00:00.000Z&endTime=2026-05-07T23:59:59.000Z&page=1&pageSize=100`。
+单牲畜 GPS 历史轨迹。实现路径: livestock → installation → device → gps_logs（通过 livestockId 找到当前安装的设备，再查该设备的 gps_logs）。
 
-实现路径: livestock → installation → device → gps_logs（通过 livestockId 找到当前安装的设备，再查该设备的 gps_logs）。
+请求模式（2026-12-15 起，GitLab issue #122）：
+
+| 请求 | 行为 | 响应字段 |
+|---|---|---|
+| 只带 `startTime` + `endTime`（App 轨迹面板的默认请求） | 整个时间窗按 500 点预算等距抽点，首尾点必含。窗口内不超过 500 行时全量返回；超过时按步长抽点（步长 = 行数 ÷ 500 向下取整），实际最多 999 点。此前只返回窗口内最旧的 100 条 | `items`、`total`（= 返回点数） |
+| 不带时间窗（两个时间参数都没带，或只带了其中一个），也不带分页 / 采样参数 | 最新 500 个点，按时间升序。此前返回该设备全部历史里最旧的 100 条 | `items`、`total` |
+| `sampleSize=N` 且带时间窗 | 按 N 点预算等距抽点（取整方式同上），首尾点必含，整份返回（不变） | `items`、`total` |
+| `sampleSize=N` 且不带时间窗 | 不抽点，返回该设备全部历史，整份返回（不变） | `items`、`total` |
+| 查询里出现 `page` 或 `pageSize`（缺省 1 / 100，空值按缺省） | 按时间升序分页，返回最旧的一页（不变）。同时带大于 0 的 `sampleSize` 时以采样为准 | `items`、`page`、`pageSize`、`total`（= 窗口内总行数，不带时间窗时为该设备全部行数） |
+
+`sampleSize` 只有大于 0 才生效，0 或负数视同未带。
+
+每个点带查询时判定的可信标记 `trusted` / `untrustedReason`（GitLab issue #29，只增不改）。牲畜没有活跃安装（未绑定设备）时，任何模式的空响应都是 `items`（空数组）、`page`、`pageSize`、`total`（0）四个字段，与改动前一致。
 
 ```
-Response 200:
+Response 200（只带时间窗，默认整窗抽点）:
 {
   "code": "OK", "message": "success", "requestId": "req-047",
   "data": {
     "items": [
-      { "lng": 112.8515000, "lat": 28.2451000, "accuracy": 5.00, "recordedAt": "2026-05-07T09:00:00.000Z" },
-      { "lng": 112.8520000, "lat": 28.2455000, "accuracy": 4.20, "recordedAt": "2026-05-07T09:15:00.000Z" },
-      { "lng": 112.8521004, "lat": 28.2459123, "accuracy": 3.50, "recordedAt": "2026-05-07T10:25:00.000Z" }
+      { "id": 12, "deviceId": 277, "latitude": 28.2451000, "longitude": 112.8515000, "accuracy": 5.00, "recordedAt": "2026-05-07T09:00:00.000Z", "trusted": true, "untrustedReason": null },
+      { "id": 13, "deviceId": 277, "latitude": 28.2455000, "longitude": 112.8520000, "accuracy": 4.20, "recordedAt": "2026-05-07T09:15:00.000Z", "trusted": true, "untrustedReason": null }
+    ],
+    "total": 480
+  }
+}
+```
+
+```
+Response 200（显式分页，例如 ?startTime=2026-05-01T00:00:00.000Z&endTime=2026-05-07T23:59:59.000Z&page=1&pageSize=100）:
+{
+  "code": "OK", "message": "success", "requestId": "req-047",
+  "data": {
+    "items": [
+      { "id": 12, "deviceId": 277, "latitude": 28.2451000, "longitude": 112.8515000, "accuracy": 5.00, "recordedAt": "2026-05-07T09:00:00.000Z", "trusted": true, "untrustedReason": null },
+      { "id": 13, "deviceId": 277, "latitude": 28.2455000, "longitude": 112.8520000, "accuracy": 4.20, "recordedAt": "2026-05-07T09:15:00.000Z", "trusted": true, "untrustedReason": null },
+      { "id": 14, "deviceId": 277, "latitude": 28.2459123, "longitude": 112.8521004, "accuracy": 3.50, "recordedAt": "2026-05-07T10:25:00.000Z", "trusted": true, "untrustedReason": null }
     ],
     "page": 1, "pageSize": 100, "total": 48
   }

@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-15 — 牲畜 GPS 历史轨迹默认整窗返回（GitLab issue #122）
+
+**来源**: GitLab issue #122（约 3 分钟一个点的高频设备，24 小时轨迹只返回最旧 100 行，尾点滞后近一天），2026-12-15 用户裁决先出仅后端的补丁。
+
+**变更**:
+- `app-api.md` **`GET /farms/{farmId}/livestock/{livestockId}/gps-logs` 行为变更（只影响默认请求）**：请求只带时间窗、查询里没有 `page` / `pageSize` / `sampleSize` 时，改为整个时间窗按 500 点预算等距抽点（首尾点必含；窗口内不超过 500 行时全量返回，超过时按步长抽点，实际最多 999 点）；请求不带时间窗（两个时间参数都没带，或只带了其中一个）且没有分页 / 采样参数时，改为返回最新 500 个点（时间升序）。两种默认请求此前都只返回最旧的 100 条。
+- **不变**：带 `sampleSize` 的请求（只有大于 0 才生效，0 或负数视同未带；带时间窗时抽点，不带时间窗时返回设备全部历史）；查询里出现 `page` 或 `pageSize` 的请求（仍按时间升序分页、返回最旧一页，响应字段 `items` / `page` / `pageSize` / `total` 不变，空值按缺省 1 / 100）；开放平台同名接口 `GET /open/farms/{farmId}/livestock/{livestockId}/gps-logs`（始终分页）；设备轨迹接口 `GET /farms/{farmId}/devices/{deviceId}/gps-logs`。
+- 默认请求的响应字段为 `items` + `total`（`total` = 返回点数），与带 `sampleSize` 的请求一致；牲畜没有活跃安装时的空响应仍是 `items` / `page` / `pageSize` / `total` 四个字段。
+
 ## 2026-11-30 — 牲畜运动概要端点 + 牲畜 species 字段 + 围栏告警运动口径（issue #23）
 
 **来源**: GitLab issue #23（设备绑定牲畜后多围栏告警扇出、静止牲畜 GPS 跳变 5 分钟 24 条告警），2026-11-30 用户确认转场/运输/步数三项口径（note_2104）及物种档分层（note_2126）。

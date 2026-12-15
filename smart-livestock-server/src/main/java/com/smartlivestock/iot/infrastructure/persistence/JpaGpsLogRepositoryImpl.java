@@ -7,6 +7,7 @@ import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.iot.infrastructure.persistence.entity.GpsLogJpaEntity;
 import com.smartlivestock.iot.infrastructure.persistence.mapper.GpsLogMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -76,6 +77,14 @@ public class JpaGpsLogRepositoryImpl implements GpsLogRepository {
             return List.of();
         }
         return springDataRepo.findAllByIdInOrderByRecordedAt(ids).stream()
+                .map(GpsLogMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<GpsLog> findRecentByDeviceId(Long deviceId, int limit) {
+        return springDataRepo.findRecentByDeviceId(deviceId, PageRequest.of(0, Math.max(1, limit)))
+                .stream()
                 .map(GpsLogMapper::toDomain)
                 .toList();
     }
