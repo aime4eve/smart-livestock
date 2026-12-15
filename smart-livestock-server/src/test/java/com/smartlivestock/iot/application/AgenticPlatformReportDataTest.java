@@ -57,6 +57,22 @@ class AgenticPlatformReportDataTest {
     }
 
     @Test
+    void toReadings_decodeDataAccuracyIsDroppedWhenHexCarriesZeroX63() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.247567,"longitude":112.851499,"accuracy":290}}}
+                """);
+        record.setHexData(
+                "68 6B 74 00 B8 01 04 07 03 63 10 01 AF 06 0F 11 06 B9 FA 2B 15 00 00 "
+                        + "0B FF 67 0C FF 67 0D 00 99 39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0A 63 01 22");
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertEquals(290, readings.get("accuracyRaw"));
+        assertFalse(readings.containsKey("accuracy"));
+    }
+
+    @Test
     void toReadings_rawZeroX63Value_isNotMistakenForMetres() {
         ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
         record.setDecodeData("""

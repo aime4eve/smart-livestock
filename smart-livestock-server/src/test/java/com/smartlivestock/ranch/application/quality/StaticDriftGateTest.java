@@ -51,7 +51,7 @@ class StaticDriftGateTest {
     }
 
     @Test
-    void lowQualityDeviceWithLargeExcursion_isNotSuppressed() {
+    void accurateDeviceWithLargeExcursion_isNotSuppressed() {
         StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
                 evidence(0, "1.06", 5), new BigDecimal("5.0"), 101.4, 3);
 
@@ -82,9 +82,23 @@ class StaticDriftGateTest {
     }
 
     @Test
+    void relocatedButNowStationary_staysSuppressible() {
+        // Long median still spans the old location; the current fix sits on
+        // the short median, so the animal is stationary at the new place.
+        WindowedMotionClassifier.Result window = new WindowedMotionClassifier.Result(
+                WindowedMotionClassifier.State.MOVING, 222.0, 2.0, 12, 100);
+
+        StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
+                evidence(0, "1.06", 5), new BigDecimal("92.69"), 101.4, 3, window);
+
+        assertTrue(decision.windowStable());
+        assertTrue(decision.suppress());
+    }
+
+    @Test
     void unstableWindow_vetoesSuppression() {
         WindowedMotionClassifier.Result window = new WindowedMotionClassifier.Result(
-                WindowedMotionClassifier.State.MOVING, 120.0, 5.0, 12, 100);
+                WindowedMotionClassifier.State.MOVING, 120.0, 100.0, 12, 100);
 
         StaticDriftGate.Decision decision = StaticDriftGate.evaluate(
                 evidence(0, "1.06", 5), new BigDecimal("92.69"), 101.4, 3, window);

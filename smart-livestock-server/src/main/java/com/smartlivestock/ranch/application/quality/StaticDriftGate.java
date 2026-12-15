@@ -14,6 +14,11 @@ import java.math.BigDecimal;
  * device itself already reports the counter-evidence: zero steps and an
  * acceleration magnitude at rest (~1 g).</p>
  *
+ * <p>Suppression is deliberately bounded by the device's own noise envelope
+ * (1.5 × max(E, 10 m)); excursions beyond that need the window-median
+ * evidence added in P1.5. This class never turns a large unexplained jump
+ * into “stationary” on step/acceleration alone.</p>
+ *
  * <p>This class is pure and deterministic so it can be unit-tested with real
  * frames. It does not mutate raw GPS; it only decides whether the consumer
  * should hold the credible position for this frame.</p>
@@ -60,8 +65,14 @@ public final class StaticDriftGate {
         double envelope = ENVELOPE_MULTIPLIER * Math.max(e, MIN_ENVELOPE_METERS);
         boolean windowAvailable = window != null
                 && window.shortSamples() >= 3 && window.longSamples() >= 3;
+        // Stable means either the long median agrees with the short one, or
+        // the current fix sits inside the short-window median (the animal has
+        // just relocated and is now stationary at the new place). The latter
+        // keeps suppression working in the 12 h window where the long median
+        // still spans the old and new locations.
         boolean windowStable = windowAvailable
-                && window.shortToLongMeters() <= WindowedMotionClassifier.MOVING_THRESHOLD_METERS;
+                && (window.shortToLongMeters() <= WindowedMotionClassifier.MOVING_THRESHOLD_METERS
+                || window.currentToShortMeters() <= WindowedMotionClassifier.MOVING_THRESHOLD_METERS);
         boolean suppress = staticEvidence && excursionMeters > 0 && excursionMeters < envelope
                 && (!windowAvailable || windowStable);
 

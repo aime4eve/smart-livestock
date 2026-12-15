@@ -119,6 +119,14 @@ public class AgenticPlatformReportData {
                     .ifPresent(hexReadings -> hexReadings.forEach(readings::putIfAbsent));
         }
 
+        // Firmware SW7 sends 0x63. The platform's decoder exposes the same
+        // field as "accuracy", but its unit is not calibrated; a raw value
+        // <=500 would otherwise masquerade as metres and lift the exit
+        // threshold. Until the unit is confirmed, the raw field wins.
+        if (readings.containsKey("accuracyRaw")) {
+            readings.remove("accuracy");
+        }
+
         return readings;
     }
 

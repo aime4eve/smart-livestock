@@ -434,6 +434,19 @@ class GpsLogEventConsumerTest {
     }
 
     @Test
+    void evidenceQueryFailure_doesNotLoseTheFix() {
+        when(ioTQueryPort.findMotionEvidence(anyLong(), any(), anyInt()))
+                .thenThrow(new RuntimeException("db down"));
+
+        Instant at = T0.plus(STEP);
+        fix("28.2461", at, "AGENTIC_PLATFORM");
+
+        assertEquals(0, new BigDecimal("28.2461").compareTo(livestock.getLastLatitude()),
+                "the fix must still advance when the shadow evidence query fails");
+        assertEquals(at, livestock.getLastPositionAt());
+    }
+
+    @Test
     void repeatedJumpPoint_isNotATransport() {
         // Test device 359 reports A A B A B B A: the bad point sometimes comes
         // twice in a row, which is still a jump (the second B is ~6 m/s from
