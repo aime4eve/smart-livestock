@@ -19345,6 +19345,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'EUI 尾号 {suffix}'**
   String deviceAlertEuiSuffix(String suffix);
+
+  /// No description provided for @adminDeviceAlertsHistoryLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅显示最近 20 条'**
+  String get adminDeviceAlertsHistoryLimit;
 }
 
 class _AppLocalizationsDelegate

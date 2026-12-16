@@ -10598,4 +10598,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String deviceAlertEuiSuffix(String suffix) {
     return 'EUI 尾号 $suffix';
   }
+
+  @override
+  String get adminDeviceAlertsHistoryLimit => '仅显示最近 20 条';
 }

@@ -10934,4 +10934,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String deviceAlertEuiSuffix(String suffix) {
     return 'EUI …$suffix';
   }
+
+  @override
+  String get adminDeviceAlertsHistoryLimit => 'Showing the latest 20 only';
 }

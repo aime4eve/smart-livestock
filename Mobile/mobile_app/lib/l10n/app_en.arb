@@ -8685,5 +8685,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "adminDeviceAlertsHistoryLimit": "Showing the latest 20 only",
+  "@adminDeviceAlertsHistoryLimit": {}
 }

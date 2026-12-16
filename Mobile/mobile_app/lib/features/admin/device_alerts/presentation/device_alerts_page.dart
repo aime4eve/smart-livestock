@@ -255,7 +255,7 @@ class _AlertsBodyState extends ConsumerState<_AlertsBody> {
             row.deviceName ?? row.deviceId?.toString() ?? '')),
         content: SizedBox(
           width: 560,
-          height: 360,
+          height: 380,
           child: FutureBuilder<DeviceAlertPageData>(
             future: repo.fetchDeviceHistory(row.deviceId!),
             builder: (context, snapshot) {
@@ -266,21 +266,37 @@ class _AlertsBodyState extends ConsumerState<_AlertsBody> {
               if (data == null || data.items.isEmpty) {
                 return Center(child: Text(l10n.adminDeviceAlertsEmpty));
               }
-              return ListView.builder(
-                itemCount: data.items.length,
-                itemBuilder: (context, index) {
-                  final historyRow = data.items[index];
-                  final archivedAt = parseApiTime(historyRow.resolvedAt);
-                  return ListTile(
-                    dense: true,
-                    title: Text(typeText(l10n, historyRow.type)),
-                    subtitle: Text(
-                      '${statusText(l10n, historyRow.status)}'
-                      '${historyRow.resolvedType == null ? '' : ' · ${reasonText(l10n, historyRow.resolvedType)}'}'
-                      '${archivedAt == null ? '' : ' · ${formatYmdhm(archivedAt)}'}',
+              return Column(
+                children: [
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: data.items.length,
+                      itemBuilder: (context, index) {
+                        final historyRow = data.items[index];
+                        final archivedAt = parseApiTime(historyRow.resolvedAt);
+                        return ListTile(
+                          dense: true,
+                          title: Text(typeText(l10n, historyRow.type)),
+                          subtitle: Text(
+                            '${statusText(l10n, historyRow.status)}'
+                            '${historyRow.resolvedType == null ? '' : ' · ${reasonText(l10n, historyRow.resolvedType)}'}'
+                            '${archivedAt == null ? '' : ' · ${formatYmdhm(archivedAt)}'}',
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
+                  ),
+                  // Single-window fetch (latest 20) — state the limit so it
+                  // never reads as the device's full history.
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Text(
+                      l10n.adminDeviceAlertsHistoryLimit,
+                      style: Theme.of(dialogContext).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
+                ],
               );
             },
           ),

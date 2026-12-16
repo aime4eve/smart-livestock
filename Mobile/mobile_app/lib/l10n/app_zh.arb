@@ -8814,5 +8814,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "adminDeviceAlertsHistoryLimit": "仅显示最近 20 条",
+  "@adminDeviceAlertsHistoryLimit": {}
 }
