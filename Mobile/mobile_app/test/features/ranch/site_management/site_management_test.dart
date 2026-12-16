@@ -156,6 +156,7 @@ class _FakeLivestockRepositoryForSite implements LivestockRepository {
   final List<LivestockSummary> items;
   final List<List<int>> assignSiteCalls = [];
   final List<int> assignSiteTargets = [];
+  final List<String> loadDetailCalls = [];
 
   @override
   Future<LivestockListData> loadAll({
@@ -182,6 +183,25 @@ class _FakeLivestockRepositoryForSite implements LivestockRepository {
   Future<void> assignSite(List<int> livestockIds, int siteId) async {
     assignSiteCalls.add(livestockIds);
     assignSiteTargets.add(siteId);
+  }
+
+  @override
+  Future<LivestockDetail> loadDetail(String id) async {
+    loadDetailCalls.add(id);
+    return LivestockDetail(
+      livestockCode: 'SL-$id',
+      livestockId: id,
+      breed: Breed.other,
+      ageMonths: 24,
+      weightKg: 400,
+      health: LivestockHealth.healthy,
+      fenceId: '',
+      devices: const [],
+      bodyTemp: 38.5,
+      activityLevel: 'NORMAL',
+      ruminationFreq: '3',
+      lastLocation: '--',
+    );
   }
 
   @override
@@ -248,11 +268,15 @@ SiteGeometry _zone(String id, String name, String mode) {
   );
 }
 
-SiteDetail _detail({SiteGeometry? boundary, List<SiteGeometry>? zones}) {
+SiteDetail _detail({
+  SiteGeometry? boundary,
+  List<SiteGeometry>? zones,
+  bool active = true,
+}) {
   return SiteDetail(
     id: '1',
     name: '主放牧区',
-    active: true,
+    active: active,
     boundary: boundary ??
         const SiteGeometry(
           fenceId: 'b1',
@@ -695,6 +719,7 @@ void main() {
       pumpSiteDetail(
     WidgetTester tester, {
     UserRole role = UserRole.owner,
+    bool active = true,
   }) async {
     tester.view.physicalSize = const Size(430, 1800);
     tester.view.devicePixelRatio = 1;
@@ -702,8 +727,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final siteRepo = _FakeSiteRepository(
-      sites: [_summary()],
-      details: {'1': _detail()},
+      sites: [_summary(active: active)],
+      details: {'1': _detail(active: active)},
     );
     final livestockRepo = _FakeLivestockRepositoryForSite([
       _livestock(id: '11', code: 'SL-11'),
@@ -742,9 +767,29 @@ void main() {
     );
   });
 
+  testWidgets('#131 disabled site hides the add-livestock entry',
+      (tester) async {
+    await pumpSiteDetail(tester, active: false);
+
+    expect(
+      find.byKey(const ValueKey('site-detail-add-livestock')),
+      findsNothing,
+    );
+    expect(find.text('＋ 添加牲畜到本区域'), findsNothing);
+  });
+
   testWidgets('#131 owner batch-adds livestock via the multi-select sheet',
       (tester) async {
     final (_, livestockRepo) = await pumpSiteDetail(tester);
+
+    // Pre-activate a keep-alive detail-family entry (the farmer opened the
+    // SL-11 detail page earlier); the batch add must drop it so the stale
+    // siteName is not shown on revisit.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SiteDetailPage)),
+    );
+    await container.read(livestockDetailControllerProvider('11').future);
+    expect(livestockRepo.loadDetailCalls, ['11']);
 
     await tester
         .tap(find.byKey(const ValueKey('site-detail-add-livestock')));
@@ -778,5 +823,13 @@ void main() {
     ]);
     expect(livestockRepo.assignSiteTargets, [1]);
     expect(find.text('已添加 2 头牲畜到本区域'), findsOneWidget);
+
+    // The invalidated detail entry re-fetches on next read (site 1's new
+    // member SL-11 AND the other touched animal SL-13, even though its
+    // detail was never opened — family entries are dropped by id).
+    expect(livestockRepo.loadDetailCalls, ['11']);
+    await container.read(livestockDetailControllerProvider('11').future);
+    await container.read(livestockDetailControllerProvider('13').future);
+    expect(livestockRepo.loadDetailCalls, ['11', '11', '13']);
   });
 }

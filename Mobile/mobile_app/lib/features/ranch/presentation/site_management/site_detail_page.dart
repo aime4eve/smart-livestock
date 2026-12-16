@@ -107,8 +107,11 @@ class SiteDetailPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               // Issue #131: batch "add livestock to this site" entry,
-              // manager roles only (same gating as PUT /livestock/site).
-              if (canAddLivestock) ...[
+              // manager roles only (same gating as PUT /livestock/site),
+              // and only while the site is ACTIVE — the backend rejects
+              // assignments to disabled sites with 404, so a visible
+              // entry would only lead into a misleading error.
+              if (canAddLivestock && current.active) ...[
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.tonal(
@@ -498,7 +501,7 @@ class SiteDetailPage extends ConsumerWidget {
     WidgetRef ref,
     SiteDetail detail,
   ) async {
-    final added = await showModalBottomSheet<int>(
+    final addedIds = await showModalBottomSheet<List<int>>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => _AddLivestockToSiteSheet(
@@ -506,13 +509,19 @@ class SiteDetailPage extends ConsumerWidget {
         siteName: detail.name,
       ),
     );
-    if (added == null || !context.mounted) return;
+    if (addedIds == null || addedIds.isEmpty || !context.mounted) return;
     // Refresh the site detail (livestockCount) and the livestock list cache.
     ref.invalidate(siteManagementControllerProvider);
     ref.invalidate(livestockListControllerProvider);
+    // The detail controller family is keep-alive: any livestock page the
+    // farmer opened earlier would keep its stale siteName unless the
+    // affected entries are dropped (issue #131 review P2-1).
+    for (final id in addedIds) {
+      ref.invalidate(livestockDetailControllerProvider('$id'));
+    }
     SiteToast.show(
       context,
-      AppLocalizations.of(context)!.livestockSiteAddSuccess(added),
+      AppLocalizations.of(context)!.livestockSiteAddSuccess(addedIds.length),
     );
   }
 
@@ -1213,7 +1222,9 @@ class _AddLivestockToSiteSheetState
     final ids = _selected.toList();
     try {
       await ref.read(livestockRepositoryProvider).assignSite(ids, int.parse(widget.siteId));
-      if (mounted) Navigator.of(context).pop(ids.length);
+      // Hand the affected ids back so the caller can drop the keep-alive
+      // detail-family caches for exactly those animals.
+      if (mounted) Navigator.of(context).pop(ids);
     } catch (e) {
       // All-or-nothing backend: surface the whole-batch reason (site
       // inactive / over 200 / unauthorized, already localized by the server)

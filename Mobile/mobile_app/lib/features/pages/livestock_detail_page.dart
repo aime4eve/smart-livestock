@@ -366,6 +366,10 @@ class _SiteInfoRow extends ConsumerWidget {
 
   void _refreshAfterSiteChange(WidgetRef ref) {
     ref.invalidate(livestockListControllerProvider);
+    // Keep-alive provider: the site list/detail cache would otherwise keep
+    // showing the stale livestockCount after assign/remove (spec acceptance
+    // "Site 计数更新").
+    ref.invalidate(siteManagementControllerProvider);
     ref
         .read(livestockDetailControllerProvider(detail.livestockId).notifier)
         .refresh();

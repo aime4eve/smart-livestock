@@ -77,9 +77,13 @@ class _FakeSiteRepository implements SiteRepository {
   _FakeSiteRepository(this.sites);
 
   final List<SiteSummary> sites;
+  int loadSitesCalls = 0;
 
   @override
-  Future<List<SiteSummary>> loadSites() async => sites;
+  Future<List<SiteSummary>> loadSites() async {
+    loadSitesCalls++;
+    return sites;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -839,6 +843,17 @@ void main() {
     expect(livestockRepo.assignSiteTargets, [3]);
     expect(livestockRepo.unassignSiteCalls, isEmpty);
     expect(find.text('已分配到预警区域'), findsOneWidget);
+
+    // The keep-alive site-management controller must be invalidated so the
+    // site list/detail livestockCount is refetched (spec: "Site 计数更新").
+    // Invalidate itself is lazy — simulate the farmer navigating back to the
+    // site management page, which watches the provider and triggers the
+    // refetch (sheet open fetched once, the invalidated read fetches again).
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LivestockDetailPage)),
+    );
+    await container.read(siteManagementControllerProvider.future);
+    expect(siteRepo.loadSitesCalls, 2);
   });
 
   testWidgets('owner removes the site after the confirmation dialog', (

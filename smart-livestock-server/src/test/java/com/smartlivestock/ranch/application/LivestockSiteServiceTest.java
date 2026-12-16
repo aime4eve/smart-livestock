@@ -18,7 +18,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -115,5 +117,19 @@ class LivestockSiteServiceTest {
 
         assertThatThrownBy(() -> service.unassign(FARM_ID, List.of(99L)))
                 .isInstanceOf(ApiException.class);
+    }
+
+    /** Livestock that exists but belongs to another farm is invisible here. */
+    @Test
+    void unassignRejectsLivestockOnOtherFarm() {
+        Livestock foreign = new Livestock();
+        foreign.setId(12L);
+        foreign.setFarmId(999L);
+        when(livestockRepository.findAllByIdIn(List.of(12L))).thenReturn(List.of(foreign));
+
+        assertThatThrownBy(() -> service.unassign(FARM_ID, List.of(12L)))
+                .isInstanceOf(ApiException.class);
+        verify(livestockRepository, never()).save(any(Livestock.class));
+        verifyNoInteractions(fenceAlertInvalidationService);
     }
 }

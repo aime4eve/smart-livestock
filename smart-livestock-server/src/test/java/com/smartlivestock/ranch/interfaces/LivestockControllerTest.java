@@ -317,6 +317,39 @@ class LivestockControllerTest {
             verify(livestockSiteService, never()).assign(anyLong(), anyList(), anyLong());
         }
 
+        /** Absent siteId key means unassign too — same as explicit null. */
+        @Test
+        void ownerRemovesBatchWhenSiteIdKeyMissing() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"livestockIds\":[1,2]}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"));
+
+            verify(livestockSiteService).unassign(FARM_ID, List.of(1L, 2L));
+            verify(livestockSiteService, never()).assign(anyLong(), anyList(), anyLong());
+        }
+
+        /**
+         * A present-but-malformed siteId (e.g. a JSON string) must 400
+         * instead of falling through to a silent destructive unassign —
+         * the baseline rejected the same input with the same message key.
+         */
+        @Test
+        void malformedSiteIdTypeYieldsBadRequest() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"siteId\":\"5\",\"livestockIds\":[1,2]}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+            verifyNoInteractions(livestockSiteService, siteRepository);
+        }
+
         @Test
         void workerIsDeniedSiteAssignment() throws Exception {
             loginAs(9L, "ROLE_WORKER");

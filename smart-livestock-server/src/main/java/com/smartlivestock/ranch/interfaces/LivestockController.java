@@ -108,14 +108,21 @@ public class LivestockController {
     /**
      * PUT /api/v1/farms/{farmId}/livestock/site
      * Batch-assign livestock to a site, or remove them from their current
-     * site when {@code siteId} is null (issue #131). All-or-nothing,
-     * max 200 per batch.
+     * site when {@code siteId} is absent or explicitly null (issue #131).
+     * All-or-nothing, max 200 per batch. A present-but-malformed siteId
+     * (e.g. a string) is rejected with 400 — falling through to unassign
+     * would silently turn a typo into a destructive batch removal, which
+     * the baseline also rejected (same message key).
      */
     @PutMapping("/site")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> assignSite(@PathVariable Long farmId,
                                                         @RequestBody Map<String, Object> body) {
-        Long siteId = body.get("siteId") instanceof Number n ? n.longValue() : null;
+        Object rawSiteId = body.get("siteId");
+        if (rawSiteId != null && !(rawSiteId instanceof Number)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.idRequired");
+        }
+        Long siteId = rawSiteId instanceof Number n ? n.longValue() : null;
         List<Long> ids = parseLivestockIds(body.get("livestockIds"));
         if (siteId == null) {
             livestockSiteService.unassign(farmId, ids);
