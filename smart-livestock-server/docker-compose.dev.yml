@@ -84,6 +84,13 @@ services:
       # verification sessions (clean up with the datagen console afterwards).
       DATAGEN_ENABLED: ${DATAGEN_ENABLED:-false}
       FLYWAY_LOCATIONS: "classpath:db/migration,classpath:db/demo"
+      # Dev/test telemetry pull cadence: 30 s fixedDelay so GPS ingestion lag
+      # stays well under the 60 s target. Production (docker-compose.release.yml)
+      # deliberately keeps the 300000 default — do NOT copy these two lines
+      # there without an upstream load review (Blade report-record / TB
+      # timeseries calls multiply accordingly).
+      SMARTLIVESTOCK_TB_POLL_INTERVAL_MS: "30000"
+      AGENTIC_PLATFORM_SYNC_INTERVAL_MS: "30000"
     depends_on:
       postgres:
         condition: service_healthy

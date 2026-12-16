@@ -84,6 +84,13 @@ services:
       AGENTIC_PLATFORM_DEVICE_BASE_URL: ${AGENTIC_PLATFORM_DEVICE_BASE_URL:-http://172.22.4.17:8100}
       AGENTIC_PLATFORM_LICENSE_BASE_URL: ${AGENTIC_PLATFORM_LICENSE_BASE_URL:-http://172.22.4.17:8100}
       AGENTIC_PLATFORM_OAUTH2_TOKEN_URI: ${AGENTIC_PLATFORM_OAUTH2_TOKEN_URI:-http://172.22.4.17:8108/oauth2/token}
+      # Dev/test telemetry pull cadence: 30 s fixedDelay so GPS ingestion lag
+      # stays well under the 60 s target. Production (docker-compose.release.yml)
+      # deliberately keeps the 300000 default — do NOT copy these two lines
+      # there without an upstream load review (Blade report-record / TB
+      # timeseries calls multiply accordingly).
+      SMARTLIVESTOCK_TB_POLL_INTERVAL_MS: "30000"
+      AGENTIC_PLATFORM_SYNC_INTERVAL_MS: "30000"
     depends_on:
       postgres:
         condition: service_healthy
