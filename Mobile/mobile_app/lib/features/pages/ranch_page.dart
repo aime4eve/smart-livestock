@@ -62,59 +62,58 @@ class _RanchPageState extends ConsumerState<RanchPage>
   SmartTileProvider? _tileProvider;
   String? _selectedFenceId;
 
-  /// Tap timestamp of the last fence-polygon hit. The map-level onTap also
-  /// fires for taps that land on a fence polygon (flutter_map's hitNotifier
-  /// does not consume the event) — this timestamp lets onTap skip the
-  /// deselect within a short window so "tap fence → select" and "tap blank →
-  /// deselect" never fight over the same tap.
-  DateTime? _lastFenceTapAt;
-
   /// flutter_map polygon hit notifier: tapping a fence polygon selects it
   /// (integration-test feedback 2026-11-13 — the buffer band only shows for
   /// the selected fence, so tapping the fence on the map must select it too,
   /// not just the list row).
   // flutter_map 8's LayerHitNotifier is a ValueNotifier (not a callback):
-  // the layer sets .value on hit/miss; the state listens and reacts.
-  late final ValueNotifier<LayerHitResult<String>?> _fenceTapNotifier =
-      ValueNotifier<LayerHitResult<String>?>(null);
+  // the layer writes .value on hit/miss. Nobody LISTENS to it — the page
+  // only reads it at press time ([_handleMapPointerDown]); the polygon
+  // painter also runs its hit test on plain mouse hover moves, so a
+  // listening pipeline would select/restores fences while the cursor
+  // merely travels across the map (web regression reported on test,
+  // 2026-12-16: the camera swung between the fence fit and the whole-farm
+  // view on every mouse move).
+  late final _FenceHitNotifier _fenceTapNotifier = _FenceHitNotifier();
 
-  void _handleFenceTapHit() {
-    final hits = _fenceTapNotifier.value;
-    if (hits == null || hits.hitValues.isEmpty) {
-      _onFenceHitMiss();
+  /// hitTestSeq snapshot taken after the previous dispatched pointer event.
+  /// Flutter hit-tests every pointer event BEFORE dispatching it, so by the
+  /// time [_handleMapPointerDown] runs, the down's own painter hit test has
+  /// already written the notifier. "hitTestSeq moved since the previous
+  /// pointer event" therefore means the press itself ran the polygon hit
+  /// test — as opposed to a press on an absorbing child (livestock marker),
+  /// which skips the polygon painter and must leave the selection pipeline
+  /// untouched (parity with the marker's own sheet handling).
+  int _seenHitTestSeq = -1;
+
+  /// Press on the map (MapOptions.onPointerDown): select the pressed fence
+  /// and fit the camera to it (c7228e8a), or on a miss clear the selection
+  /// and restore the whole-farm view.
+  //
+  // Press time, not MapOptions.onTap time: the single-tap callback is
+  // delayed behind the double-tap detection window and swallowed outright
+  // by a second tap (GitLab #59 round 2, deployed-build verification
+  // 2026-12-14) — the natural "select, then press away" rhythm would break
+  // again. Press time is immune to both.
+  //
+  // Press time, not notifier-listener time: the painter hit tests plain
+  // hover moves too, so a listening pipeline could not tell a press from
+  // cursor travel (the web regression above).
+  void _handleMapPointerDown() {
+    final pressRanHitTest = _fenceTapNotifier.hitTestSeq != _seenHitTestSeq;
+    _seenHitTestSeq = _fenceTapNotifier.hitTestSeq;
+    if (!pressRanHitTest) return;
+    final fenceId = _fenceTapNotifier.latestHitValues.firstOrNull;
+    if (fenceId == null) {
+      // Blank press: clear the selection and bring the whole-farm view
+      // back (GitLab #59 acceptance). No selection → nothing to do.
+      if (_selectedFenceId == null) return;
+      setState(() {
+        _selectedFenceId = null;
+        _restoreFarmCamera(_mapFences, _mapShouldTransform);
+      });
       return;
     }
-    _lastFenceTapAt = DateTime.now();
-    _onFenceHit(hits.hitValues.first);
-  }
-
-  /// Blank tap (polygon hit test missed): clear the selection AND bring the
-  /// whole-farm view back. GitLab #59 (deployed-build verification
-  /// 2026-12-14): the whole-farm restore used to ride only on the map-level
-  /// onTap callback, whose single-tap callback is swallowed whenever the
-  /// next tap arrives inside the double-tap detection window (the natural
-  /// "select, then tap away" rhythm) — leaving the camera parked on the
-  /// selection fit. Driving the restore from the hitNotifier miss itself
-  /// closes that gap: the layer hit test runs at pointer-down, ahead of the
-  /// tap recognizer's window, so it cannot be short-circuited by the
-  /// recentFenceTap guard in [_handleMapTap]. hadSelection keeps this
-  /// idempotent with that path, which may still fire for the same tap
-  /// afterwards and sees no selection then.
-  void _onFenceHitMiss() {
-    if (_selectedFenceId == null) return;
-    setState(() {
-      _selectedFenceId = null;
-      _restoreFarmCamera(_mapFences, _mapShouldTransform);
-    });
-  }
-
-  /// Polygon hit: select the fence and fit the camera to it (c7228e8a).
-  /// GitLab #59 wiring: the site-monitoring rework removed the fence-list
-  /// entry that carried the camera fit, leaving the map tap selection
-  /// camera-less. Route the tap through the exact fit the onFenceSelected
-  /// callback uses (panel-aware padding included) so selecting from the map
-  /// frames the fence too.
-  void _onFenceHit(String fenceId) {
     if (_selectedFenceId == fenceId) return;
     setState(() {
       _selectedFenceId = fenceId;
@@ -125,25 +124,31 @@ class _RanchPageState extends ConsumerState<RanchPage>
     });
   }
 
-  /// Test seam: drives the same hit pipeline the polygon layer's
-  /// hitNotifier feeds ([hitFenceId] null = blank-tap miss). flutter_map's
-  /// painter-level hit testing does not land in the fake-async widget-test
-  /// environment; the real-gesture behaviour of this pipeline is verified
-  /// by the release regression run (GitLab #59: map-tap selection verified
-  /// working in the deployed build).
-  @visibleForTesting
-  void debugHandlePolygonHit({String? hitFenceId}) {
-    if (hitFenceId == null) {
-      _onFenceHitMiss();
-      return;
-    }
-    _lastFenceTapAt = DateTime.now();
-    _onFenceHit(hitFenceId);
+  /// Refreshes the seq snapshot for pointer events that do not start a
+  /// press, so the next press's freshness check cannot mistake a hover
+  /// hit test for its own.
+  void _bumpSeenHitTestSeq() {
+    _seenHitTestSeq = _fenceTapNotifier.hitTestSeq;
   }
 
-  /// Map-layer inputs as of the latest build. The polygon tap listener is a
-  /// ValueNotifier callback with no build context, so it reads these to
-  /// resolve the tapped fence and the tile datum for the camera fit.
+  /// Test seam: drives the same press pipeline the polygon layer's painter
+  /// feeds ([hitFenceId] null = blank-press miss), without needing a
+  /// pixel-accurate gesture in the widget-test environment.
+  @visibleForTesting
+  void debugHandlePolygonHit({String? hitFenceId}) {
+    // Record through the same notifier state the painter writes: the
+    // record bumps hitTestSeq unconditionally — a plain ValueNotifier
+    // would dedup an equal rewrite (e.g. the miss after the painter
+    // already recorded null), and the press gate keys on the seq, not the
+    // notification.
+    _fenceTapNotifier.debugRecordHitTest(hitFenceId: hitFenceId);
+    _handleMapPointerDown();
+  }
+
+  /// Map-layer inputs as of the latest build. The press gate
+  /// ([_handleMapPointerDown]) runs outside build with no element context,
+  /// so it reads these to resolve the pressed fence and the tile datum for
+  /// the camera fit.
   List<RanchFenceData> _mapFences = const [];
   bool _mapShouldTransform = false;
 
@@ -193,7 +198,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
   @override
   void initState() {
     super.initState();
-    _fenceTapNotifier.addListener(_handleFenceTapHit);
     _breathingController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -232,7 +236,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
     _freshnessTicker?.cancel();
     _breathingController.dispose();
     _mapController.dispose();
-    _fenceTapNotifier.removeListener(_handleFenceTapHit);
     _fenceTapNotifier.dispose();
     super.dispose();
   }
@@ -377,7 +380,13 @@ class _RanchPageState extends ConsumerState<RanchPage>
             initialCenter:
                 _activeFarmCenter(shouldTransform) ?? MapConstants.mapCenter,
             initialZoom: MapConstants.defaultZoom,
-            onTap: (_, point) => _handleMapTap(point, fences, shouldTransform),
+            onPointerDown: (_, __) => _handleMapPointerDown(),
+            // Non-press pointer events only refresh the seq snapshot; the
+            // hover callback exists so cursor travel cannot leave a stale
+            // snapshot behind (see _seenHitTestSeq).
+            onPointerUp: (_, __) => _bumpSeenHitTestSeq(),
+            onPointerCancel: (_, __) => _bumpSeenHitTestSeq(),
+            onPointerHover: (_, __) => _bumpSeenHitTestSeq(),
           ),
           children: [
             TileLayer(
@@ -2122,41 +2131,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
     );
   }
 
-  void _handleMapTap(
-    LatLng point,
-    List<RanchFenceData> fences,
-    bool shouldTransform,
-  ) {
-    // Taps on a fence polygon also arrive here (the polygon hitNotifier does
-    // not consume the event) — skip the deselect when a fence was just hit
-    // so the two notifications cannot cancel each other regardless of order.
-    // The single-tap callback arrives AFTER flutter_map's double-tap
-    // detection window (positioned_tap_detector_2 holds it ~300 ms before
-    // deciding tap vs double-tap). An 80 ms wall-clock guard expired before
-    // the callback ever ran, so the delayed onTap of the very tap that had
-    // just selected a fence cleared the selection again and restored the
-    // whole-farm view — the selection could never survive, and every later
-    // blank tap was a no-op on an already-deselected map (deployed-build
-    // verification 2026-12-14, second round). Cover the full window: the
-    // hit pipeline stamps _lastFenceTapAt on every hit (including repeat
-    // taps on the selected fence), and blank-tap deselects are handled by
-    // the hitNotifier miss branch at pointer-down, so widening this guard
-    // costs nothing.
-    final recentFenceTap = _lastFenceTapAt != null &&
-        DateTime.now().difference(_lastFenceTapAt!) <
-            const Duration(milliseconds: 700);
-    if (recentFenceTap) return;
-    final hadSelection = _selectedFenceId != null;
-    setState(() {
-      _selectedFenceId = null;
-      if (hadSelection) {
-        // GitLab #59 acceptance: deselecting via a blank map tap restores
-        // the whole-farm view.
-        _restoreFarmCamera(fences, shouldTransform);
-      }
-    });
-  }
-
   /// Restores the whole-farm camera after a fence is deselected (GitLab #59
   /// acceptance): the same bounds/center computation as the first-frame
   /// [_centerOnFarmOnce], but with the panel-aware padding so the fences
@@ -2379,6 +2353,41 @@ class _PlaceholderTileProvider extends TileProvider {
 }
 
 // ── Fence name chip on map ──────────────────────────────────────────────
+
+/// Polygon hit notifier with a write counter.
+///
+/// flutter_map's PolygonLayer writes [value] on every hit test that crosses
+/// the layer — pointer downs AND plain mouse hover moves alike — and a
+/// plain [ValueNotifier] silently dedups writes whose value equals the
+/// current one (e.g. repeated misses over blank map, or a hover that re-hit
+/// the fence the cursor already sits on). The counter gives the press gate
+/// ([_RanchPageState._handleMapPointerDown]) an unconditional "the painter
+/// ran for this press" signal that change notifications cannot provide.
+class _FenceHitNotifier extends ValueNotifier<LayerHitResult<String>?> {
+  _FenceHitNotifier() : super(null);
+
+  /// Bumped on every write, including rewrites of an equal value.
+  int hitTestSeq = 0;
+
+  /// Hit values of the latest write (empty = miss). Kept alongside [value]
+  /// so the press gate and the test seam can work with plain fence ids —
+  /// LayerHitResult's constructor is internal to flutter_map.
+  List<String> latestHitValues = const [];
+
+  @override
+  set value(LayerHitResult<String>? newValue) {
+    hitTestSeq++;
+    latestHitValues = newValue?.hitValues ?? const [];
+    super.value = newValue;
+  }
+
+  /// Test seam: records a hit/miss as if the painter had written it.
+  @visibleForTesting
+  void debugRecordHitTest({String? hitFenceId}) {
+    latestHitValues = hitFenceId == null ? const [] : <String>[hitFenceId];
+    hitTestSeq++;
+  }
+}
 
 class _FenceMapNameChip extends StatelessWidget {
   const _FenceMapNameChip({

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -428,10 +429,8 @@ void main() {
     expectWholeFarmVisible();
 
     // Re-hit, then repeat-hit the SAME fence: the selection must survive
-    // (the hit stamps a fresh _lastFenceTapAt, and the delayed onTap that
-    // follows is short-circuited by the recentFenceTap guard — deployed
-    // round 2 proved the 80 ms wall-clock guard expired before that
-    // callback ran, letting the selecting tap self-deselect).
+    // (a repeat hit of the already-selected fence early-returns in
+    // _handleMapPointerDown, so nothing resets the selection).
     (state as dynamic).debugHandlePolygonHit(hitFenceId: '7');
     await settle();
     (state as dynamic).debugHandlePolygonHit(hitFenceId: '7');
@@ -442,40 +441,119 @@ void main() {
       reason: 'repeat-hitting the selected fence must keep it selected',
     );
 
-    // The decisive guard assertion: a real blank tap arriving while the
-    // recentFenceTap window still covers the selecting hit must NOT
-    // self-deselect. flutter_map's single-tap callback lands ~300 ms after
-    // the hit (double-tap window); with the old 80 ms wall-clock guard the
-    // window had already expired at that moment, so the selecting tap's own
-    // delayed onTap cleared the selection — the deployed failure. The hit
-    // pipeline does not touch the hitNotifier here (value stays null, no
-    // miss notification), so this blank tap is only seen by the onTap path,
-    // whose guard must hold.
-    await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 200)),
-    );
-    await tester.tapAt(const Offset(100, 150));
-    await settle();
-    expect(
-      selectionVisible(tester),
-      isTrue,
-      reason: 'a blank tap inside the recent-hit window must not '
-          'self-deselect the fence (recentFenceTap guard)',
-    );
-
-    // Once the window has passed, the same blank tap deselects and restores
-    // (the hitNotifier flips null -> fence -> null across the two hits, so
-    // the miss notification is delivered this time).
-    await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 800)),
-    );
+    // Press away: a blank press clears the selection at press time — there
+    // is no delayed-tap window anymore (the old 700 ms recentFenceTap guard
+    // and its selecting-tap self-deselect hazard died with the onTap path;
+    // GitLab #59 round 2 rationale is preserved by acting at pointer-down).
     await tester.tapAt(const Offset(100, 150));
     await settle();
     expect(
       selectionVisible(tester),
       isFalse,
-      reason: 'a blank tap after the window must clear the selection',
+      reason: 'a blank press must clear the selection',
     );
     expectWholeFarmVisible();
+
+    // A blank press with nothing selected must be a no-op: the whole-farm
+    // camera stays exactly where it was.
+    final cameraBefore = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera;
+    await tester.tapAt(const Offset(100, 150));
+    await settle();
+    final cameraAfter = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera;
+    expect(cameraAfter.center, cameraBefore.center);
+    expect(cameraAfter.zoom, cameraBefore.zoom);
+    expectWholeFarmVisible();
+  });
+
+  testWidgets(
+      'mouse hover across fences must not select, deselect, or move the '
+      'camera (web regression)', (tester) async {
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+    }
+
+    ({LatLng center, double zoom}) cameraNow(WidgetTester tester) {
+      final camera = tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .mapController!
+          .camera;
+      return (center: camera.center, zoom: camera.zoom);
+    }
+
+    await pumpRanchPage(tester);
+    final mapController = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!;
+    final initialCamera = cameraNow(tester);
+
+    // The reported web regression: moving the mouse across the ranch map
+    // made the camera swing between the fence fit and the whole-farm view,
+    // because the polygon hit test also runs for hover moves and the old
+    // pipeline reacted to every notifier write. Reproduce the travel: a
+    // mouse pointer sweeping across the North Pasture polygon and the
+    // blank space around it.
+    const northCenterWgs = LatLng(28.005, 112.0033);
+    final northCenterGcj = CoordTransform.wgs84ToGcj02(northCenterWgs);
+    final fenceScreen = mapController.camera.latLngToScreenOffset(
+      northCenterGcj,
+    );
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: fenceScreen - const Offset(60, 40));
+    await tester.pump();
+    for (var i = 1; i <= 8; i++) {
+      // Walk a zig-zag through the polygon and out over blank map.
+      await gesture.moveBy(
+        Offset(i.isEven ? 18 : -14, 12),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle();
+
+    expect(
+      selectionVisible(tester),
+      isFalse,
+      reason: 'hovering a fence must not select it',
+    );
+    expect(cameraNow(tester).center, initialCamera.center,
+        reason: 'hovering must not move the camera');
+    expect(cameraNow(tester).zoom, initialCamera.zoom);
+
+    // A real press still selects (the pipeline is press-gated, not dead).
+    await tester.tapAt(fenceScreen);
+    await settle();
+    expect(
+      selectionVisible(tester),
+      isTrue,
+      reason: 'pressing the fence after hover travel must select it',
+    );
+    final fittedCamera = cameraNow(tester);
+    expect(fittedCamera.zoom, greaterThan(initialCamera.zoom));
+
+    // The money shot: hovering AWAY from the selected fence must neither
+    // clear the selection (deselect rides on press only) nor restore the
+    // whole-farm view — this exact sequence was the wild jumping.
+    await gesture.moveBy(const Offset(-160, -100));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveBy(const Offset(-60, -40));
+    await tester.pump(const Duration(milliseconds: 16));
+    await settle();
+
+    expect(
+      selectionVisible(tester),
+      isTrue,
+      reason: 'hovering off the selected fence must keep it selected',
+    );
+    expect(cameraNow(tester).center, fittedCamera.center);
+    expect(cameraNow(tester).zoom, fittedCamera.zoom);
+
+    await gesture.removePointer();
   });
 }
