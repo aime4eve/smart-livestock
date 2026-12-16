@@ -47,6 +47,24 @@ public interface IoTQueryPort {
     Map<Long, String> findDeviceCodesByIds(List<Long> deviceIds);
 
     /**
+     * Batch device display/runtime info for the platform device-alert rows
+     * (issue #126): name (deviceCode), EUI (frontend renders the last 6
+     * chars), last-online and soft-delete stamps. Deleted devices still
+     * resolve — LEFT-JOIN semantics so orphaned alerts keep their context.
+     * Unknown ids simply don't appear in the result.
+     */
+    List<DeviceAlertInfo> findDeviceAlertInfosByIds(List<Long> deviceIds);
+
+    /** Display/runtime snapshot of one device for admin alert rows (#126). */
+    record DeviceAlertInfo(
+            Long deviceId,
+            String deviceCode,
+            String devEui,
+            Instant lastOnlineAt,
+            Instant deletedAt
+    ) {}
+
+    /**
      * Raw gps_logs row count for one device in [from, to] — the cheap
      * pre-count behind the fence track-draft stride estimate.
      */

@@ -148,6 +148,19 @@ public class IoTQueryPortImpl implements IoTQueryPort {
     }
 
     @Override
+    public List<DeviceAlertInfo> findDeviceAlertInfosByIds(List<Long> deviceIds) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        // Soft-deleted devices stay in the result (LEFT-JOIN semantics): their
+        // DEVICE_UNBOUND / DEVICE_DELETED alert rows keep showing device context.
+        return deviceRepository.findAllByIdIn(deviceIds).stream()
+                .map(d -> new DeviceAlertInfo(d.getId(), d.getDeviceCode(), d.getDevEui(),
+                        d.getLastOnlineAt(), d.getDeletedAt()))
+                .toList();
+    }
+
+    @Override
     public long countTrackPoints(Long deviceId, Instant from, Instant to) {
         return gpsLogRepository.countByDeviceIdAndRecordedAtBetween(deviceId, from, to);
     }
