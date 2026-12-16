@@ -158,6 +158,11 @@ agentic-platform:
     tenant-id: ${AGENTIC_PLATFORM_SERVICE_TENANT_ID:000000}
   sync:
     enabled: ${AGENTIC_PLATFORM_SYNC_ENABLED:false}
+    # Fixed delay (ms) between Blade report-record sync dispatches, measured
+    # from the END of the previous cycle. 300000 is the production default;
+    # dev/test pin 30000 via docker-compose.{dev,test}.yml environment — each
+    # dispatch fans out to per-device report-record page calls, so raising the
+    # frequency multiplies upstream Blade API traffic accordingly.
     dispatch-interval-ms: ${AGENTIC_PLATFORM_SYNC_INTERVAL_MS:300000}
 
 # ThingsBoard direct telemetry channel (NIX-179, disabled by default)
@@ -188,6 +193,10 @@ smartlivestock:
     base-url: ${SMARTLIVESTOCK_TB_BASE_URL:http://172.22.3.105}
     username: ${SMARTLIVESTOCK_TB_USERNAME:tenant@hkt.com}
     password: ${SMARTLIVESTOCK_TB_PASSWORD:}
+    # Fixed delay (ms) between TB telemetry poll cycles, measured from the END
+    # of the previous cycle (per-device timeseries queries fan out inside one
+    # cycle). 300000 is the production default; dev/test pin 30000 via
+    # docker-compose.{dev,test}.yml environment.
     poll-interval-ms: ${SMARTLIVESTOCK_TB_POLL_INTERVAL_MS:300000}
     lookback-days: ${SMARTLIVESTOCK_TB_LOOKBACK_DAYS:7}
     batch-size: ${SMARTLIVESTOCK_TB_BATCH_SIZE:200}
