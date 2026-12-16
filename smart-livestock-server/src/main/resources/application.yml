@@ -65,6 +65,11 @@ alerts:
     # DeviceRuntimeStatusReconciler (devices.runtime_status), so the two can
     # never disagree on the threshold.
     silence-hours: ${ALERTS_DEVICE_OFFLINE_SILENCE_HOURS:2}
+    # Issue #126 offline aging (in-place conversion of DEVICE_OFFLINE rows):
+    # silence beyond needs-attention-days -> NEEDS_ON_SITE (platform ops
+    # to-do), beyond archive-days -> ARCHIVED (pure history).
+    needs-attention-days: ${ALERTS_DEVICE_OFFLINE_NEEDS_ATTENTION_DAYS:7}
+    archive-days: ${ALERTS_DEVICE_OFFLINE_ARCHIVE_DAYS:30}
 
 devices:
   runtime-status:

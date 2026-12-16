@@ -129,6 +129,36 @@ class B2bControllerTest {
         assertThat(count).isEqualTo(1L);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void dashboardCountsActiveAlertsAsPendingAndSummaries() {
+        // Issue #126 顺手修: the dashboard's alert buckets used the V26-retired
+        // PENDING/ACKNOWLEDGED spellings and were permanently zero. Only the
+        // ACTIVE status counts as open now; resolved/archived rows stay out.
+        when(b2bFacade.findInstallationsByFarmId(FARM_ID)).thenReturn(List.of());
+        when(b2bFacade.countOnlineDevicesByFarm(FARM_ID)).thenReturn(0L);
+        when(b2bFacade.findAlertsByFarmId(FARM_ID)).thenReturn(List.of(
+                alert("ACTIVE", "WARNING"),
+                alert("ACTIVE", "CRITICAL"),
+                alert("PENDING", "WARNING"),          // retired spelling — not open
+                alert("AUTO_RESOLVED", "WARNING"),
+                alert("NEEDS_ON_SITE", "WARNING")));  // platform-ops only
+
+        Map<String, Object> data = bodyOf(controller.dashboard());
+
+        assertThat(((Number) data.get("pendingAlerts")).intValue()).isEqualTo(2);
+        List<Map<String, Object>> summary = (List<Map<String, Object>>) data.get("alertSummary");
+        assertThat(summary).hasSize(2);
+        assertThat(summary.get(0).get("severity")).isEqualTo("WARNING");
+        assertThat(summary.get(1).get("severity")).isEqualTo("CRITICAL");
+    }
+
+    private static com.smartlivestock.identity.domain.port.dto.AlertDto alert(
+            String status, String severity) {
+        return new com.smartlivestock.identity.domain.port.dto.AlertDto(
+                31L, FARM_ID, 10L, "DEVICE_OFFLINE", severity, status, "offline");
+    }
+
     private Map<String, Object> bodyOf(ResponseEntity<com.smartlivestock.shared.common.ApiResponse<Map<String, Object>>> response) {
         return response.getBody().getData();
     }

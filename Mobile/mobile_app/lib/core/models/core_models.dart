@@ -189,6 +189,7 @@ class DeviceItem {
     this.hardwareVersion,
     this.deviceTypeName,
     this.lifecycleStatus,
+    this.lastOnlineAt,
   });
 
   final String id;
@@ -212,6 +213,11 @@ class DeviceItem {
   final String? hardwareVersion;
   final String? deviceTypeName;
   final String? lifecycleStatus;
+
+  /// Backend DeviceDto.lastOnlineAt (raw ISO string) — issue #126 made the
+  /// platform views need it explicitly; [lastSync] keeps the legacy fallback
+  /// role for older callers.
+  final String? lastOnlineAt;
 
   bool get isPlatformRegistered => platformDeviceId != null;
   bool get hasTamperAlert =>

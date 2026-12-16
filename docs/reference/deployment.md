@@ -171,6 +171,17 @@ WHERE id = :taskId;
 
 不要直接删除 `FAILED` 任务，除非确认该 GPS 帧允许丢弃；新到的重复 `(device_id, recorded_at)` 会自动把任务重置为 `PENDING`。
 
+## 设备离线告警与老化（issue #126）
+
+`DeviceOfflineAlertScheduler` 对安装中设备维护 `DEVICE_OFFLINE` 告警的完整生命周期（默认每 10 分钟一轮）：
+
+- 静默超过 `silence-hours`（默认 2 小时，与 `DeviceRuntimeStatusReconciler` 共用阈值）开票；
+- 开票按 episode 边界判重：仅当设备无任何状态的 `DEVICE_OFFLINE` 行、或 `lastSeenAt` 晚于最近一张该类行的 `createdAt`（= 上张票开立后设备上报过）才开新票；
+- 静默 ≥ `needs-attention-days`（默认 7 天）→ 行就地转 `NEEDS_ON_SITE`（平台运维待办），≥ `archive-days`（默认 30 天）→ `ARCHIVED`，原因均记 `OFFLINE_AGING`；
+- 设备恢复上报时，进行中票与 `NEEDS_ON_SITE` 待办一并自动解除（AUTO_RESOLVED）。
+
+可用环境变量调整：`ALERTS_DEVICE_OFFLINE_POLL_MS`、`ALERTS_DEVICE_OFFLINE_SILENCE_HOURS`、`ALERTS_DEVICE_OFFLINE_NEEDS_ATTENTION_DAYS`、`ALERTS_DEVICE_OFFLINE_ARCHIVE_DAYS`。日志关键字：`Device offline reconciliation`（`opened`/`resolved`/`aged` 计数）。
+
 ## 前端 Live 模式连接后端
 
 ```bash

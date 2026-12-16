@@ -20,6 +20,22 @@ public interface AlertRepository {
     List<Alert> findByFenceIdAndStatus(Long fenceId, AlertStatus status);
     List<Alert> findByLivestockIdAndTypeAndStatus(Long livestockId, AlertType type, AlertStatus status);
     List<Alert> findByDeviceIdAndTypeAndStatus(Long deviceId, AlertType type, AlertStatus status);
+
+    /**
+     * Alerts of one device and type in any of the given statuses — the
+     * offline scheduler's "open rows" set (ACTIVE + NEEDS_ON_SITE, #126).
+     */
+    List<Alert> findByDeviceIdAndTypeAndStatusIn(Long deviceId, AlertType type,
+                                                 Collection<AlertStatus> statuses);
+
+    /**
+     * Most recent alert of one device and type regardless of status — the
+     * offline scheduler's episode boundary (#126): a new DEVICE_OFFLINE
+     * ticket may open only when the device reported after that row was
+     * created, or when no row exists at all. Empty when the device has no
+     * such alert yet.
+     */
+    Optional<Alert> findLatestByDeviceIdAndType(Long deviceId, AlertType type);
     List<Alert> findByLivestockIdAndStatusAndSource(Long livestockId, AlertStatus status, String source);
 
     /**
@@ -78,6 +94,23 @@ public interface AlertRepository {
 
     /** Platform-wide alert count with the given status (admin dashboard, NIX-202). */
     long countByStatus(AlertStatus status);
+
+    /**
+     * Platform-admin device-alert listing across tenants (issue #126),
+     * id descending. All collections are always fully bound (Postgres
+     * type-inference safe, same pattern as {@link #findPageByFilters}): the
+     * caller resolves the status set, the device-level type set and the farm
+     * scope (tenant filter → farm ids; unfiltered → every farm id) up front —
+     * an empty farm scope is answered by the caller without hitting the DB.
+     *
+     * @param deviceId null = any device
+     * @param page     1-based page index
+     */
+    AlertPage<Alert> findPlatformDeviceAlertPage(Collection<AlertStatus> statuses,
+                                                 Collection<String> types,
+                                                 Collection<Long> farmIds,
+                                                 Long deviceId,
+                                                 int page, int size);
 
     record StatusSeverityTypeCount(String status, String severity, String type, long count) {}
     record TypeCount(String type, long count) {}

@@ -10885,4 +10885,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fenceSourceGpx => 'Import GPX';
+
+  @override
+  String get adminDeviceAlertsTitle => 'Device Alert Archive';
+
+  @override
+  String get adminDeviceAlertsFilterActive => 'Active';
+
+  @override
+  String get adminDeviceAlertsFilterNeedsOnSite => 'Needs on-site';
+
+  @override
+  String get adminDeviceAlertsFilterArchived => 'Archived';
+
+  @override
+  String get adminDeviceAlertsFilterAll => 'All';
+
+  @override
+  String get adminDeviceAlertsColDevice => 'Device';
+
+  @override
+  String get adminDeviceAlertsColType => 'Type';
+
+  @override
+  String get adminDeviceAlertsColStatus => 'Status';
+
+  @override
+  String get adminDeviceAlertsColArchiveReason => 'Archive reason';
+
+  @override
+  String get adminDeviceAlertsColArchivedAt => 'Archived at';
+
+  @override
+  String get adminDeviceAlertsColLastOnline => 'Last online';
+
+  @override
+  String get adminDeviceAlertsColFarm => 'Farm';
+
+  @override
+  String get adminDeviceAlertsTenantAll => 'All tenants';
+
+  @override
+  String get adminDeviceAlertsFarmAll => 'All farms';
+
+  @override
+  String get adminDeviceAlertsDeviceHint => 'Device ID';
+
+  @override
+  String get adminDeviceAlertsEmpty => 'No device alerts';
+
+  @override
+  String adminDeviceAlertsTotalCount(int count) {
+    return '$count in total';
+  }
+
+  @override
+  String get adminDeviceAlertsPrev => 'Previous';
+
+  @override
+  String get adminDeviceAlertsNext => 'Next';
+
+  @override
+  String adminDeviceAlertsPageOf(int page, int totalPages) {
+    return 'Page $page / $totalPages';
+  }
+
+  @override
+  String adminDeviceAlertsHistoryTitle(String device) {
+    return 'Alert history: $device';
+  }
+
+  @override
+  String get deviceAlertStatusActive => 'Active';
+
+  @override
+  String get deviceAlertStatusNeedsOnSite => 'Needs on-site';
+
+  @override
+  String get deviceAlertStatusArchived => 'Archived';
+
+  @override
+  String get deviceAlertStatusDismissed => 'Dismissed';
+
+  @override
+  String get deviceAlertStatusAutoResolved => 'Auto-resolved';
+
+  @override
+  String get deviceAlertReasonOfflineAging => 'Offline aging';
+
+  @override
+  String get deviceAlertReasonDeviceUnbound => 'Device unbound';
+
+  @override
+  String get deviceAlertReasonDeviceDeleted => 'Device deleted';
+
+  @override
+  String get deviceAlertReasonManualDismiss => 'Manually dismissed';
+
+  @override
+  String get deviceAlertReasonAuto => 'Auto-resolved';
+
+  @override
+  String get deviceAlertTypeDeviceOffline => 'Device offline';
+
+  @override
+  String get deviceAlertTypeLinkQuality => 'Link quality';
+
+  @override
+  String get deviceAlertTypeDeviceLowBattery => 'Device low battery';
+
+  @override
+  String get deviceAlertTypeDeviceTamper => 'Device tamper';
+
+  @override
+  String get deviceAlertTypeDeviceClockAbnormal => 'Device clock abnormal';
+
+  @override
+  String deviceAlertEuiSuffix(String suffix) {
+    return 'EUI …$suffix';
+  }
+
+  @override
+  String get adminDeviceAlertsHistoryLimit => 'Showing the latest 20 only';
 }

@@ -8644,5 +8644,108 @@
   "fenceSourceManual": "Manual drawing",
   "@fenceSourceManual": {},
   "fenceSourceGpx": "Import GPX",
-  "@fenceSourceGpx": {}
+  "@fenceSourceGpx": {},
+  "adminDeviceAlertsTitle": "Device Alert Archive",
+  "@adminDeviceAlertsTitle": {},
+  "adminDeviceAlertsFilterActive": "Active",
+  "@adminDeviceAlertsFilterActive": {},
+  "adminDeviceAlertsFilterNeedsOnSite": "Needs on-site",
+  "@adminDeviceAlertsFilterNeedsOnSite": {},
+  "adminDeviceAlertsFilterArchived": "Archived",
+  "@adminDeviceAlertsFilterArchived": {},
+  "adminDeviceAlertsFilterAll": "All",
+  "@adminDeviceAlertsFilterAll": {},
+  "adminDeviceAlertsColDevice": "Device",
+  "@adminDeviceAlertsColDevice": {},
+  "adminDeviceAlertsColType": "Type",
+  "@adminDeviceAlertsColType": {},
+  "adminDeviceAlertsColStatus": "Status",
+  "@adminDeviceAlertsColStatus": {},
+  "adminDeviceAlertsColArchiveReason": "Archive reason",
+  "@adminDeviceAlertsColArchiveReason": {},
+  "adminDeviceAlertsColArchivedAt": "Archived at",
+  "@adminDeviceAlertsColArchivedAt": {},
+  "adminDeviceAlertsColLastOnline": "Last online",
+  "@adminDeviceAlertsColLastOnline": {},
+  "adminDeviceAlertsColFarm": "Farm",
+  "@adminDeviceAlertsColFarm": {},
+  "adminDeviceAlertsTenantAll": "All tenants",
+  "@adminDeviceAlertsTenantAll": {},
+  "adminDeviceAlertsFarmAll": "All farms",
+  "@adminDeviceAlertsFarmAll": {},
+  "adminDeviceAlertsDeviceHint": "Device ID",
+  "@adminDeviceAlertsDeviceHint": {},
+  "adminDeviceAlertsEmpty": "No device alerts",
+  "@adminDeviceAlertsEmpty": {},
+  "adminDeviceAlertsTotalCount": "{count} in total",
+  "@adminDeviceAlertsTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDeviceAlertsPrev": "Previous",
+  "@adminDeviceAlertsPrev": {},
+  "adminDeviceAlertsNext": "Next",
+  "@adminDeviceAlertsNext": {},
+  "adminDeviceAlertsPageOf": "Page {page} / {totalPages}",
+  "@adminDeviceAlertsPageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDeviceAlertsHistoryTitle": "Alert history: {device}",
+  "@adminDeviceAlertsHistoryTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceAlertStatusActive": "Active",
+  "@deviceAlertStatusActive": {},
+  "deviceAlertStatusNeedsOnSite": "Needs on-site",
+  "@deviceAlertStatusNeedsOnSite": {},
+  "deviceAlertStatusArchived": "Archived",
+  "@deviceAlertStatusArchived": {},
+  "deviceAlertStatusDismissed": "Dismissed",
+  "@deviceAlertStatusDismissed": {},
+  "deviceAlertStatusAutoResolved": "Auto-resolved",
+  "@deviceAlertStatusAutoResolved": {},
+  "deviceAlertReasonOfflineAging": "Offline aging",
+  "@deviceAlertReasonOfflineAging": {},
+  "deviceAlertReasonDeviceUnbound": "Device unbound",
+  "@deviceAlertReasonDeviceUnbound": {},
+  "deviceAlertReasonDeviceDeleted": "Device deleted",
+  "@deviceAlertReasonDeviceDeleted": {},
+  "deviceAlertReasonManualDismiss": "Manually dismissed",
+  "@deviceAlertReasonManualDismiss": {},
+  "deviceAlertReasonAuto": "Auto-resolved",
+  "@deviceAlertReasonAuto": {},
+  "deviceAlertTypeDeviceOffline": "Device offline",
+  "@deviceAlertTypeDeviceOffline": {},
+  "deviceAlertTypeLinkQuality": "Link quality",
+  "@deviceAlertTypeLinkQuality": {},
+  "deviceAlertTypeDeviceLowBattery": "Device low battery",
+  "@deviceAlertTypeDeviceLowBattery": {},
+  "deviceAlertTypeDeviceTamper": "Device tamper",
+  "@deviceAlertTypeDeviceTamper": {},
+  "deviceAlertTypeDeviceClockAbnormal": "Device clock abnormal",
+  "@deviceAlertTypeDeviceClockAbnormal": {},
+  "deviceAlertEuiSuffix": "EUI …{suffix}",
+  "@deviceAlertEuiSuffix": {
+    "placeholders": {
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeviceAlertsHistoryLimit": "Showing the latest 20 only",
+  "@adminDeviceAlertsHistoryLimit": {}
 }

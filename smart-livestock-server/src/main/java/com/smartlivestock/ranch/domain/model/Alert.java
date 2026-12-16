@@ -100,15 +100,61 @@ public class Alert extends AggregateRoot {
 
     /**
      * Auto-resolve with an explicit reason (issue #78 §4.9): GEOMETRY_CHANGED
-     * / SITE_CHANGED / FENCE_DISABLED / SITE_DISABLED. Idempotent.
+     * / SITE_CHANGED / FENCE_DISABLED / SITE_DISABLED. Idempotent. Also
+     * closes a NEEDS_ON_SITE to-do (#126 review): only the offline-aging
+     * path produces that state, and a device that reports again has
+     * effectively handled it — leaving it open would hang until the 30d
+     * archive and suppress the next episode's ticket.
      */
     public void autoResolve(String resolvedType) {
-        if (status != AlertStatus.ACTIVE) {
+        if (status != AlertStatus.ACTIVE && status != AlertStatus.NEEDS_ON_SITE) {
             return; // idempotent
         }
         this.status = AlertStatus.AUTO_RESOLVED;
         this.resolvedType = resolvedType;
         this.resolvedAt = Instant.now();
+    }
+
+    // --- Offline-aging transitions (issue #126) ---
+
+    /**
+     * Move an ACTIVE {@code DEVICE_OFFLINE} row to NEEDS_ON_SITE: the device
+     * has been silent beyond the needs-attention threshold, so the row becomes
+     * a platform-ops to-do (no longer counted in the farm's ACTIVE total).
+     * The caller supplies the clock-derived instant so tests can advance time
+     * deterministically.
+     *
+     * @param resolvedType aging reason (OFFLINE_AGING)
+     * @param at           conversion time, stored in resolved_at
+     * @throws ApiException (STATE_CONFLICT) if alert is not in ACTIVE status
+     */
+    public void markNeedsOnSite(String resolvedType, Instant at) {
+        if (status != AlertStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                "Alert must be in ACTIVE status to mark needs-on-site, current: " + status);
+        }
+        this.status = AlertStatus.NEEDS_ON_SITE;
+        this.resolvedType = resolvedType;
+        this.resolvedAt = at;
+    }
+
+    /**
+     * Archive an ACTIVE or NEEDS_ON_SITE row (device silent beyond the
+     * archive threshold). Re-archiving a NEEDS_ON_SITE row refreshes
+     * resolved_type/resolved_at to the archive moment.
+     *
+     * @param resolvedType aging reason (OFFLINE_AGING)
+     * @param at           archive time, stored in resolved_at
+     * @throws ApiException (STATE_CONFLICT) if alert is not ACTIVE / NEEDS_ON_SITE
+     */
+    public void markArchived(String resolvedType, Instant at) {
+        if (status != AlertStatus.ACTIVE && status != AlertStatus.NEEDS_ON_SITE) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                "Alert must be ACTIVE or NEEDS_ON_SITE to archive, current: " + status);
+        }
+        this.status = AlertStatus.ARCHIVED;
+        this.resolvedType = resolvedType;
+        this.resolvedAt = at;
     }
 
     // --- Legacy compatibility methods (redirect to new model) ---

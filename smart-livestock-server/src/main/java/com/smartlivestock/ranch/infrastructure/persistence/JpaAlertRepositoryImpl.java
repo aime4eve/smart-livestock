@@ -55,6 +55,26 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public AlertPage<Alert> findPlatformDeviceAlertPage(Collection<AlertStatus> statuses,
+                                                        Collection<String> types,
+                                                        Collection<Long> farmIds,
+                                                        Long deviceId,
+                                                        int page, int size) {
+        List<String> statusNames = statuses.stream().map(AlertStatus::name).toList();
+        List<String> typeNames = types == null || types.isEmpty()
+                ? Arrays.stream(AlertType.values()).map(AlertType::name).toList()
+                : List.copyOf(types);
+        Pageable pageable = PageRequest.of(Math.max(page - 1, 0), Math.max(size, 1));
+        List<Alert> items = springDataRepo
+                .platformPageByFilters(statusNames, typeNames, farmIds, deviceId, pageable)
+                .stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+        long total = springDataRepo.platformCountByFilters(statusNames, typeNames, farmIds, deviceId);
+        return new AlertPage(items, total);
+    }
+
+    @Override
     public List<Alert> findByFarmId(Long farmId) {
         return springDataRepo.findByFarmId(farmId).stream()
                 .map(AlertMapper::toDomain)
@@ -163,6 +183,21 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
         return springDataRepo.findByDeviceIdAndTypeAndStatus(deviceId, type.name(), status.name()).stream()
                 .map(AlertMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public List<Alert> findByDeviceIdAndTypeAndStatusIn(Long deviceId, AlertType type,
+                                                        Collection<AlertStatus> statuses) {
+        List<String> statusNames = statuses.stream().map(AlertStatus::name).toList();
+        return springDataRepo.findByDeviceIdAndTypeAndStatusIn(deviceId, type.name(), statusNames).stream()
+                .map(AlertMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public Optional<Alert> findLatestByDeviceIdAndType(Long deviceId, AlertType type) {
+        return springDataRepo.findTopByDeviceIdAndTypeOrderByCreatedAtDescIdDesc(deviceId, type.name())
+                .map(AlertMapper::toDomain);
     }
 
     @Override

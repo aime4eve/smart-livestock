@@ -66,8 +66,11 @@ public class B2bController {
         for (FarmDto farm : farms) {
             long livestockCount = b2bFacade.findLivestockByFarmId(farm.id()).size();
             long workerCount = assignmentRepository.countByFarmIdAndStatus(farm.id(), "ACTIVE");
+            // V26 caliber (issue #126 顺手修): PENDING/ACKNOWLEDGED were retired
+            // by the notification-center migration — the "pending" bucket now
+            // means open alerts, i.e. status ACTIVE.
             long alertCount = b2bFacade.findAlertsByFarmId(farm.id()).stream()
-                    .filter(a -> "PENDING".equals(a.status()) || "ACKNOWLEDGED".equals(a.status()))
+                    .filter(a -> "ACTIVE".equals(a.status()))
                     .count();
 
             totalLivestock += livestockCount;
@@ -117,10 +120,11 @@ public class B2bController {
             }
         } catch (Exception ignored) {}
 
-        // Alert severity summary
+        // Alert severity summary (V26 caliber: open alerts = ACTIVE; the
+        // retired PENDING spelling always filtered to an empty set)
         for (FarmDto farm : farms) {
             b2bFacade.findAlertsByFarmId(farm.id()).stream()
-                    .filter(a -> "PENDING".equals(a.status()))
+                    .filter(a -> "ACTIVE".equals(a.status()))
                     .forEach(a -> {
                         Map<String, Object> item = new LinkedHashMap<>();
                         item.put("farmId", farm.id());
