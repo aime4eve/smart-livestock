@@ -195,6 +195,12 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public Optional<Alert> findLatestByDeviceIdAndType(Long deviceId, AlertType type) {
+        return springDataRepo.findTopByDeviceIdAndTypeOrderByCreatedAtDescIdDesc(deviceId, type.name())
+                .map(AlertMapper::toDomain);
+    }
+
+    @Override
     public List<Alert> findByLivestockIdAndStatusAndSource(Long livestockId, AlertStatus status, String source) {
         return springDataRepo.findByLivestockIdAndStatusAndSource(livestockId, status.name(), source).stream()
                 .map(AlertMapper::toDomain)

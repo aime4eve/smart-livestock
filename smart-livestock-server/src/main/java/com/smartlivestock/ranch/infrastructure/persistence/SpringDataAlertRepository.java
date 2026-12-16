@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity, Long> {
     List<AlertJpaEntity> findByFarmId(Long farmId);
@@ -21,6 +22,9 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
     List<AlertJpaEntity> findByLivestockIdAndTypeAndStatus(Long livestockId, String type, String status);
     List<AlertJpaEntity> findByDeviceIdAndTypeAndStatus(Long deviceId, String type, String status);
     List<AlertJpaEntity> findByDeviceIdAndTypeAndStatusIn(Long deviceId, String type, Collection<String> statuses);
+
+    /** Episode boundary of the offline scheduler (#126): newest row of the device's offline tickets. */
+    Optional<AlertJpaEntity> findTopByDeviceIdAndTypeOrderByCreatedAtDescIdDesc(Long deviceId, String type);
     List<AlertJpaEntity> findByLivestockIdAndStatusAndSource(Long livestockId, String status, String source);
     List<AlertJpaEntity> findByLivestockIdAndTypeAndCreatedAtBetween(
             Long livestockId, String type, java.time.Instant from, java.time.Instant to);

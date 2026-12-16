@@ -27,6 +27,15 @@ public interface AlertRepository {
      */
     List<Alert> findByDeviceIdAndTypeAndStatusIn(Long deviceId, AlertType type,
                                                  Collection<AlertStatus> statuses);
+
+    /**
+     * Most recent alert of one device and type regardless of status — the
+     * offline scheduler's episode boundary (#126): a new DEVICE_OFFLINE
+     * ticket may open only when the device reported after that row was
+     * created, or when no row exists at all. Empty when the device has no
+     * such alert yet.
+     */
+    Optional<Alert> findLatestByDeviceIdAndType(Long deviceId, AlertType type);
     List<Alert> findByLivestockIdAndStatusAndSource(Long livestockId, AlertStatus status, String source);
 
     /**

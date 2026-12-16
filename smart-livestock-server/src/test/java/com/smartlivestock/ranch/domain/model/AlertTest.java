@@ -69,6 +69,21 @@ class AlertTest {
     }
 
     @Test
+    void shouldAutoResolveCloseNeedsOnSiteToDo() {
+        // #126 review: a device that reports again has effectively handled
+        // the NEEDS_ON_SITE to-do — autoResolve closes it (idempotent guard
+        // extended to the aging state).
+        Alert alert = createActiveAlert();
+        alert.markNeedsOnSite("OFFLINE_AGING", AGING_AT);
+
+        alert.autoResolve();
+
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(alert.getResolvedType()).isEqualTo("AUTO");
+        assertThat(alert.getResolvedAt()).isNotNull();
+    }
+
+    @Test
     void shouldRejectDismissOnDismissed() {
         Alert alert = createActiveAlert();
         alert.dismiss(200L);

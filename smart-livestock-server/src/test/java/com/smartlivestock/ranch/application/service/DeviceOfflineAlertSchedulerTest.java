@@ -18,7 +18,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -60,13 +62,18 @@ class DeviceOfflineAlertSchedulerTest {
                 21L, 1L, 7L, "CAP-21", "offline", lastSeen);
     }
 
+    /** Records AlertCreatedEvent publications — the P0 loop is a push storm. */
+    private final List<Object> published = new ArrayList<>();
+
     private DeviceOfflineAlertScheduler scheduler(StepClock clock) {
-        return new DeviceOfflineAlertScheduler(deviceSignalPort, event -> { }, alertRepository,
+        published.clear();
+        return new DeviceOfflineAlertScheduler(deviceSignalPort, published::add, alertRepository,
                 new ObjectMapper(), signalRevisionService, clock);
     }
 
     private DeviceOfflineAlertScheduler schedulerAtSystemTime() {
-        return new DeviceOfflineAlertScheduler(deviceSignalPort, event -> { }, alertRepository,
+        published.clear();
+        return new DeviceOfflineAlertScheduler(deviceSignalPort, published::add, alertRepository,
                 new ObjectMapper(), signalRevisionService, Clock.systemUTC());
     }
 
@@ -91,6 +98,11 @@ class DeviceOfflineAlertSchedulerTest {
         return asList;
     }
 
+    private void stubLatestRow(Alert latest) {
+        when(alertRepository.findLatestByDeviceIdAndType(21L, AlertType.DEVICE_OFFLINE))
+                .thenReturn(Optional.ofNullable(latest));
+    }
+
     // ── Original open/resolve behaviors (Clock-system construction) ──
 
     @Test
@@ -100,6 +112,7 @@ class DeviceOfflineAlertSchedulerTest {
         when(alertRepository.findByDeviceIdAndTypeAndStatusIn(
                 eq(21L), eq(AlertType.DEVICE_OFFLINE), anyCollection()))
                 .thenReturn(List.of());
+        stubLatestRow(null); // first episode: no prior DEVICE_OFFLINE row
         when(alertRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         schedulerAtSystemTime().reconcile();
@@ -303,7 +316,7 @@ class DeviceOfflineAlertSchedulerTest {
     }
 
     @Test
-    void needsOnSiteRowStaysWhenDeviceReportsAgain() {
+    void needsOnSiteRowAlsoClosesWhenDeviceReportsAgain() {
         DeviceSignalPort.DeviceSignal fresh = signal(Instant.now().minusSeconds(60));
         Alert toDo = openRow(41L, AlertStatus.NEEDS_ON_SITE);
         Alert active = openRow(31L, AlertStatus.ACTIVE);
@@ -313,12 +326,89 @@ class DeviceOfflineAlertSchedulerTest {
 
         schedulerAtSystemTime().reconcile();
 
-        // Only the ACTIVE row auto-resolves; the NEEDS_ON_SITE to-do stays
-        // for platform ops (spec leaves its closure to archiving/handling).
+        // Review 2026-12-17: recovery closes both arms — an open NEEDS_ON_SITE
+        // to-do must not hang until the 30d archive nor suppress the next
+        // episode's ticket.
         verify(alertRepository).save(active);
-        verify(alertRepository, never()).save(eq(toDo));
+        verify(alertRepository).save(toDo);
         assertThat(active.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
-        assertThat(toDo.getStatus()).isEqualTo(AlertStatus.NEEDS_ON_SITE);
+        assertThat(toDo.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+    }
+
+    // ── Episode boundary (P0 review): no open→archive→re-open loop ──
+
+    @Test
+    void archivedEpisodeWithStillSilentDeviceDoesNotReopen() {
+        StepClock clock = new StepClock(NOW);
+        // Previous episode fully aged out (openRows query is empty), device
+        // has NOT reported since that ticket was created — re-opening here
+        // would loop open → archive → open with a push per cycle.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(31)))));
+        stubOpenRows();
+        Alert archived = openRow(51L, AlertStatus.ACTIVE);
+        archived.markArchived(DeviceAlertLifecycleService.RESOLVED_OFFLINE_AGING,
+                NOW.minus(Duration.ofDays(1)));
+        // The ticket was opened while the device was ALREADY silent, so its
+        // createdAt is AFTER lastSeen — the episode has not ended and no new
+        // ticket may open.
+        archived.setCreatedAt(NOW.minus(Duration.ofDays(20)));
+        stubLatestRow(archived);
+
+        scheduler(clock).reconcile();
+
+        verify(alertRepository, never()).save(any());
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void reportedSinceLatestTicketAllowsNewEpisodeTicket() {
+        StepClock clock = new StepClock(NOW);
+        // Device recovered (old ticket AUTO_RESOLVED at its createdAt T-10d),
+        // then went silent again — lastSeen (T-3d) is after that ticket's
+        // creation, so this is a genuinely new episode and a ticket must open.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(3)))));
+        stubOpenRows();
+        Alert previous = openRow(51L, AlertStatus.AUTO_RESOLVED);
+        previous.setCreatedAt(NOW.minus(Duration.ofDays(10)));
+        stubLatestRow(previous);
+        when(alertRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        scheduler(clock).reconcile();
+
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(captor.capture());
+        assertThat(captor.getValue().getId()).isNull(); // brand-new ticket, not the old row
+        assertThat(captor.getValue().getType()).isEqualTo(AlertType.DEVICE_OFFLINE);
+        assertThat(published).hasSize(1); // one AlertCreatedEvent for one new ticket
+    }
+
+    @Test
+    void neverSeenDeviceWithoutRowsOpensExactlyOnce() {
+        StepClock clock = new StepClock(NOW);
+        // lastSeen null and no prior row: first ticket opens...
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(null)));
+        stubOpenRows();
+        stubLatestRow(null);
+        when(alertRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        DeviceOfflineAlertScheduler sched = scheduler(clock); // clears the event log once
+        sched.reconcile();
+
+        verify(alertRepository).save(any());
+        // ...and a second scan (row persisted with a real createdAt, still no
+        // lastSeen → the "reported after" arm can never fire) must not open
+        // another one.
+        stubOpenRows();
+        Alert persisted = openRow(51L, AlertStatus.ACTIVE);
+        persisted.setCreatedAt(NOW.minusSeconds(60));
+        stubLatestRow(persisted);
+        sched.reconcile();
+
+        verify(alertRepository).save(any()); // still exactly once
+        assertThat(published).hasSize(1);
     }
 
     @Test

@@ -77,16 +77,19 @@ public class DeviceOfflineAlertScheduler {
                         List.of(AlertStatus.ACTIVE, AlertStatus.NEEDS_ON_SITE));
                 if (isOffline(signal)) {
                     if (openRows.isEmpty()) {
-                        open(signal);
-                        opened++;
+                        if (mayOpenNewTicket(signal)) {
+                            open(signal);
+                            opened++;
+                        }
                     } else {
                         aged += ageOut(signal, openRows);
                     }
                 } else {
+                    // Recovery closes BOTH arms: the ACTIVE ticket and the
+                    // NEEDS_ON_SITE to-do (review 2026-12-17 — a to-do left
+                    // open after recovery would hang until the 30d archive
+                    // and suppress the next episode's ticket).
                     for (Alert alert : openRows) {
-                        if (alert.getStatus() != AlertStatus.ACTIVE) {
-                            continue; // NEEDS_ON_SITE to-dos stay until archived or handled
-                        }
                         alert.autoResolve();
                         alertRepository.save(alert);
                         signalRevisionService.bumpStatus(alert.getFarmId(), java.util.List.of(
@@ -107,6 +110,32 @@ public class DeviceOfflineAlertScheduler {
         } catch (Exception e) {
             log.warn("Device offline reconciliation failed: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Episode boundary (#126 review): a new ticket may open only when the
+     * device has no DEVICE_OFFLINE row at all (first episode), or when it
+     * reported after the newest row was created (previous episode ended —
+     * the recovery auto-resolve stamped it). Without this, an archived
+     * episode would re-open on every scan: open → age to ARCHIVED → open…,
+     * each open firing a push (AlertCreatedEvent). A null lastSeenAt never
+     * counts as "reported after", so never-seen devices cannot loop either.
+     * A legacy row without createdAt (should not happen — DB default) is
+     * treated as an unknown boundary: opening is the safe direction
+     * (a duplicate ticket beats a silently-missed outage).
+     */
+    private boolean mayOpenNewTicket(DeviceSignalPort.DeviceSignal signal) {
+        var latest = alertRepository.findLatestByDeviceIdAndType(
+                signal.deviceId(), AlertType.DEVICE_OFFLINE);
+        if (latest.isEmpty()) {
+            return true;
+        }
+        Instant previousCreatedAt = latest.get().getCreatedAt();
+        if (previousCreatedAt == null) {
+            return true;
+        }
+        return signal.lastSeenAt() != null
+                && signal.lastSeenAt().isAfter(previousCreatedAt);
     }
 
     private boolean isOffline(DeviceSignalPort.DeviceSignal signal) {

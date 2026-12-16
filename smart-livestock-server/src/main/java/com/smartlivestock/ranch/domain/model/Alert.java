@@ -100,10 +100,14 @@ public class Alert extends AggregateRoot {
 
     /**
      * Auto-resolve with an explicit reason (issue #78 §4.9): GEOMETRY_CHANGED
-     * / SITE_CHANGED / FENCE_DISABLED / SITE_DISABLED. Idempotent.
+     * / SITE_CHANGED / FENCE_DISABLED / SITE_DISABLED. Idempotent. Also
+     * closes a NEEDS_ON_SITE to-do (#126 review): only the offline-aging
+     * path produces that state, and a device that reports again has
+     * effectively handled it — leaving it open would hang until the 30d
+     * archive and suppress the next episode's ticket.
      */
     public void autoResolve(String resolvedType) {
-        if (status != AlertStatus.ACTIVE) {
+        if (status != AlertStatus.ACTIVE && status != AlertStatus.NEEDS_ON_SITE) {
             return; // idempotent
         }
         this.status = AlertStatus.AUTO_RESOLVED;
