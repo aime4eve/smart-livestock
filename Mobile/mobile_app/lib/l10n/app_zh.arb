@@ -2804,6 +2804,66 @@
   "@livestockDeleteArchiveNote": {},
   "livestockDeleted": "已删除，设备已自动解绑",
   "@livestockDeleted": {},
+  "livestockSiteInfoLabel": "所属预警区域",
+  "@livestockSiteInfoLabel": {},
+  "livestockSiteUnassignedValue": "未分配",
+  "@livestockSiteUnassignedValue": {},
+  "livestockSiteAssignAction": "分配区域",
+  "@livestockSiteAssignAction": {},
+  "livestockSiteChangeAction": "更换区域",
+  "@livestockSiteChangeAction": {},
+  "livestockSiteRemoveAction": "移出区域",
+  "@livestockSiteRemoveAction": {},
+  "livestockSiteSelectTitle": "选择预警区域",
+  "@livestockSiteSelectTitle": {},
+  "livestockSiteSelectNote": "仅显示启用中的预警区域",
+  "@livestockSiteSelectNote": {},
+  "livestockSiteSelectEmpty": "暂无可用预警区域",
+  "@livestockSiteSelectEmpty": {},
+  "livestockSiteCurrentTag": "当前",
+  "@livestockSiteCurrentTag": {},
+  "livestockSiteRemoveConfirmTitle": "移出预警区域？",
+  "@livestockSiteRemoveConfirmTitle": {},
+  "livestockSiteRemoveConfirmMsg": "确定要将该牲畜移出当前预警区域吗？移出后其进行中的围栏告警会立即收口。",
+  "@livestockSiteRemoveConfirmMsg": {},
+  "livestockSiteAssignSuccess": "已分配到预警区域",
+  "@livestockSiteAssignSuccess": {},
+  "livestockSiteRemoveSuccess": "已移出预警区域",
+  "@livestockSiteRemoveSuccess": {},
+  "livestockSiteAddLivestock": "添加牲畜到本区域",
+  "@livestockSiteAddLivestock": {},
+  "livestockSitePickTitle": "选择要添加的牲畜",
+  "@livestockSitePickTitle": {},
+  "livestockSitePickSearchHint": "搜索耳标号",
+  "@livestockSitePickSearchHint": {},
+  "livestockSitePickNoMatch": "无匹配牲畜",
+  "@livestockSitePickNoMatch": {},
+  "livestockSitePickEmpty": "本牧场暂无其他牲畜",
+  "@livestockSitePickEmpty": {},
+  "livestockSitePickCurrentSite": "当前：{siteName}",
+  "@livestockSitePickCurrentSite": {
+    "placeholders": {
+      "siteName": {
+        "type": "String"
+      }
+    }
+  },
+  "livestockSiteAddSelected": "添加所选 {count} 头",
+  "@livestockSiteAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "livestockSiteAddSuccess": "已添加 {count} 头牲畜到本区域",
+  "@livestockSiteAddSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "livestockTrajectoryTitle": "移动轨迹",
   "@livestockTrajectoryTitle": {},
   "livestockTrajectoryPoints": "轨迹点数",

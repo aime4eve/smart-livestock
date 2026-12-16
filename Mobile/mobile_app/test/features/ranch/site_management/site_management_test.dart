@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/app/session/app_session.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
+import 'package:hkt_livestock_agentic/features/livestock/domain/livestock_repository.dart';
+import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_repository.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
@@ -145,6 +148,63 @@ class _FakeSiteRepository implements SiteRepository {
   }) async => 0;
 }
 
+/// Issue #131: livestock list fake for the site-detail batch-add sheet;
+/// records the batch-assign call so tests can assert ids and target site.
+class _FakeLivestockRepositoryForSite implements LivestockRepository {
+  _FakeLivestockRepositoryForSite(this.items);
+
+  final List<LivestockSummary> items;
+  final List<List<int>> assignSiteCalls = [];
+  final List<int> assignSiteTargets = [];
+
+  @override
+  Future<LivestockListData> loadAll({
+    int page = 1,
+    int pageSize = 20,
+    String? status,
+    String? keyword,
+  }) async {
+    var filtered = items;
+    if (keyword != null && keyword.isNotEmpty) {
+      filtered = filtered
+          .where((l) => l.livestockCode.contains(keyword))
+          .toList();
+    }
+    return LivestockListData(
+      items: filtered,
+      total: filtered.length,
+      page: page,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
+  Future<void> assignSite(List<int> livestockIds, int siteId) async {
+    assignSiteCalls.add(livestockIds);
+    assignSiteTargets.add(siteId);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+LivestockSummary _livestock({
+  required String id,
+  required String code,
+  int? siteId,
+  String? siteName,
+}) {
+  return LivestockSummary(
+    id: id,
+    livestockCode: code,
+    breed: Breed.other,
+    health: LivestockHealth.healthy,
+    fenceId: '',
+    siteId: siteId,
+    siteName: siteName,
+  );
+}
+
 const _points = [
   LatLng(28.0, 112.0),
   LatLng(28.0, 112.2),
@@ -212,7 +272,9 @@ SiteDetail _detail({SiteGeometry? boundary, List<SiteGeometry>? zones}) {
 }
 
 Widget _app(Widget child, SiteRepository repository,
-    {bool wrapInScaffold = true, UserRole role = UserRole.owner}) {
+    {bool wrapInScaffold = true,
+    UserRole role = UserRole.owner,
+    LivestockRepository? livestockRepository}) {
   return ProviderScope(
     overrides: [
       initialSessionProvider.overrideWithValue(
@@ -223,6 +285,8 @@ Widget _app(Widget child, SiteRepository repository,
         ),
       ),
       siteRepositoryProvider.overrideWithValue(repository),
+      if (livestockRepository != null)
+        livestockRepositoryProvider.overrideWithValue(livestockRepository),
     ],
     child: MaterialApp(
       locale: const Locale('zh'),
@@ -623,5 +687,96 @@ void main() {
     expect(detail.boundary!.mode, 'STATUS_ONLY');
     expect(detail.zones.single.mode, 'OFF');
     expect(detail.participatingZoneCount, 0);
+  });
+
+  // ── Issue #131: batch "add livestock to this site" entry ──────────
+
+  Future<(_FakeSiteRepository, _FakeLivestockRepositoryForSite)>
+      pumpSiteDetail(
+    WidgetTester tester, {
+    UserRole role = UserRole.owner,
+  }) async {
+    tester.view.physicalSize = const Size(430, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final siteRepo = _FakeSiteRepository(
+      sites: [_summary()],
+      details: {'1': _detail()},
+    );
+    final livestockRepo = _FakeLivestockRepositoryForSite([
+      _livestock(id: '11', code: 'SL-11'),
+      _livestock(id: '12', code: 'SL-12', siteId: 1, siteName: '主放牧区'),
+      _livestock(id: '13', code: 'SL-13', siteId: 2, siteName: '别家区域'),
+    ]);
+    await tester.pumpWidget(_app(
+      const SiteDetailPage(siteId: '1'),
+      siteRepo,
+      wrapInScaffold: false,
+      role: role,
+      livestockRepository: livestockRepo,
+    ));
+    await tester.pumpAndSettle();
+    return (siteRepo, livestockRepo);
+  }
+
+  testWidgets('#131 owner sees the add-livestock entry on site detail',
+      (tester) async {
+    await pumpSiteDetail(tester);
+
+    expect(
+      find.byKey(const ValueKey('site-detail-add-livestock')),
+      findsOneWidget,
+    );
+    expect(find.text('＋ 添加牲畜到本区域'), findsOneWidget);
+  });
+
+  testWidgets('#131 worker does not see the add-livestock entry',
+      (tester) async {
+    await pumpSiteDetail(tester, role: UserRole.worker);
+
+    expect(
+      find.byKey(const ValueKey('site-detail-add-livestock')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('#131 owner batch-adds livestock via the multi-select sheet',
+      (tester) async {
+    final (_, livestockRepo) = await pumpSiteDetail(tester);
+
+    await tester
+        .tap(find.byKey(const ValueKey('site-detail-add-livestock')));
+    await tester.pumpAndSettle();
+
+    // Livestock already in THIS site (SL-12) is filtered out; other rows
+    // show their current home site or the unassigned placeholder.
+    expect(find.byKey(const Key('site-pick-livestock-11')), findsOneWidget);
+    expect(find.byKey(const Key('site-pick-livestock-12')), findsNothing);
+    expect(find.byKey(const Key('site-pick-livestock-13')), findsOneWidget);
+    expect(find.text('当前：别家区域'), findsOneWidget);
+    expect(find.byKey(const Key('site-pick-livestock-submit')), findsOneWidget);
+
+    // Submit stays disabled until at least one row is selected.
+    final submit = tester.widget<FilledButton>(
+      find.byKey(const Key('site-pick-livestock-submit')),
+    );
+    expect(submit.onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('site-pick-livestock-11')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('site-pick-livestock-13')));
+    await tester.pumpAndSettle();
+    expect(find.text('添加所选 2 头'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('site-pick-livestock-submit')));
+    await tester.pumpAndSettle();
+
+    expect(livestockRepo.assignSiteCalls, [
+      [11, 13],
+    ]);
+    expect(livestockRepo.assignSiteTargets, [1]);
+    expect(find.text('已添加 2 头牲畜到本区域'), findsOneWidget);
   });
 }

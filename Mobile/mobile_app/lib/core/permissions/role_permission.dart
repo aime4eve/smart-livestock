@@ -10,6 +10,12 @@ class RolePermission {
   static bool canManageSites(UserRole role) =>
       role == UserRole.owner || role == UserRole.b2bAdmin;
 
+  /// Issue #131: assign/remove livestock to a fence-alert site — mirrors the
+  /// backend `@PreAuthorize("hasAnyRole('OWNER','B2B_ADMIN')")` on
+  /// PUT /farms/{farmId}/livestock/site.
+  static bool canAssignLivestockSite(UserRole role) =>
+      role == UserRole.owner || role == UserRole.b2bAdmin;
+
   static bool canAddFence(UserRole role) => canEditFence(role);
 
   static bool canDeleteFence(UserRole role) => canEditFence(role);

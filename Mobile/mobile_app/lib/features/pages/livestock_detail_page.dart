@@ -32,6 +32,10 @@ import 'package:hkt_livestock_agentic/features/subscription/presentation/subscri
 import 'package:hkt_livestock_agentic/features/subscription/presentation/widgets/locked_overlay.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
+import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
+import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/devices_controller.dart';
 import 'package:hkt_livestock_agentic/features/digestive/presentation/digestive_controller.dart';
@@ -293,7 +297,259 @@ class _LivestockInfoCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          _SiteInfoRow(detail: detail),
         ],
+      ),
+    );
+  }
+}
+
+/// Issue #131: "所属预警区域" info row. Value shows the assigned site name
+/// or the unassigned placeholder; manager roles (owner / b2bAdmin, same
+/// gating as the backend @PreAuthorize) additionally get assign/change and
+/// remove actions — workers render the row read-only, no controls.
+class _SiteInfoRow extends ConsumerWidget {
+  const _SiteInfoRow({required this.detail});
+
+  final LivestockDetail detail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final role = ref.watch(sessionControllerProvider).role;
+    final canManage =
+        role != null && RolePermission.canAssignLivestockSite(role);
+    final assigned = detail.siteId != null;
+    return Row(
+      children: [
+        Text(
+          l10n.livestockSiteInfoLabel,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            detail.siteName ?? l10n.livestockSiteUnassignedValue,
+            key: const Key('livestock-site-value'),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: assigned ? null : AppColors.textSecondary,
+                ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (canManage) ...[
+          TextButton.icon(
+            key: const Key('livestock-site-assign'),
+            onPressed: () => _showAssignSiteSheet(context, ref),
+            icon: const Icon(Icons.place_outlined, size: 18),
+            label: Text(
+              assigned
+                  ? l10n.livestockSiteChangeAction
+                  : l10n.livestockSiteAssignAction,
+            ),
+          ),
+          if (assigned)
+            TextButton(
+              key: const Key('livestock-site-remove'),
+              onPressed: () => _showRemoveConfirm(context, ref),
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              child: Text(l10n.livestockSiteRemoveAction),
+            ),
+        ],
+      ],
+    );
+  }
+
+  int? get _livestockId => int.tryParse(detail.livestockId);
+
+  void _refreshAfterSiteChange(WidgetRef ref) {
+    ref.invalidate(livestockListControllerProvider);
+    ref
+        .read(livestockDetailControllerProvider(detail.livestockId).notifier)
+        .refresh();
+  }
+
+  Future<void> _showAssignSiteSheet(BuildContext context, WidgetRef ref) async {
+    final livestockId = _livestockId;
+    if (livestockId == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showModalBottomSheet<SiteSummary>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AssignSiteSheet(currentSiteId: detail.siteId),
+    );
+    if (selected == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final siteId = int.tryParse(selected.id);
+      if (siteId == null) return;
+      await ref
+          .read(livestockRepositoryProvider)
+          .assignSite([livestockId], siteId);
+      _refreshAfterSiteChange(ref);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.livestockSiteAssignSuccess)),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(userFacingErrorMessage(e, l10n))),
+      );
+    }
+  }
+
+  Future<void> _showRemoveConfirm(BuildContext context, WidgetRef ref) async {
+    final livestockId = _livestockId;
+    if (livestockId == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(
+          Icons.place_outlined,
+          color: AppColors.warning,
+          size: 48,
+        ),
+        title: Text(l10n.livestockSiteRemoveConfirmTitle),
+        content: Text(l10n.livestockSiteRemoveConfirmMsg),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('livestock-site-remove-confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.commonConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(livestockRepositoryProvider).unassignSite([livestockId]);
+      _refreshAfterSiteChange(ref);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.livestockSiteRemoveSuccess)),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(userFacingErrorMessage(e, l10n))),
+      );
+    }
+  }
+}
+
+/// Issue #131: site picker sheet (modeled after zone_form_page._changeSite):
+/// lists ACTIVE sites, the current site is shown but disabled, picking one
+/// pops with the [SiteSummary].
+class _AssignSiteSheet extends ConsumerStatefulWidget {
+  const _AssignSiteSheet({required this.currentSiteId});
+
+  final int? currentSiteId;
+
+  @override
+  ConsumerState<_AssignSiteSheet> createState() => _AssignSiteSheetState();
+}
+
+class _AssignSiteSheetState extends ConsumerState<_AssignSiteSheet> {
+  List<SiteSummary>? _sites;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final sites = await ref.read(siteRepositoryProvider).loadSites();
+      if (!mounted) return;
+      // Only ACTIVE sites are pickable (same rule as zone_form_page);
+      // the current site stays listed but disabled.
+      setState(() => _sites = sites.where((s) => s.active).toList());
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _sites = const []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final sites = _sites;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.livestockSiteSelectTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.livestockSiteSelectNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (sites == null)
+              const Center(child: CircularProgressIndicator())
+            else if (sites.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Text(
+                    l10n.livestockSiteSelectEmpty,
+                    key: const Key('livestock-site-select-empty'),
+                  ),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.4,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final site in sites)
+                      ListTile(
+                        key: Key('livestock-site-option-${site.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        enabled: site.id != '${widget.currentSiteId}',
+                        title: Text(site.name),
+                        subtitle: site.id == '${widget.currentSiteId}'
+                            ? Text(l10n.livestockSiteCurrentTag)
+                            : null,
+                        trailing: site.id == '${widget.currentSiteId}'
+                            ? const Icon(
+                                Icons.check,
+                                color: AppColors.primary,
+                              )
+                            : null,
+                        onTap: () => Navigator.of(context).pop(site),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

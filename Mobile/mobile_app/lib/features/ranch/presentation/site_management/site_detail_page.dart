@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/fence/presentation/geometry/site_geometry.dart';
+import 'package:hkt_livestock_agentic/features/livestock/domain/livestock_repository.dart';
+import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/site_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/boundary_editor_page.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/site_management/site_management_controller.dart';
@@ -66,6 +72,9 @@ class SiteDetailPage extends ConsumerWidget {
           final summary = data.sites
               .where((site) => site.id == siteId)
               .firstOrNull;
+          final role = ref.watch(sessionControllerProvider).role;
+          final canAddLivestock =
+              role != null && RolePermission.canAssignLivestockSite(role);
           return ListView(
             key: const ValueKey('site-detail-page'),
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -97,6 +106,22 @@ class SiteDetailPage extends ConsumerWidget {
                 onDelete: (zone) => _deleteZone(context, ref, current, zone),
               ),
               const SizedBox(height: AppSpacing.md),
+              // Issue #131: batch "add livestock to this site" entry,
+              // manager roles only (same gating as PUT /livestock/site).
+              if (canAddLivestock) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    key: const ValueKey('site-detail-add-livestock'),
+                    onPressed: () =>
+                        _addLivestock(context, ref, current),
+                    child: Text(
+                      '＋ ${AppLocalizations.of(context)!.livestockSiteAddLivestock}',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               _DeviceQualityCard(items: current.deviceQuality),
               const SizedBox(height: AppSpacing.md),
               _SettingsCard(
@@ -463,6 +488,32 @@ class SiteDetailPage extends ConsumerWidget {
         SiteToast.show(context, userFacingErrorMessage(error, l10n));
       }
     }
+  }
+
+  /// Issue #131: batch-add livestock to this site via the multi-select
+  /// sheet; the backend is all-or-nothing, so any failure surfaces the
+  /// whole-batch reason (site inactive / over 200 / unauthorized).
+  Future<void> _addLivestock(
+    BuildContext context,
+    WidgetRef ref,
+    SiteDetail detail,
+  ) async {
+    final added = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AddLivestockToSiteSheet(
+        siteId: detail.id,
+        siteName: detail.name,
+      ),
+    );
+    if (added == null || !context.mounted) return;
+    // Refresh the site detail (livestockCount) and the livestock list cache.
+    ref.invalidate(siteManagementControllerProvider);
+    ref.invalidate(livestockListControllerProvider);
+    SiteToast.show(
+      context,
+      AppLocalizations.of(context)!.livestockSiteAddSuccess(added),
+    );
   }
 
   Future<void> _runAndPop(
@@ -1046,6 +1097,254 @@ class _ParticipationSheet extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Issue #131: multi-select livestock picker (pagination + debounced search
+/// skeleton mirrors _BindDeviceSheet). Each row shows the animal's current
+/// home site; animals already in this site are filtered out. Pops with the
+/// number of livestock to add; the caller performs the batch assign.
+class _AddLivestockToSiteSheet extends ConsumerStatefulWidget {
+  const _AddLivestockToSiteSheet({
+    required this.siteId,
+    required this.siteName,
+  });
+
+  final String siteId;
+  final String siteName;
+
+  @override
+  ConsumerState<_AddLivestockToSiteSheet> createState() =>
+      _AddLivestockToSiteSheetState();
+}
+
+class _AddLivestockToSiteSheetState
+    extends ConsumerState<_AddLivestockToSiteSheet> {
+  static const _pageSize = 20;
+
+  final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  Timer? _debounce;
+
+  final List<LivestockSummary> _candidates = [];
+  final Set<int> _selected = {};
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollCtrl.addListener(_onScroll);
+    _loadPage();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_hasMore || _loadingMore || _loading) return;
+    if (_scrollCtrl.position.pixels >=
+        _scrollCtrl.position.maxScrollExtent - 200) {
+      _loadPage();
+    }
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _reload();
+    });
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _candidates.clear();
+      _page = 0;
+      _hasMore = true;
+      _loading = true;
+    });
+    await _loadPage();
+  }
+
+  Future<void> _loadPage() async {
+    if (_loadingMore) return;
+    final isInitial = _page == 0;
+    if (!isInitial) setState(() => _loadingMore = true);
+    try {
+      final keyword = _searchCtrl.text.trim();
+      final data = await ref
+          .read(livestockRepositoryProvider)
+          .loadAll(
+            page: _page + 1,
+            pageSize: _pageSize,
+            keyword: keyword.isNotEmpty ? keyword : null,
+          );
+      if (!mounted) return;
+      setState(() {
+        _page += 1;
+        // Livestock already assigned to THIS site are not addable.
+        _candidates.addAll(
+          data.items.where((l) => l.siteId?.toString() != widget.siteId),
+        );
+        _hasMore = data.items.length >= _pageSize;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_selected.isEmpty) return;
+    final ids = _selected.toList();
+    try {
+      await ref.read(livestockRepositoryProvider).assignSite(ids, int.parse(widget.siteId));
+      if (mounted) Navigator.of(context).pop(ids.length);
+    } catch (e) {
+      // All-or-nothing backend: surface the whole-batch reason (site
+      // inactive / over 200 / unauthorized, already localized by the server)
+      // and keep the sheet open so the farmer can retry or adjust.
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(userFacingErrorMessage(e, l10n))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final keyword = _searchCtrl.text.trim();
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.livestockSitePickTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const Key('site-pick-livestock-search'),
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: l10n.livestockSitePickSearchHint,
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+                border: const OutlineInputBorder(),
+                suffixIcon: _searchCtrl.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          _reload();
+                        },
+                      ),
+              ),
+              onChanged: _onSearchChanged,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else if (_candidates.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Text(
+                    key: const Key('site-pick-livestock-empty'),
+                    keyword.isNotEmpty
+                        ? l10n.livestockSitePickNoMatch
+                        : l10n.livestockSitePickEmpty,
+                  ),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.4,
+                ),
+                child: ListView.builder(
+                  controller: _scrollCtrl,
+                  shrinkWrap: true,
+                  itemCount: _candidates.length + (_hasMore ? 1 : 0),
+                  itemBuilder: (ctx, i) {
+                    if (i >= _candidates.length) {
+                      return const Padding(
+                        padding: EdgeInsets.all(AppSpacing.md),
+                        child: Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      );
+                    }
+                    final l = _candidates[i];
+                    final livestockInt = int.tryParse(l.id);
+                    final checked = livestockInt != null &&
+                        _selected.contains(livestockInt);
+                    return CheckboxListTile(
+                      key: Key('site-pick-livestock-${l.id}'),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: checked,
+                      onChanged: livestockInt == null
+                          ? null
+                          : (_) => setState(() {
+                                if (checked) {
+                                  _selected.remove(livestockInt);
+                                } else {
+                                  _selected.add(livestockInt);
+                                }
+                              }),
+                      title: Text(l.livestockCode),
+                      subtitle: Text(
+                        l.siteName != null
+                            ? l10n.livestockSitePickCurrentSite(l.siteName!)
+                            : l10n.livestockSiteUnassignedValue,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              key: const Key('site-pick-livestock-submit'),
+              onPressed: _selected.isEmpty ? null : _submit,
+              child: Text(l10n.livestockSiteAddSelected(_selected.length)),
+            ),
+          ],
+        ),
       ),
     );
   }
