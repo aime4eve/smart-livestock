@@ -8713,5 +8713,106 @@
   "fenceSourceManual": "手动绘制",
   "@fenceSourceManual": {},
   "fenceSourceGpx": "导入 GPX",
-  "@fenceSourceGpx": {}
+  "@fenceSourceGpx": {},
+  "adminDeviceAlertsTitle": "设备告警归档",
+  "@adminDeviceAlertsTitle": {},
+  "adminDeviceAlertsFilterActive": "进行中",
+  "@adminDeviceAlertsFilterActive": {},
+  "adminDeviceAlertsFilterNeedsOnSite": "需现场处理",
+  "@adminDeviceAlertsFilterNeedsOnSite": {},
+  "adminDeviceAlertsFilterArchived": "已归档",
+  "@adminDeviceAlertsFilterArchived": {},
+  "adminDeviceAlertsFilterAll": "全部",
+  "@adminDeviceAlertsFilterAll": {},
+  "adminDeviceAlertsColDevice": "设备",
+  "@adminDeviceAlertsColDevice": {},
+  "adminDeviceAlertsColType": "类型",
+  "@adminDeviceAlertsColType": {},
+  "adminDeviceAlertsColStatus": "状态",
+  "@adminDeviceAlertsColStatus": {},
+  "adminDeviceAlertsColArchiveReason": "归档原因",
+  "@adminDeviceAlertsColArchiveReason": {},
+  "adminDeviceAlertsColArchivedAt": "归档时间",
+  "@adminDeviceAlertsColArchivedAt": {},
+  "adminDeviceAlertsColLastOnline": "最后在线",
+  "@adminDeviceAlertsColLastOnline": {},
+  "adminDeviceAlertsColFarm": "牧场",
+  "@adminDeviceAlertsColFarm": {},
+  "adminDeviceAlertsTenantAll": "全部租户",
+  "@adminDeviceAlertsTenantAll": {},
+  "adminDeviceAlertsFarmAll": "全部牧场",
+  "@adminDeviceAlertsFarmAll": {},
+  "adminDeviceAlertsDeviceHint": "设备 ID",
+  "@adminDeviceAlertsDeviceHint": {},
+  "adminDeviceAlertsEmpty": "暂无设备告警",
+  "@adminDeviceAlertsEmpty": {},
+  "adminDeviceAlertsTotalCount": "共 {count} 条",
+  "@adminDeviceAlertsTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDeviceAlertsPrev": "上一页",
+  "@adminDeviceAlertsPrev": {},
+  "adminDeviceAlertsNext": "下一页",
+  "@adminDeviceAlertsNext": {},
+  "adminDeviceAlertsPageOf": "第 {page} / {totalPages} 页",
+  "@adminDeviceAlertsPageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDeviceAlertsHistoryTitle": "设备告警历史：{device}",
+  "@adminDeviceAlertsHistoryTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceAlertStatusActive": "进行中",
+  "@deviceAlertStatusActive": {},
+  "deviceAlertStatusNeedsOnSite": "需现场处理",
+  "@deviceAlertStatusNeedsOnSite": {},
+  "deviceAlertStatusArchived": "已归档",
+  "@deviceAlertStatusArchived": {},
+  "deviceAlertStatusDismissed": "已关闭",
+  "@deviceAlertStatusDismissed": {},
+  "deviceAlertStatusAutoResolved": "已自动解除",
+  "@deviceAlertStatusAutoResolved": {},
+  "deviceAlertReasonOfflineAging": "离线超时",
+  "@deviceAlertReasonOfflineAging": {},
+  "deviceAlertReasonDeviceUnbound": "设备已解绑",
+  "@deviceAlertReasonDeviceUnbound": {},
+  "deviceAlertReasonDeviceDeleted": "设备已删除",
+  "@deviceAlertReasonDeviceDeleted": {},
+  "deviceAlertReasonManualDismiss": "手动关闭",
+  "@deviceAlertReasonManualDismiss": {},
+  "deviceAlertReasonAuto": "自动解除",
+  "@deviceAlertReasonAuto": {},
+  "deviceAlertTypeDeviceOffline": "设备离线",
+  "@deviceAlertTypeDeviceOffline": {},
+  "deviceAlertTypeLinkQuality": "链路质量",
+  "@deviceAlertTypeLinkQuality": {},
+  "deviceAlertTypeDeviceLowBattery": "设备低电量",
+  "@deviceAlertTypeDeviceLowBattery": {},
+  "deviceAlertTypeDeviceTamper": "设备防拆报警",
+  "@deviceAlertTypeDeviceTamper": {},
+  "deviceAlertTypeDeviceClockAbnormal": "设备时钟异常",
+  "@deviceAlertTypeDeviceClockAbnormal": {},
+  "deviceAlertEuiSuffix": "EUI 尾号 {suffix}",
+  "@deviceAlertEuiSuffix": {
+    "placeholders": {
+      "suffix": {
+        "type": "String"
+      }
+    }
+  }
 }

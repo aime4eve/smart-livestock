@@ -10479,4 +10479,123 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceSourceGpx => '导入 GPX';
+
+  @override
+  String get adminDeviceAlertsTitle => '设备告警归档';
+
+  @override
+  String get adminDeviceAlertsFilterActive => '进行中';
+
+  @override
+  String get adminDeviceAlertsFilterNeedsOnSite => '需现场处理';
+
+  @override
+  String get adminDeviceAlertsFilterArchived => '已归档';
+
+  @override
+  String get adminDeviceAlertsFilterAll => '全部';
+
+  @override
+  String get adminDeviceAlertsColDevice => '设备';
+
+  @override
+  String get adminDeviceAlertsColType => '类型';
+
+  @override
+  String get adminDeviceAlertsColStatus => '状态';
+
+  @override
+  String get adminDeviceAlertsColArchiveReason => '归档原因';
+
+  @override
+  String get adminDeviceAlertsColArchivedAt => '归档时间';
+
+  @override
+  String get adminDeviceAlertsColLastOnline => '最后在线';
+
+  @override
+  String get adminDeviceAlertsColFarm => '牧场';
+
+  @override
+  String get adminDeviceAlertsTenantAll => '全部租户';
+
+  @override
+  String get adminDeviceAlertsFarmAll => '全部牧场';
+
+  @override
+  String get adminDeviceAlertsDeviceHint => '设备 ID';
+
+  @override
+  String get adminDeviceAlertsEmpty => '暂无设备告警';
+
+  @override
+  String adminDeviceAlertsTotalCount(int count) {
+    return '共 $count 条';
+  }
+
+  @override
+  String get adminDeviceAlertsPrev => '上一页';
+
+  @override
+  String get adminDeviceAlertsNext => '下一页';
+
+  @override
+  String adminDeviceAlertsPageOf(int page, int totalPages) {
+    return '第 $page / $totalPages 页';
+  }
+
+  @override
+  String adminDeviceAlertsHistoryTitle(String device) {
+    return '设备告警历史：$device';
+  }
+
+  @override
+  String get deviceAlertStatusActive => '进行中';
+
+  @override
+  String get deviceAlertStatusNeedsOnSite => '需现场处理';
+
+  @override
+  String get deviceAlertStatusArchived => '已归档';
+
+  @override
+  String get deviceAlertStatusDismissed => '已关闭';
+
+  @override
+  String get deviceAlertStatusAutoResolved => '已自动解除';
+
+  @override
+  String get deviceAlertReasonOfflineAging => '离线超时';
+
+  @override
+  String get deviceAlertReasonDeviceUnbound => '设备已解绑';
+
+  @override
+  String get deviceAlertReasonDeviceDeleted => '设备已删除';
+
+  @override
+  String get deviceAlertReasonManualDismiss => '手动关闭';
+
+  @override
+  String get deviceAlertReasonAuto => '自动解除';
+
+  @override
+  String get deviceAlertTypeDeviceOffline => '设备离线';
+
+  @override
+  String get deviceAlertTypeLinkQuality => '链路质量';
+
+  @override
+  String get deviceAlertTypeDeviceLowBattery => '设备低电量';
+
+  @override
+  String get deviceAlertTypeDeviceTamper => '设备防拆报警';
+
+  @override
+  String get deviceAlertTypeDeviceClockAbnormal => '设备时钟异常';
+
+  @override
+  String deviceAlertEuiSuffix(String suffix) {
+    return 'EUI 尾号 $suffix';
+  }
 }

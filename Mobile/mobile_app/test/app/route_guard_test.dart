@@ -13,6 +13,8 @@ import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/domain
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presentation/device_profile_rule_controller.dart';
 import 'package:hkt_livestock_agentic/features/admin/device_profile_rules/presentation/device_profile_rules_page.dart';
 import 'package:hkt_livestock_agentic/features/auth/presentation/context_picker_page.dart';
+import 'package:hkt_livestock_agentic/features/admin/device_alerts/presentation/device_alerts_page.dart';
+import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_dashboard_page.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
 import 'package:hkt_livestock_agentic/features/pages/devices_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/livestock_list_page.dart';
@@ -110,6 +112,36 @@ void main() {
       router.go(AppRoute.devices.path);
       await _pumpAfterGo(tester);
       expect(find.byType(DevicesPage), findsOneWidget);
+    });
+
+    testWidgets('b2b_admin 深链 /admin/device-alerts 弹回（#126 仅平台管理员）',
+        (tester) async {
+      await _pumpApp(tester, UserRole.b2bAdmin);
+      final element = tester.element(find.byType(Scaffold).first);
+      final router = GoRouter.of(element);
+
+      router.go(AppRoute.platformDeviceAlerts.path);
+      await _pumpAfterGo(tester);
+      // Not in the b2b_admin allowlist — bounces to the B2B console.
+      expect(find.byType(DeviceAlertsPage), findsNothing);
+      expect(find.byType(B2bDashboardPage), findsOneWidget);
+    });
+  });
+
+  group('路由守卫 — device alert archive（issue #126）', () {
+    testWidgets('platform_admin 深链 /admin/device-alerts 放行', (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await _pumpApp(tester, UserRole.platformAdmin);
+      final element = tester.element(find.byType(Scaffold).first);
+      final router = GoRouter.of(element);
+
+      router.go(AppRoute.platformDeviceAlerts.path);
+      await _pumpAfterGo(tester);
+      // platformAdmin redirect already whitelists /admin/* — the deep link
+      // must land on the archive page (error/empty state is fine offline).
+      expect(find.byType(DeviceAlertsPage), findsOneWidget);
     });
   });
 

@@ -104,6 +104,8 @@ extension AppRouteL10n on AppRoute {
         return l10n.adminTileManagement;
       case AppRoute.platformDeviceProfiles:
         return l10n.deviceProfileRuleTitle;
+      case AppRoute.platformDeviceAlerts:
+        return l10n.adminDeviceAlertsTitle;
       case AppRoute.platformGpsQuality:
         return l10n.gpsQualityTitle;
       case AppRoute.platformTelemetryImport:

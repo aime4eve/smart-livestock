@@ -281,6 +281,14 @@ class _PlatformAdminShell extends ConsumerWidget {
                           context.go(AppRoute.platformDeviceProfiles.path),
                     ),
                     _IconSidebarItem(
+                      icon: Icons.archive_outlined,
+                      tooltip: AppRoute.platformDeviceAlerts.localizedLabel(l10n),
+                      selected: location
+                          .startsWith(AppRoute.platformDeviceAlerts.path),
+                      onTap: () =>
+                          context.go(AppRoute.platformDeviceAlerts.path),
+                    ),
+                    _IconSidebarItem(
                       icon: Icons.gps_fixed,
                       tooltip: AppRoute.platformGpsQuality.localizedLabel(l10n),
                       selected:

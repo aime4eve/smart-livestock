@@ -19123,6 +19123,228 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导入 GPX'**
   String get fenceSourceGpx;
+
+  /// No description provided for @adminDeviceAlertsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备告警归档'**
+  String get adminDeviceAlertsTitle;
+
+  /// No description provided for @adminDeviceAlertsFilterActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get adminDeviceAlertsFilterActive;
+
+  /// No description provided for @adminDeviceAlertsFilterNeedsOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'需现场处理'**
+  String get adminDeviceAlertsFilterNeedsOnSite;
+
+  /// No description provided for @adminDeviceAlertsFilterArchived.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档'**
+  String get adminDeviceAlertsFilterArchived;
+
+  /// No description provided for @adminDeviceAlertsFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get adminDeviceAlertsFilterAll;
+
+  /// No description provided for @adminDeviceAlertsColDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备'**
+  String get adminDeviceAlertsColDevice;
+
+  /// No description provided for @adminDeviceAlertsColType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get adminDeviceAlertsColType;
+
+  /// No description provided for @adminDeviceAlertsColStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get adminDeviceAlertsColStatus;
+
+  /// No description provided for @adminDeviceAlertsColArchiveReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档原因'**
+  String get adminDeviceAlertsColArchiveReason;
+
+  /// No description provided for @adminDeviceAlertsColArchivedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档时间'**
+  String get adminDeviceAlertsColArchivedAt;
+
+  /// No description provided for @adminDeviceAlertsColLastOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'最后在线'**
+  String get adminDeviceAlertsColLastOnline;
+
+  /// No description provided for @adminDeviceAlertsColFarm.
+  ///
+  /// In zh, this message translates to:
+  /// **'牧场'**
+  String get adminDeviceAlertsColFarm;
+
+  /// No description provided for @adminDeviceAlertsTenantAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部租户'**
+  String get adminDeviceAlertsTenantAll;
+
+  /// No description provided for @adminDeviceAlertsFarmAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部牧场'**
+  String get adminDeviceAlertsFarmAll;
+
+  /// No description provided for @adminDeviceAlertsDeviceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备 ID'**
+  String get adminDeviceAlertsDeviceHint;
+
+  /// No description provided for @adminDeviceAlertsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无设备告警'**
+  String get adminDeviceAlertsEmpty;
+
+  /// No description provided for @adminDeviceAlertsTotalCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 条'**
+  String adminDeviceAlertsTotalCount(int count);
+
+  /// No description provided for @adminDeviceAlertsPrev.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一页'**
+  String get adminDeviceAlertsPrev;
+
+  /// No description provided for @adminDeviceAlertsNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一页'**
+  String get adminDeviceAlertsNext;
+
+  /// No description provided for @adminDeviceAlertsPageOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} / {totalPages} 页'**
+  String adminDeviceAlertsPageOf(int page, int totalPages);
+
+  /// No description provided for @adminDeviceAlertsHistoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备告警历史：{device}'**
+  String adminDeviceAlertsHistoryTitle(String device);
+
+  /// No description provided for @deviceAlertStatusActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get deviceAlertStatusActive;
+
+  /// No description provided for @deviceAlertStatusNeedsOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'需现场处理'**
+  String get deviceAlertStatusNeedsOnSite;
+
+  /// No description provided for @deviceAlertStatusArchived.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档'**
+  String get deviceAlertStatusArchived;
+
+  /// No description provided for @deviceAlertStatusDismissed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭'**
+  String get deviceAlertStatusDismissed;
+
+  /// No description provided for @deviceAlertStatusAutoResolved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已自动解除'**
+  String get deviceAlertStatusAutoResolved;
+
+  /// No description provided for @deviceAlertReasonOfflineAging.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线超时'**
+  String get deviceAlertReasonOfflineAging;
+
+  /// No description provided for @deviceAlertReasonDeviceUnbound.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备已解绑'**
+  String get deviceAlertReasonDeviceUnbound;
+
+  /// No description provided for @deviceAlertReasonDeviceDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备已删除'**
+  String get deviceAlertReasonDeviceDeleted;
+
+  /// No description provided for @deviceAlertReasonManualDismiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动关闭'**
+  String get deviceAlertReasonManualDismiss;
+
+  /// No description provided for @deviceAlertReasonAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动解除'**
+  String get deviceAlertReasonAuto;
+
+  /// No description provided for @deviceAlertTypeDeviceOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备离线'**
+  String get deviceAlertTypeDeviceOffline;
+
+  /// No description provided for @deviceAlertTypeLinkQuality.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路质量'**
+  String get deviceAlertTypeLinkQuality;
+
+  /// No description provided for @deviceAlertTypeDeviceLowBattery.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备低电量'**
+  String get deviceAlertTypeDeviceLowBattery;
+
+  /// No description provided for @deviceAlertTypeDeviceTamper.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备防拆报警'**
+  String get deviceAlertTypeDeviceTamper;
+
+  /// No description provided for @deviceAlertTypeDeviceClockAbnormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备时钟异常'**
+  String get deviceAlertTypeDeviceClockAbnormal;
+
+  /// No description provided for @deviceAlertEuiSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'EUI 尾号 {suffix}'**
+  String deviceAlertEuiSuffix(String suffix);
 }
 
 class _AppLocalizationsDelegate

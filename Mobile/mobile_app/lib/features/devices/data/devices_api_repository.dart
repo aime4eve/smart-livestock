@@ -208,6 +208,7 @@ class DevicesApiRepository implements DevicesRepository {
       hardwareVersion: m['hardwareVersion'] as String?,
       deviceTypeName: m['deviceTypeName'] as String?,
       lifecycleStatus: m['status'] as String?,
+      lastOnlineAt: m['lastOnlineAt'] as String?,
     );
     } catch (_) {
       return null;
