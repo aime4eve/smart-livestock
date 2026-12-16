@@ -127,6 +127,15 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             lifecycleService.resolvePhases(
                     context.livestock().getId(), fence.getId(), decision.toResolve());
         }
+        if (boundary && to != FenceState.APPROACHING
+                && !decision.toResolve().contains(FenceState.APPROACHING)) {
+            // Issue #132: decide() only reports the from-phase, so a boundary
+            // NORMAL fix that leaves the approach band (typically FAR -> SAFE
+            // on return) must retire the stale boundaryApproaching row here —
+            // same semantics as the rebaseline branch below.
+            lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
+                    List.of(FenceState.APPROACHING));
+        }
         for (FenceState phase : decision.toCreate()) {
             createEpisode(context, fence, phase, messageKey(fence, phase),
                     zoneType(), Severity.WARNING);

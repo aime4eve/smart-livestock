@@ -36,6 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -412,6 +415,61 @@ class ThreeLevelFenceAlertEngineTest {
         assertThat(specs.get(0).fenceId()).isEqualTo(100L);
         assertThat(specs.get(0).phase()).isEqualTo(FenceState.APPROACHING);
         assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.boundaryApproach");
+    }
+
+    @Test
+    void returningToSafeResolvesTheStaleBoundaryApproaching() {
+        // Issue #132: FAR -> SAFE on a boundary fence is a NORMAL fix; decide()
+        // only reports the from-phase (FAR), so the engine itself must retire
+        // the leftover boundaryApproaching row (was ACTIVE until manual dismiss).
+        engine.onFix(normal(at(-160, 0), at(0, 0), Duration.ofMinutes(30)));
+
+        verify(lifecycleService).resolvePhases(eq(10L), eq(100L),
+                eq(List.of(FenceState.APPROACHING)));
+        verify(lifecycleService).resolvePhases(eq(10L), eq(100L),
+                eq(List.of(FenceState.FAR)));
+        assertThat(specs).isEmpty();
+    }
+
+    @Test
+    void approachingToFarResolvesTheApproachExactlyOnce() {
+        // from=APPROACHING is already part of toResolve; the #132 guard must
+        // not add a duplicate resolution, and the escape aggregate stays intact.
+        engine.onFix(normal(at(-80, 0), at(-160, 0), Duration.ofMinutes(30)));
+
+        verify(lifecycleService, times(1)).resolvePhases(eq(10L), eq(100L), any());
+        verify(lifecycleService).resolvePhases(eq(10L), eq(100L),
+                eq(List.of(FenceState.APPROACHING)));
+        FenceAlertLifecycleService.AlertSpec aggregate = specOnFence(100L);
+        assertThat(aggregate.messageKey()).isEqualTo("alert.fence.escape");
+        assertThat(aggregate.phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
+    void approachCanBeRaisedAgainAfterAReturnResolvedIt() {
+        engine.onFix(normal(at(-160, 0), at(0, 0), Duration.ofMinutes(30)));
+        engine.onFix(normal(at(0, 0), at(-80, 0), Duration.ofMinutes(30)));
+
+        verify(lifecycleService).resolvePhases(eq(10L), eq(100L),
+                eq(List.of(FenceState.APPROACHING)));
+        assertThat(specs).hasSize(1);
+        assertThat(specs.get(0).phase()).isEqualTo(FenceState.APPROACHING);
+        assertThat(specs.get(0).messageKey()).isEqualTo("alert.fence.boundaryApproach");
+    }
+
+    @Test
+    void zoneFarToSafeStillResolvesOnlyTheZonePhase() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 120), at(0, 0), Duration.ofMinutes(30)));
+
+        // Zone behaviour is untouched by the #132 guard: the zone resolves FAR
+        // through the decide() contract and never sees an APPROACHING sweep.
+        verify(lifecycleService).resolvePhases(eq(10L), eq(200L), eq(List.of(FenceState.FAR)));
+        verify(lifecycleService, never()).resolvePhases(eq(10L), eq(200L),
+                eq(List.of(FenceState.APPROACHING)));
+        assertThat(specs).isEmpty();
     }
 
     @Test
