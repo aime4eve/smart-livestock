@@ -37,6 +37,12 @@ public class DeviceAlertLifecycleService {
     public static final String RESOLVED_DEVICE_UNBOUND = "DEVICE_UNBOUND";
     public static final String RESOLVED_DEVICE_DELETED = "DEVICE_DELETED";
 
+    /**
+     * Aging reason stamped by the offline scheduler when a DEVICE_OFFLINE
+     * row converts to NEEDS_ON_SITE or ARCHIVED (issue #126).
+     */
+    public static final String RESOLVED_OFFLINE_AGING = "OFFLINE_AGING";
+
     private final AlertRepository alertRepository;
     private final SignalRevisionService signalRevisionService;
 

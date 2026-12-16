@@ -111,6 +111,48 @@ public class Alert extends AggregateRoot {
         this.resolvedAt = Instant.now();
     }
 
+    // --- Offline-aging transitions (issue #126) ---
+
+    /**
+     * Move an ACTIVE {@code DEVICE_OFFLINE} row to NEEDS_ON_SITE: the device
+     * has been silent beyond the needs-attention threshold, so the row becomes
+     * a platform-ops to-do (no longer counted in the farm's ACTIVE total).
+     * The caller supplies the clock-derived instant so tests can advance time
+     * deterministically.
+     *
+     * @param resolvedType aging reason (OFFLINE_AGING)
+     * @param at           conversion time, stored in resolved_at
+     * @throws ApiException (STATE_CONFLICT) if alert is not in ACTIVE status
+     */
+    public void markNeedsOnSite(String resolvedType, Instant at) {
+        if (status != AlertStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                "Alert must be in ACTIVE status to mark needs-on-site, current: " + status);
+        }
+        this.status = AlertStatus.NEEDS_ON_SITE;
+        this.resolvedType = resolvedType;
+        this.resolvedAt = at;
+    }
+
+    /**
+     * Archive an ACTIVE or NEEDS_ON_SITE row (device silent beyond the
+     * archive threshold). Re-archiving a NEEDS_ON_SITE row refreshes
+     * resolved_type/resolved_at to the archive moment.
+     *
+     * @param resolvedType aging reason (OFFLINE_AGING)
+     * @param at           archive time, stored in resolved_at
+     * @throws ApiException (STATE_CONFLICT) if alert is not ACTIVE / NEEDS_ON_SITE
+     */
+    public void markArchived(String resolvedType, Instant at) {
+        if (status != AlertStatus.ACTIVE && status != AlertStatus.NEEDS_ON_SITE) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                "Alert must be ACTIVE or NEEDS_ON_SITE to archive, current: " + status);
+        }
+        this.status = AlertStatus.ARCHIVED;
+        this.resolvedType = resolvedType;
+        this.resolvedAt = at;
+    }
+
     // --- Legacy compatibility methods (redirect to new model) ---
 
     /**

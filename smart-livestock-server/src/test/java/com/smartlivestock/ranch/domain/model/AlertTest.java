@@ -3,6 +3,8 @@ package com.smartlivestock.ranch.domain.model;
 import com.smartlivestock.shared.common.ApiException;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.*;
 
 class AlertTest {
@@ -84,5 +86,81 @@ class AlertTest {
         assertThatThrownBy(() -> alert.dismiss(300L))
             .isInstanceOf(ApiException.class)
             .hasMessageContaining("ACTIVE");
+    }
+
+    // ── Offline-aging transitions (issue #126) ──
+
+    private static final Instant AGING_AT = Instant.parse("2026-12-17T08:00:00Z");
+
+    @Test
+    void shouldTransitionActiveToNeedsOnSite() {
+        Alert alert = createActiveAlert();
+
+        alert.markNeedsOnSite("OFFLINE_AGING", AGING_AT);
+
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.NEEDS_ON_SITE);
+        assertThat(alert.getResolvedType()).isEqualTo("OFFLINE_AGING");
+        assertThat(alert.getResolvedAt()).isEqualTo(AGING_AT);
+    }
+
+    @Test
+    void shouldTransitionNeedsOnSiteToArchived() {
+        Alert alert = createActiveAlert();
+        alert.markNeedsOnSite("OFFLINE_AGING", AGING_AT);
+
+        Instant archivedAt = AGING_AT.plusSeconds(86400);
+        alert.markArchived("OFFLINE_AGING", archivedAt);
+
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.ARCHIVED);
+        assertThat(alert.getResolvedType()).isEqualTo("OFFLINE_AGING");
+        assertThat(alert.getResolvedAt()).isEqualTo(archivedAt);
+    }
+
+    @Test
+    void shouldArchiveActiveRowDirectly() {
+        Alert alert = createActiveAlert();
+
+        alert.markArchived("OFFLINE_AGING", AGING_AT);
+
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.ARCHIVED);
+        assertThat(alert.getResolvedAt()).isEqualTo(AGING_AT);
+    }
+
+    @Test
+    void shouldRejectNeedsOnSiteOnNonActive() {
+        Alert dismissed = createActiveAlert();
+        dismissed.dismiss(200L);
+        assertThatThrownBy(() -> dismissed.markNeedsOnSite("OFFLINE_AGING", AGING_AT))
+            .isInstanceOf(ApiException.class)
+            .hasMessageContaining("ACTIVE");
+
+        Alert archived = createActiveAlert();
+        archived.markArchived("OFFLINE_AGING", AGING_AT);
+        assertThatThrownBy(() -> archived.markNeedsOnSite("OFFLINE_AGING", AGING_AT))
+            .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void shouldRejectArchiveOnResolvedOrDismissed() {
+        Alert dismissed = createActiveAlert();
+        dismissed.dismiss(200L);
+        assertThatThrownBy(() -> dismissed.markArchived("OFFLINE_AGING", AGING_AT))
+            .isInstanceOf(ApiException.class)
+            .hasMessageContaining("NEEDS_ON_SITE");
+
+        Alert autoResolved = createActiveAlert();
+        autoResolved.autoResolve("AUTO");
+        assertThatThrownBy(() -> autoResolved.markArchived("OFFLINE_AGING", AGING_AT))
+            .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void shouldKeepArchivedRowFrozen() {
+        Alert archived = createActiveAlert();
+        archived.markArchived("OFFLINE_AGING", AGING_AT);
+
+        assertThatThrownBy(() -> archived.markArchived("OFFLINE_AGING", AGING_AT.plusSeconds(60)))
+            .isInstanceOf(ApiException.class);
+        assertThat(archived.getResolvedAt()).isEqualTo(AGING_AT);
     }
 }

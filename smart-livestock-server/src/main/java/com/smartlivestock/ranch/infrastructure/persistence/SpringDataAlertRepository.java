@@ -20,6 +20,7 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
 
     List<AlertJpaEntity> findByLivestockIdAndTypeAndStatus(Long livestockId, String type, String status);
     List<AlertJpaEntity> findByDeviceIdAndTypeAndStatus(Long deviceId, String type, String status);
+    List<AlertJpaEntity> findByDeviceIdAndTypeAndStatusIn(Long deviceId, String type, Collection<String> statuses);
     List<AlertJpaEntity> findByLivestockIdAndStatusAndSource(Long livestockId, String status, String source);
     List<AlertJpaEntity> findByLivestockIdAndTypeAndCreatedAtBetween(
             Long livestockId, String type, java.time.Instant from, java.time.Instant to);
@@ -150,6 +151,26 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
                         @Param("deviceId") Long deviceId,
                         @Param("unreadOnly") boolean unreadOnly,
                         @Param("readerId") Long readerId);
+
+    // ── Platform device-alert listing (issue #126, cross-tenant) ──
+
+    @Query("SELECT a FROM AlertJpaEntity a "
+            + "WHERE a.status IN :statuses AND a.type IN :types AND a.farmId IN :farmIds "
+            + "AND (:deviceId IS NULL OR a.deviceId = :deviceId) "
+            + "ORDER BY a.id DESC")
+    List<AlertJpaEntity> platformPageByFilters(@Param("statuses") Collection<String> statuses,
+                                               @Param("types") Collection<String> types,
+                                               @Param("farmIds") Collection<Long> farmIds,
+                                               @Param("deviceId") Long deviceId,
+                                               Pageable pageable);
+
+    @Query("SELECT COUNT(a) FROM AlertJpaEntity a "
+            + "WHERE a.status IN :statuses AND a.type IN :types AND a.farmId IN :farmIds "
+            + "AND (:deviceId IS NULL OR a.deviceId = :deviceId)")
+    long platformCountByFilters(@Param("statuses") Collection<String> statuses,
+                                @Param("types") Collection<String> types,
+                                @Param("farmIds") Collection<Long> farmIds,
+                                @Param("deviceId") Long deviceId);
 
     /** Fence-validation window query: RULE + DATAGEN rows of one fence and participant set. */
     @Query("SELECT a FROM AlertJpaEntity a WHERE a.farmId = :farmId AND a.fenceId = :fenceId "

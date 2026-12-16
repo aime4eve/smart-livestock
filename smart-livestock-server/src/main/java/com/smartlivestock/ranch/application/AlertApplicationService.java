@@ -167,6 +167,11 @@ public class AlertApplicationService {
 
         int activeTotal = 0, critical = 0, warning = 0, info = 0, resolved = 0;
         Map<String, Long> activeByType = new HashMap<>();
+        // Farm caliber (#126): only V26's three statuses participate. The
+        // aging states NEEDS_ON_SITE / ARCHIVED are platform-ops semantics —
+        // never farm ACTIVE, never farm resolved.
+        Set<String> resolvedStatuses = Set.of(
+                AlertStatus.DISMISSED.name(), AlertStatus.AUTO_RESOLVED.name());
         for (AlertRepository.StatusSeverityTypeCount row : alertRepository.countByFarmGrouped(farmId, types)) {
             if ("ACTIVE".equals(row.status())) {
                 int c = (int) row.count();
@@ -179,7 +184,7 @@ public class AlertApplicationService {
                     default -> info += c;
                 }
                 activeByType.merge(row.type(), row.count(), Long::sum);
-            } else {
+            } else if (resolvedStatuses.contains(row.status())) {
                 resolved += (int) row.count();
             }
         }
@@ -219,9 +224,14 @@ public class AlertApplicationService {
                 .sum();
     }
 
+    /**
+     * Farm-side status filter (#126): a blank filter keeps the V26 farm model
+     * (ACTIVE / DISMISSED / AUTO_RESOLVED) — the aging states NEEDS_ON_SITE /
+     * ARCHIVED are platform-only and must never leak into a farm's alert list.
+     */
     private List<AlertStatus> resolveStatuses(String status) {
         if (status == null || status.isBlank()) {
-            return List.of(AlertStatus.values());
+            return List.of(AlertStatus.ACTIVE, AlertStatus.DISMISSED, AlertStatus.AUTO_RESOLVED);
         }
         return switch (status.toUpperCase()) {
             case "ACTIVE" -> List.of(AlertStatus.ACTIVE);
