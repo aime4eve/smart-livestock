@@ -153,4 +153,18 @@ public record LivestockDto(
                 siteId, siteName
         );
     }
+
+    /**
+     * Create a copy of the given DTO with the site name resolved (issue #131);
+     * callers batch-resolve names in one query to avoid N+1.
+     */
+    public LivestockDto withSiteName(String siteName) {
+        return new LivestockDto(
+                id, farmId, livestockCode, breed, species, gender, birthDate, weight,
+                healthStatus, lastLatitude, lastLongitude, lastPositionAt,
+                bodyTemp, activityLevel, ruminationFreq,
+                devices, markedSource,
+                siteId, siteName
+        );
+    }
 }

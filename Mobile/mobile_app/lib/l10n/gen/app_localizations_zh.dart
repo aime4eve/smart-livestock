@@ -3358,6 +3358,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String get livestockDeleted => '已删除，设备已自动解绑';
 
   @override
+  String get livestockSiteInfoLabel => '所属预警区域';
+
+  @override
+  String get livestockSiteUnassignedValue => '未分配';
+
+  @override
+  String get livestockSiteAssignAction => '分配区域';
+
+  @override
+  String get livestockSiteChangeAction => '更换区域';
+
+  @override
+  String get livestockSiteRemoveAction => '移出区域';
+
+  @override
+  String get livestockSiteSelectTitle => '选择预警区域';
+
+  @override
+  String get livestockSiteSelectNote => '仅显示启用中的预警区域';
+
+  @override
+  String get livestockSiteSelectEmpty => '暂无可用预警区域';
+
+  @override
+  String get livestockSiteCurrentTag => '当前';
+
+  @override
+  String get livestockSiteRemoveConfirmTitle => '移出预警区域？';
+
+  @override
+  String get livestockSiteRemoveConfirmMsg =>
+      '确定要将该牲畜移出当前预警区域吗？移出后其进行中的围栏告警会立即收口。';
+
+  @override
+  String get livestockSiteAssignSuccess => '已分配到预警区域';
+
+  @override
+  String get livestockSiteRemoveSuccess => '已移出预警区域';
+
+  @override
+  String get livestockSiteAddLivestock => '添加牲畜到本区域';
+
+  @override
+  String get livestockSitePickTitle => '选择要添加的牲畜';
+
+  @override
+  String get livestockSitePickSearchHint => '搜索耳标号';
+
+  @override
+  String get livestockSitePickNoMatch => '无匹配牲畜';
+
+  @override
+  String get livestockSitePickEmpty => '本牧场暂无其他牲畜';
+
+  @override
+  String livestockSitePickCurrentSite(String siteName) {
+    return '当前：$siteName';
+  }
+
+  @override
+  String livestockSiteAddSelected(int count) {
+    return '添加所选 $count 头';
+  }
+
+  @override
+  String livestockSiteAddSuccess(int count) {
+    return '已添加 $count 头牲畜到本区域';
+  }
+
+  @override
   String get livestockTrajectoryTitle => '移动轨迹';
 
   @override

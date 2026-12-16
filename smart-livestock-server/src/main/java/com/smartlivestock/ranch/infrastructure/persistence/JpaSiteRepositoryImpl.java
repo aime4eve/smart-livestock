@@ -6,6 +6,7 @@ import com.smartlivestock.ranch.infrastructure.persistence.mapper.SiteMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +36,13 @@ public class JpaSiteRepositoryImpl implements SiteRepository {
     @Override
     public Optional<Site> findById(Long id) {
         return springDataRepo.findById(id).map(SiteMapper::toDomain);
+    }
+
+    @Override
+    public List<Site> findAllById(Collection<Long> ids) {
+        return springDataRepo.findAllById(ids).stream()
+                .map(SiteMapper::toDomain)
+                .toList();
     }
 
     @Override

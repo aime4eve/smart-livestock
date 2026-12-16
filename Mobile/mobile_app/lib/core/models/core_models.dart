@@ -129,6 +129,8 @@ class LivestockDetail {
     this.lastPositionAt,
     this.gender,
     this.birthDate,
+    this.siteId,
+    this.siteName,
   });
 
   final String livestockCode;
@@ -150,6 +152,10 @@ class LivestockDetail {
   final DateTime? lastPositionAt;
   final String? gender;
   final DateTime? birthDate;
+  /// Home fence-alert site (issue #131); null = unassigned (older backends
+  /// never send it, so the UI shows the unassigned placeholder).
+  final int? siteId;
+  final String? siteName;
 }
 
 enum DeviceType { gps, rumenCapsule, earTag }

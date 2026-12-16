@@ -59,6 +59,25 @@ class LivestockApiRepository implements LivestockRepository {
     await ApiClient.instance.farmDelete('/livestock/$id');
   }
 
+  @override
+  Future<void> assignSite(List<int> livestockIds, int siteId) async {
+    // Explicit null is kept out: assignment always carries a siteId.
+    await ApiClient.instance.farmPut(
+      '/livestock/site',
+      body: {'siteId': siteId, 'livestockIds': livestockIds},
+    );
+  }
+
+  @override
+  Future<void> unassignSite(List<int> livestockIds) async {
+    // jsonEncode keeps an explicit "siteId": null — the backend treats a
+    // null siteId as "remove from current site" (issue #131).
+    await ApiClient.instance.farmPut(
+      '/livestock/site',
+      body: {'siteId': null, 'livestockIds': livestockIds},
+    );
+  }
+
   static LivestockSummary _livestockSummaryFromMap(Map<String, dynamic> m) {
     final rawId = m['id'];
     final id = rawId is int ? rawId.toString() : (rawId as String? ?? '');
@@ -90,6 +109,8 @@ class LivestockApiRepository implements LivestockRepository {
       birthDate: rawBirth != null ? DateTime.tryParse(rawBirth) : null,
       weight: (m['weight'] as num?)?.toDouble(),
       deviceCodes: deviceCodes,
+      siteId: _parseInt(m['siteId']),
+      siteName: m['siteName'] as String?,
     );
   }
 
@@ -124,6 +145,8 @@ class LivestockApiRepository implements LivestockRepository {
       birthDate: m['birthDate'] != null
           ? DateTime.tryParse(m['birthDate'] as String)
           : null,
+      siteId: _parseInt(m['siteId']),
+      siteName: m['siteName'] as String?,
     );
   }
 

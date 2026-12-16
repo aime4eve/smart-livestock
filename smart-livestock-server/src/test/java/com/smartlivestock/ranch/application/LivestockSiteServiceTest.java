@@ -18,7 +18,9 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -71,5 +73,63 @@ class LivestockSiteServiceTest {
 
         assertThatThrownBy(() -> service.assign(FARM_ID, List.of(99L), SITE_ID))
                 .isInstanceOf(ApiException.class);
+    }
+
+    // ── Issue #131: unassign (site_id → NULL) ────────────────────────
+
+    @Test
+    void unassignClearsSiteAndTriggersSiteChangedPerAnimal() {
+        Livestock cow = new Livestock();
+        cow.setId(10L);
+        cow.setFarmId(FARM_ID);
+        cow.setSiteId(SITE_ID);
+        Livestock sheep = new Livestock();
+        sheep.setId(11L);
+        sheep.setFarmId(FARM_ID);
+        sheep.setSiteId(SITE_ID);
+        when(livestockRepository.findAllByIdIn(List.of(10L, 11L))).thenReturn(List.of(cow, sheep));
+        when(livestockRepository.save(any(Livestock.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.unassign(FARM_ID, List.of(10L, 11L));
+
+        assertThat(cow.getSiteId()).isNull();
+        assertThat(sheep.getSiteId()).isNull();
+        verify(fenceAlertInvalidationService).invalidateLivestockSiteChange(10L);
+        verify(fenceAlertInvalidationService).invalidateLivestockSiteChange(11L);
+    }
+
+    @Test
+    void unassignRejectsMoreThanTwoHundred() {
+        List<Long> ids = java.util.stream.LongStream.rangeClosed(1, 201).boxed().toList();
+        assertThatThrownBy(() -> service.unassign(FARM_ID, ids))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void unassignRejectsEmptyBatch() {
+        assertThatThrownBy(() -> service.unassign(FARM_ID, List.of()))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void unassignRejectsUnknownLivestock() {
+        when(livestockRepository.findAllByIdIn(List.of(99L))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.unassign(FARM_ID, List.of(99L)))
+                .isInstanceOf(ApiException.class);
+    }
+
+    /** Livestock that exists but belongs to another farm is invisible here. */
+    @Test
+    void unassignRejectsLivestockOnOtherFarm() {
+        Livestock foreign = new Livestock();
+        foreign.setId(12L);
+        foreign.setFarmId(999L);
+        when(livestockRepository.findAllByIdIn(List.of(12L))).thenReturn(List.of(foreign));
+
+        assertThatThrownBy(() -> service.unassign(FARM_ID, List.of(12L)))
+                .isInstanceOf(ApiException.class);
+        verify(livestockRepository, never()).save(any(Livestock.class));
+        verifyNoInteractions(fenceAlertInvalidationService);
     }
 }

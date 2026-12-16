@@ -3441,6 +3441,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livestockDeleted => 'Deleted, devices unbound';
 
   @override
+  String get livestockSiteInfoLabel => 'Alert Site';
+
+  @override
+  String get livestockSiteUnassignedValue => 'Unassigned';
+
+  @override
+  String get livestockSiteAssignAction => 'Assign Site';
+
+  @override
+  String get livestockSiteChangeAction => 'Change Site';
+
+  @override
+  String get livestockSiteRemoveAction => 'Remove from Site';
+
+  @override
+  String get livestockSiteSelectTitle => 'Select Alert Site';
+
+  @override
+  String get livestockSiteSelectNote => 'Only active sites are listed';
+
+  @override
+  String get livestockSiteSelectEmpty => 'No active site available';
+
+  @override
+  String get livestockSiteCurrentTag => 'Current';
+
+  @override
+  String get livestockSiteRemoveConfirmTitle => 'Remove from site?';
+
+  @override
+  String get livestockSiteRemoveConfirmMsg =>
+      'Remove this animal from its current alert site? Active fence alerts will be closed immediately.';
+
+  @override
+  String get livestockSiteAssignSuccess => 'Assigned to alert site';
+
+  @override
+  String get livestockSiteRemoveSuccess => 'Removed from alert site';
+
+  @override
+  String get livestockSiteAddLivestock => 'Add livestock to this site';
+
+  @override
+  String get livestockSitePickTitle => 'Select livestock to add';
+
+  @override
+  String get livestockSitePickSearchHint => 'Search livestock code';
+
+  @override
+  String get livestockSitePickNoMatch => 'No matching livestock';
+
+  @override
+  String get livestockSitePickEmpty => 'No other livestock in this farm';
+
+  @override
+  String livestockSitePickCurrentSite(String siteName) {
+    return 'Current: $siteName';
+  }
+
+  @override
+  String livestockSiteAddSelected(int count) {
+    return 'Add $count selected';
+  }
+
+  @override
+  String livestockSiteAddSuccess(int count) {
+    return 'Added $count livestock to this site';
+  }
+
+  @override
   String get livestockTrajectoryTitle => 'Movement Trajectory';
 
   @override

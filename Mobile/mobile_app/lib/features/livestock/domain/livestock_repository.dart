@@ -13,6 +13,8 @@ class LivestockSummary {
     this.birthDate,
     this.weight,
     this.deviceCodes = const [],
+    this.siteId,
+    this.siteName,
   });
 
   final String id;
@@ -26,6 +28,9 @@ class LivestockSummary {
   final DateTime? birthDate;
   final double? weight;
   final List<String> deviceCodes;
+  /// Home fence-alert site (issue #131); null = unassigned.
+  final int? siteId;
+  final String? siteName;
 }
 
 class LivestockListData {
@@ -57,4 +62,12 @@ abstract class LivestockRepository {
   Future<LivestockDetail> update(String id, Map<String, dynamic> body);
 
   Future<void> delete(String id);
+
+  /// Issue #131: batch-assign livestock to a fence-alert site
+  /// (PUT /livestock/site, all-or-nothing, max 200).
+  Future<void> assignSite(List<int> livestockIds, int siteId);
+
+  /// Issue #131: remove livestock from their current site
+  /// (PUT /livestock/site with siteId=null, same batch semantics).
+  Future<void> unassignSite(List<int> livestockIds);
 }

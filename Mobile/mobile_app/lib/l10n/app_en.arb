@@ -2807,6 +2807,66 @@
   "@livestockDeleteArchiveNote": {},
   "livestockDeleted": "Deleted, devices unbound",
   "@livestockDeleted": {},
+  "livestockSiteInfoLabel": "Alert Site",
+  "@livestockSiteInfoLabel": {},
+  "livestockSiteUnassignedValue": "Unassigned",
+  "@livestockSiteUnassignedValue": {},
+  "livestockSiteAssignAction": "Assign Site",
+  "@livestockSiteAssignAction": {},
+  "livestockSiteChangeAction": "Change Site",
+  "@livestockSiteChangeAction": {},
+  "livestockSiteRemoveAction": "Remove from Site",
+  "@livestockSiteRemoveAction": {},
+  "livestockSiteSelectTitle": "Select Alert Site",
+  "@livestockSiteSelectTitle": {},
+  "livestockSiteSelectNote": "Only active sites are listed",
+  "@livestockSiteSelectNote": {},
+  "livestockSiteSelectEmpty": "No active site available",
+  "@livestockSiteSelectEmpty": {},
+  "livestockSiteCurrentTag": "Current",
+  "@livestockSiteCurrentTag": {},
+  "livestockSiteRemoveConfirmTitle": "Remove from site?",
+  "@livestockSiteRemoveConfirmTitle": {},
+  "livestockSiteRemoveConfirmMsg": "Remove this animal from its current alert site? Active fence alerts will be closed immediately.",
+  "@livestockSiteRemoveConfirmMsg": {},
+  "livestockSiteAssignSuccess": "Assigned to alert site",
+  "@livestockSiteAssignSuccess": {},
+  "livestockSiteRemoveSuccess": "Removed from alert site",
+  "@livestockSiteRemoveSuccess": {},
+  "livestockSiteAddLivestock": "Add livestock to this site",
+  "@livestockSiteAddLivestock": {},
+  "livestockSitePickTitle": "Select livestock to add",
+  "@livestockSitePickTitle": {},
+  "livestockSitePickSearchHint": "Search livestock code",
+  "@livestockSitePickSearchHint": {},
+  "livestockSitePickNoMatch": "No matching livestock",
+  "@livestockSitePickNoMatch": {},
+  "livestockSitePickEmpty": "No other livestock in this farm",
+  "@livestockSitePickEmpty": {},
+  "livestockSitePickCurrentSite": "Current: {siteName}",
+  "@livestockSitePickCurrentSite": {
+    "placeholders": {
+      "siteName": {
+        "type": "String"
+      }
+    }
+  },
+  "livestockSiteAddSelected": "Add {count} selected",
+  "@livestockSiteAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "livestockSiteAddSuccess": "Added {count} livestock to this site",
+  "@livestockSiteAddSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "livestockTrajectoryTitle": "Movement Trajectory",
   "@livestockTrajectoryTitle": {},
   "livestockTrajectoryPoints": "Points",

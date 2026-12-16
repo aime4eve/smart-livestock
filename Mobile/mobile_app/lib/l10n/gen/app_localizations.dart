@@ -6254,6 +6254,132 @@ abstract class AppLocalizations {
   /// **'已删除，设备已自动解绑'**
   String get livestockDeleted;
 
+  /// No description provided for @livestockSiteInfoLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'所属预警区域'**
+  String get livestockSiteInfoLabel;
+
+  /// No description provided for @livestockSiteUnassignedValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'未分配'**
+  String get livestockSiteUnassignedValue;
+
+  /// No description provided for @livestockSiteAssignAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'分配区域'**
+  String get livestockSiteAssignAction;
+
+  /// No description provided for @livestockSiteChangeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换区域'**
+  String get livestockSiteChangeAction;
+
+  /// No description provided for @livestockSiteRemoveAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出区域'**
+  String get livestockSiteRemoveAction;
+
+  /// No description provided for @livestockSiteSelectTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择预警区域'**
+  String get livestockSiteSelectTitle;
+
+  /// No description provided for @livestockSiteSelectNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅显示启用中的预警区域'**
+  String get livestockSiteSelectNote;
+
+  /// No description provided for @livestockSiteSelectEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用预警区域'**
+  String get livestockSiteSelectEmpty;
+
+  /// No description provided for @livestockSiteCurrentTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前'**
+  String get livestockSiteCurrentTag;
+
+  /// No description provided for @livestockSiteRemoveConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出预警区域？'**
+  String get livestockSiteRemoveConfirmTitle;
+
+  /// No description provided for @livestockSiteRemoveConfirmMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要将该牲畜移出当前预警区域吗？移出后其进行中的围栏告警会立即收口。'**
+  String get livestockSiteRemoveConfirmMsg;
+
+  /// No description provided for @livestockSiteAssignSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已分配到预警区域'**
+  String get livestockSiteAssignSuccess;
+
+  /// No description provided for @livestockSiteRemoveSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移出预警区域'**
+  String get livestockSiteRemoveSuccess;
+
+  /// No description provided for @livestockSiteAddLivestock.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加牲畜到本区域'**
+  String get livestockSiteAddLivestock;
+
+  /// No description provided for @livestockSitePickTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要添加的牲畜'**
+  String get livestockSitePickTitle;
+
+  /// No description provided for @livestockSitePickSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索耳标号'**
+  String get livestockSitePickSearchHint;
+
+  /// No description provided for @livestockSitePickNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'无匹配牲畜'**
+  String get livestockSitePickNoMatch;
+
+  /// No description provided for @livestockSitePickEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'本牧场暂无其他牲畜'**
+  String get livestockSitePickEmpty;
+
+  /// No description provided for @livestockSitePickCurrentSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前：{siteName}'**
+  String livestockSitePickCurrentSite(String siteName);
+
+  /// No description provided for @livestockSiteAddSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加所选 {count} 头'**
+  String livestockSiteAddSelected(int count);
+
+  /// No description provided for @livestockSiteAddSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 {count} 头牲畜到本区域'**
+  String livestockSiteAddSuccess(int count);
+
   /// No description provided for @livestockTrajectoryTitle.
   ///
   /// In zh, this message translates to:

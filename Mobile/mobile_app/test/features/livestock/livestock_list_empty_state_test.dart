@@ -48,6 +48,12 @@ class _EmptyLivestockRepository implements LivestockRepository {
 
   @override
   Future<void> delete(String id) async {}
+
+  @override
+  Future<void> assignSite(List<int> livestockIds, int siteId) async {}
+
+  @override
+  Future<void> unassignSite(List<int> livestockIds) async {}
 }
 
 /// Keeps SignalSyncScope inert: no polling, no transport, fixed state.
