@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-17 — 设备告警归档状态与平台查询端点（GitLab issue #126）
+
+**来源**: GitLab issue #126（[需求][平台管理] 设备告警归档状态展示），spec `docs/superpowers/specs/2026-12-16-issue126-device-alert-archive.md`，2026-12-16 用户批准推荐口径（阈值 7/30 天）。
+
+**变更**:
+- **新端点（平台管理，仅 PLATFORM_ADMIN，照 `/api/v1/admin/*` 既有鉴权模式）**：
+  - `GET /api/v1/admin/device-alerts?status=active|needs_on_site|archived|all&deviceId=&tenantId=&farmId=&page=1&pageSize=20`：跨租户设备级告警列表（类型限定五类设备级告警）。`status` 缺省 `active`。响应 `items` / `page` / `pageSize` / `total`；行字段 `alertId`、`deviceId`、`deviceName`、`devEui`（前端只展示后 6 位）、`lastOnlineAt`、`deletedAt`（软删设备仍返回 = LEFT JOIN 语义）、`type`、`severity`、`status`、`resolvedType`（归档原因：`OFFLINE_AGING` / `DEVICE_UNBOUND` / `DEVICE_DELETED` / `MANUAL_DISMISS` / `AUTO`）、`resolvedAt`（归档时间）、`createdAt`、`farmId`、`livestockId`（可空）。非法 `status` 返回 400 `VALIDATION_ERROR`。
+  - `GET /api/v1/admin/devices/{deviceId}/device-alerts?status=all&page=1&pageSize=20`：单设备全生命周期告警历史（含已归档行），字段同上。
+- **行为变更（服务端内部，离线老化）**：`alerts` 状态枚举扩至 5 值（迁移 `V20261217100000` 重建 `chk_alerts_status`）：`ACTIVE / DISMISSED / AUTO_RESOLVED / NEEDS_ON_SITE / ARCHIVED`。`DeviceOfflineAlertScheduler` 对安装中设备的 `DEVICE_OFFLINE` 行就地老化：静默 ≥7 天 → `NEEDS_ON_SITE`（`resolved_type=OFFLINE_AGING`），≥30 天 → `ARCHIVED`（同原因）。阈值可用 `ALERTS_DEVICE_OFFLINE_NEEDS_ATTENTION_DAYS` / `ALERTS_DEVICE_OFFLINE_ARCHIVE_DAYS` 调整。
+- **开票判据（episode 边界，2026-12-17 评审补）**：仅当设备不存在任何状态的 `DEVICE_OFFLINE` 行、或 `lastSeenAt` 晚于该设备最近一张 `DEVICE_OFFLINE` 行的 `createdAt` 时才开新票——已归档 episode 不会反复开票造成推送风暴。
+- **恢复收口（2026-12-17 评审裁决）**：设备恢复上报时，进行中票与 `NEEDS_ON_SITE` 待办一并 `AUTO_RESOLVED`（恢复上报即收口需现场处理待办；否则待办会挂到 30 天归档，并抑制二次离线开票）。
+- **牧场主侧零变化**：`getAlertSummary` 只认 ACTIVE（老化两态不计入 active 也不计入 resolved）；牧场告警列表空白筛选保持三状态口径。
+
+---
+
 ## 2026-12-15 — 设备解绑或删除时自动解除设备级告警（GitLab issue #125）
 
 **来源**: GitLab issue #125（设备解绑后设备级告警长期保持进行中），2026-12-15 用户裁决先出仅后端补丁，并入 1.0.1-b920。
