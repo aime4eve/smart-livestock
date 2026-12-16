@@ -1,7 +1,9 @@
 package com.smartlivestock.ranch.infrastructure.persistence;
 
 import com.smartlivestock.ranch.infrastructure.persistence.entity.LivestockJpaEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -10,6 +12,15 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SpringDataLivestockRepository extends JpaRepository<LivestockJpaEntity, Long> {
+    /**
+     * Serializes GPS fixes per animal: the row lock is held until the
+     * surrounding transaction commits, so a second consumer cannot read the
+     * same stale credible position.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT l FROM LivestockJpaEntity l WHERE l.id = :id")
+    Optional<LivestockJpaEntity> findByIdForUpdate(@Param("id") Long id);
+
     @Query("SELECT l FROM LivestockJpaEntity l WHERE l.farmId = :farmId AND l.deletedAt IS NULL")
     List<LivestockJpaEntity> findByFarmId(@Param("farmId") Long farmId);
     List<LivestockJpaEntity> findByFarmIdAndDeletedAtIsNull(@Param("farmId") Long farmId);

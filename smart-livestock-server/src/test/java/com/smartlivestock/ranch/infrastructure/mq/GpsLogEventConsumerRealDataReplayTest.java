@@ -95,7 +95,7 @@ class GpsLogEventConsumerRealDataReplayTest {
         livestock.setId(26L);
         lenient().when(ioTQueryPort.findActiveInstallation(359L))
                 .thenReturn(Optional.of(new InstallationInfo(1L, 359L, 26L)));
-        lenient().when(livestockRepository.findById(26L)).thenReturn(Optional.of(livestock));
+        lenient().when(livestockRepository.findByIdForUpdate(26L)).thenReturn(Optional.of(livestock));
         lenient().when(livestockRepository.save(any(Livestock.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
         lenient().when(fenceRepository.findByFarmId(1L)).thenReturn(loadFences());

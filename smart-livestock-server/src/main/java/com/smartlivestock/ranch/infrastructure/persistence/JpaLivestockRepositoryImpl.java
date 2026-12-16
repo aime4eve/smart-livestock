@@ -39,6 +39,11 @@ public class JpaLivestockRepositoryImpl implements LivestockRepository {
     }
 
     @Override
+    public Optional<Livestock> findByIdForUpdate(Long id) {
+        return springDataRepo.findByIdForUpdate(id).map(LivestockMapper::toDomain);
+    }
+
+    @Override
     public List<Livestock> findByFarmId(Long farmId) {
         return springDataRepo.findByFarmId(farmId).stream()
                 .map(LivestockMapper::toDomain)

@@ -9,6 +9,15 @@ import java.util.Optional;
 public interface LivestockRepository {
     Livestock save(Livestock livestock);
     Optional<Livestock> findById(Long id);
+
+    /**
+     * Loads the animal with a row lock for the current transaction. GPS fixes
+     * for the same animal must serialize: without it, concurrent consumers
+     * read the same previous position and the last commit wins
+     * (docs/superpowers/specs/2026-12-16-gps-ingest-serialization-design.md).
+     */
+    Optional<Livestock> findByIdForUpdate(Long id);
+
     List<Livestock> findByFarmId(Long farmId);
     /** Excludes soft-deleted rows (deleted_at IS NULL) — export and admin surfaces. */
     List<Livestock> findActiveByFarmId(Long farmId);

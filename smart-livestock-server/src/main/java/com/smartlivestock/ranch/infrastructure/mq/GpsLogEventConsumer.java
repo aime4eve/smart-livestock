@@ -144,7 +144,11 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             }
 
             Long livestockId = installation.livestockId();
-            Livestock livestock = livestockRepository.findById(livestockId).orElse(null);
+            // Serialize fixes per animal. Concurrent consumers otherwise read
+            // the same previous position and the last commit wins, breaking
+            // the movement log chain and moving the credible position to an
+            // arbitrary frame of the burst.
+            Livestock livestock = livestockRepository.findByIdForUpdate(livestockId).orElse(null);
             if (livestock == null) {
                 log.warn("Livestock [{}] not found - skipping", livestockId);
                 return;
