@@ -48,4 +48,30 @@ public class LivestockSiteService {
         }
         log.info("audit.livestock.siteBatch farmId={} siteId={} count={}", farmId, siteId, livestock.size());
     }
+
+    /**
+     * Issue #131: remove the given livestock from their current site
+     * ({@code site_id → NULL}). Same validation, batch cap and
+     * all-or-nothing semantics as {@link #assign}; each animal still
+     * triggers the SITE_CHANGED fence-alert close-out.
+     */
+    @Transactional
+    public void unassign(Long farmId, List<Long> livestockIds) {
+        if (livestockIds == null || livestockIds.isEmpty() || livestockIds.size() > MAX_BATCH) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.livestock.invalidBatch");
+        }
+        List<Long> distinctIds = livestockIds.stream().distinct().toList();
+        List<Livestock> livestock = livestockRepository.findAllByIdIn(distinctIds).stream()
+                .filter(l -> farmId.equals(l.getFarmId()))
+                .toList();
+        if (livestock.size() != distinctIds.size()) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "error.livestock.notFound");
+        }
+        for (Livestock animal : livestock) {
+            animal.setSiteId(null);
+            livestockRepository.save(animal);
+            fenceAlertInvalidationService.invalidateLivestockSiteChange(animal.getId());
+        }
+        log.info("audit.livestock.siteUnassignBatch farmId={} count={}", farmId, livestock.size());
+    }
 }

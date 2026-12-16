@@ -72,4 +72,48 @@ class LivestockSiteServiceTest {
         assertThatThrownBy(() -> service.assign(FARM_ID, List.of(99L), SITE_ID))
                 .isInstanceOf(ApiException.class);
     }
+
+    // ── Issue #131: unassign (site_id → NULL) ────────────────────────
+
+    @Test
+    void unassignClearsSiteAndTriggersSiteChangedPerAnimal() {
+        Livestock cow = new Livestock();
+        cow.setId(10L);
+        cow.setFarmId(FARM_ID);
+        cow.setSiteId(SITE_ID);
+        Livestock sheep = new Livestock();
+        sheep.setId(11L);
+        sheep.setFarmId(FARM_ID);
+        sheep.setSiteId(SITE_ID);
+        when(livestockRepository.findAllByIdIn(List.of(10L, 11L))).thenReturn(List.of(cow, sheep));
+        when(livestockRepository.save(any(Livestock.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.unassign(FARM_ID, List.of(10L, 11L));
+
+        assertThat(cow.getSiteId()).isNull();
+        assertThat(sheep.getSiteId()).isNull();
+        verify(fenceAlertInvalidationService).invalidateLivestockSiteChange(10L);
+        verify(fenceAlertInvalidationService).invalidateLivestockSiteChange(11L);
+    }
+
+    @Test
+    void unassignRejectsMoreThanTwoHundred() {
+        List<Long> ids = java.util.stream.LongStream.rangeClosed(1, 201).boxed().toList();
+        assertThatThrownBy(() -> service.unassign(FARM_ID, ids))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void unassignRejectsEmptyBatch() {
+        assertThatThrownBy(() -> service.unassign(FARM_ID, List.of()))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void unassignRejectsUnknownLivestock() {
+        when(livestockRepository.findAllByIdIn(List.of(99L))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.unassign(FARM_ID, List.of(99L)))
+                .isInstanceOf(ApiException.class);
+    }
 }

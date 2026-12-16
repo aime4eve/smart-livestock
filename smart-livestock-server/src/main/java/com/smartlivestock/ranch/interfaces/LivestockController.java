@@ -106,8 +106,10 @@ public class LivestockController {
     }
 
     /**
-     * PUT /api/v1/farms/{farmId}/livestock/{livestockId}
-     * Update livestock info.
+     * PUT /api/v1/farms/{farmId}/livestock/site
+     * Batch-assign livestock to a site, or remove them from their current
+     * site when {@code siteId} is null (issue #131). All-or-nothing,
+     * max 200 per batch.
      */
     @PutMapping("/site")
     @PreAuthorize("hasAnyRole('OWNER', 'B2B_ADMIN')")
@@ -116,10 +118,11 @@ public class LivestockController {
         Long siteId = body.get("siteId") instanceof Number n ? n.longValue() : null;
         List<Long> ids = parseLivestockIds(body.get("livestockIds"));
         if (siteId == null) {
-            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.site.idRequired");
+            livestockSiteService.unassign(farmId, ids);
+        } else {
+            appOwnershipGuard.requireSiteInFarm(siteId, farmId);
+            livestockSiteService.assign(farmId, ids, siteId);
         }
-        appOwnershipGuard.requireSiteInFarm(siteId, farmId);
-        livestockSiteService.assign(farmId, ids, siteId);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 

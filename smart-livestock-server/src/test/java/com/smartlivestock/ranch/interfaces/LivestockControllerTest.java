@@ -4,6 +4,7 @@ import com.smartlivestock.ranch.application.LivestockApplicationService;
 import com.smartlivestock.ranch.application.LivestockSiteService;
 import com.smartlivestock.ranch.application.service.LivestockMovementSummaryService;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.Site;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
@@ -19,17 +20,25 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.Locale;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -228,5 +237,137 @@ class LivestockControllerTest {
             verify(livestockApplicationService).getLivestock(LIVESTOCK_ID);
             verifyNoInteractions(livestockRepository);
         }
+    }
+
+    // ── PUT /site endpoint (issue #131: assign + unassign) ───────────
+
+    /**
+     * Same method-security activation as {@code FenceControllerTest}: plain
+     * standalone MockMvc skips {@code @PreAuthorize} entirely, so the
+     * WORKER-403 assertion needs the proxied controller bean.
+     */
+    @Nested
+    class SiteAssignmentEndpoint {
+
+        private static final long SITE_ID = 5L;
+
+        private AnnotationConfigApplicationContext securityContext;
+
+        @BeforeEach
+        void setUpMethodSecurity() {
+            securityContext = new AnnotationConfigApplicationContext();
+            securityContext.register(MethodSecurityConfiguration.class);
+            AppOwnershipGuard guard = new AppOwnershipGuard(
+                    livestockRepository, fenceRepository, alertRepository, siteRepository);
+            securityContext.registerBean(LivestockApplicationService.class,
+                    () -> livestockApplicationService);
+            securityContext.registerBean(LivestockMovementSummaryService.class,
+                    () -> movementSummaryService);
+            securityContext.registerBean(LivestockSiteService.class, () -> livestockSiteService);
+            securityContext.registerBean(AppOwnershipGuard.class, () -> guard);
+            securityContext.registerBean(LivestockController.class, () -> new LivestockController(
+                    livestockApplicationService, movementSummaryService, livestockSiteService, guard));
+            securityContext.refresh();
+            GlobalExceptionHandler advice = new GlobalExceptionHandler(
+                    new MessageResolver(testMessageSource()));
+            // Proxied bean so @PreAuthorize actually fires.
+            mvc = MockMvcBuilders.standaloneSetup(securityContext.getBean(LivestockController.class))
+                    .setControllerAdvice(advice)
+                    .build();
+        }
+
+        @AfterEach
+        void tearDownMethodSecurity() {
+            securityContext.close();
+        }
+
+        private void givenSiteInFarm() {
+            Site site = new Site(FARM_ID, "北区");
+            site.setId(SITE_ID);
+            when(siteRepository.findById(SITE_ID)).thenReturn(java.util.Optional.of(site));
+        }
+
+        @Test
+        void ownerAssignsBatchToSite() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            givenSiteInFarm();
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"siteId\":" + SITE_ID + ",\"livestockIds\":[1,2]}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"));
+
+            verify(livestockSiteService).assign(FARM_ID, List.of(1L, 2L), SITE_ID);
+            verify(livestockSiteService, never()).unassign(anyLong(), anyList());
+        }
+
+        @Test
+        void ownerRemovesBatchWithNullSiteId() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"siteId\":null,\"livestockIds\":[1,2]}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"));
+
+            verify(livestockSiteService).unassign(FARM_ID, List.of(1L, 2L));
+            verifyNoInteractions(siteRepository);
+            verify(livestockSiteService, never()).assign(anyLong(), anyList(), anyLong());
+        }
+
+        @Test
+        void workerIsDeniedSiteAssignment() throws Exception {
+            loginAs(9L, "ROLE_WORKER");
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"siteId\":" + SITE_ID + ",\"livestockIds\":[1]}"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+
+            verifyNoInteractions(livestockSiteService, siteRepository);
+        }
+
+        @Test
+        void crossFarmSiteYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            Site otherFarmSite = new Site(OTHER_FARM_ID, "别家站点");
+            otherFarmSite.setId(SITE_ID);
+            when(siteRepository.findById(SITE_ID)).thenReturn(java.util.Optional.of(otherFarmSite));
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"siteId\":" + SITE_ID + ",\"livestockIds\":[1]}"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(livestockSiteService);
+        }
+
+        @Test
+        void unknownSiteYieldsNotFound() throws Exception {
+            loginAs(9L, "ROLE_OWNER");
+            when(siteRepository.findById(999L)).thenReturn(java.util.Optional.empty());
+
+            mvc.perform(put(BASE + "/site")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"siteId\":999,\"livestockIds\":[1]}"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+            verifyNoInteractions(livestockSiteService);
+        }
+    }
+
+    /**
+     * Minimal method-security activation (same as {@code FenceControllerTest}):
+     * gives the controller bean the {@code @PreAuthorize} interceptor the
+     * production {@code SecurityConfig} installs, without the JWT filter chain.
+     */
+    @Configuration(proxyBeanMethods = false)
+    @EnableMethodSecurity
+    static class MethodSecurityConfiguration {
     }
 }

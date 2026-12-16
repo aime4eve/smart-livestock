@@ -2,12 +2,14 @@ package com.smartlivestock.ranch.application;
 
 import com.smartlivestock.ranch.application.dto.LivestockDto;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.Site;
 import com.smartlivestock.shared.domain.LivestockSpecies;
 import com.smartlivestock.ranch.domain.port.HealthQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTCommandPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
+import com.smartlivestock.ranch.domain.repository.SiteRepository;
 import com.smartlivestock.ranch.application.command.CreateLivestockCommand;
 import com.smartlivestock.ranch.application.command.UpdateLivestockCommand;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
@@ -24,6 +26,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,6 +34,7 @@ import java.util.stream.Collectors;
 public class LivestockApplicationService {
 
     private final LivestockRepository livestockRepository;
+    private final SiteRepository siteRepository;
     private final HealthQueryPort healthQueryPort;
     private final IoTQueryPort iotQueryPort;
     private final IoTCommandPort iotCommandPort;
@@ -55,7 +59,7 @@ public class LivestockApplicationService {
         signalRevisionService.bumpStatus(
                 command.farmId(), SignalEventType.LIVESTOCK_CHANGED,
                 "LIVESTOCK", saved.getId());
-        return LivestockDto.from(saved);
+        return withSiteName(LivestockDto.from(saved));
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +75,7 @@ public class LivestockApplicationService {
         // entry (plan Task 6): absent state renders as the unmarked branch.
         HealthQueryPort.MarkedSourceState markedSource =
                 healthQueryPort.findMarkedSourceByLivestockId(id).orElse(null);
-        return dto.withDevices(devices).withMarkedSource(markedSource);
+        return withSiteName(dto.withDevices(devices).withMarkedSource(markedSource));
     }
 
     @Transactional(readOnly = true)
@@ -86,9 +90,9 @@ public class LivestockApplicationService {
                         .collect(Collectors.toMap(
                                 HealthQueryPort.LivestockHealthState::livestockId,
                                 h -> h, (a, b) -> a));
-        return livestock.stream()
+        return withSiteNames(livestock.stream()
                 .map(l -> LivestockDto.from(l, healthByLivestockId.get(l.getId())))
-                .toList();
+                .toList());
     }
 
     @Transactional
@@ -148,7 +152,7 @@ public class LivestockApplicationService {
         signalRevisionService.bumpStatus(
                 livestock.getFarmId(), SignalEventType.LIVESTOCK_CHANGED,
                 "LIVESTOCK", saved.getId());
-        return LivestockDto.from(saved);
+        return withSiteName(LivestockDto.from(saved));
     }
 
     @Transactional
@@ -208,8 +212,37 @@ public class LivestockApplicationService {
         items = items.stream()
                 .map(dto -> dto.withDevices(deviceMap.getOrDefault(dto.id(), List.of())))
                 .toList();
+        items = withSiteNames(items);
         return new LivestockPage(items, page, pageSize, total);
     }
 
     public record LivestockPage(List<LivestockDto> items, int page, int pageSize, long total) {}
+
+    /** Issue #131: resolve one animal's site name (no lookup when unassigned). */
+    private LivestockDto withSiteName(LivestockDto dto) {
+        if (dto.siteId() == null) {
+            return dto;
+        }
+        return siteRepository.findById(dto.siteId())
+                .map(site -> dto.withSiteName(site.getName()))
+                .orElse(dto);
+    }
+
+    /** Issue #131: batch-resolve site names with one query to avoid N+1. */
+    private List<LivestockDto> withSiteNames(List<LivestockDto> dtos) {
+        List<Long> siteIds = dtos.stream()
+                .map(LivestockDto::siteId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (siteIds.isEmpty()) {
+            return dtos;
+        }
+        Map<Long, String> names = siteRepository.findAllById(siteIds).stream()
+                .collect(Collectors.toMap(Site::getId, Site::getName));
+        return dtos.stream()
+                .map(dto -> dto.siteId() == null ? dto
+                        : dto.withSiteName(names.get(dto.siteId())))
+                .toList();
+    }
 }
