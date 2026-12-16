@@ -115,7 +115,7 @@ class GpsLogEventConsumerTest {
         threshold.set(null);   // null = species ceiling of the animal
         lenient().when(ioTQueryPort.findActiveInstallation(7L))
                 .thenReturn(Optional.of(new InstallationInfo(1L, 7L, 10L)));
-        lenient().when(livestockRepository.findById(10L)).thenReturn(Optional.of(livestock));
+        lenient().when(livestockRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(livestock));
         lenient().when(livestockRepository.save(any(Livestock.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(fenceRepository.findByFarmId(1L)).thenReturn(List.of(
                 fence(16L, "A", "28.2460"),
@@ -698,7 +698,7 @@ class GpsLogEventConsumerTest {
         Livestock quiet = new Livestock(1L, "C002", "ANGUS", "FEMALE", null, null);
         quiet.setId(11L);
         quiet.reconstitutePosition(new BigDecimal("28.2460"), new BigDecimal(LNG), T0);
-        when(livestockRepository.findById(11L)).thenReturn(Optional.of(quiet));
+        when(livestockRepository.findByIdForUpdate(11L)).thenReturn(Optional.of(quiet));
         when(ioTQueryPort.findActiveInstallation(8L)).thenReturn(Optional.of(new InstallationInfo(1L, 8L, 11L)));
         threshold.set(2.0);
 

@@ -11,11 +11,19 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -37,6 +45,66 @@ class LivestockRepositoryTest {
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    /**
+     * The GPS consumer relies on this lock to serialize fixes of one animal:
+     * a second transaction must not read the same previous position while the
+     * first is still deciding where the credible position moves.
+     */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void findByIdForUpdateBlocksUntilTheOtherTransactionCommits() throws Exception {
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        Long farmId = tx.execute(status -> seedFarmId());
+        Long livestockId = tx.execute(status ->
+                insertLivestock(farmId, "LOCK-" + System.nanoTime(), null, null));
+
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicReference<Throwable> holderFailure = new AtomicReference<>();
+
+        Thread holder = new Thread(() -> {
+            try {
+                tx.executeWithoutResult(status -> {
+                    livestockRepository.findByIdForUpdate(livestockId).orElseThrow();
+                    locked.countDown();
+                    await(release);
+                });
+            } catch (Throwable t) {
+                holderFailure.set(t);
+            }
+        }, "gps-fix-holder");
+        holder.start();
+
+        try {
+            assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
+            long startedAt = System.nanoTime();
+            Optional<Livestock> lockedRow = tx.execute(status ->
+                    livestockRepository.findByIdForUpdate(livestockId));
+            long waitedMs = (System.nanoTime() - startedAt) / 1_000_000;
+
+            assertThat(lockedRow).isPresent();
+            assertThat(waitedMs)
+                    .as("second transaction must wait for the first row lock")
+                    .isGreaterThanOrEqualTo(300);
+        } finally {
+            release.countDown();
+            holder.join(5_000);
+        }
+        assertThat(holderFailure.get()).isNull();
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
 
     @Test
     void findAllByIdInExcludesSoftDeletedRows() {

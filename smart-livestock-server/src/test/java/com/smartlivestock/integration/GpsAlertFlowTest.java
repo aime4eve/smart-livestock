@@ -104,7 +104,7 @@ class GpsAlertFlowTest {
     private void stubInstalled(Long deviceId, Livestock livestock, Long farmId, Fence... fences) {
         InstallationInfo installInfo = new InstallationInfo(200L, deviceId, livestock.getId());
         when(ioTQueryPort.findActiveInstallation(deviceId)).thenReturn(Optional.of(installInfo));
-        when(livestockRepository.findById(livestock.getId())).thenReturn(Optional.of(livestock));
+        when(livestockRepository.findByIdForUpdate(livestock.getId())).thenReturn(Optional.of(livestock));
         when(fenceRepository.findByFarmId(farmId)).thenReturn(List.of(fences));
     }
 
@@ -241,7 +241,7 @@ class GpsAlertFlowTest {
 
             consumer.onMessage(gpsMessage(999L, "28.260", "112.860"));
 
-            verify(livestockRepository, never()).findById(any());
+            verify(livestockRepository, never()).findByIdForUpdate(any());
             verify(alertRepository, never()).save(any());
         }
 
@@ -251,7 +251,7 @@ class GpsAlertFlowTest {
             InstallationInfo installInfo = new InstallationInfo(200L, 300L, 999L);
 
             when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(999L)).thenReturn(Optional.empty());
+            when(livestockRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
             assertThatNoException().isThrownBy(() ->
                     consumer.onMessage(gpsMessage(300L, "28.260", "112.860")));
@@ -267,7 +267,7 @@ class GpsAlertFlowTest {
             InstallationInfo installInfo = new InstallationInfo(200L, 300L, 100L);
 
             when(ioTQueryPort.findActiveInstallation(300L)).thenReturn(Optional.of(installInfo));
-            when(livestockRepository.findById(100L)).thenReturn(Optional.of(livestock));
+            when(livestockRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(livestock));
             when(fenceRepository.findByFarmId(farmId)).thenReturn(Collections.emptyList());
 
             assertThatNoException().isThrownBy(() ->

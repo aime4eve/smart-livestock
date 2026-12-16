@@ -96,7 +96,7 @@ void main() {
       expect(find.byType(TenantListPage), findsOneWidget);
     });
 
-    testWidgets('b2b_admin 深链 /livestock、/devices 弹回 B 端控制台',
+    testWidgets('b2b_admin 深链 /livestock 弹回、/devices 放行（#48）',
         (tester) async {
       await _pumpApp(tester, UserRole.b2bAdmin);
       final element = tester.element(find.byType(Scaffold).first);
@@ -106,9 +106,10 @@ void main() {
       await _pumpAfterGo(tester);
       expect(find.byType(LivestockListPage), findsNothing);
 
+      // #48 added /devices to the b2b_admin allowlist (dashboard quick link).
       router.go(AppRoute.devices.path);
       await _pumpAfterGo(tester);
-      expect(find.byType(DevicesPage), findsNothing);
+      expect(find.byType(DevicesPage), findsOneWidget);
     });
   });
 
