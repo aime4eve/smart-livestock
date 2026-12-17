@@ -35,6 +35,12 @@ step() {
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-/Volumes/DEV/gradle-home}"
 export HOME=/private/tmp
 export FLUTTER_SUPPRESS_ANALYTICS=true
+# PUB_CACHE must live on a stable volume: HOME=/private/tmp made pub get use
+# /private/tmp/.pub-cache, which reboot/tmp-cleanup wipes — package_config.json
+# then dangles and analyze fails with uri_does_not_exist everywhere (broke
+# 2026-12-17 after a reboot + full system disk). Same rationale as
+# GRADLE_USER_HOME above.
+export PUB_CACHE="${PUB_CACHE:-/Volumes/DEV/flutter-pub-cache}"
 
 step "Backend: compile + 全量单元测试（与 CI 同参）" bash -c \
   "cd '$ROOT/smart-livestock-server' && ./gradlew test -PexcludeIntegrationTests=true"
