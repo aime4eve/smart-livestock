@@ -30,7 +30,8 @@ public class FenceLivestockAssociationJpaEntity {
     @Column(name = "livestock_id", nullable = false)
     private Long livestockId;
 
-    // Migration CHECK: chk_fla_source allows FENCE_CREATE_INIT only.
+    // Migration CHECK chk_fla_source: FENCE_CREATE_INIT, EXIT_HELD
+    // (widened by V20261217100000 for held zone-exit associations).
     @Column(name = "source", nullable = false, length = 32)
     private String source;
 

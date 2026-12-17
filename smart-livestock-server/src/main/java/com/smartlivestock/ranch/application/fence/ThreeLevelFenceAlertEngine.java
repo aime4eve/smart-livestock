@@ -118,7 +118,14 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         if (from == null || to == null) {
             return;
         }
-        if (!exitConfirmed(context, fence, from, to)) {
+        // Boundary fences keep the pre-grading predicate: their outside rows
+        // are owned by applyAggregate (review H3/R1). Zone fences use the
+        // graded predicate (exit-alert grading design §3.0).
+        boolean confirmed = boundary
+                ? exitConfirmed(context, fence, from, to)
+                : zoneExitConfirmed(context, fence, from, to);
+        if (!confirmed) {
+            holdZoneExit(context, fence, boundary, to);
             return;
         }
         FenceStateMachine.Decision decision = stateMachine.decide(
@@ -141,10 +148,58 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                     zoneType(), Severity.WARNING);
         }
         if (from == to && to != FenceState.SAFE && decision.toCreate().isEmpty()) {
-            // §4.8 rule 4: DISMISS is not permanent silence; the next credible
-            // fix re-creates the episode (review M1).
-            recreateIfDismissed(context, fence, to);
+            if (!openPersistentOutsideEpisode(context, fence, to)) {
+                // §4.8 rule 4: DISMISS is not permanent silence; the next credible
+                // fix re-creates the episode (review M1).
+                recreateIfDismissed(context, fence, to);
+            }
         }
+    }
+
+    /**
+     * A held zone exit must not orphan the fence: without a fresh association
+     * row the following fixes fall out of the association window (both the
+     * previous and the current credible fix are outside) and the exit episode
+     * can never open — gap B2. The upsert refreshes the 7-day window on every
+     * held attempt; the table stays bounded by the (fence, livestock) unique
+     * key (design §3.2).
+     */
+    private void holdZoneExit(FenceAlertContext context, Fence fence,
+                              boolean boundary, FenceState to) {
+        if (boundary || !fence.isAlertOnExit()
+                || (to != FenceState.JUST_LEFT && to != FenceState.FAR)) {
+            return;
+        }
+        fenceLivestockAssociationRepository.upsertExitHeld(
+                fence.getFarmId(), fence.getId(), context.livestock().getId());
+    }
+
+    /**
+     * Design §3.1: on a zone fence, a confirmed persistent-outside fix
+     * (from == to) with no active phase row opens the episode — this is the
+     * "second consecutive outside frame" confirmation. Phase-level check on
+     * purpose: a coexisting {@code .rebased} variant row must not read as
+     * "no row" (review M1).
+     */
+    private boolean openPersistentOutsideEpisode(
+            FenceAlertContext context, Fence fence, FenceState phase) {
+        if (phase != FenceState.JUST_LEFT && phase != FenceState.FAR) {
+            return false;
+        }
+        if (isBoundary(fence) || !fence.isAlertOnExit()) {
+            return false;
+        }
+        Long livestockId = context.livestock().getId();
+        boolean hasActivePhase = alertRepository
+                .findByLivestockIdAndFenceId(livestockId, fence.getId()).stream()
+                .anyMatch(alert -> alert.getStatus() == com.smartlivestock.ranch.domain.model.AlertStatus.ACTIVE
+                        && phase.name().equals(alert.getPhase()));
+        if (hasActivePhase) {
+            return false;
+        }
+        createEpisode(context, fence, phase, messageKey(fence, phase),
+                zoneType(), Severity.WARNING);
+        return true;
     }
 
     private void recreateIfDismissed(FenceAlertContext context, Fence fence, FenceState phase) {
@@ -412,6 +467,84 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
      * cannot open an exit episode on its own.
      */
     static final double MIN_EXIT_METERS = 10.0;
+
+    /** Graded first-frame exit floor (design §3.0): excursion > max(2E, 30 m). */
+    static final double GRADED_EXIT_MIN_METERS = 30.0;
+
+    /** Graded first-frame exits need a usable fix accuracy (design §3.0). */
+    static final double GRADED_ACCURACY_MAX = 100.0;
+
+    /**
+     * Graded exit confirmation for <b>zone fences only</b> (design §3.0) —
+     * boundary fences keep {@link #exitConfirmed}, whose behaviour the
+     * aggregate path depends on (reviews H3/R1).
+     *
+     * <ul>
+     *   <li><b>A</b> — first opening ({@code from} SAFE/APPROACHING) and
+     *       <b>C</b> — persistent outside ({@code from == to}): condition (a)
+     *       ({@code excursion > max(10, E, accuracy)}) is mandatory on the
+     *       current frame — the old "from already outside" bypass would let a
+     *       shallow persistent excursion open an episode (review B1). The
+     *       second consecutive raw outside frame satisfies (b); the graded
+     *       clause (deep excursion + step evidence + valid accuracy) opens on
+     *       the first frame instead.</li>
+     *   <li><b>B</b> — state migration while already confirmed outside
+     *       (JUST_LEFT→FAR): (a) is NOT re-checked; a large E must not pin the
+     *       episode at JUST_LEFT (review R2).</li>
+     * </ul>
+     */
+    private boolean zoneExitConfirmed(FenceAlertContext context, Fence fence,
+                                      FenceState from, FenceState to) {
+        if (to != FenceState.JUST_LEFT && to != FenceState.FAR) {
+            return true;
+        }
+        if (context.previousRaw() == null) {
+            // Legacy/test contexts; the live consumer always supplies the raw fix.
+            return true;
+        }
+        if (from != to && (from == FenceState.JUST_LEFT || from == FenceState.FAR)) {
+            return true;
+        }
+        SignedDistanceService.FenceDistance distance =
+                signedDistanceService.evaluate(fence, context.position());
+        if (!distance.valid()) {
+            return false;
+        }
+        double excursion = Math.abs(distance.signedDistance());
+        double deviceE = 0;
+        QualityEstimate estimate = qualityProvider.estimate(context.deviceId());
+        if (estimate != null && estimate.eMeters() != null) {
+            deviceE = estimate.eMeters().doubleValue();
+        }
+        double accuracy = context.accuracy() == null ? 0 : context.accuracy().doubleValue();
+        if (excursion <= Math.max(MIN_EXIT_METERS, Math.max(deviceE, accuracy))) {
+            return false;
+        }
+        FenceState previousRawState = stateAt(fence, context.previousRaw());
+        if (previousRawState == FenceState.JUST_LEFT || previousRawState == FenceState.FAR) {
+            return true;
+        }
+        double gradedDistance = Math.max(2 * deviceE, GRADED_EXIT_MIN_METERS);
+        boolean gradedEvidence = context.stepNumber() != null && context.stepNumber() > 0
+                && context.accuracy() != null && accuracy <= GRADED_ACCURACY_MAX;
+        if (excursion > gradedDistance && gradedEvidence) {
+            log.info("audit.gps.exitGrading livestock={} fence={} excursion={}m e={}m step={} accuracy={}m result=FIRST_FRAME",
+                    context.livestock().getId(), fence.getId(),
+                    fmt1(excursion), fmt1(deviceE), context.stepNumber(), fmt1(accuracy));
+            return true;
+        }
+        if (excursion > gradedDistance) {
+            log.info("audit.gps.exitGrading livestock={} fence={} excursion={}m e={}m step={} accuracy={}m result=DEGRADED_TO_SECOND_FRAME",
+                    context.livestock().getId(), fence.getId(),
+                    fmt1(excursion), fmt1(deviceE), context.stepNumber(),
+                    context.accuracy() == null ? "null" : fmt1(accuracy));
+        }
+        return false;
+    }
+
+    private static String fmt1(double meters) {
+        return String.format("%.1f", meters);
+    }
 
     private boolean exitConfirmed(FenceAlertContext context, Fence fence,
                                   FenceState from, FenceState to) {

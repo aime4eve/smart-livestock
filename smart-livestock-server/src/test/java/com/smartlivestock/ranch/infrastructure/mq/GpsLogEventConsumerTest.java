@@ -47,6 +47,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -215,6 +216,61 @@ class GpsLogEventConsumerTest {
         verify(threeLevel).onFix(any());
         verify(threeLevel, never()).onRebaseline(any());
         verifyNoInteractions(fenceRepository);
+    }
+
+    // ── exit-alert grading evidence flow (design 2026-12-16 §3.4) ────────
+
+    @Test
+    void motionEvidenceStepNumberIsPassedToTheEngineContext() {
+        FenceAlertEngine threeLevel = org.mockito.Mockito.mock(FenceAlertEngine.class);
+        when(threeLevel.mode()).thenReturn("THREE_LEVEL");
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "Farm", null, null, "THREE_LEVEL")));
+        GpsLogEventConsumer routed = new GpsLogEventConsumer(
+                new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
+                List.of(threeLevel), locationProjectionService, movementLogRepository,
+                movementProfileService, qualityRepository);
+        when(ioTQueryPort.findMotionEvidence(eq(7L), any(), anyInt()))
+                .thenReturn(java.util.Optional.of(new com.smartlivestock.ranch.domain.port.dto.MotionEvidence(
+                        377, java.math.BigDecimal.ONE, 5, 5)));
+
+        // A fix with real displacement (rest position -> 40 m east) triggers the
+        // evidence query; the graded context must carry the step count.
+        routed.onMessage(message("28.2460", "112.8515", T0.plus(STEP), "AGENTIC_PLATFORM"));
+
+        org.mockito.ArgumentCaptor<com.smartlivestock.ranch.application.fence.FenceAlertContext> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.smartlivestock.ranch.application.fence.FenceAlertContext.class);
+        verify(threeLevel).onFix(captor.capture());
+        assertEquals(Integer.valueOf(377), captor.getValue().stepNumber());
+    }
+
+    @Test
+    void staticGateOffStillProvidesStepEvidenceForGrading() {
+        FenceAlertEngine threeLevel = org.mockito.Mockito.mock(FenceAlertEngine.class);
+        when(threeLevel.mode()).thenReturn("THREE_LEVEL");
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "Farm", null, null, "THREE_LEVEL")));
+        GpsLogEventConsumer routed = new GpsLogEventConsumer(
+                new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
+                List.of(threeLevel), locationProjectionService, movementLogRepository,
+                movementProfileService, qualityRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                routed, "staticGateMode", "OFF");
+        when(ioTQueryPort.findMotionEvidence(eq(7L), any(), anyInt()))
+                .thenReturn(java.util.Optional.of(new com.smartlivestock.ranch.domain.port.dto.MotionEvidence(
+                        12, java.math.BigDecimal.ONE, 5, 5)));
+
+        routed.onMessage(message("28.2460", "112.8515", T0.plus(STEP), "AGENTIC_PLATFORM"));
+
+        org.mockito.ArgumentCaptor<com.smartlivestock.ranch.application.fence.FenceAlertContext> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.smartlivestock.ranch.application.fence.FenceAlertContext.class);
+        verify(threeLevel).onFix(captor.capture());
+        // Review M3: the evidence query is independent of the gate mode.
+        assertEquals(Integer.valueOf(12), captor.getValue().stepNumber());
     }
 
     @Test

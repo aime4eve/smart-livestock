@@ -48,6 +48,26 @@ public class JpaFenceLivestockAssociationRepositoryImpl
     }
 
     @Override
+    @Transactional
+    public void upsertExitHeld(Long farmId, Long fenceId, Long livestockId) {
+        // The unique key (fence_id, livestock_id) caps the table at one row
+        // per pair: a stale FENCE_CREATE_INIT row is refreshed in place, a
+        // missing row is inserted. No conditional "skip if recent" — the
+        // refresh IS the 7-day window restart (design §3.2, review D1-2).
+        FenceLivestockAssociationJpaEntity row = springDataRepo
+                .findByFenceIdAndLivestockId(fenceId, livestockId)
+                .orElseGet(FenceLivestockAssociationJpaEntity::new);
+        if (row.getId() == null) {
+            row.setFarmId(farmId);
+            row.setFenceId(fenceId);
+            row.setLivestockId(livestockId);
+        }
+        row.setSource(FenceLivestockAssociationRepository.SOURCE_EXIT_HELD);
+        row.setCreatedAt(Instant.now());
+        springDataRepo.save(row);
+    }
+
+    @Override
     public Set<Long> findFenceIdsByLivestockSince(Long livestockId, Instant since) {
         return springDataRepo
                 .findFenceIdsByLivestockIdAndCreatedAtGreaterThanEqual(livestockId, since);
