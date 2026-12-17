@@ -198,10 +198,23 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             // P1 static-drift gate. SHADOW logs only; ENFORCE downgrades a
             // stationary-but-large-excursion fix to untrusted, so the DRIFT
             // state holds the credible position and no fence alert fires.
+            // The motion evidence is queried once here and shared: the static
+            // gate consumes the rest/step picture, the fence engine consumes
+            // stepNumber for the graded first-frame exit (design §3.4) — the
+            // query runs even when the gate mode is OFF.
             StaticDriftGate.Decision staticGate;
+            Integer gradingStepNumber = null;
             try {
+                var motionEvidence = assessment.distanceMeters() > 0
+                        ? ioTQueryPort.findMotionEvidence(
+                                deviceId, recordedAt, STATIC_GATE_RECENT_FRAMES)
+                        : java.util.Optional.<com.smartlivestock.ranch.domain.port.dto.MotionEvidence>empty();
+                gradingStepNumber = motionEvidence
+                        .map(com.smartlivestock.ranch.domain.port.dto.MotionEvidence::stepNumber)
+                        .orElse(null);
                 staticGate = evaluateStaticGate(
-                        deviceId, livestockId, recordedAt, assessment.distanceMeters());
+                        deviceId, livestockId, recordedAt, assessment.distanceMeters(),
+                        motionEvidence);
             } catch (RuntimeException e) {
                 // SHADOW must not turn an evidence query failure into a lost
                 // fix. Treat it as no evidence and keep the pre-gate path.
@@ -277,7 +290,7 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             FenceAlertContext context = new FenceAlertContext(
                     livestock, farmId, deviceId, position, previous, previousRaw,
                     current, nextState, effectiveTrusted, continuous, previousAt,
-                    recordedAt, source, accuracy);
+                    recordedAt, source, accuracy, gradingStepNumber);
             FenceAlertEngine engine = engineFor(farmId);
 
             if (!MovementState.evaluatesAlerts(current, nextState, continuous)) {
@@ -301,13 +314,10 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
 
     private StaticDriftGate.Decision evaluateStaticGate(Long deviceId, Long livestockId,
                                                         Instant recordedAt,
-                                                        double excursionMeters) {
-        if ("OFF".equalsIgnoreCase(staticGateMode) || excursionMeters <= 0) {
-            return noEvidence(excursionMeters);
-        }
-        var evidence = ioTQueryPort.findMotionEvidence(
-                deviceId, recordedAt, STATIC_GATE_RECENT_FRAMES);
-        if (evidence == null || evidence.isEmpty()) {
+                                                        double excursionMeters,
+                                                        java.util.Optional<com.smartlivestock.ranch.domain.port.dto.MotionEvidence> evidence) {
+        if ("OFF".equalsIgnoreCase(staticGateMode) || excursionMeters <= 0
+                || evidence == null || evidence.isEmpty()) {
             return noEvidence(excursionMeters);
         }
         DeviceGpsQuality quality = qualityRepository.findById(deviceId).orElse(null);

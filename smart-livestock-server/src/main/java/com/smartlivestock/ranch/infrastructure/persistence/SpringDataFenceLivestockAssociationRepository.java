@@ -21,5 +21,8 @@ public interface SpringDataFenceLivestockAssociationRepository
 
     List<FenceLivestockAssociationJpaEntity> findByFenceId(Long fenceId);
 
+    java.util.Optional<FenceLivestockAssociationJpaEntity> findByFenceIdAndLivestockId(
+            Long fenceId, Long livestockId);
+
     long deleteByFenceId(Long fenceId);
 }

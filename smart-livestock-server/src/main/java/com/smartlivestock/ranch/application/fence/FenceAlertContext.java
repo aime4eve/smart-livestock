@@ -25,16 +25,28 @@ public record FenceAlertContext(
         Instant previousAt,
         Instant recordedAt,
         String source,
-        java.math.BigDecimal accuracy) {
+        java.math.BigDecimal accuracy,
+        Integer stepNumber) {
 
-    /** Backward-compatible constructor: no raw previous fix / accuracy. */
+    /** Backward-compatible constructor: no raw previous fix / accuracy / steps. */
     public FenceAlertContext(Livestock livestock, Long farmId, Long deviceId,
                              GpsCoordinate position, GpsCoordinate previous,
                              MovementState from, MovementState to, boolean trusted,
                              boolean continuous, Instant previousAt, Instant recordedAt,
                              String source) {
         this(livestock, farmId, deviceId, position, previous, null,
-                from, to, trusted, continuous, previousAt, recordedAt, source, null);
+                from, to, trusted, continuous, previousAt, recordedAt, source, null, null);
+    }
+
+    /** Backward-compatible constructor: raw previous fix and accuracy, no steps. */
+    public FenceAlertContext(Livestock livestock, Long farmId, Long deviceId,
+                             GpsCoordinate position, GpsCoordinate previous,
+                             GpsCoordinate previousRaw,
+                             MovementState from, MovementState to, boolean trusted,
+                             boolean continuous, Instant previousAt, Instant recordedAt,
+                             String source, java.math.BigDecimal accuracy) {
+        this(livestock, farmId, deviceId, position, previous, previousRaw,
+                from, to, trusted, continuous, previousAt, recordedAt, source, accuracy, null);
     }
 
     public boolean hasPrevious() {

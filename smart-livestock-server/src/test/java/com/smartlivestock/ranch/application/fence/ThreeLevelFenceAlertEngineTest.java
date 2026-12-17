@@ -62,6 +62,7 @@ class ThreeLevelFenceAlertEngineTest {
     @Mock private AlertRepository alertRepository;
     @Mock private FenceAlertLifecycleService lifecycleService;
     @Mock private DeviceQualityProvider qualityProvider;
+    @Mock private com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository flaRepo;
 
     private ThreeLevelFenceAlertEngine engine;
     private Livestock livestock;
@@ -77,8 +78,7 @@ class ThreeLevelFenceAlertEngineTest {
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
                 new FenceEvaluationGate(),
                 new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
-                org.mockito.Mockito.mock(
-                        com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
+                flaRepo,
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
                 lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper());
 
@@ -495,6 +495,210 @@ class ThreeLevelFenceAlertEngineTest {
 
     // ── fixtures ────────────────────────────────────────────────────────
 
+    // ── exit-alert grading (design 2026-12-16 §3, v3) ────────────────────
+    // Fixture: E = 10 m (setUp stub), so (a) threshold = max(10, E, accuracy)
+    // and graded distance = max(2E, 30) = 30 m. Big zone = 160×160 m: centre
+    // is SAFE (80 m from every edge), buffer 50 m → edge at 80, FAR beyond 130.
+
+    @Test
+    void gradedFirstExitOpensOnTheFirstFrameWithMotionEvidence() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // 120 m beyond the edge, deep excursion > 30 m, steps > 0, accuracy valid,
+        // previous raw fix still inside: the graded clause must open immediately.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, 50));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+        assertThat(zoneSpecs().get(0).messageKey()).isEqualTo("alert.fence.escape");
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void boundaryFenceNeverTakesTheGradedFirstFramePath() {
+        Fence boundaryInstead = boundary(200L, HOME_SITE, LAT, LNG, 160);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(boundaryInstead));
+
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, 50));
+
+        // Boundary outside rows belong to the aggregate path: no zoneExit spec
+        // and no EXIT_HELD row (reviews H3/R4).
+        assertThat(specs.stream().map(AlertSpecMessageKey::new)).isEmpty();
+        assertThat(specs).noneMatch(spec -> "alert.fence.zoneExit".equals(spec.messageKey()));
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void deepExitWithoutStepsIsHeldThenOpensOnTheSecondFrame() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // Frame 1: no step evidence, previous raw inside → held, EXIT_HELD written.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, null));
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(1)).upsertExitHeld(FARM, 200L, 10L);
+
+        // Frame 2: previous credible and previous raw are both the outside fix —
+        // association comes from the EXIT_HELD row frame 1 just wrote, and the
+        // persistent-outside branch opens the FAR episode (§3.1).
+        when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L)).thenReturn(List.of());
+        engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
+                Duration.ofMinutes(10), 12.5, null));
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
+    void shallowPersistentOutsideNeverOpensAnEpisode() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // 10 m beyond the edge: below (a) = max(10, 10, 12.5) = 12.5 m and below
+        // the graded 30 m floor even with steps — held on both frames (B1).
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 90),
+                Duration.ofMinutes(10), 12.5, 50));
+        // Frame 2 has no positional association (both fixes outside): it runs
+        // only through the EXIT_HELD row frame 1 just wrote.
+        when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+        engine.onFix(graded(at(0, 90), at(0, 90), at(0, 90),
+                Duration.ofMinutes(10), 12.5, 50));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(2)).upsertExitHeld(FARM, 200L, 10L);
+    }
+
+    @Test
+    void exitHeldAssociationRowLetsAnOldFenceOpenOnTheSecondFrame() {
+        // Gap B2: no positional association (previous and current both outside),
+        // no FENCE_* alert history — only the EXIT_HELD row written on frame 1.
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any())).thenReturn(java.util.Set.of(200L));
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L)).thenReturn(List.of());
+
+        engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
+                Duration.ofMinutes(10), 12.5, null));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
+    void boundaryPersistentOutsideWritesNoGhostApproachRow() {
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary));
+
+        // from == to == FAR on the boundary: the aggregate path owns the row;
+        // no boundaryApproach ghost may appear and no EXIT_HELD is written (H1).
+        engine.onFix(graded(at(0, 2000), at(0, 2000), at(0, 2000),
+                Duration.ofMinutes(10), 12.5, null));
+
+        assertThat(specs).noneMatch(spec -> spec.phase() == FenceState.APPROACHING);
+        assertThat(specs).noneMatch(spec ->
+                "alert.fence.boundaryApproach".equals(spec.messageKey()));
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void alertOnExitFalseZoneHoldsSilentlyWithoutAssociationRow() {
+        Fence zone = zone(200L, 160, 160, false);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, 50));
+        engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
+                Duration.ofMinutes(10), 12.5, 50));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void rebasedActiveEpisodeBlocksADuplicatePersistentOpen() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        com.smartlivestock.ranch.domain.model.Alert rebased =
+                new com.smartlivestock.ranch.domain.model.Alert(
+                        FARM, 10L, 200L, 30L, AlertType.FENCE_APPROACH, Severity.WARNING, "m");
+        rebased.setPhase("FAR");
+        rebased.setMessageKey("alert.fence.escape.rebased");
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L))
+                .thenReturn(List.of(rebased));
+
+        engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
+                Duration.ofMinutes(10), 12.5, null));
+
+        // Phase-level check: the .rebased ACTIVE row means the phase is covered;
+        // a second normal-key row must not be created (M1).
+        assertThat(zoneSpecs()).isEmpty();
+    }
+
+    @Test
+    void justLeftToFarUpgradeSkipsTheExcursionThreshold() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // E = 90 m: (a) would demand > 90 m; the upgrade fix is only 70 m out.
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(90), "MEDIUM", "HISTORICAL_REST", 100, Instant.now()));
+        // The JUST_LEFT episode from the previous fix keeps the fence associated.
+        when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+
+        engine.onFix(graded(at(0, 100), at(0, 100), at(0, 150),
+                Duration.ofMinutes(10), 12.5, null));
+
+        // Rule B: already confirmed outside (JUST_LEFT), crossing the buffer
+        // edge upgrades to FAR without re-checking (a) — a large E must not
+        // pin the episode at JUST_LEFT (review R2).
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+        verify(lifecycleService).resolvePhases(eq(10L), eq(200L),
+                eq(List.of(FenceState.JUST_LEFT)));
+    }
+
+    @Test
+    void gradedExitNeedsUsableAccuracy() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // accuracy 150 m: (a) itself fails (120 ≤ 150) → held, no spec at all.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 150, 50));
+        assertThat(specs).isEmpty();
+
+        // accuracy 25 m: between the base threshold and the 100 m grading cap —
+        // (a) passes and the graded clause still opens on the first frame (M2).
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 25, 50));
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
+    void nullRawPreviousFixKeepsTheLegacyBehaviour() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // normal() carries no raw fix: the legacy branch passes — the existing
+        // engine tests all rely on this (review R3).
+        engine.onFix(normal(at(0, 0), at(0, 200), Duration.ofMinutes(10)));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    private record AlertSpecMessageKey(String key) {
+        AlertSpecMessageKey(FenceAlertLifecycleService.AlertSpec spec) {
+            this(spec.messageKey());
+        }
+    }
+
     private FenceAlertContext normalWithRaw(GpsCoordinate previous, GpsCoordinate previousRaw,
                                             GpsCoordinate current, Duration elapsed) {
         Instant previousAt = Instant.parse("2026-12-08T00:00:00Z");
@@ -508,6 +712,24 @@ class ThreeLevelFenceAlertEngineTest {
         return new FenceAlertContext(livestock, FARM, 30L, current, previous,
                 MovementState.NORMAL, MovementState.NORMAL, true, true,
                 previousAt, previousAt.plus(elapsed), "AGENTIC_PLATFORM");
+    }
+
+    /** Graded context: raw previous fix, accuracy and step evidence supplied. */
+    private FenceAlertContext graded(GpsCoordinate previous, GpsCoordinate previousRaw,
+                                     GpsCoordinate current, Duration elapsed,
+                                     double accuracy, Integer stepNumber) {
+        Instant previousAt = Instant.parse("2026-12-08T00:00:00Z");
+        return new FenceAlertContext(livestock, FARM, 30L, current, previous, previousRaw,
+                MovementState.NORMAL, MovementState.NORMAL, true, true,
+                previousAt, previousAt.plus(elapsed), "AGENTIC_PLATFORM",
+                BigDecimal.valueOf(accuracy), stepNumber);
+    }
+
+    /** Specs on the zone fixture (fence 200) — the home boundary legitimately emits its own rows. */
+    private java.util.List<FenceAlertLifecycleService.AlertSpec> zoneSpecs() {
+        return specs.stream()
+                .filter(spec -> spec.fenceId() != null && spec.fenceId() == 200L)
+                .toList();
     }
 
     private FenceAlertLifecycleService.AlertSpec specOnFence(long fenceId) {
