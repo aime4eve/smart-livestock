@@ -99,9 +99,13 @@ WHERE last_telemetry_synced_at IS NOT NULL ORDER BY last_telemetry_synced_at DES
 - 无 `skipping stale GPS log` 异常增长、无行锁等待超时；
 - `GPS ingestion batch complete: succeeded=N, failed=0` 持续、`failed` 累计=0。
 
-## 6. 实际执行的验证（提交时点）
+## 6. 实际执行的验证（实测回填，2026-12-17）
 
 - YAML 解析断言：见 §3（全部通过）。
-- `./scripts/precheck-ci.sh`：结果见本 MR 流水线/描述（推送前本地全量，必须绿）。
-- 部署后 §3 生效判据、§5 两小时窗口统计：**部署后执行，实测结果回填至本文件后续
-  提交与议题/MR 评论**（2 小时窗口内不对 test 做任何部署，避免打断节奏）。
+- `./scripts/precheck-ci.sh`：全绿（后端全量 + flutter analyze + 全量 flutter，"可以 push"）。
+- 部署生效判据：dev/test 容器 env 双键 =30000；启动日志 `[TB] telemetry poll started
+  ... (fixedDelay=30000ms)`；相邻轮实测 30.4 s / 30.2 s。
+- 2 小时窗口统计（15:08:21Z → 17:10Z，559 帧）：**P50=14.0 s、P95=29.0 s、最坏 31.4 s**
+  （目标 P95 ≤ 60 s，通过）；outbox 0；背压/ERROR/批次失败/锁关键字全 0。
+  完整口径与修正说明见 `2026-12-17-sync-cadence-acceptance.md`。
+- 窗口纪律：窗内未对 test 做任何部署。
