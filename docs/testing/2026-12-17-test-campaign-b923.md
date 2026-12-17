@@ -50,7 +50,7 @@
 |---|---|---|---|---|
 | 12511 | 56 | FAR escape 09:32 | **AUTO_RESOLVED** | 真实出栏→回归完整生命周期闭环 ✓ |
 | 12512 | 56 | JUST_LEFT 09:49 | AUTO_RESOLVED | 回归后浅越界自动消解 ✓ |
-| 12508 | 22 | FAR 07:05 | ACTIVE | 已知问题：fence 22 =「v077验证围栏1」（zone/alertOnExit=true），666 常驻点在其外 → 持续 FAR 属语义内行为；对应待办「围栏 22 重画」（工作流记忆）。**今晚 RTK 观察前建议处置**（重画或禁用），避免污染过夜语料 |
+| 12508 | 22 | FAR 07:05 | **已处置（23:19 用户批准禁用）** | fence 22 =「v077验证围栏1」（zone/alertOnExit=true），666 常驻点在其外 → 持续 FAR 属语义内行为；为不污染 RTK 过夜语料，`status='DISABLED'` + 告警 12508 置 AUTO_RESOLVED(resolved_type=FENCE_DISABLED)。**RTK 实验结束后恢复**（status='ACTIVE'，重画另行排期） |
 
 ## 7. RTK 真值验证（2026-12-17 晚，用户安排）
 
