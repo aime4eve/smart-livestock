@@ -50,17 +50,51 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
             };
             if (target != null) {
                 QualityEstimate selected = firstOf(target, deviceId);
-                return selected != null ? selected : defaultFallback(deviceId);
+                return selected != null ? applyEngineUses(selected) : defaultFallback(deviceId);
             }
             log.warn("Unknown smartlivestock.gps-quality.source '{}', using AUTO", configured);
         }
         for (String source : AUTO_PRIORITY) {
             QualityEstimate estimate = firstOf(source, deviceId);
             if (estimate != null) {
-                return estimate;
+                return applyEngineUses(estimate);
             }
         }
         return defaultFallback(deviceId);
+    }
+
+    /**
+     * #141 (user ruling 2026-12-18): the alert engine consumes the layer
+     * selected by {@code smartlivestock.gps-quality.engine-uses} — static
+     * (default), p95 or p50. Applied here so the engine code stays untouched
+     * and persistence keeps every layer separately.
+     */
+    private QualityEstimate applyEngineUses(QualityEstimate estimate) {
+        if (estimate == null) {
+            return null;
+        }
+        String uses = properties.getEngineUses() == null
+                ? "static" : properties.getEngineUses().trim().toLowerCase();
+        switch (uses) {
+            case "static" -> {
+                if (estimate.eStaticM() != null) {
+                    return estimate.withEMeters(estimate.eStaticM());
+                }
+                log.debug("engine-uses=static but no static estimate for source {}, "
+                        + "keeping eMeters as-is", estimate.source());
+            }
+            case "p50" -> {
+                if (estimate.eP50M() != null) {
+                    return estimate.withEMeters(estimate.eP50M());
+                }
+            }
+            case "p95", "" -> {
+                // Passthrough: raw envelope estimate.
+            }
+            default -> log.warn("Unknown smartlivestock.gps-quality.engine-uses '{}', "
+                    + "keeping eMeters as-is", uses);
+        }
+        return estimate;
     }
 
     private QualityEstimate firstOf(String source, Long deviceId) {

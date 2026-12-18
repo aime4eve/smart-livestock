@@ -26,7 +26,11 @@ class HistoricalRestQualityProviderTest {
     private DeviceSignalPort deviceSignalPort;
 
     private HistoricalRestQualityProvider provider() {
-        return new HistoricalRestQualityProvider(deviceSignalPort);
+        return new HistoricalRestQualityProvider(deviceSignalPort, new GpsQualityProperties());
+    }
+
+    private HistoricalRestQualityProvider provider(GpsQualityProperties properties) {
+        return new HistoricalRestQualityProvider(deviceSignalPort, properties);
     }
 
     @Test
@@ -89,6 +93,117 @@ class HistoricalRestQualityProviderTest {
                 .thenReturn(List.of());
 
         assertThat(provider().estimate(7L)).isNull();
+    }
+
+    // ── #141: D1 median aggregation, D2/D3 window spread, static layer ──
+
+    @Test
+    void medianAggregationIgnoresTheWorstContaminatedWindow() {
+        // Two tight windows plus one movement-contaminated window (~28 m):
+        // the old P95-of-P95s returned 28, the median returns the tight scale.
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        frames.addAll(stationaryFrames(6, 0, 100));
+        frames.addAll(stationaryFrames(6, 2 * 3600L, 100));
+        double[] wide = {0.0000, 0.0001, 0.0002, 0.0003, 0.0002, 0.0001};
+        for (int i = 0; i < wide.length; i++) {
+            frames.add(frame(BASE.plusSeconds(4 * 3600L + i * 300L),
+                    28.2400 + wide[i], 112.8400, 100));
+        }
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(5.0);
+    }
+
+    @Test
+    void coarseFixIsRejectedFromTheWindowSpread() {
+        // Five tight frames plus one 200 m coarse fix: the outlier must be
+        // rejected (D3) instead of defining the whole window spread.
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>(stationaryFrames(5, 0, 100));
+        frames.add(frame(BASE.plusSeconds(1500L), 28.2400 + 0.0018, 112.8400, 100));
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(15.0);
+    }
+
+    @Test
+    void nullCoordinateFrameIsDroppedInsteadOfTheWholeWindow() {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>(stationaryFrames(5, 0, 100));
+        frames.add(new DeviceSignalPort.RestFrame(BASE.plusSeconds(1500L),
+                null, BigDecimal.valueOf(112.8400), 100));
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(6);
+    }
+
+    @Test
+    void staticErrorUsesCalibrationPointWhenEnoughNearFrames() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        GpsQualityProperties.StaticCalibrationPoint point =
+                new GpsQualityProperties.StaticCalibrationPoint();
+        point.setLat(28.2400);
+        point.setLng(112.8400);
+        properties.getStaticCalibrationPoints().add(point);
+        properties.setStaticMinFrames(5);
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFrames(6, 0, 100));
+
+        QualityEstimate estimate = provider(properties).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        // Jitter is sub-metre; the [5,50] floor keeps the engine threshold sane.
+        assertThat(estimate.eStaticM()).isEqualByComparingTo("5.00");
+        assertThat(estimate.staticSource()).isEqualTo("CALIBRATION_POINT");
+    }
+
+    @Test
+    void staticErrorFallsBackToTheModelConstant() {
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFrames(6, 0, 100));
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eStaticM()).isEqualByComparingTo("15.00");
+        assertThat(estimate.staticSource()).isEqualTo("MODEL_DEFAULT");
+    }
+
+    @Test
+    void staticErrorIsClampedToTheCeiling() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        GpsQualityProperties.StaticCalibrationPoint point =
+                new GpsQualityProperties.StaticCalibrationPoint();
+        point.setLat(28.2400);
+        point.setLng(112.8400);
+        properties.getStaticCalibrationPoints().add(point);
+        properties.setStaticMinFrames(5);
+        // Frames symmetric ±55 m off the truth point (inside the 100 m
+        // radius, window spread ~55 m stays under the 100 m ceiling): the
+        // point-distance P90 ~55 m must clamp to the 50 m ceiling.
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        double[] offsets = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        for (int i = 0; i < offsets.length; i++) {
+            frames.add(frame(BASE.plusSeconds(i * 300L), 28.2400 + offsets[i], 112.8400, 100));
+        }
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        QualityEstimate estimate = provider(properties).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eStaticM()).isEqualByComparingTo("50.00");
+        assertThat(estimate.staticSource()).isEqualTo("CALIBRATION_POINT");
     }
 
     /** Six frames in one 2 h window, a few metres of jitter around the centre. */

@@ -25,6 +25,74 @@ class AutoDeviceQualityProviderTest {
         };
     }
 
+    // ── #141: engine-uses switch (static default, user ruling 2026-12-18) ──
+
+    private static DeviceQualityProvider layeredStub(
+            String source, BigDecimal eMeters, BigDecimal eP50M, BigDecimal eStaticM) {
+        return new DeviceQualityProvider() {
+            @Override
+            public String source() {
+                return source;
+            }
+
+            @Override
+            public QualityEstimate estimate(Long deviceId) {
+                return new QualityEstimate(eMeters, "MEDIUM", source, 10, Instant.now(),
+                        eP50M, 10, eStaticM, eStaticM == null ? null : "CALIBRATION_POINT");
+            }
+        };
+    }
+
+    @Test
+    void engineUsesStaticOverridesEMeters() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setEngineUses("static");
+        AutoDeviceQualityProvider auto = new AutoDeviceQualityProvider(
+                List.of(layeredStub("HISTORICAL_REST",
+                        BigDecimal.valueOf(40), BigDecimal.valueOf(21),
+                        BigDecimal.valueOf(12))),
+                properties);
+
+        assertThat(auto.estimate(1L).eMeters()).isEqualByComparingTo("12");
+    }
+
+    @Test
+    void engineUsesP50OverridesEMeters() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setEngineUses("p50");
+        AutoDeviceQualityProvider auto = new AutoDeviceQualityProvider(
+                List.of(layeredStub("HISTORICAL_REST",
+                        BigDecimal.valueOf(40), BigDecimal.valueOf(21), null)),
+                properties);
+
+        assertThat(auto.estimate(1L).eMeters()).isEqualByComparingTo("21");
+    }
+
+    @Test
+    void engineUsesP95KeepsTheEnvelopeEstimate() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setEngineUses("p95");
+        AutoDeviceQualityProvider auto = new AutoDeviceQualityProvider(
+                List.of(layeredStub("HISTORICAL_REST",
+                        BigDecimal.valueOf(40), BigDecimal.valueOf(21),
+                        BigDecimal.valueOf(12))),
+                properties);
+
+        assertThat(auto.estimate(1L).eMeters()).isEqualByComparingTo("40");
+    }
+
+    @Test
+    void engineUsesStaticWithoutALayerKeepsTheEnvelope() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setEngineUses("static");
+        AutoDeviceQualityProvider auto = new AutoDeviceQualityProvider(
+                List.of(layeredStub("HISTORICAL_REST",
+                        BigDecimal.valueOf(40), BigDecimal.valueOf(21), null)),
+                properties);
+
+        assertThat(auto.estimate(1L).eMeters()).isEqualByComparingTo("40");
+    }
+
     @Test
     void autoPrefersReportedThenHistoricalThenDefault() {
         AutoDeviceQualityProvider auto = new AutoDeviceQualityProvider(

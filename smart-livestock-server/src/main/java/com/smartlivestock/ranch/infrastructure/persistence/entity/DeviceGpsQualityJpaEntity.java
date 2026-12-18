@@ -25,6 +25,10 @@ public class DeviceGpsQualityJpaEntity {
     @Column(name = "e_p95_m", precision = 8, scale = 2)
     private BigDecimal eP95M;
 
+    /** Static positioning error (#141): calibration-point P90 or model RTK constant. */
+    @jakarta.persistence.Column(name = "e_static_m", precision = 8, scale = 2)
+    private BigDecimal eStaticM;
+
     @Column(name = "confidence", nullable = false, length = 20)
     private String confidence;
 
@@ -67,6 +71,9 @@ public class DeviceGpsQualityJpaEntity {
 
     public BigDecimal getEP95M() { return eP95M; }
     public void setEP95M(BigDecimal eP95M) { this.eP95M = eP95M; }
+
+    public BigDecimal getEStaticM() { return eStaticM; }
+    public void setEStaticM(BigDecimal eStaticM) { this.eStaticM = eStaticM; }
 
     public String getConfidence() { return confidence; }
     public void setConfidence(String confidence) { this.confidence = confidence; }

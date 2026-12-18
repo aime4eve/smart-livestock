@@ -5,13 +5,18 @@ import java.time.Instant;
 
 /**
  * Current per-device GPS quality estimate (issue #78). {@code eP95M} is the
- * value the alert engine uses; {@code eP50M} is display-only.
+ * envelope estimate (median of rest-window P90 spreads since #141); the alert
+ * engine consumes the layer selected by
+ * {@code smartlivestock.gps-quality.engine-uses} (default {@code eStaticM},
+ * the static positioning error — #141 user ruling 2026-12-18);
+ * {@code eP50M} is display-only.
  */
 public class DeviceGpsQuality {
 
     private Long deviceId;
     private BigDecimal eP50M;
     private BigDecimal eP95M;
+    private BigDecimal eStaticM;
     private String confidence;
     private String source;
     private Integer sampleCount = 0;
@@ -30,6 +35,9 @@ public class DeviceGpsQuality {
 
     public BigDecimal getEP95M() { return eP95M; }
     public void setEP95M(BigDecimal eP95M) { this.eP95M = eP95M; }
+
+    public BigDecimal getEStaticM() { return eStaticM; }
+    public void setEStaticM(BigDecimal eStaticM) { this.eStaticM = eStaticM; }
 
     public String getConfidence() { return confidence; }
     public void setConfidence(String confidence) { this.confidence = confidence; }
