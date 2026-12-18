@@ -5,6 +5,8 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,6 +50,14 @@ public class GpsQualityProperties {
     /** Minimum near-point frames before a calibration-point E is trusted. */
     private int staticMinFrames = 20;
 
+    /**
+     * P6 grey-scale switch (#141, spec §5.4/B6, default off): lets the
+     * {@link StaticErrorResolver} use the reported-accuracy static source at
+     * static priority 3. Toggling it only affects the static layer — never
+     * the AUTO envelope chain nor the DEFAULT fallback.
+     */
+    private boolean p6Enabled = false;
+
     /** RTK-surveyed parking spots; a device resting within
      * {@link #CALIBRATION_RADIUS_M} of one calibrates itself (#141). */
     private List<StaticCalibrationPoint> staticCalibrationPoints = new ArrayList<>();
@@ -57,6 +67,17 @@ public class GpsQualityProperties {
     static final double STATIC_MAX_METERS = 50.0;
     /** Near-point cut for calibration frames (#141 two-step experiment). */
     static final double CALIBRATION_RADIUS_M = 100.0;
+
+    /** Clamps a static candidate into [5, 50] m, two decimals HALF_UP. */
+    static BigDecimal clampStatic(double meters) {
+        return clampStatic(BigDecimal.valueOf(meters));
+    }
+
+    static BigDecimal clampStatic(BigDecimal meters) {
+        return meters.max(BigDecimal.valueOf(STATIC_MIN_METERS))
+                .min(BigDecimal.valueOf(STATIC_MAX_METERS))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
 
     @Getter
     @Setter

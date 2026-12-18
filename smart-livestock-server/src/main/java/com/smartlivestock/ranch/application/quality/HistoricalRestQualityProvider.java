@@ -33,12 +33,12 @@ import java.util.Objects;
  * now the MEDIAN of per-window spreads (D1) with window spreads at P90 (D2)
  * plus outlier rejection (D3) — the old P95-of-P95s let a handful of
  * movement-contaminated windows set the whole device E (measured 93.94 m vs
- * 39.5 m median vs 9.9 m RTK truth for device 307). A separate static
- * positioning error {@code eStaticM} is derived from RTK-surveyed calibration
- * points when the device has enough near-point frames, else from the
- * model-level RTK constant (user ruling 2026-12-18: the alert engine consumes
- * the static layer). {@link #candidates()} keeps the legacy P95 semantics for
- * the stationary-confirmation consumer (review B1).</p>
+ * 39.5 m median vs 9.9 m RTK truth for device 307). The separate static
+ * positioning error {@code eStaticM} is resolved by the
+ * {@link StaticErrorResolver} (single authority, spec §5.6) — the already
+ * loaded rest frames are handed over so the CALIBRATION_POINT source does
+ * not re-query them. {@link #candidates()} keeps the legacy P95 semantics
+ * for the stationary-confirmation consumer (review B1).</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -60,7 +60,7 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
     static final double OUTLIER_BOUND_M = 150.0;
 
     private final DeviceSignalPort deviceSignalPort;
-    private final GpsQualityProperties properties;
+    private final StaticErrorResolver staticErrorResolver;
 
     @Override
     public String source() {
@@ -109,7 +109,11 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         double eP95 = percentile(windowSpreads, 0.5);
         double eP50 = percentile(windowP50s, 0.5);
         String confidence = confidence(frames.size(), qualifyingFrames);
-        StaticEstimate staticEstimate = staticEstimate(frames);
+        // #141 Task 5: the static layer comes from the single-authority
+        // resolver chain (SESSION > POINT > P6 > MODEL), so a COMPLETED
+        // calibration session beats this provider's own near-point estimate.
+        StaticErrorResolver.StaticEstimation staticEstimation =
+                staticErrorResolver.resolve(deviceId, frames);
         return new QualityEstimate(
                 BigDecimal.valueOf(eP95).setScale(2, RoundingMode.HALF_UP),
                 confidence,
@@ -118,8 +122,8 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
                 now,
                 BigDecimal.valueOf(eP50).setScale(2, RoundingMode.HALF_UP),
                 qualifyingFrames,
-                staticEstimate.eStaticM(),
-                staticEstimate.source());
+                staticEstimation.eStaticM(),
+                staticEstimation.source());
     }
 
     /** Backend-generated windows eligible for stationary confirmation (P5-T2). */
@@ -214,89 +218,6 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         return new WindowSpread(
                 percentile(distances, ESTIMATE_WINDOW_PERCENTILE),
                 percentile(distances, 0.5));
-    }
-
-    // ── #141 static positioning error ────────────────────────────────────
-
-    record StaticEstimate(BigDecimal eStaticM, String source) {}
-
-    /**
-     * Static positioning error (#141, user ruling 2026-12-18): when the
-     * device has enough rest frames within {@code CALIBRATION_RADIUS_M} of a
-     * configured RTK-surveyed point, E_static is the median per-window P90 of
-     * the distance-to-truth (parking/charging becomes free per-device
-     * calibration); otherwise the model-level RTK constant applies. Clamped
-     * into [5, 50] m.
-     */
-    StaticEstimate staticEstimate(List<DeviceSignalPort.RestFrame> frames) {
-        List<GpsQualityProperties.StaticCalibrationPoint> points =
-                properties.getStaticCalibrationPoints();
-        if (points != null && !points.isEmpty()) {
-            Map<Long, List<DeviceSignalPort.RestFrame>> windows = new HashMap<>();
-            int nearFrames = 0;
-            for (DeviceSignalPort.RestFrame frame : frames) {
-                if (frame.latitude() == null || frame.longitude() == null) {
-                    continue;
-                }
-                GpsQualityProperties.StaticCalibrationPoint point = nearestPoint(frame, points);
-                if (point == null || MovementPhysics.haversineMeters(
-                        frame.latitude().doubleValue(), frame.longitude().doubleValue(),
-                        point.getLat(), point.getLng())
-                        > GpsQualityProperties.CALIBRATION_RADIUS_M) {
-                    continue;
-                }
-                long bucket = frame.reportTime().getEpochSecond() / WINDOW.getSeconds();
-                windows.computeIfAbsent(bucket, key -> new ArrayList<>()).add(frame);
-                nearFrames++;
-            }
-            if (nearFrames >= properties.getStaticMinFrames()) {
-                List<Double> windowP90s = new ArrayList<>();
-                for (List<DeviceSignalPort.RestFrame> window : windows.values()) {
-                    if (window.size() < MIN_FRAMES_PER_WINDOW) {
-                        continue;
-                    }
-                    GpsQualityProperties.StaticCalibrationPoint point =
-                            nearestPoint(window.get(0), points);
-                    List<Double> distances = new ArrayList<>(window.size());
-                    for (DeviceSignalPort.RestFrame frame : window) {
-                        distances.add(MovementPhysics.haversineMeters(
-                                frame.latitude().doubleValue(), frame.longitude().doubleValue(),
-                                point.getLat(), point.getLng()));
-                    }
-                    windowP90s.add(percentile(distances, ESTIMATE_WINDOW_PERCENTILE));
-                }
-                if (!windowP90s.isEmpty()) {
-                    return new StaticEstimate(
-                            clampStatic(percentile(windowP90s, 0.5)),
-                            "CALIBRATION_POINT");
-                }
-            }
-        }
-        return new StaticEstimate(
-                clampStatic(properties.getStaticModelMeters()), "MODEL_DEFAULT");
-    }
-
-    private static GpsQualityProperties.StaticCalibrationPoint nearestPoint(
-            DeviceSignalPort.RestFrame frame,
-            List<GpsQualityProperties.StaticCalibrationPoint> points) {
-        GpsQualityProperties.StaticCalibrationPoint nearest = null;
-        double best = Double.MAX_VALUE;
-        for (GpsQualityProperties.StaticCalibrationPoint point : points) {
-            double distance = MovementPhysics.haversineMeters(
-                    frame.latitude().doubleValue(), frame.longitude().doubleValue(),
-                    point.getLat(), point.getLng());
-            if (distance < best) {
-                best = distance;
-                nearest = point;
-            }
-        }
-        return nearest;
-    }
-
-    private static BigDecimal clampStatic(double meters) {
-        double clamped = Math.max(GpsQualityProperties.STATIC_MIN_METERS,
-                Math.min(GpsQualityProperties.STATIC_MAX_METERS, meters));
-        return BigDecimal.valueOf(clamped).setScale(2, RoundingMode.HALF_UP);
     }
 
     // ── shared helpers ────────────────────────────────────────────────────

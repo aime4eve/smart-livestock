@@ -1,20 +1,25 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
 /** Issue #78 D5-1: historical rest-window GPS error estimation. */
 @ExtendWith(MockitoExtension.class)
@@ -25,12 +30,28 @@ class HistoricalRestQualityProviderTest {
     @Mock
     private DeviceSignalPort deviceSignalPort;
 
+    @Mock
+    private DeviceCalibrationSessionRepository calibrationSessionRepository;
+
+    @Mock
+    private ReportedAccuracyStaticSource reportedAccuracySource;
+
     private HistoricalRestQualityProvider provider() {
-        return new HistoricalRestQualityProvider(deviceSignalPort, new GpsQualityProperties());
+        return provider(new GpsQualityProperties());
     }
 
+    /**
+     * #141 Task 5: the provider resolves the static layer through the real
+     * resolver chain — the session repository is mocked (no session by
+     * default), the point source shares the provider's frames.
+     */
     private HistoricalRestQualityProvider provider(GpsQualityProperties properties) {
-        return new HistoricalRestQualityProvider(deviceSignalPort, properties);
+        StaticErrorResolver resolver = new StaticErrorResolver(
+                calibrationSessionRepository,
+                new CalibrationPointStaticSource(deviceSignalPort, properties),
+                reportedAccuracySource,
+                properties);
+        return new HistoricalRestQualityProvider(deviceSignalPort, resolver);
     }
 
     @Test
@@ -204,6 +225,37 @@ class HistoricalRestQualityProviderTest {
         assertThat(estimate).isNotNull();
         assertThat(estimate.eStaticM()).isEqualByComparingTo("50.00");
         assertThat(estimate.staticSource()).isEqualTo("CALIBRATION_POINT");
+    }
+
+    /**
+     * #141 Task 5: a COMPLETED calibration session inside the rolling 30
+     * days wins over the near-point estimate this provider could compute
+     * from the very same frames (explicit beats passive, spec §5.6).
+     */
+    @Test
+    void staticErrorPrefersASessionOverTheNearPointEstimate() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        GpsQualityProperties.StaticCalibrationPoint point =
+                new GpsQualityProperties.StaticCalibrationPoint();
+        point.setLat(28.2400);
+        point.setLng(112.8400);
+        properties.getStaticCalibrationPoints().add(point);
+        properties.setStaticMinFrames(5);
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFrames(6, 0, 100));
+        DeviceCalibrationSession session = new DeviceCalibrationSession();
+        session.setDeviceId(7L);
+        session.setStatus("COMPLETED");
+        session.setEndedAt(Instant.now().minus(Duration.ofDays(1)));
+        session.setEP90M(BigDecimal.valueOf(8.5));
+        when(calibrationSessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+                7L, "COMPLETED")).thenReturn(Optional.of(session));
+
+        QualityEstimate estimate = provider(properties).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eStaticM()).isEqualByComparingTo("8.50");
+        assertThat(estimate.staticSource()).isEqualTo("CALIBRATION_SESSION");
     }
 
     /** Six frames in one 2 h window, a few metres of jitter around the centre. */
