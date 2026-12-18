@@ -50,6 +50,13 @@ public class JpaDeviceCalibrationSessionRepositoryImpl implements DeviceCalibrat
     }
 
     @Override
+    public Optional<DeviceCalibrationSession> findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+            Long deviceId, String status) {
+        return springDataRepo.findTopByDeviceIdAndStatusOrderByStartedAtDesc(deviceId, status)
+                .map(DeviceCalibrationSessionMapper::toDomain);
+    }
+
+    @Override
     public List<DeviceCalibrationSession> findByDeviceIdOrderByStartedAtDesc(Long deviceId, int limit) {
         PageRequest pageable = PageRequest.of(
                 0, Math.max(1, limit), Sort.by(Sort.Direction.DESC, "startedAt"));

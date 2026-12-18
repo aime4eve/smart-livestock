@@ -1,0 +1,363 @@
+package com.smartlivestock.ranch.application.quality;
+
+import com.smartlivestock.ranch.application.dto.CalibrationSessionDto;
+import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
+import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
+import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
+import com.smartlivestock.shared.common.ApiException;
+import com.smartlivestock.shared.common.ErrorCode;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * Issue #141 Task 7: calibration session lifecycle — create gate, lazy TTL /
+ * left-anchor rulings, finish completeness and the synchronous recompute.
+ */
+@ExtendWith(MockitoExtension.class)
+class CalibrationSessionServiceTest {
+
+    private static final Long SESSION_ID = 99L;
+    private static final Long DEVICE_ID = 7L;
+    private static final Long FARM_ID = 5L;
+    /** Anchor: (30.0, 120.0). 0.0002 deg lat ≈ 22 m; 0.0005 deg ≈ 56 m. */
+    private static final double ANCHOR_LAT = 30.0;
+    private static final double ANCHOR_LNG = 120.0;
+
+    @Mock
+    private DeviceCalibrationSessionRepository sessionRepository;
+    @Mock
+    private IoTQueryPort iotQueryPort;
+    @Mock
+    private DeviceGpsQualityRecomputeService recomputeService;
+
+    // ── create ────────────────────────────────────────────────────────────
+
+    @Test
+    void create_happyPath_persistsInProgressRancherSession() {
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.of("ACTIVE"));
+        when(iotQueryPort.findActiveInstallation(DEVICE_ID))
+                .thenReturn(Optional.of(new InstallationInfo(1L, DEVICE_ID, 3L)));
+        when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS")).thenReturn(Optional.empty());
+        when(sessionRepository.save(any())).thenAnswer(inv -> {
+            DeviceCalibrationSession saved = inv.getArgument(0);
+            saved.setId(SESSION_ID);
+            return saved;
+        });
+
+        CalibrationSessionDto dto = service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L);
+
+        assertThat(dto.id()).isEqualTo(SESSION_ID);
+        assertThat(dto.status()).isEqualTo("IN_PROGRESS");
+        assertThat(dto.source()).isEqualTo("RANCHER_SESSION");
+        assertThat(dto.farmId()).isEqualTo(FARM_ID);
+        assertThat(dto.frameCount()).isZero();
+        verify(sessionRepository).save(any(DeviceCalibrationSession.class));
+    }
+
+    @Test
+    void create_deviceNotActive_rejectedWith409Code() {
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.of("DISABLED"));
+
+        assertThatThrownBy(() -> service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.DEVICE_NOT_ACTIVE);
+                    assertThat(ex.getMessage()).isEqualTo("error.calibrationDeviceInvalid");
+                });
+        verify(sessionRepository, never()).save(any());
+    }
+
+    @Test
+    void create_deviceWithoutInstallation_rejected() {
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.of("ACTIVE"));
+        when(iotQueryPort.findActiveInstallation(DEVICE_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("error.calibrationDeviceInvalid");
+        verify(sessionRepository, never()).save(any());
+    }
+
+    @Test
+    void create_duplicateInProgress_conflict() {
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.of("ACTIVE"));
+        when(iotQueryPort.findActiveInstallation(DEVICE_ID))
+                .thenReturn(Optional.of(new InstallationInfo(1L, DEVICE_ID, 3L)));
+        when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS"))
+                .thenReturn(Optional.of(session(Instant.now().minusSeconds(60))));
+
+        assertThatThrownBy(() -> service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT);
+                    assertThat(ex.getMessage()).isEqualTo("error.calibrationSessionConflict");
+                });
+        verify(sessionRepository, never()).save(any());
+    }
+
+    // ── getDetail ─────────────────────────────────────────────────────────
+
+    @Test
+    void getDetail_inProgress_returnsLiveStatisticsWithoutPersisting() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(21, 0.0002, 0.0, startedAt));
+
+        CalibrationSessionDto dto = service().getDetail(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("IN_PROGRESS");
+        assertThat(dto.frameCount()).isEqualTo(21);
+        // 0.0002 deg latitude ≈ 22 m from the anchor.
+        assertThat(dto.basisLat()).isEqualByComparingTo(BigDecimal.valueOf(30.0002));
+        assertThat(dto.anchorDistanceM()).isBetween(20.0, 25.0);
+        // Identical frames → zero raw spread.
+        assertThat(dto.scatterP90M()).isCloseTo(0.0, org.assertj.core.data.Offset.offset(0.5));
+        verify(sessionRepository, never()).save(any());
+    }
+
+    @Test
+    void getDetail_medianBeyondAnchorRadius_autoAbandonsWithLeftAnchorRadius() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        // 0.0005 deg ≈ 56 m: collected (≤ 100 m) but median beyond the 50 m gauge.
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(21, 0.0005, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().getDetail(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("ABANDONED");
+        assertThat(dto.abortReason()).isEqualTo("LEFT_ANCHOR_RADIUS");
+        assertThat(dto.endedAt()).isNotNull();
+        assertThat(dto.frameCount()).isEqualTo(21);
+        org.mockito.ArgumentCaptor<DeviceCalibrationSession> captor =
+                org.mockito.ArgumentCaptor.forClass(DeviceCalibrationSession.class);
+        verify(sessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo("ABANDONED");
+        assertThat(captor.getValue().getAbortReason()).isEqualTo("LEFT_ANCHOR_RADIUS");
+    }
+
+    @Test
+    void getDetail_ttlExpired_lazyAbandonWithSessionTimeout() {
+        Instant startedAt = Instant.now().minusSeconds(25 * 3600);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().getDetail(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("ABANDONED");
+        assertThat(dto.abortReason()).isEqualTo("SESSION_TIMEOUT");
+        verify(iotQueryPort, never()).findTrackPoints(any(), any(), any());
+        verify(sessionRepository).save(any(DeviceCalibrationSession.class));
+    }
+
+    @Test
+    void getDetail_unknownOrForeignSession_notFound() {
+        DeviceCalibrationSession foreign = session(Instant.now());
+        foreign.setFarmId(6L);
+        when(sessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(foreign));
+
+        assertThatThrownBy(() -> service().getDetail(FARM_ID, SESSION_ID))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("error.calibrationSessionNotFound");
+
+        // Unknown id → same answer (no existence leak); the 404 lookup hits
+        // Mockito's default empty Optional, no extra stubbing needed.
+        assertThatThrownBy(() -> service().getDetail(FARM_ID, 404L))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    // ── finish ────────────────────────────────────────────────────────────
+
+    @Test
+    void finish_enoughFrames_completesClampsP90AndRecomputesSynchronously() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        // Identical frames: raw spread 0 → clamped to the 5 m floor.
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(21, 0.0002, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().finish(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("COMPLETED");
+        assertThat(dto.frameCount()).isEqualTo(21);
+        assertThat(dto.basisLat()).isEqualByComparingTo(BigDecimal.valueOf(30.0002));
+        // Clamp floor: raw P90 0 → 5.00.
+        assertThat(dto.eP90M()).isEqualByComparingTo(BigDecimal.valueOf(5.00));
+        assertThat(dto.endedAt()).isNotNull();
+        assertThat(dto.abortReason()).isNull();
+        org.mockito.ArgumentCaptor<DeviceCalibrationSession> captor =
+                org.mockito.ArgumentCaptor.forClass(DeviceCalibrationSession.class);
+        verify(sessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getEP90M()).isEqualByComparingTo(BigDecimal.valueOf(5.00));
+        // §5.6 single authority: synchronous recompute, same call frame.
+        verify(recomputeService).recompute(DEVICE_ID);
+    }
+
+    @Test
+    void finish_notEnoughFrames_insufficientWithoutRecompute() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(19, 0.0002, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().finish(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("INSUFFICIENT");
+        assertThat(dto.abortReason()).isEqualTo("FRAMES_INSUFFICIENT");
+        assertThat(dto.eP90M()).isNull();
+        assertThat(dto.frameCount()).isEqualTo(19);
+        verify(recomputeService, never()).recompute(any());
+    }
+
+    @Test
+    void finish_leftAnchorRadius_beforeFinish_conflict409() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(21, 0.0005, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThatThrownBy(() -> service().finish(FARM_ID, SESSION_ID))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT);
+                    assertThat(ex.getMessage()).isEqualTo("error.calibrationSessionNotFinishable");
+                });
+        // The lazy ruling fired first: the row is ABANDONED, never COMPLETED.
+        org.mockito.ArgumentCaptor<DeviceCalibrationSession> captor =
+                org.mockito.ArgumentCaptor.forClass(DeviceCalibrationSession.class);
+        verify(sessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getAbortReason()).isEqualTo("LEFT_ANCHOR_RADIUS");
+        verify(recomputeService, never()).recompute(any());
+    }
+
+    @Test
+    void finish_alreadyTerminalSession_conflict409() {
+        DeviceCalibrationSession abandoned = session(Instant.now().minusSeconds(60));
+        abandoned.setStatus("ABANDONED");
+        abandoned.setAbortReason("MANUAL");
+        when(sessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(abandoned));
+
+        assertThatThrownBy(() -> service().finish(FARM_ID, SESSION_ID))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT);
+                    assertThat(ex.getMessage()).isEqualTo("error.calibrationSessionNotFinishable");
+                });
+        verifyNoInteractions(recomputeService);
+        verify(sessionRepository, never()).save(any());
+    }
+
+    // ── abandon ───────────────────────────────────────────────────────────
+
+    @Test
+    void abandon_inProgress_marksManualWithLiveFrameCount() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(21, 0.0002, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().abandon(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("ABANDONED");
+        assertThat(dto.abortReason()).isEqualTo("MANUAL");
+        assertThat(dto.endedAt()).isNotNull();
+        assertThat(dto.frameCount()).isEqualTo(21);
+        verify(recomputeService, never()).recompute(any());
+    }
+
+    @Test
+    void abandon_afterTtlExpired_keepsSessionTimeoutReason() {
+        DeviceCalibrationSession stale = session(Instant.now().minusSeconds(25 * 3600));
+        when(sessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(stale));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().abandon(FARM_ID, SESSION_ID);
+
+        // Lazy TTL ruling wins over MANUAL: the row never claimed fresh frames.
+        assertThat(dto.abortReason()).isEqualTo("SESSION_TIMEOUT");
+        verify(sessionRepository).save(any(DeviceCalibrationSession.class));
+    }
+
+    // ── helpers ───────────────────────────────────────────────────────────
+
+    private CalibrationSessionService service() {
+        return new CalibrationSessionService(
+                sessionRepository, iotQueryPort, new GpsQualityProperties(), recomputeService);
+    }
+
+    /** IN_PROGRESS session anchored at (30, 120) belonging to the test farm. */
+    private static DeviceCalibrationSession session(Instant startedAt) {
+        DeviceCalibrationSession session = new DeviceCalibrationSession();
+        session.setId(SESSION_ID);
+        session.setDeviceId(DEVICE_ID);
+        session.setFarmId(FARM_ID);
+        session.setAnchorLat(BigDecimal.valueOf(ANCHOR_LAT));
+        session.setAnchorLng(BigDecimal.valueOf(ANCHOR_LNG));
+        session.setStartedAt(startedAt);
+        session.setStatus("IN_PROGRESS");
+        session.setFrameCount(0);
+        session.setSource("RANCHER_SESSION");
+        session.setCreatedAt(startedAt);
+        return session;
+    }
+
+    /**
+     * {@code count} identical frames offset from the anchor. Identical
+     * coordinates keep the median and the spread deterministic.
+     */
+    private static List<TrackDraftPoint> frames(int count, double latOffset,
+                                                double lngOffset, Instant from) {
+        List<TrackDraftPoint> points = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            points.add(new TrackDraftPoint(
+                    BigDecimal.valueOf(ANCHOR_LAT + latOffset),
+                    BigDecimal.valueOf(ANCHOR_LNG + lngOffset),
+                    null,
+                    from.plusSeconds(i * 60L)));
+        }
+        return points;
+    }
+}

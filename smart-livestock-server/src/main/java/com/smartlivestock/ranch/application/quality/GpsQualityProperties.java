@@ -58,6 +58,14 @@ public class GpsQualityProperties {
      */
     private boolean p6Enabled = false;
 
+    /**
+     * In-progress calibration sessions older than this are lazily marked
+     * ABANDONED / SESSION_TIMEOUT on the next read or finish (#141 Task 7,
+     * spec §3 B5 — no dedicated scheduler; merged into this class instead of
+     * a second properties bean per review note).
+     */
+    private int sessionTimeoutHours = 24;
+
     /** RTK-surveyed parking spots; a device resting within
      * {@link #CALIBRATION_RADIUS_M} of one calibrates itself (#141). */
     private List<StaticCalibrationPoint> staticCalibrationPoints = new ArrayList<>();

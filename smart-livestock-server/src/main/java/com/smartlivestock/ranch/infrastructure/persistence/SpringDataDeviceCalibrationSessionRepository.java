@@ -20,6 +20,10 @@ public interface SpringDataDeviceCalibrationSessionRepository
     Optional<DeviceCalibrationSessionJpaEntity> findTopByDeviceIdAndStatusOrderByEndedAtDesc(
             Long deviceId, String status);
 
+    /** Most recent session by started_at (IN_PROGRESS rows carry no ended_at). */
+    Optional<DeviceCalibrationSessionJpaEntity> findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+            Long deviceId, String status);
+
     /** One device's session history; sort and page size come from the pageable. */
     Page<DeviceCalibrationSessionJpaEntity> findByDeviceId(Long deviceId, Pageable pageable);
 }

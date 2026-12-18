@@ -115,4 +115,19 @@ public interface IoTQueryPort {
      * @return points ordered by device, unknown livestock returns empty list
      */
     List<TrackDraftPoint> findGpsPointsByLivestockId(Long livestockId, Instant from, Instant to);
+
+    /**
+     * Lifecycle status name of one device ("ACTIVE", "DISABLED", ...) —
+     * the calibration session create gate (#141 Task 7) rejects devices
+     * that are not ACTIVE. Empty when the device does not exist.
+     */
+    Optional<String> findDeviceLifecycleStatus(Long deviceId);
+
+    /**
+     * Raw gps_logs points of one device inside [from, to] — the calibration
+     * session live statistics read the window directly instead of keeping a
+     * per-frame session table (#141 Task 7, consumer untouched). Frames with
+     * null coordinates are returned as-is; the caller filters them.
+     */
+    List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to);
 }

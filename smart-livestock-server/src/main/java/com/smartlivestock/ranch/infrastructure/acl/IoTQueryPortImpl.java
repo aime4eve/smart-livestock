@@ -324,6 +324,25 @@ public class IoTQueryPortImpl implements IoTQueryPort {
         return points;
     }
 
+    @Override
+    public Optional<String> findDeviceLifecycleStatus(Long deviceId) {
+        if (deviceId == null) {
+            return Optional.empty();
+        }
+        return deviceRepository.findById(deviceId)
+                .map(device -> device.getStatus() != null ? device.getStatus().name() : null);
+    }
+
+    @Override
+    public List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to) {
+        if (deviceId == null || from == null || to == null) {
+            return List.of();
+        }
+        return gpsLogRepository.findByDeviceIdAndRecordedAtBetween(deviceId, from, to).stream()
+                .map(IoTQueryPortImpl::toTrackDraftPoint)
+                .toList();
+    }
+
     private static TrackDraftPoint toTrackDraftPoint(GpsLog log) {
         return new TrackDraftPoint(
                 log.getLatitude(),
