@@ -35,7 +35,7 @@ class DeviceGpsQualityRecomputeServiceTest {
     void persistsHistoricalEstimateForDevicesWithRestWindows() {
         when(historicalProvider.estimate(7L)).thenReturn(new QualityEstimate(
                 BigDecimal.valueOf(12.5), "MEDIUM", "HISTORICAL_REST", 80, Instant.now(),
-                BigDecimal.valueOf(8.0), 40));
+                BigDecimal.valueOf(8.0), 40, BigDecimal.valueOf(9.9), "CALIBRATION_POINT"));
         lenient().when(qualityRepository.save(any(DeviceGpsQuality.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -48,6 +48,8 @@ class DeviceGpsQualityRecomputeServiceTest {
         assertThat(quality.getConfidence()).isEqualTo("MEDIUM");
         assertThat(quality.getSampleCount()).isEqualTo(80);
         assertThat(quality.getRestSampleCount()).isEqualTo(40);
+        assertThat(quality.getEStaticM()).isEqualByComparingTo("9.9");
+        assertThat(quality.getDetails()).contains("CALIBRATION_POINT");
         assertThat(quality.getWindowStart()).isBefore(quality.getWindowEnd());
     }
 

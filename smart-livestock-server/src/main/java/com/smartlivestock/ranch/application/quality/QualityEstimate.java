@@ -7,6 +7,14 @@ import java.time.Instant;
  * One device-quality estimate (issue #78). {@code source} is the
  * {@code device_gps_quality.source} value: REPORTED_ACCURACY, HISTORICAL_REST
  * or DEFAULT. {@code confidence} is HIGH / MEDIUM / LOW / UNCALIBRATED.
+ *
+ * <p>#141 (2026-12-18): {@code eStaticM} is the device's static positioning
+ * error — per-device when a calibration point has enough near-point frames
+ * ({@code staticSource=CALIBRATION_POINT}), else the model-level RTK constant
+ * ({@code MODEL_DEFAULT}). The alert engine consumes the layer selected by
+ * {@code smartlivestock.gps-quality.engine-uses} (default static, user
+ * ruling); {@link #eMeters()} stays the raw envelope estimate so persistence
+ * keeps all layers separately.</p>
  */
 public record QualityEstimate(
         BigDecimal eMeters,
@@ -17,17 +25,34 @@ public record QualityEstimate(
         /** Display-only median; null when the provider has no p50. */
         BigDecimal eP50M,
         /** Frames inside qualifying rest windows; 0 when not applicable. */
-        Integer restSampleCount
+        Integer restSampleCount,
+        /** Static positioning error (#141); null when not estimated. */
+        BigDecimal eStaticM,
+        /** CALIBRATION_POINT / MODEL_DEFAULT / null (no static estimate). */
+        String staticSource
 ) {
 
     /** Compatibility constructor for providers that only estimate p95. */
     public QualityEstimate(BigDecimal eMeters, String confidence, String source,
                            Integer sampleCount, Instant updatedAt) {
-        this(eMeters, confidence, source, sampleCount, updatedAt, null, 0);
+        this(eMeters, confidence, source, sampleCount, updatedAt, null, 0, null, null);
     }
 
     public QualityEstimate(BigDecimal eMeters, String confidence, String source,
                            Integer sampleCount, Instant updatedAt, BigDecimal eP50M) {
-        this(eMeters, confidence, source, sampleCount, updatedAt, eP50M, 0);
+        this(eMeters, confidence, source, sampleCount, updatedAt, eP50M, 0, null, null);
+    }
+
+    public QualityEstimate(BigDecimal eMeters, String confidence, String source,
+                           Integer sampleCount, Instant updatedAt,
+                           BigDecimal eP50M, Integer restSampleCount) {
+        this(eMeters, confidence, source, sampleCount, updatedAt,
+                eP50M, restSampleCount, null, null);
+    }
+
+    /** Copy with a different engine-facing eMeters (#141 engine-uses switch). */
+    public QualityEstimate withEMeters(BigDecimal overridden) {
+        return new QualityEstimate(overridden, confidence, source, sampleCount,
+                updatedAt, eP50M, restSampleCount, eStaticM, staticSource);
     }
 }

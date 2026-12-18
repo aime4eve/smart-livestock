@@ -13,6 +13,7 @@ public final class DeviceGpsQualityMapper {
         jpa.setDeviceId(quality.getDeviceId());
         jpa.setEP50M(quality.getEP50M());
         jpa.setEP95M(quality.getEP95M());
+        jpa.setEStaticM(quality.getEStaticM());
         jpa.setConfidence(quality.getConfidence());
         jpa.setSource(quality.getSource());
         jpa.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -28,6 +29,7 @@ public final class DeviceGpsQualityMapper {
     public static void updateEntity(DeviceGpsQualityJpaEntity existing, DeviceGpsQuality quality) {
         existing.setEP50M(quality.getEP50M());
         existing.setEP95M(quality.getEP95M());
+        existing.setEStaticM(quality.getEStaticM());
         existing.setConfidence(quality.getConfidence());
         existing.setSource(quality.getSource());
         existing.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -44,6 +46,7 @@ public final class DeviceGpsQualityMapper {
         quality.setDeviceId(jpa.getDeviceId());
         quality.setEP50M(jpa.getEP50M());
         quality.setEP95M(jpa.getEP95M());
+        quality.setEStaticM(jpa.getEStaticM());
         quality.setConfidence(jpa.getConfidence());
         quality.setSource(jpa.getSource());
         quality.setSampleCount(jpa.getSampleCount());

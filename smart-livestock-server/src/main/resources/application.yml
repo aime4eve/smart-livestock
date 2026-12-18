@@ -176,6 +176,21 @@ smartlivestock:
   # -> HISTORICAL_REST -> DEFAULT. P6 not delivered is normal.
   gps-quality:
     source: ${GPS_QUALITY_SOURCE:AUTO}
+    # Which layer the alert engine consumes (#141, user ruling 2026-12-18):
+    # static (default) | p95 | p50.
+    engine-uses: ${GPS_QUALITY_ENGINE_USES:static}
+    # Model-level static positioning error in meters (RTK sampling of two
+    # units: 9.9 / 14.6 m P95 — #141). Used when no calibration-point frames.
+    static-model-meters: ${GPS_QUALITY_STATIC_MODEL_METERS:15}
+    # Minimum near-point rest frames before a calibration-point E is trusted.
+    static-min-frames: ${GPS_QUALITY_STATIC_MIN_FRAMES:20}
+    # RTK-surveyed parking spots (11F points 34/35, 2026-12-17 campaign).
+    # Devices parked/charged within 100 m of one self-calibrate (#141).
+    static-calibration-points:
+      - lat: ${GPS_QUALITY_CAL_POINT1_LAT:28.2465840}
+        lng: ${GPS_QUALITY_CAL_POINT1_LNG:112.8512110}
+      - lat: ${GPS_QUALITY_CAL_POINT2_LAT:28.2465950}
+        lng: ${GPS_QUALITY_CAL_POINT2_LNG:112.8512200}
     # Daily per-device quality roll (P3-T2); overridable for test/ops.
     recompute-cron: "${GPS_QUALITY_RECOMPUTE_CRON:0 20 3 * * *}"
   gps:
