@@ -495,9 +495,10 @@ class ThreeLevelFenceAlertEngineTest {
 
     // ── fixtures ────────────────────────────────────────────────────────
 
-    // ── exit-alert grading (design 2026-12-16 §3, v3) ────────────────────
-    // Fixture: E = 10 m (setUp stub), so (a) threshold = max(10, E, accuracy)
-    // and graded distance = max(2E, 30) = 30 m. Big zone = 160×160 m: centre
+    // ── exit-alert grading (design 2026-12-16 §3, v3 + spec §2 evolution) ──
+    // Fixture: E = 10 m (setUp stub), so (a) threshold =
+    // max(10, E, min(accuracy, 100)) × hdopFactor (1.0 at null hdop) and the
+    // graded distance = max(2E, 30) = 30 m. Big zone = 160×160 m: centre
     // is SAFE (80 m from every edge), buffer 50 m → edge at 80, FAR beyond 130.
 
     @Test
@@ -536,9 +537,11 @@ class ThreeLevelFenceAlertEngineTest {
         Fence zone = zone(200L, 160, 160, true);
         when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
 
-        // Frame 1: no step evidence, previous raw inside → held, EXIT_HELD written.
+        // Frame 1: no motion evidence at all — no step count, and the 200 m in
+        // 45 min interval (0.07 m/s, and out of the 5–30 min speed-evidence
+        // window) yields no speed evidence either → held, EXIT_HELD written.
         engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
-                Duration.ofMinutes(10), 12.5, null));
+                Duration.ofMinutes(45), 12.5, null));
         assertThat(zoneSpecs()).isEmpty();
         verify(flaRepo, times(1)).upsertExitHeld(FARM, 200L, 10L);
 
@@ -667,7 +670,9 @@ class ThreeLevelFenceAlertEngineTest {
         Fence zone = zone(200L, 160, 160, true);
         when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
 
-        // accuracy 150 m: (a) itself fails (120 ≤ 150) → held, no spec at all.
+        // accuracy 150 m: 〔B3〕the (a) participation value caps at 100 m so
+        // (a) now passes (120 > 100), but the fast-path admission still
+        // rejects accuracy > 100 when no HDOP is reported → held, no spec.
         engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
                 Duration.ofMinutes(10), 150, 50));
         assertThat(specs).isEmpty();
@@ -688,6 +693,212 @@ class ThreeLevelFenceAlertEngineTest {
         // normal() carries no raw fix: the legacy branch passes — the existing
         // engine tests all rely on this (review R3).
         engine.onFix(normal(at(0, 0), at(0, 200), Duration.ofMinutes(10)));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    // ── frame gate / threshold evolution (spec §2, #141 Task 6) ──────────
+
+    @Test
+    void poorGeometryFrameIsSkippedWithoutAnyEvaluation() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // The identical frame without hdop opens FAR on the first pass
+        // (gradedFirstExitOpensOnTheFirstFrameWithMotionEvidence); hdop = 6
+        // must skip evaluation entirely — no episode, no EXIT_HELD, and the
+        // engine never touches the movement state machine (P3: the consumer
+        // keeps owning movementState/driftStreak).
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, 50, 6.0, 8));
+
+        assertThat(specs).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+        verify(lifecycleService, never()).createIfAbsent(any());
+        verify(lifecycleService, never()).resolvePhases(any(), any(), any());
+    }
+
+    @Test
+    void lowSatelliteCountIsGatedToo() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // satelliteCount < 4 gates even when hdop is absent.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, 50, null, 3));
+
+        assertThat(specs).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+        verify(lifecycleService, never()).createIfAbsent(any());
+    }
+
+    @Test
+    void recoveryRebaselineWithPoorGeometryDoesNotReopen() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // N1: a DRIFT → NORMAL trusted recovery frame outside the zone, hdop
+        // = 7 — the gate must return before the rebaseline, so nothing is
+        // re-established.
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 200), at(0, 0), at(0, 200),
+                MovementState.DRIFT, MovementState.NORMAL, true, true,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T00:10:00Z"), "AGENTIC_PLATFORM",
+                BigDecimal.valueOf(12.5), null, BigDecimal.valueOf(7), 6));
+
+        assertThat(specs).isEmpty();
+        verify(lifecycleService, never()).createIfAbsent(any());
+        verify(lifecycleService, never()).resolvePhases(eq(10L), eq(200L), any());
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+
+        // Control: the same frame with unknown geometry (legacy firmware)
+        // reopens FAR — proving only the geometry gate, not the rebaseline
+        // path, was blocking the bad frame above.
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 200), at(0, 0), at(0, 200),
+                MovementState.DRIFT, MovementState.NORMAL, true, true,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T00:10:00Z"), "AGENTIC_PLATFORM",
+                BigDecimal.valueOf(12.5), null));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    @Test
+    void hdopFactorWidensTheZoneThresholdByTier() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // Both raw frames sit 60 m beyond the edge (FAR), accuracy 45 → base
+        // threshold max(10, 10, 45) = 45 m; the 60 m excursion passes at
+        // ×1.0 and fails at ×1.5 (67.5) and ×3.0 (135).
+        // No steps and only 0.23 m/s implied speed (140 m in 10 min) keep the
+        // graded fast path out of the picture: only the threshold moves.
+        // Tier 1 (≤ 2 → ×1.0): opens via the second-consecutive-frame clause.
+        engine.onFix(graded(at(0, 0), at(0, 140), at(0, 140),
+                Duration.ofMinutes(10), 45, null, 1.5, 6));
+        assertThat(zoneSpecs()).hasSize(1);
+        specs.clear();
+
+        // Tier boundary hdop = 2.0 is still ×1.0 → opens.
+        engine.onFix(graded(at(0, 0), at(0, 140), at(0, 140),
+                Duration.ofMinutes(10), 45, null, 2.0, 6));
+        assertThat(zoneSpecs()).hasSize(1);
+        specs.clear();
+
+        // Tier 2 (2 < hdop ≤ 4 → ×1.5 = 67.5 m): 60 m excursion is held.
+        engine.onFix(graded(at(0, 0), at(0, 140), at(0, 140),
+                Duration.ofMinutes(10), 45, null, 3.0, 6));
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(1)).upsertExitHeld(FARM, 200L, 10L);
+        specs.clear();
+
+        // Tier 2 upper edge hdop = 4.0 → still held.
+        engine.onFix(graded(at(0, 0), at(0, 140), at(0, 140),
+                Duration.ofMinutes(10), 45, null, 4.0, 6));
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(2)).upsertExitHeld(FARM, 200L, 10L);
+        specs.clear();
+
+        // Tier 3 (4 < hdop ≤ 5 → ×3.0 = 135 m): held.
+        engine.onFix(graded(at(0, 0), at(0, 140), at(0, 140),
+                Duration.ofMinutes(10), 45, null, 4.5, 6));
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(3)).upsertExitHeld(FARM, 200L, 10L);
+    }
+
+    @Test
+    void inflatedAccuracyParticipatesCappedAt100() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // Real B3 shape (device b780 batch): E = 38.57 m.
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(38.57), "MEDIUM", "HISTORICAL_REST", 100, Instant.now()));
+
+        // excursion 120 m, E 38.57, accuracy 300, no HDOP: uncapped the
+        // threshold would be 300 m and the frame silently held; capped it is
+        // max(10, 38.57, 100) = 100 → 120 > 100 and the previous raw frame
+        // (130 m out, FAR) confirms via (b) → the episode opens.
+        engine.onFix(graded(at(0, 0), at(0, 210), at(0, 200),
+                Duration.ofMinutes(10), 300, null));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void boundaryThresholdCapsAccuracyButTakesNoHdopFactor() {
+        // The boundary/aggregate predicate: same accuracy cap 〔B3〕, but the
+        // HDOP multiplier must NOT apply — the aggregate path keeps the
+        // pre-grading threshold shape (reviews H3/R1).
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary));
+
+        // Uncapped the threshold would be max(10, 10, 300) = 300 m and the
+        // 150 m excursion would be silently held; capped it is 100 m. A
+        // wrongly applied zone-style ×3.0 factor (hdop 4.5) would re-block
+        // it at 300 m — opening proves the cap applies and the factor does
+        // not, and the previous raw frame (150 m out, FAR) satisfies (b).
+        engine.onFix(graded(at(0, 0), at(0, 250), at(0, 250),
+                Duration.ofMinutes(10), 300, null, 4.5, 6));
+
+        assertThat(specs).anyMatch(spec ->
+                "alert.fence.escape".equals(spec.messageKey())
+                && spec.fenceId() != null && spec.fenceId() == 100L
+                && spec.phase() == FenceState.FAR);
+    }
+
+    @Test
+    void intervalSpeedEvidenceOpensTheGradedFastPath() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // No step counter; 200 m in 10 min = 0.33 m/s inside the 5–30 min
+        // window → the speed evidence replaces the steps; accuracy 12.5
+        // passes the admission → the graded clause opens FAR on frame 1.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 12.5, null));
+
+        assertThat(zoneSpecs()).hasSize(1);
+        assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void speedEvidenceOutsideItsWindowDoesNotOpenTheFastPath() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // 45 min interval: 0.07 m/s and outside the 5–30 min window → no
+        // speed evidence → the same deep excursion is held, EXIT_HELD written.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(45), 12.5, null));
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(1)).upsertExitHeld(FARM, 200L, 10L);
+
+        // 2 min interval: 1.67 m/s but below the 5 min floor (jitter over-
+        // states it) → still no evidence, still held.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(2), 12.5, null));
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, times(2)).upsertExitHeld(FARM, 200L, 10L);
+    }
+
+    @Test
+    void fastPathAdmitsHighAccuracyWhenHdopIsGood() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        // accuracy 150 + hdop 1.5: the raw-accuracy admission fails (150 >
+        // 100) but the HDOP alternative passes (≤ 4), and the (a) threshold
+        // stays capped at 100 < 120 excursion → the graded clause opens on
+        // frame 1. With hdop null the identical frame is held (see
+        // gradedExitNeedsUsableAccuracy) — admission and cap are two logics.
+        engine.onFix(graded(at(0, 0), at(0, 0), at(0, 200),
+                Duration.ofMinutes(10), 150, 50, 1.5, 6));
 
         assertThat(zoneSpecs()).hasSize(1);
         assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
@@ -718,11 +929,20 @@ class ThreeLevelFenceAlertEngineTest {
     private FenceAlertContext graded(GpsCoordinate previous, GpsCoordinate previousRaw,
                                      GpsCoordinate current, Duration elapsed,
                                      double accuracy, Integer stepNumber) {
+        return graded(previous, previousRaw, current, elapsed, accuracy, stepNumber, null, null);
+    }
+
+    /** Graded context with GNSS quality (#141): hdop / satelliteCount supplied. */
+    private FenceAlertContext graded(GpsCoordinate previous, GpsCoordinate previousRaw,
+                                     GpsCoordinate current, Duration elapsed,
+                                     double accuracy, Integer stepNumber,
+                                     Double hdop, Integer satelliteCount) {
         Instant previousAt = Instant.parse("2026-12-08T00:00:00Z");
         return new FenceAlertContext(livestock, FARM, 30L, current, previous, previousRaw,
                 MovementState.NORMAL, MovementState.NORMAL, true, true,
                 previousAt, previousAt.plus(elapsed), "AGENTIC_PLATFORM",
-                BigDecimal.valueOf(accuracy), stepNumber);
+                BigDecimal.valueOf(accuracy), stepNumber,
+                hdop == null ? null : BigDecimal.valueOf(hdop), satelliteCount);
     }
 
     /** Specs on the zone fixture (fence 200) — the home boundary legitimately emits its own rows. */

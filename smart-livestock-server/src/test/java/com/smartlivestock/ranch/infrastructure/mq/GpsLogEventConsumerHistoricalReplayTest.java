@@ -219,9 +219,26 @@ class GpsLogEventConsumerHistoricalReplayTest {
     }
 
     private String fix(long deviceId, String lat, String lng, Instant at, String source) {
-        String sourceField = source != null ? ",\"source\":\"" + source + "\"" : "";
-        return "{\"deviceId\":" + deviceId + ",\"latitude\":\"" + lat + "\",\"longitude\":\"" + lng
-                + "\",\"recordedAt\":\"" + at + "\"" + sourceField + "}";
+        return fix(deviceId, lat, lng, at, source, null, null);
+    }
+
+    /** fix() with the #141 GNSS quality fields (null = field omitted). */
+    private String fix(long deviceId, String lat, String lng, Instant at, String source,
+                       Double hdop, Integer satelliteCount) {
+        StringBuilder sb = new StringBuilder("{\"deviceId\":").append(deviceId)
+                .append(",\"latitude\":\"").append(lat)
+                .append("\",\"longitude\":\"").append(lng)
+                .append("\",\"recordedAt\":\"").append(at).append("\"");
+        if (source != null) {
+            sb.append(",\"source\":\"").append(source).append("\"");
+        }
+        if (hdop != null) {
+            sb.append(",\"hdop\":").append(hdop);
+        }
+        if (satelliteCount != null) {
+            sb.append(",\"satelliteCount\":").append(satelliteCount);
+        }
+        return sb.append("}").toString();
     }
 
     private List<FenceAlertLifecycleService.AlertSpec> specsOn(long fenceId) {
@@ -439,6 +456,60 @@ class GpsLogEventConsumerHistoricalReplayTest {
             minutes += 5;
             assertThat(specs).as("frame " + f[2]).isEmpty();
         }
+        verify(flaRepo, never()).upsertExitHeld(anyLong(), anyLong(), anyLong());
+    }
+
+    // ── P3/N1 (spec §2, #141 Task 6): bad geometry skips fence evaluation ──
+    // while the consumer state machine (movementState / driftStreak / lastFix)
+    // behaves exactly as without the gate — the gate lives in the engine only.
+
+    @Test
+    void badGeometryFramesSkipFenceEvaluationButKeepConsumerBehavior() {
+        Livestock l = livestock666();
+        l.reconstitutePosition(new BigDecimal("28.2464030"), new BigDecimal("112.8507860"),
+                Instant.parse("2026-12-16T02:18:16Z"));
+        seedDevice(307L, l, 93.94);
+        zone160 = zone160(301L, 28.246478, 112.850787);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(zone160));
+        when(ioTQueryPort.findMotionEvidence(eq(307L), any(), anyInt())).thenReturn(Optional.empty());
+
+        // Control prefix: rest frame inside, no hdop → legacy path, no alerts.
+        consumer.onMessage(fix(307L, "28.2464030", "112.8507860",
+                Instant.parse("2026-12-16T02:18:16Z"), "AGENTIC_PLATFORM"));
+        assertThat(specs).isEmpty();
+
+        // S3's 57 m hold frame with hdop = 6: the consumer still trusts it and
+        // advances the position, but the engine gate skips the evaluation —
+        // no EXIT_HELD (S3 held this exact frame) and no spec.
+        consumer.onMessage(fix(307L, "28.2477107", "112.8516536",
+                Instant.parse("2026-12-16T02:49:00Z"), "AGENTIC_PLATFORM", 6.0, 8));
+        assertThat(specs).isEmpty();
+        assertThat(l.getMovementState()).isEqualTo(MovementState.NORMAL);
+        verify(flaRepo, never()).upsertExitHeld(anyLong(), anyLong(), anyLong());
+
+        // S3's deep corner frame with hdop = 6: still a trusted NORMAL fix
+        // for the consumer; without hdop this frame opens FAR via the outside
+        // previous-raw clause — with bad geometry nothing may open.
+        consumer.onMessage(fix(307L, "28.2482000", "112.8537700",
+                Instant.parse("2026-12-16T03:10:02Z"), "AGENTIC_PLATFORM", 6.0, 8));
+        assertThat(specs).isEmpty();
+        assertThat(l.getMovementState()).isEqualTo(MovementState.NORMAL);
+
+        // The 03:10:47 return jump carries no hdop: DRIFT exactly as before —
+        // the gate must not alter the drift state machine (P3).
+        consumer.onMessage(fix(307L, "28.2465790", "112.8508420",
+                Instant.parse("2026-12-16T03:10:47Z"), "AGENTIC_PLATFORM"));
+        assertThat(l.getMovementState()).isEqualTo(MovementState.DRIFT);
+        assertThat(specs).isEmpty();
+
+        // Recovery outside the zone with hdop = 7: trusted DRIFT → NORMAL →
+        // onRebaseline, but the gate refuses to re-baseline on a bad frame:
+        // no resolve, no episode, and the consumer still lands in NORMAL.
+        consumer.onMessage(fix(307L, "28.2477107", "112.8516536",
+                Instant.parse("2026-12-16T03:16:00Z"), "AGENTIC_PLATFORM", 7.0, 8));
+        assertThat(l.getMovementState()).isEqualTo(MovementState.NORMAL);
+        assertThat(specs).isEmpty();
+        verify(lifecycleService, never()).resolvePhases(eq(113L), eq(301L), any());
         verify(flaRepo, never()).upsertExitHeld(anyLong(), anyLong(), anyLong());
     }
 }
