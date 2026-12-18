@@ -31,18 +31,32 @@ ALTER TABLE device_telemetry_logs
 -- v_telemetry_canonical snapshots its column list at CREATE time (see
 -- V20261106120000__telemetry_canonical_view.sql): re-create it so the new
 -- columns stay visible to canonical-view consumers. Definition unchanged.
+-- NOTE: the original view used "SELECT t.*" — after ADD COLUMN, t.* expands
+-- with hdop/satellite_count in the middle (table tail) while the view's
+-- frozen column order ends with the derived sec/prio. PostgreSQL only
+-- allows APPENDING columns to a replaced view, so the new columns must be
+-- listed explicitly AFTER prio, with every pre-existing column spelled out
+-- in its original position ("cannot change name of view column" otherwise).
 CREATE OR REPLACE VIEW v_telemetry_canonical AS
 SELECT DISTINCT ON (device_id, sec)
        s.*
 FROM (
-    SELECT t.*,
+    SELECT t.id, t.device_id, t.tenant_id, t.battery_level, t.rssi, t.snr,
+           t.gateway_id, t.anti_disassembly_status, t.step_number,
+           t.latitude, t.longitude,
+           t.accel_x_raw, t.accel_y_raw, t.accel_z_raw,
+           t.accel_x_g, t.accel_y_g, t.accel_z_g, t.accel_magnitude_g,
+           t.motion_intensity, t.activity_class,
+           t.roll_degrees, t.pitch_degrees,
+           t.report_time, t.created_at, t.source, t.gastric_motility,
            date_trunc('second', t.report_time) AS sec,
            CASE t.source
                WHEN 'AGENTIC_PLATFORM' THEN 0
                WHEN 'THINGSBOARD' THEN 1
                WHEN 'HTTP' THEN 2
                ELSE 3
-           END AS prio
+           END AS prio,
+           t.hdop, t.satellite_count
     FROM device_telemetry_logs t
     WHERE t.source <> 'DATAGEN'
 ) s
