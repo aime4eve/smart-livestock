@@ -9,7 +9,9 @@ import java.time.Instant;
  * engine consumes the layer selected by
  * {@code smartlivestock.gps-quality.engine-uses} (default {@code eStaticM},
  * the static positioning error — #141 user ruling 2026-12-18);
- * {@code eP50M} is display-only.
+ * {@code eP50M} is display-only. {@code eStaticSource} names where
+ * {@code eStaticM} came from (CALIBRATION_SESSION / CALIBRATION_POINT /
+ * REPORTED_ACCURACY / MODEL_DEFAULT — #141 B1/R3).
  */
 public class DeviceGpsQuality {
 
@@ -17,6 +19,8 @@ public class DeviceGpsQuality {
     private BigDecimal eP50M;
     private BigDecimal eP95M;
     private BigDecimal eStaticM;
+    /** Provenance of {@code eStaticM} (#141 B1/R3); never {@code null}. */
+    private String eStaticSource = "MODEL_DEFAULT";
     private String confidence;
     private String source;
     private Integer sampleCount = 0;
@@ -38,6 +42,9 @@ public class DeviceGpsQuality {
 
     public BigDecimal getEStaticM() { return eStaticM; }
     public void setEStaticM(BigDecimal eStaticM) { this.eStaticM = eStaticM; }
+
+    public String getEStaticSource() { return eStaticSource; }
+    public void setEStaticSource(String eStaticSource) { this.eStaticSource = eStaticSource; }
 
     public String getConfidence() { return confidence; }
     public void setConfidence(String confidence) { this.confidence = confidence; }

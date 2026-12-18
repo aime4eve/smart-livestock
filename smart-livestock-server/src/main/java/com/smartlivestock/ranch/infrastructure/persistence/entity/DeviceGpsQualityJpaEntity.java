@@ -29,6 +29,14 @@ public class DeviceGpsQualityJpaEntity {
     @jakarta.persistence.Column(name = "e_static_m", precision = 8, scale = 2)
     private BigDecimal eStaticM;
 
+    /**
+     * Provenance of {@code eStaticM} (#141 B1/R3). NOT NULL + DEFAULT +
+     * CHECK (chk_dgq_static_source) live in the DB migration; JPA only
+     * maps the column.
+     */
+    @Column(name = "e_static_source", length = 30)
+    private String eStaticSource = "MODEL_DEFAULT";
+
     @Column(name = "confidence", nullable = false, length = 20)
     private String confidence;
 
@@ -74,6 +82,9 @@ public class DeviceGpsQualityJpaEntity {
 
     public BigDecimal getEStaticM() { return eStaticM; }
     public void setEStaticM(BigDecimal eStaticM) { this.eStaticM = eStaticM; }
+
+    public String getEStaticSource() { return eStaticSource; }
+    public void setEStaticSource(String eStaticSource) { this.eStaticSource = eStaticSource; }
 
     public String getConfidence() { return confidence; }
     public void setConfidence(String confidence) { this.confidence = confidence; }

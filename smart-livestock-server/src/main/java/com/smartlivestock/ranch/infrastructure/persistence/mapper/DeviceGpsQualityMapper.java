@@ -8,12 +8,18 @@ public final class DeviceGpsQualityMapper {
     private DeviceGpsQualityMapper() {
     }
 
+    /** NOT NULL column: a null source must never reach an explicit INSERT/UPDATE. */
+    private static String staticSourceOr(String value) {
+        return value == null || value.isEmpty() ? "MODEL_DEFAULT" : value;
+    }
+
     public static DeviceGpsQualityJpaEntity toJpaEntity(DeviceGpsQuality quality) {
         DeviceGpsQualityJpaEntity jpa = new DeviceGpsQualityJpaEntity();
         jpa.setDeviceId(quality.getDeviceId());
         jpa.setEP50M(quality.getEP50M());
         jpa.setEP95M(quality.getEP95M());
         jpa.setEStaticM(quality.getEStaticM());
+        jpa.setEStaticSource(staticSourceOr(quality.getEStaticSource()));
         jpa.setConfidence(quality.getConfidence());
         jpa.setSource(quality.getSource());
         jpa.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -30,6 +36,7 @@ public final class DeviceGpsQualityMapper {
         existing.setEP50M(quality.getEP50M());
         existing.setEP95M(quality.getEP95M());
         existing.setEStaticM(quality.getEStaticM());
+        existing.setEStaticSource(staticSourceOr(quality.getEStaticSource()));
         existing.setConfidence(quality.getConfidence());
         existing.setSource(quality.getSource());
         existing.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -47,6 +54,7 @@ public final class DeviceGpsQualityMapper {
         quality.setEP50M(jpa.getEP50M());
         quality.setEP95M(jpa.getEP95M());
         quality.setEStaticM(jpa.getEStaticM());
+        quality.setEStaticSource(jpa.getEStaticSource());
         quality.setConfidence(jpa.getConfidence());
         quality.setSource(jpa.getSource());
         quality.setSampleCount(jpa.getSampleCount());
