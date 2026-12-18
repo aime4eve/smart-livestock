@@ -1,28 +1,36 @@
 package com.smartlivestock.iot.application;
 
 import com.smartlivestock.iot.domain.model.GpsQualityTest;
+import com.smartlivestock.iot.domain.model.RtkReferencePoint;
 import com.smartlivestock.iot.domain.model.TestType;
+import com.smartlivestock.iot.domain.port.CalibrationWritebackPort;
 import com.smartlivestock.iot.domain.repository.DynamicTestRouteRepository;
 import com.smartlivestock.iot.domain.repository.GpsQualityTestRepository;
+import com.smartlivestock.iot.domain.repository.RtkReferencePointRepository;
 import com.smartlivestock.iot.interfaces.admin.dto.GpsQualityTestDto;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
 /**
  * Manages GpsQualityTest entities directly (no session indirection).
  */
+@Slf4j
 @Service("gpsQualityTestService")
 @RequiredArgsConstructor
 public class GpsQualityTestService {
 
     private final GpsQualityTestRepository testRepository;
     private final DynamicTestRouteRepository routeRepository;
+    private final RtkReferencePointRepository rtkPointRepository;
+    private final CalibrationWritebackPort calibrationWritebackPort;
 
     public GpsQualityTest create(String deviceCode, Long deviceId, TestType testType,
                                   Long rtkPointId, Long routeId,
@@ -62,7 +70,48 @@ public class GpsQualityTestService {
         GpsQualityTest test = new GpsQualityTest(deviceCode, testType, rtkPointId, routeId, startedAt);
         test.setDeviceId(deviceId);
         test.setEndedAt(endedAt);
-        return testRepository.save(test);
+        GpsQualityTest saved = testRepository.save(test);
+        writebackAdminStaticSession(saved);
+        return saved;
+    }
+
+    /**
+     * Task 9 writeback hook (#141): a persisted STATIC check with an RTK
+     * truth point and a bounded window becomes a COMPLETED calibration
+     * session (source=ADMIN_SESSION) via the ranch-side port, then the device
+     * quality row is recomputed. The check creation itself stays successful
+     * when the writeback is skipped or fails — it is a side effect, never a
+     * precondition.
+     */
+    private void writebackAdminStaticSession(GpsQualityTest saved) {
+        if (saved.getTestType() != TestType.STATIC
+                || saved.getRtkPointId() == null
+                || saved.getEndedAt() == null
+                || saved.getDeviceId() == null) {
+            return;
+        }
+        try {
+            RtkReferencePoint point = rtkPointRepository.findById(saved.getRtkPointId())
+                    .orElse(null);
+            if (point == null) {
+                log.info("Admin static writeback skipped: RTK point {} not found "
+                        + "(check {})", saved.getRtkPointId(), saved.getId());
+                return;
+            }
+            BigDecimal rtkLat = point.getLatitude();
+            BigDecimal rtkLng = point.getLongitude();
+            if (rtkLat == null || rtkLng == null) {
+                log.info("Admin static writeback skipped: RTK point {} has no "
+                        + "coordinates (check {})", saved.getRtkPointId(), saved.getId());
+                return;
+            }
+            calibrationWritebackPort.writeAdminStaticSession(
+                    saved.getDeviceId(), rtkLat, rtkLng,
+                    saved.getStartedAt(), saved.getEndedAt());
+        } catch (Exception e) {
+            log.warn("Admin static writeback failed for check {} (device [{}]): {}",
+                    saved.getId(), saved.getDeviceId(), e.getMessage());
+        }
     }
 
     public GpsQualityTest findById(Long id) {

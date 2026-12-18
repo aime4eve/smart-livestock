@@ -10,6 +10,10 @@ import com.smartlivestock.iot.domain.model.QualityGrade;
  * @param effectivePoints points used for statistics (total − suspect when excluded)
  * @param meanError       arithmetic mean of effective-point errors (meters)
  * @param p50             50th percentile error
+ * @param p90             90th percentile error, nearest-rank (#141 N4/P2 E
+ *                        caliber — the same percentile the calibration
+ *                        sessions clamp into e_static); max approximation
+ *                        when N &lt; 20
  * @param p95             95th percentile error (max approximation when N < 20)
  * @param p99             99th percentile error; {@code null} when N < 100
  * @param maxError        maximum error among effective points
@@ -23,6 +27,7 @@ public record GpsQualityStats(
     int effectivePoints,
     double meanError,
     double p50,
+    double p90,
     double p95,
     Double p99,
     double maxError,

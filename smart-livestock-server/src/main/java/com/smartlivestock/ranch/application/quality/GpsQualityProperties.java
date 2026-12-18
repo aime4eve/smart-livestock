@@ -84,15 +84,19 @@ public class GpsQualityProperties {
     /** Static calibrated values are clamped into [5, 50] m. */
     static final double STATIC_MIN_METERS = 5.0;
     static final double STATIC_MAX_METERS = 50.0;
-    /** Near-point cut for calibration frames (#141 two-step experiment). */
-    static final double CALIBRATION_RADIUS_M = 100.0;
+    /** Near-point cut for calibration frames (#141 two-step experiment);
+     *  public since Task 9 — the admin writeback ACL cuts its window frames
+     *  with the same radius. */
+    public static final double CALIBRATION_RADIUS_M = 100.0;
 
-    /** Clamps a static candidate into [5, 50] m, two decimals HALF_UP. */
-    static BigDecimal clampStatic(double meters) {
+    /** Clamps a static candidate into [5, 50] m, two decimals HALF_UP.
+     *  Public since Task 9 — the admin writeback ACL clamps the port value
+     *  with this single authority instead of re-implementing the bounds. */
+    public static BigDecimal clampStatic(double meters) {
         return clampStatic(BigDecimal.valueOf(meters));
     }
 
-    static BigDecimal clampStatic(BigDecimal meters) {
+    public static BigDecimal clampStatic(BigDecimal meters) {
         return meters.max(BigDecimal.valueOf(STATIC_MIN_METERS))
                 .min(BigDecimal.valueOf(STATIC_MAX_METERS))
                 .setScale(2, RoundingMode.HALF_UP);
