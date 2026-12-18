@@ -1,10 +1,14 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Composite provider (issue #78): prefers REPORTED_ACCURACY, then
@@ -23,13 +27,19 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
 
     private final List<DeviceQualityProvider> delegates;
     private final GpsQualityProperties properties;
+    private final DeviceGpsQualityRepository qualityRepository;
+    private final ThresholdOverrideCache overrideCache;
 
     public AutoDeviceQualityProvider(List<DeviceQualityProvider> delegates,
-                                     GpsQualityProperties properties) {
+                                     GpsQualityProperties properties,
+                                     DeviceGpsQualityRepository qualityRepository,
+                                     ThresholdOverrideCache overrideCache) {
         this.delegates = delegates.stream()
                 .filter(provider -> !(provider instanceof AutoDeviceQualityProvider))
                 .toList();
         this.properties = properties;
+        this.qualityRepository = qualityRepository;
+        this.overrideCache = overrideCache;
     }
 
     @Override
@@ -50,14 +60,15 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
             };
             if (target != null) {
                 QualityEstimate selected = firstOf(target, deviceId);
-                return selected != null ? applyEngineUses(selected) : defaultFallback(deviceId);
+                return selected != null
+                        ? applyEngineUses(selected, deviceId) : defaultFallback(deviceId);
             }
             log.warn("Unknown smartlivestock.gps-quality.source '{}', using AUTO", configured);
         }
         for (String source : AUTO_PRIORITY) {
             QualityEstimate estimate = firstOf(source, deviceId);
             if (estimate != null) {
-                return applyEngineUses(estimate);
+                return applyEngineUses(estimate, deviceId);
             }
         }
         return defaultFallback(deviceId);
@@ -69,16 +80,18 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
      * (default), p95 or p50. Applied here so the engine code stays untouched
      * and persistence keeps every layer separately.
      */
-    private QualityEstimate applyEngineUses(QualityEstimate estimate) {
+    private QualityEstimate applyEngineUses(QualityEstimate estimate, Long deviceId) {
         if (estimate == null) {
             return null;
         }
-        String uses = properties.getEngineUses() == null
-                ? "static" : properties.getEngineUses().trim().toLowerCase();
+        String uses = properties.effectiveEngineUses();
         switch (uses) {
             case "static" -> {
                 if (estimate.eStaticM() != null) {
-                    return estimate.withEMeters(estimate.eStaticM());
+                    return applyThresholdOverride(
+                            estimate.withEMeters(estimate.eStaticM()),
+                            estimate.eStaticM(),
+                            deviceId);
                 }
                 log.debug("engine-uses=static but no static estimate for source {}, "
                         + "keeping eMeters as-is", estimate.source());
@@ -95,6 +108,50 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
                     + "keeping eMeters as-is", uses);
         }
         return estimate;
+    }
+
+    /**
+     * B4 read-side re-check (#141, Task 8): apply the rancher's threshold
+     * override only while it stays inside the CURRENT guardrail interval
+     * [0.5 × eStatic, 2 × eStatic] — the write-side validated the interval
+     * at PUT time, but a later recalibration moves E_static and silently
+     * invalidates the stored value; here the engine falls back to E_static
+     * (debug log) and the quality GET reports overrideValid=false. The
+     * stored value is never auto-deleted (audit preservation).
+     *
+     * <p>This runs per frame resolution, so the row lookup goes through
+     * {@link ThresholdOverrideCache} (short TTL, evicted by the override
+     * service on every write) instead of hitting the DB each time. The
+     * interval is re-checked on every call against the live {@code eStatic}
+     * — the cache never hides an invalidation.</p>
+     */
+    private QualityEstimate applyThresholdOverride(QualityEstimate estimate,
+                                                   BigDecimal eStatic,
+                                                   Long deviceId) {
+        BigDecimal override = overrideCache
+                .get(deviceId, this::loadThresholdOverride)
+                .orElse(null);
+        if (override == null) {
+            return estimate;
+        }
+        if (ThresholdOverrideGuardrails.inGuardrail(override, eStatic)) {
+            return estimate.withEMeters(override);
+        }
+        log.debug("threshold override {} m outside guardrail [{}, {}] for device [{}] "
+                        + "- ignored, using E_static (B4)",
+                override,
+                ThresholdOverrideGuardrails.lowerBound(eStatic),
+                ThresholdOverrideGuardrails.upperBound(eStatic),
+                deviceId);
+        return estimate;
+    }
+
+    /** Cache loader: the rancher's stored override, empty when none. */
+    private Optional<BigDecimal> loadThresholdOverride(Long deviceId) {
+        return qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getThresholdOverrideM)
+                .map(Optional::ofNullable)
+                .orElse(Optional.empty());
     }
 
     private QualityEstimate firstOf(String source, Long deviceId) {

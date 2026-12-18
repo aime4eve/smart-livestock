@@ -60,6 +60,10 @@ public class DeviceGpsQualityRecomputeService {
         quality.setEP95M(estimate.eMeters());
         quality.setEP50M(estimate.eP50M() != null ? estimate.eP50M() : estimate.eMeters());
         quality.setEStaticM(estimate.eStaticM());
+        // #141 B1/R3: provenance lives in its own NOT NULL column now; the
+        // details JSONB no longer carries a staticSource key.
+        quality.setEStaticSource(estimate.staticSource() == null
+                ? "MODEL_DEFAULT" : estimate.staticSource());
         quality.setConfidence(estimate.confidence());
         quality.setSource(estimate.source());
         quality.setSampleCount(estimate.sampleCount() == null ? 0 : estimate.sampleCount());
@@ -67,9 +71,7 @@ public class DeviceGpsQualityRecomputeService {
                 estimate.restSampleCount() == null ? 0 : estimate.restSampleCount());
         quality.setWindowStart(now.minus(LOOKBACK));
         quality.setWindowEnd(now);
-        quality.setDetails("{\"lookbackDays\":30,\"windowHours\":2,\"staticSource\":"
-                + (estimate.staticSource() == null ? "null"
-                        : "\"" + estimate.staticSource() + "\"") + "}");
+        quality.setDetails("{\"lookbackDays\":30,\"windowHours\":2}");
         quality.setUpdatedAt(now);
         DeviceGpsQuality saved = qualityRepository.save(quality);
         log.debug("Recomputed GPS quality for device [{}]: E={}m source={} confidence={}",

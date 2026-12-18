@@ -6,6 +6,7 @@ import com.smartlivestock.ranch.infrastructure.persistence.mapper.DeviceGpsQuali
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,5 +41,10 @@ public class JpaDeviceGpsQualityRepositoryImpl implements DeviceGpsQualityReposi
         return springDataRepo.findAllById(deviceIds).stream()
                 .map(DeviceGpsQualityMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public void updateThresholdOverride(Long deviceId, BigDecimal overrideM) {
+        springDataRepo.updateThresholdOverride(deviceId, overrideM);
     }
 }

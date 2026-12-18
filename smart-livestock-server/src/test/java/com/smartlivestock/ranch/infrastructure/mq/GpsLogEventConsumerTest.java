@@ -273,6 +273,69 @@ class GpsLogEventConsumerTest {
         assertEquals(Integer.valueOf(12), captor.getValue().stepNumber());
     }
 
+    // ── frame GNSS quality passthrough (issue #141) ──────────────────────
+
+    /** A THREE_LEVEL-routed consumer whose engine is captured, not executed. */
+    private GpsLogEventConsumer routedConsumer(FenceAlertEngine engine) {
+        when(engine.mode()).thenReturn("THREE_LEVEL");
+        when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.of(
+                new com.smartlivestock.ranch.domain.port.dto.FarmInfo(
+                        1L, 1L, "Farm", null, null, "THREE_LEVEL")));
+        return new GpsLogEventConsumer(
+                new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
+                List.of(engine), locationProjectionService, movementLogRepository,
+                movementProfileService, qualityRepository);
+    }
+
+    @Test
+    void eventGnssQuality_isPassedToTheEngineContext() throws Exception {
+        FenceAlertEngine threeLevel = org.mockito.Mockito.mock(FenceAlertEngine.class);
+        GpsLogEventConsumer routed = routedConsumer(threeLevel);
+        // The real wire format: the event as the Spring-injected Jackson mapper
+        // (JavaTimeModule, ISO instants) serializes it on the gps-log-updated
+        // topic, hdop/satelliteCount included (#141).
+        ObjectMapper wireMapper = new ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
+                .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        String message = wireMapper.writeValueAsString(new com.smartlivestock.iot.domain.event.GpsLogUpdatedEvent(
+                7L, new BigDecimal("28.2460"), new BigDecimal("112.8515"),
+                null, T0.plus(STEP), "AGENTIC_PLATFORM",
+                new BigDecimal("1.2"), 9));
+
+        routed.onMessage(message);
+
+        org.mockito.ArgumentCaptor<com.smartlivestock.ranch.application.fence.FenceAlertContext> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.smartlivestock.ranch.application.fence.FenceAlertContext.class);
+        verify(threeLevel).onFix(captor.capture());
+        assertEquals(new BigDecimal("1.2"), captor.getValue().hdop());
+        assertEquals(Integer.valueOf(9), captor.getValue().satelliteCount());
+    }
+
+    @Test
+    void legacyEventWithoutGnssQuality_yieldsNullQualityInContext() throws Exception {
+        FenceAlertEngine threeLevel = org.mockito.Mockito.mock(FenceAlertEngine.class);
+        GpsLogEventConsumer routed = routedConsumer(threeLevel);
+        // Pre-#141 constructor: the serialized message carries null quality
+        // (Jackson writes the new fields as null), which must stay null in the
+        // context — never fabricated into a good/bad verdict.
+        ObjectMapper wireMapper = new ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
+                .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        String message = wireMapper.writeValueAsString(new com.smartlivestock.iot.domain.event.GpsLogUpdatedEvent(
+                7L, new BigDecimal("28.2460"), new BigDecimal("112.8515"),
+                null, T0.plus(STEP), "AGENTIC_PLATFORM"));
+
+        routed.onMessage(message);
+
+        org.mockito.ArgumentCaptor<com.smartlivestock.ranch.application.fence.FenceAlertContext> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.smartlivestock.ranch.application.fence.FenceAlertContext.class);
+        verify(threeLevel).onFix(captor.capture());
+        assertNull(captor.getValue().hdop());
+        assertNull(captor.getValue().satelliteCount());
+    }
+
     @Test
     void unknownFarmFallsBackToLegacy() {
         when(identityQueryPort.findFarmById(1L)).thenReturn(Optional.empty());

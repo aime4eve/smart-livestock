@@ -72,6 +72,15 @@ public class GpsQualityCalculator {
         double p50 = effectivePoints >= 5
             ? percentile(errors, 50)
             : maxError;
+        // #141 N4/P2: E-caliber P90 shown on STATIC reports as eP90.
+        // Nearest-rank (rank = ceil(0.9·n)) — the same percentile math the
+        // calibration sessions clamp into e_static — so the displayed value
+        // and the effective E share one caliber. Degradation mirrors p95
+        // (max below the 20-frame confidence basis). The p95 field and the
+        // 15/25/40 grading below stay untouched on purpose.
+        double p90 = effectivePoints >= 20
+            ? nearestRank(errors, 90)
+            : maxError;
         double p95 = effectivePoints >= 20
             ? percentile(errors, 95)
             : maxError;
@@ -108,7 +117,7 @@ public class GpsQualityCalculator {
 
         return new GpsQualityStats(
             totalPoints, suspectPoints, effectivePoints,
-            meanError, p50, p95, p99, maxError,
+            meanError, p50, p90, p95, p99, maxError,
             jitterDiameter, outlierCount, grade,
             within15m, within25m, within40m
         );
@@ -156,6 +165,20 @@ public class GpsQualityCalculator {
         if (lower == upper) return sorted[lower];
         double fraction = index - lower;
         return sorted[lower] + fraction * (sorted[upper] - sorted[lower]);
+    }
+
+    /**
+     * Nearest-rank percentile on a <b>sorted ascending</b> array:
+     * rank = ceil(pct/100 · n), 1-based — the same index math as
+     * {@code HistoricalRestQualityProvider.percentile} on the ranch side.
+     * Only used for the #141 E-caliber p90; p95 keeps its interpolation.
+     */
+    private double nearestRank(double[] sorted, int pct) {
+        int n = sorted.length;
+        if (n == 0) return 0.0;
+        int rank = (int) Math.ceil(pct / 100.0 * n);
+        int index = Math.min(Math.max(rank - 1, 0), n - 1);
+        return sorted[index];
     }
 
     // ------------------------------------------------------------------

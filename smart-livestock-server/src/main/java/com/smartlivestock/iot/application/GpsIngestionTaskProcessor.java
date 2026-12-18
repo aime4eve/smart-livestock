@@ -41,6 +41,8 @@ public class GpsIngestionTaskProcessor {
                 task.getLatitude(),
                 task.getLongitude(),
                 task.getAccuracy(),
+                task.getHdop(),
+                task.getSatelliteCount(),
                 task.getRecordedAt(),
                 task.getSource());
         // Completed tasks are removed in the same transaction as the GPS upsert;

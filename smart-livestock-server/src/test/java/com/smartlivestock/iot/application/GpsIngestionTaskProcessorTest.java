@@ -58,7 +58,8 @@ class GpsIngestionTaskProcessorTest {
         assertTrue(processed);
         verify(gpsLogApplicationService).logGps(
                 task.getDeviceId(), task.getLatitude(), task.getLongitude(),
-                task.getAccuracy(), task.getRecordedAt(), task.getSource());
+                task.getAccuracy(), task.getHdop(), task.getSatelliteCount(),
+                task.getRecordedAt(), task.getSource());
         verify(taskRepository).delete(task);
         verify(taskRepository, never()).save(task);
     }
@@ -71,6 +72,7 @@ class GpsIngestionTaskProcessorTest {
         assertFalse(processor.processTask(1L));
 
         verify(gpsLogApplicationService, never()).logGps(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
@@ -91,7 +93,8 @@ class GpsIngestionTaskProcessorTest {
         org.mockito.Mockito.doThrow(new IllegalStateException("gps unavailable"))
                 .when(gpsLogApplicationService)
                 .logGps(task.getDeviceId(), task.getLatitude(), task.getLongitude(),
-                        task.getAccuracy(), task.getRecordedAt(), task.getSource());
+                        task.getAccuracy(), task.getHdop(), task.getSatelliteCount(),
+                        task.getRecordedAt(), task.getSource());
 
         assertThrows(IllegalStateException.class, () -> processor.processTask(1L));
 

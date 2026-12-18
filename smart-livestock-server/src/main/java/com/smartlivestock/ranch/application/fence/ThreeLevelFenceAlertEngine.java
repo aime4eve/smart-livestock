@@ -19,6 +19,7 @@ import com.smartlivestock.ranch.domain.service.FenceStateClassifier;
 import com.smartlivestock.ranch.domain.service.FenceStateMachine;
 import com.smartlivestock.ranch.domain.service.SignedDistanceService;
 import com.smartlivestock.ranch.domain.service.SmallFenceEvaluator;
+import com.smartlivestock.shared.domain.MovementPhysics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -72,6 +73,9 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
 
     @Override
     public void onFix(FenceAlertContext context) {
+        if (skipPoorGeometryFrame(context)) {
+            return;
+        }
         FenceEvaluationMode mode = gate.decide(context.from(), context.to(),
                 context.trusted(), context.continuous(), context.hasPrevious(), context.elapsed());
         switch (mode) {
@@ -86,6 +90,9 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
 
     @Override
     public void onRebaseline(FenceAlertContext context) {
+        if (skipPoorGeometryFrame(context)) {
+            return;
+        }
         FenceEvaluationMode mode = gate.decide(context.from(), context.to(),
                 context.trusted(), context.continuous(), context.hasPrevious(), context.elapsed());
         switch (mode) {
@@ -96,6 +103,24 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 // Nothing to re-establish.
             }
         }
+    }
+
+    /**
+     * 〔#141 N1/P3〕frame-quality gate, shared by both engine entries: a fix
+     * with poor GNSS geometry (hdop &gt; 5 or satelliteCount &lt; 4) never
+     * evaluates fences and never re-baselines. Per the P3 ruling the frame's
+     * state-machine behaviour is untouched — movementState / driftStreak /
+     * lastFix stay the consumer's business — only fence evaluation is skipped.
+     * Null indicators (legacy firmware) mean "unknown", never "bad": no gate.
+     */
+    private boolean skipPoorGeometryFrame(FenceAlertContext context) {
+        boolean poor = context.hdop() != null && context.hdop().doubleValue() > 5
+                || context.satelliteCount() != null && context.satelliteCount() < 4;
+        if (poor) {
+            log.info("audit.gps.frameGate livestock={} hdop={} satellites={} result=SKIPPED",
+                    context.livestock().getId(), context.hdop(), context.satelliteCount());
+        }
+        return poor;
     }
 
     // ── normal fix ───────────────────────────────────────────────────────
@@ -474,6 +499,61 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     /** Graded first-frame exits need a usable fix accuracy (design §3.0). */
     static final double GRADED_ACCURACY_MAX = 100.0;
 
+    /** 〔spec §2〕the fast path accepts interval-implied speed ≥ this. */
+    static final double GRADED_MIN_SPEED_MPS = 0.3;
+
+    /**
+     * 〔spec §2〕speed evidence is only read inside a 5–30 min fix interval:
+     * below 5 min GPS jitter over-states the speed, above 30 min a sparse
+     * average under-states the instantaneous movement.
+     */
+    static final Duration SPEED_EVIDENCE_MIN_INTERVAL = Duration.ofMinutes(5);
+    static final Duration SPEED_EVIDENCE_MAX_INTERVAL = Duration.ofMinutes(30);
+
+    /**
+     * 〔spec §2〕zone-threshold multiplier by GNSS geometry quality:
+     * null (legacy firmware) → 1.0; ≤ 2 → 1.0; (2, 4] → 1.5; (4, 5] → 3.0.
+     * hdop &gt; 5 never reaches the thresholds — the frame gate (N1) already
+     * returned. Zone-only by design: the boundary/aggregate predicate keeps
+     * the pre-grading threshold shape (reviews H3/R1).
+     */
+    static double hdopFactor(java.math.BigDecimal hdop) {
+        if (hdop == null) {
+            return 1.0;
+        }
+        double h = hdop.doubleValue();
+        if (h <= 2.0) {
+            return 1.0;
+        }
+        return h <= 4.0 ? 1.5 : 3.0;
+    }
+
+    /**
+     * 〔spec §2〕interval-implied speed between the previous credible fix and
+     * the current one: ≥ {@link #GRADED_MIN_SPEED_MPS} over a
+     * {@link #SPEED_EVIDENCE_MIN_INTERVAL}–{@link #SPEED_EVIDENCE_MAX_INTERVAL}
+     * gap. No previous fix, or an interval outside the window, is no evidence.
+     */
+    private boolean intervalSpeedEvidence(FenceAlertContext context) {
+        if (context.previous() == null || context.previousAt() == null
+                || context.recordedAt() == null) {
+            return false;
+        }
+        Duration interval = Duration.between(context.previousAt(), context.recordedAt());
+        if (interval.compareTo(SPEED_EVIDENCE_MIN_INTERVAL) < 0
+                || interval.compareTo(SPEED_EVIDENCE_MAX_INTERVAL) > 0) {
+            return false;
+        }
+        double meters = MovementPhysics.haversineMeters(
+                context.previous().latitude().doubleValue(),
+                context.previous().longitude().doubleValue(),
+                context.position().latitude().doubleValue(),
+                context.position().longitude().doubleValue());
+        // Nanos, not millis, so a boundary interval never truncates to zero.
+        double seconds = interval.toNanos() / 1_000_000_000.0;
+        return meters / seconds >= GRADED_MIN_SPEED_MPS;
+    }
+
     /**
      * Graded exit confirmation for <b>zone fences only</b> (design §3.0) —
      * boundary fences keep {@link #exitConfirmed}, whose behaviour the
@@ -482,12 +562,12 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
      * <ul>
      *   <li><b>A</b> — first opening ({@code from} SAFE/APPROACHING) and
      *       <b>C</b> — persistent outside ({@code from == to}): condition (a)
-     *       ({@code excursion > max(10, E, accuracy)}) is mandatory on the
-     *       current frame — the old "from already outside" bypass would let a
-     *       shallow persistent excursion open an episode (review B1). The
-     *       second consecutive raw outside frame satisfies (b); the graded
-     *       clause (deep excursion + step evidence + valid accuracy) opens on
-     *       the first frame instead.</li>
+     *       ({@code excursion > max(10, E, min(accuracy,100)) × hdopFactor},
+     *       spec §2 / B3) is mandatory on the current frame — the old "from
+     *       already outside" bypass would let a shallow persistent excursion
+     *       open an episode (review B1). The second consecutive raw outside
+     *       frame satisfies (b); the graded clause (deep excursion + motion
+     *       evidence + quality admission) opens on the first frame instead.</li>
      *   <li><b>B</b> — state migration while already confirmed outside
      *       (JUST_LEFT→FAR): (a) is NOT re-checked; a large E must not pin the
      *       episode at JUST_LEFT (review R2).</li>
@@ -517,7 +597,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             deviceE = estimate.eMeters().doubleValue();
         }
         double accuracy = context.accuracy() == null ? 0 : context.accuracy().doubleValue();
-        if (excursion <= Math.max(MIN_EXIT_METERS, Math.max(deviceE, accuracy))) {
+        // 〔B3/spec §2〕accuracy participates capped at 100 m so firmware-
+        // inflated accuracy cannot silence the threshold, then the zone-only
+        // HDOP multiplier widens it for mediocre geometry.
+        double accuracyCapped = Math.min(accuracy, GRADED_ACCURACY_MAX);
+        double threshold = Math.max(MIN_EXIT_METERS, Math.max(deviceE, accuracyCapped))
+                * hdopFactor(context.hdop());
+        if (excursion <= threshold) {
             return false;
         }
         FenceState previousRawState = stateAt(fence, context.previousRaw());
@@ -525,8 +611,17 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             return true;
         }
         double gradedDistance = Math.max(2 * deviceE, GRADED_EXIT_MIN_METERS);
-        boolean gradedEvidence = context.stepNumber() != null && context.stepNumber() > 0
-                && context.accuracy() != null && accuracy <= GRADED_ACCURACY_MAX;
+        // 〔spec §2〕motion evidence: the frame's own step count, or the
+        // interval-implied speed for frames without a counter. The quality
+        // admission is deliberately a separate conjunct from the (a)
+        // participation cap above 〔B3〕: raw accuracy ≤ 100 m, or HDOP ≤ 4
+        // when accuracy is unusable. Do not merge the two.
+        boolean motionEvidence = context.stepNumber() != null && context.stepNumber() > 0
+                || intervalSpeedEvidence(context);
+        boolean qualityAdmission =
+                (context.accuracy() != null && accuracy <= GRADED_ACCURACY_MAX)
+                || (context.hdop() != null && context.hdop().doubleValue() <= 4);
+        boolean gradedEvidence = motionEvidence && qualityAdmission;
         if (excursion > gradedDistance && gradedEvidence) {
             log.info("audit.gps.exitGrading livestock={} fence={} excursion={}m e={}m step={} accuracy={}m result=FIRST_FRAME",
                     context.livestock().getId(), fence.getId(),
@@ -572,7 +667,11 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             deviceE = estimate.eMeters().doubleValue();
         }
         double accuracy = context.accuracy() == null ? 0 : context.accuracy().doubleValue();
-        double threshold = Math.max(MIN_EXIT_METERS, Math.max(deviceE, accuracy));
+        // 〔B3/spec §2〕same participation cap as the zone predicate for
+        // consistency; the HDOP multiplier stays zone-only — the aggregate
+        // path keeps the pre-grading threshold shape (reviews H3/R1).
+        double threshold = Math.max(MIN_EXIT_METERS,
+                Math.max(deviceE, Math.min(accuracy, GRADED_ACCURACY_MAX)));
         if (excursion <= threshold) {
             return false;
         }

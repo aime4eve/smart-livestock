@@ -179,6 +179,12 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
                     ? new GpsCoordinate(previousRawLatitude, previousRawLongitude) : null;
             BigDecimal accuracy = root.path("accuracy").isNumber()
                     ? root.path("accuracy").decimalValue() : null;
+            // #141: per-frame GNSS quality indicators. Null for legacy firmware
+            // and for in-flight messages published before the fields existed.
+            BigDecimal hdop = root.path("hdop").isNumber()
+                    ? root.path("hdop").decimalValue() : null;
+            Integer satelliteCount = root.path("satelliteCount").isNumber()
+                    ? root.path("satelliteCount").intValue() : null;
 
             // Assess BEFORE the projection overwrites the credible position. The
             // ruler is the animal's own threshold: its learned profile, else the
@@ -290,7 +296,8 @@ public class GpsLogEventConsumer implements RocketMQListener<String> {
             FenceAlertContext context = new FenceAlertContext(
                     livestock, farmId, deviceId, position, previous, previousRaw,
                     current, nextState, effectiveTrusted, continuous, previousAt,
-                    recordedAt, source, accuracy, gradingStepNumber);
+                    recordedAt, source, accuracy, gradingStepNumber,
+                    hdop, satelliteCount);
             FenceAlertEngine engine = engineFor(farmId);
 
             if (!MovementState.evaluatesAlerts(current, nextState, continuous)) {

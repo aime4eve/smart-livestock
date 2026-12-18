@@ -81,6 +81,21 @@ class ResourceOwnershipGateTest {
 
     /** Ownership checks wired in #60 batch 1 (Tasks 1–4). */
     private static final Map<String, String> ENFORCED = Map.ofEntries(
+            // #141 device static calibration — sessions (CalibrationSessionService farm check)
+            Map.entry("GET /api/v1/farms/{farmId}/calibration/sessions/{sessionId}",
+                    "CalibrationSessionService farm-id match (#141 T7)"),
+            Map.entry("POST /api/v1/farms/{farmId}/calibration/sessions/{sessionId}/finish",
+                    "CalibrationSessionService farm-id match (#141 T7)"),
+            Map.entry("POST /api/v1/farms/{farmId}/calibration/sessions/{sessionId}/abandon",
+                    "CalibrationSessionService farm-id match (#141 T7)"),
+            // #141 — threshold override (ThresholdOverrideService device-on-farm check)
+            Map.entry("PUT /api/v1/farms/{farmId}/devices/{deviceId}/threshold-override",
+                    "ThresholdOverrideService device-on-farm (#141 T8)"),
+            Map.entry("DELETE /api/v1/farms/{farmId}/devices/{deviceId}/threshold-override",
+                    "ThresholdOverrideService device-on-farm (#141 T8)"),
+            // #141 — quality layers (QualityLayersService device-on-farm check)
+            Map.entry("GET /api/v1/farms/{farmId}/devices/{deviceId}/quality",
+                    "QualityLayersService device-on-farm (#141 T10)"),
             // Task 1 — fences (AppOwnershipGuard.requireFenceInFarm, after verifyFarmOwnership)
             Map.entry("GET /api/v1/farms/{farmId}/fences/{fenceId}",
                     "AppOwnershipGuard.requireFenceInFarm (Task 1)"),

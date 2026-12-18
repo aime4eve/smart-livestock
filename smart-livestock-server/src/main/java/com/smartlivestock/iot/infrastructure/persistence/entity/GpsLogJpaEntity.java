@@ -31,6 +31,12 @@ public class GpsLogJpaEntity {
     @Column(name = "accuracy", precision = 6, scale = 2)
     private BigDecimal accuracy;
 
+    @Column(name = "hdop", precision = 4, scale = 1)
+    private BigDecimal hdop;
+
+    @Column(name = "satellite_count")
+    private Integer satelliteCount;
+
     @Column(name = "recorded_at", nullable = false)
     private Instant recordedAt;
 
@@ -61,6 +67,12 @@ public class GpsLogJpaEntity {
 
     public BigDecimal getAccuracy() { return accuracy; }
     public void setAccuracy(BigDecimal accuracy) { this.accuracy = accuracy; }
+
+    public BigDecimal getHdop() { return hdop; }
+    public void setHdop(BigDecimal hdop) { this.hdop = hdop; }
+
+    public Integer getSatelliteCount() { return satelliteCount; }
+    public void setSatelliteCount(Integer satelliteCount) { this.satelliteCount = satelliteCount; }
 
     public Instant getRecordedAt() { return recordedAt; }
     public void setRecordedAt(Instant recordedAt) { this.recordedAt = recordedAt; }

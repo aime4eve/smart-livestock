@@ -49,7 +49,12 @@ class DeviceGpsQualityRecomputeServiceTest {
         assertThat(quality.getSampleCount()).isEqualTo(80);
         assertThat(quality.getRestSampleCount()).isEqualTo(40);
         assertThat(quality.getEStaticM()).isEqualByComparingTo("9.9");
-        assertThat(quality.getDetails()).contains("CALIBRATION_POINT");
+        // #141 B1/R3: provenance moved to the e_static_source column; the
+        // details JSONB must no longer carry a staticSource key.
+        assertThat(quality.getEStaticSource()).isEqualTo("CALIBRATION_POINT");
+        assertThat(quality.getDetails())
+                .isEqualTo("{\"lookbackDays\":30,\"windowHours\":2}")
+                .doesNotContain("staticSource");
         assertThat(quality.getWindowStart()).isBefore(quality.getWindowEnd());
     }
 
@@ -69,6 +74,9 @@ class DeviceGpsQualityRecomputeServiceTest {
         assertThat(quality.getConfidence()).isEqualTo("UNCALIBRATED");
         assertThat(quality.getEP95M()).isEqualByComparingTo("30");
         assertThat(quality.getRestSampleCount()).isZero();
+        // Null static estimate falls back to the MODEL_DEFAULT provenance.
+        assertThat(quality.getEStaticSource()).isEqualTo("MODEL_DEFAULT");
+        assertThat(quality.getDetails()).doesNotContain("staticSource");
     }
 
     @Test

@@ -52,6 +52,12 @@ public class DeviceTelemetryLogJpaEntity {
     @Column(name = "longitude")
     private BigDecimal longitude;
 
+    @Column(name = "hdop", precision = 4, scale = 1)
+    private BigDecimal hdop;
+
+    @Column(name = "satellite_count")
+    private Integer satelliteCount;
+
     @Column(name = "accel_x_raw")
     private Integer accelXRaw;
 
@@ -136,6 +142,12 @@ public class DeviceTelemetryLogJpaEntity {
 
     public BigDecimal getLongitude() { return longitude; }
     public void setLongitude(BigDecimal longitude) { this.longitude = longitude; }
+
+    public BigDecimal getHdop() { return hdop; }
+    public void setHdop(BigDecimal hdop) { this.hdop = hdop; }
+
+    public Integer getSatelliteCount() { return satelliteCount; }
+    public void setSatelliteCount(Integer satelliteCount) { this.satelliteCount = satelliteCount; }
 
     public Integer getAccelXRaw() { return accelXRaw; }
     public void setAccelXRaw(Integer accelXRaw) { this.accelXRaw = accelXRaw; }

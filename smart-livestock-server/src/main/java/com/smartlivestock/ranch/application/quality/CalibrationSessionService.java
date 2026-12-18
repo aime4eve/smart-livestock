@@ -1,0 +1,337 @@
+package com.smartlivestock.ranch.application.quality;
+
+import com.smartlivestock.ranch.application.dto.CalibrationSessionDto;
+import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
+import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
+import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
+import com.smartlivestock.shared.common.ApiException;
+import com.smartlivestock.shared.common.ErrorCode;
+import com.smartlivestock.shared.domain.MovementPhysics;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Lifecycle of one anchor-guided static calibration session (issue #141,
+ * spec §3/§5, Task 7).
+ *
+ * <p>Frame handling is deliberately <em>lazy</em> (user ruling, consumer
+ * untouched): session frames are never written incrementally — every read
+ * recomputes the statistics straight from {@code gps_logs} over
+ * {@code [started_at, now]}. The three background rulings ride on the same
+ * lazy pass with no scheduler:</p>
+ * <ul>
+ *   <li>TTL — an IN_PROGRESS session older than
+ *       {@code session-timeout-hours} becomes ABANDONED / SESSION_TIMEOUT
+ *       on its next read/finish/abandon (B5);</li>
+ *   <li>keep-in gauge — when the frame-cluster median drifts beyond
+ *       {@value #LEFT_RADIUS_M} m of the anchor, the session is auto-terminated
+ *       ABANDONED / LEFT_ANCHOR_RADIUS (the device has been carried away);</li>
+ *   <li>finish — &ge; {@code staticMinFrames} collected frames writes the
+ *       frame-median basis and the clamped [5, 50] spread P90, then
+ *       synchronously recomputes the device quality row so the
+ *       {@link StaticErrorResolver} priority-1 source takes effect
+ *       immediately (§5.6 single authority).</li>
+ * </ul>
+ */
+@Service
+@RequiredArgsConstructor
+public class CalibrationSessionService {
+
+    /** Frames within this radius of the anchor join the session cluster
+     * (same 100 m cut as the passive near-point estimator). */
+    private static final double COLLECT_RADIUS_M = GpsQualityProperties.CALIBRATION_RADIUS_M;
+    /** Cluster median beyond this distance from the anchor → auto ABANDONED. */
+    static final double LEFT_RADIUS_M = 50.0;
+    /** Nearest-rank percentile of the frame-to-basis spread. */
+    static final double SPREAD_PERCENTILE = 0.90;
+
+    static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
+    static final String STATUS_COMPLETED = "COMPLETED";
+    static final String STATUS_ABANDONED = "ABANDONED";
+    static final String STATUS_INSUFFICIENT = "INSUFFICIENT";
+
+    static final String ABORT_LEFT_ANCHOR_RADIUS = "LEFT_ANCHOR_RADIUS";
+    static final String ABORT_FRAMES_INSUFFICIENT = "FRAMES_INSUFFICIENT";
+    static final String ABORT_MANUAL = "MANUAL";
+    static final String ABORT_SESSION_TIMEOUT = "SESSION_TIMEOUT";
+
+    private final DeviceCalibrationSessionRepository sessionRepository;
+    private final IoTQueryPort iotQueryPort;
+    private final GpsQualityProperties properties;
+    private final DeviceGpsQualityRecomputeService recomputeService;
+
+    // ── API surface ───────────────────────────────────────────────────────
+
+    /**
+     * Opens a session for one device. The device must be ACTIVE with an
+     * un-removed installation (a session on an uninstalled device would
+     * never see frames), and a device carries at most one IN_PROGRESS
+     * session at a time.
+     */
+    @Transactional
+    public CalibrationSessionDto create(Long farmId, Long deviceId,
+                                        BigDecimal anchorLat, BigDecimal anchorLng,
+                                        Long createdBy) {
+        requireCalibratableDevice(deviceId);
+        sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                        deviceId, STATUS_IN_PROGRESS)
+                .ifPresent(existing -> {
+                    throw new ApiException(ErrorCode.STATE_CONFLICT,
+                            "error.calibrationSessionConflict");
+                });
+
+        DeviceCalibrationSession session = new DeviceCalibrationSession();
+        session.setDeviceId(deviceId);
+        session.setFarmId(farmId);
+        session.setAnchorLat(anchorLat);
+        session.setAnchorLng(anchorLng);
+        session.setStartedAt(Instant.now());
+        session.setStatus(STATUS_IN_PROGRESS);
+        session.setFrameCount(0);
+        session.setSource("RANCHER_SESSION");
+        session.setCreatedBy(createdBy);
+        session.setCreatedAt(session.getStartedAt());
+        DeviceCalibrationSession saved = sessionRepository.save(session);
+        // The window [started_at, now] is empty at creation — no frame query.
+        return CalibrationSessionDto.of(saved, CalibrationSessionDto.Stats.EMPTY);
+    }
+
+    /** Session detail with live statistics; runs the lazy rulings first. */
+    @Transactional
+    public CalibrationSessionDto getDetail(Long farmId, Long sessionId) {
+        DeviceCalibrationSession session = requireSession(farmId, sessionId);
+        Instant now = Instant.now();
+        if (STATUS_IN_PROGRESS.equals(session.getStatus())) {
+            if (isTimedOut(session, now)) {
+                session = terminate(session, now, STATUS_ABANDONED, ABORT_SESSION_TIMEOUT, null);
+            } else {
+                CalibrationSessionDto.Stats stats = liveStats(session, now);
+                if (isOffAnchor(stats)) {
+                    session = terminate(session, now, STATUS_ABANDONED,
+                            ABORT_LEFT_ANCHOR_RADIUS, stats.frameCount());
+                } else {
+                    return CalibrationSessionDto.of(session, stats);
+                }
+            }
+        }
+        return CalibrationSessionDto.of(session, persistedStats(session));
+    }
+
+    /**
+     * Finishes a session. Only an IN_PROGRESS session that survived the lazy
+     * rulings (not timed out, cluster median still within the anchor radius)
+     * can finish — anything else is a 409. With enough frames the basis and
+     * the clamped spread P90 are written, the session completes and the
+     * device quality row is recomputed synchronously; with too few frames
+     * the session ends INSUFFICIENT and nothing touches e_static.
+     */
+    @Transactional
+    public CalibrationSessionDto finish(Long farmId, Long sessionId) {
+        DeviceCalibrationSession session = requireSession(farmId, sessionId);
+        Instant now = Instant.now();
+        CalibrationSessionDto.Stats stats = null;
+        if (STATUS_IN_PROGRESS.equals(session.getStatus())) {
+            if (isTimedOut(session, now)) {
+                session = terminate(session, now, STATUS_ABANDONED, ABORT_SESSION_TIMEOUT, null);
+            } else {
+                stats = liveStats(session, now);
+                if (isOffAnchor(stats)) {
+                    session = terminate(session, now, STATUS_ABANDONED,
+                            ABORT_LEFT_ANCHOR_RADIUS, stats.frameCount());
+                    stats = null;
+                }
+            }
+        }
+        if (!STATUS_IN_PROGRESS.equals(session.getStatus()) || stats == null) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                    "error.calibrationSessionNotFinishable");
+        }
+
+        if (stats.frameCount() >= properties.getStaticMinFrames()) {
+            session.setBasisLat(stats.basisLat());
+            session.setBasisLng(stats.basisLng());
+            session.setFrameCount(stats.frameCount());
+            // Clamp [5, 50] — same authority as every other static write.
+            session.setEP90M(GpsQualityProperties.clampStatic(
+                    BigDecimal.valueOf(stats.scatterP90M())));
+            session.setStatus(STATUS_COMPLETED);
+            session.setEndedAt(now);
+            session = sessionRepository.save(session);
+            // §5.6 single authority: make the priority-1 session value take
+            // effect immediately instead of waiting for the nightly recompute.
+            recomputeService.recompute(session.getDeviceId());
+        } else {
+            session = terminate(session, now, STATUS_INSUFFICIENT,
+                    ABORT_FRAMES_INSUFFICIENT, stats.frameCount());
+        }
+        return CalibrationSessionDto.of(session, persistedStats(session));
+    }
+
+    /**
+     * Manual abandon. The lazy rulings run first: a session that has already
+     * timed out or left the anchor radius keeps that abort reason instead of
+     * being overwritten with MANUAL. Abandoning a terminal session is a
+     * no-op that returns its persisted state.
+     */
+    @Transactional
+    public CalibrationSessionDto abandon(Long farmId, Long sessionId) {
+        DeviceCalibrationSession session = requireSession(farmId, sessionId);
+        Instant now = Instant.now();
+        if (STATUS_IN_PROGRESS.equals(session.getStatus())) {
+            if (isTimedOut(session, now)) {
+                session = terminate(session, now, STATUS_ABANDONED, ABORT_SESSION_TIMEOUT, null);
+            } else {
+                CalibrationSessionDto.Stats stats = liveStats(session, now);
+                String abortReason = isOffAnchor(stats)
+                        ? ABORT_LEFT_ANCHOR_RADIUS : ABORT_MANUAL;
+                session = terminate(session, now, STATUS_ABANDONED,
+                        abortReason, stats.frameCount());
+            }
+        }
+        return CalibrationSessionDto.of(session, persistedStats(session));
+    }
+
+    // ── lazy rulings ──────────────────────────────────────────────────────
+
+    /** TTL: IN_PROGRESS for longer than {@code session-timeout-hours}. */
+    private boolean isTimedOut(DeviceCalibrationSession session, Instant now) {
+        Duration timeout = Duration.ofHours(properties.getSessionTimeoutHours());
+        return Duration.between(session.getStartedAt(), now).compareTo(timeout) > 0;
+    }
+
+    /** Keep-in gauge: cluster median beyond {@value #LEFT_RADIUS_M} m of the anchor. */
+    private static boolean isOffAnchor(CalibrationSessionDto.Stats stats) {
+        return stats.anchorDistanceM() != null && stats.anchorDistanceM() > LEFT_RADIUS_M;
+    }
+
+    private DeviceCalibrationSession terminate(DeviceCalibrationSession session,
+                                               Instant endedAt,
+                                               String status,
+                                               String abortReason,
+                                               Integer frameCount) {
+        session.setStatus(status);
+        session.setAbortReason(abortReason);
+        session.setEndedAt(endedAt);
+        if (frameCount != null) {
+            session.setFrameCount(frameCount);
+        }
+        return sessionRepository.save(session);
+    }
+
+    // ── statistics ────────────────────────────────────────────────────────
+
+    /**
+     * Live statistics over [started_at, now]: gps_logs frames within
+     * {@value #COLLECT_RADIUS_M} m of the anchor, their component-wise
+     * median (the basis) and the nearest-rank P90 of the frame-to-basis
+     * distances. Null-coordinate frames never join the cluster.
+     */
+    private CalibrationSessionDto.Stats liveStats(DeviceCalibrationSession session, Instant now) {
+        List<TrackDraftPoint> frames = iotQueryPort.findTrackPoints(
+                session.getDeviceId(), session.getStartedAt(), now);
+        double anchorLat = session.getAnchorLat().doubleValue();
+        double anchorLng = session.getAnchorLng().doubleValue();
+        List<TrackDraftPoint> collected = new ArrayList<>(frames.size());
+        for (TrackDraftPoint frame : frames) {
+            if (frame.lat() == null || frame.lng() == null) {
+                continue;
+            }
+            double distance = MovementPhysics.haversineMeters(
+                    frame.lat().doubleValue(), frame.lng().doubleValue(), anchorLat, anchorLng);
+            if (distance <= COLLECT_RADIUS_M) {
+                collected.add(frame);
+            }
+        }
+        if (collected.isEmpty()) {
+            return CalibrationSessionDto.Stats.EMPTY;
+        }
+        List<Double> lats = new ArrayList<>(collected.size());
+        List<Double> lngs = new ArrayList<>(collected.size());
+        for (TrackDraftPoint frame : collected) {
+            lats.add(frame.lat().doubleValue());
+            lngs.add(frame.lng().doubleValue());
+        }
+        double basisLat = median(lats);
+        double basisLng = median(lngs);
+        List<Double> distances = new ArrayList<>(collected.size());
+        for (TrackDraftPoint frame : collected) {
+            distances.add(MovementPhysics.haversineMeters(
+                    frame.lat().doubleValue(), frame.lng().doubleValue(), basisLat, basisLng));
+        }
+        double scatterP90 = HistoricalRestQualityProvider.percentile(distances, SPREAD_PERCENTILE);
+        double anchorDistance = MovementPhysics.haversineMeters(basisLat, basisLng, anchorLat, anchorLng);
+        return new CalibrationSessionDto.Stats(
+                collected.size(),
+                BigDecimal.valueOf(basisLat),
+                BigDecimal.valueOf(basisLng),
+                scatterP90,
+                anchorDistance);
+    }
+
+    /**
+     * Terminal sessions replay their persisted row: frame count and basis
+     * come from the columns, the spread is the stored (clamped) e_p90 and
+     * the anchor distance is derived from the basis — no second gps_logs
+     * query for a state that no longer changes.
+     */
+    private static CalibrationSessionDto.Stats persistedStats(DeviceCalibrationSession session) {
+        if (session.getBasisLat() == null || session.getBasisLng() == null) {
+            return new CalibrationSessionDto.Stats(
+                    session.getFrameCount() == null ? 0 : session.getFrameCount(),
+                    null, null, null, null);
+        }
+        Double anchorDistance = MovementPhysics.haversineMeters(
+                session.getBasisLat().doubleValue(), session.getBasisLng().doubleValue(),
+                session.getAnchorLat().doubleValue(), session.getAnchorLng().doubleValue());
+        Double scatterP90 = session.getEP90M() != null ? session.getEP90M().doubleValue() : null;
+        return new CalibrationSessionDto.Stats(
+                session.getFrameCount() == null ? 0 : session.getFrameCount(),
+                session.getBasisLat(),
+                session.getBasisLng(),
+                scatterP90,
+                anchorDistance);
+    }
+
+    /** Component-wise median (average of the two middles on even sizes). */
+    private static double median(List<Double> values) {
+        List<Double> sorted = new ArrayList<>(values);
+        java.util.Collections.sort(sorted);
+        int size = sorted.size();
+        if (size % 2 == 1) {
+            return sorted.get(size / 2);
+        }
+        return (sorted.get(size / 2 - 1) + sorted.get(size / 2)) / 2.0;
+    }
+
+    // ── guards ────────────────────────────────────────────────────────────
+
+    /** Farm-scoped read: unknown id and foreign farm answer identically. */
+    private DeviceCalibrationSession requireSession(Long farmId, Long sessionId) {
+        DeviceCalibrationSession session = sessionId == null ? null
+                : sessionRepository.findById(sessionId).orElse(null);
+        if (session == null || !farmId.equals(session.getFarmId())) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                    "error.calibrationSessionNotFound");
+        }
+        return session;
+    }
+
+    /** Device must be ACTIVE and carry an un-removed installation (§5). */
+    private void requireCalibratableDevice(Long deviceId) {
+        String status = iotQueryPort.findDeviceLifecycleStatus(deviceId).orElse(null);
+        boolean active = "ACTIVE".equals(status)
+                && iotQueryPort.findActiveInstallation(deviceId).isPresent();
+        if (!active) {
+            throw new ApiException(ErrorCode.DEVICE_NOT_ACTIVE,
+                    "error.calibrationDeviceInvalid");
+        }
+    }
+}

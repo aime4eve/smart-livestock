@@ -197,6 +197,8 @@ class TelemetryIngestionServiceTest {
                 "latitude", 28.229,
                 "longitude", 112.938,
                 "accuracy", new BigDecimal("5.5"),
+                "hdop", new BigDecimal("1.8"),
+                "satelliteCount", 14,
                 "batteryLevel", 85
         );
 
@@ -210,8 +212,17 @@ class TelemetryIngestionServiceTest {
         assertEquals(new BigDecimal("28.229"), task.getLatitude());
         assertEquals(new BigDecimal("112.938"), task.getLongitude());
         assertEquals(new BigDecimal("5.5"), task.getAccuracy());
+        assertEquals(new BigDecimal("1.8"), task.getHdop());
+        assertEquals(14, task.getSatelliteCount());
         assertEquals(recordedAt, task.getRecordedAt());
         assertEquals(TelemetrySource.HTTP, task.getSource());
+
+        // #141 P0: GNSS quality indicators land on the telemetry row too
+        ArgumentCaptor<DeviceTelemetryLog> logCaptor =
+                ArgumentCaptor.forClass(DeviceTelemetryLog.class);
+        verify(deviceTelemetryLogRepository).save(logCaptor.capture());
+        assertEquals(new BigDecimal("1.8"), logCaptor.getValue().getHdop());
+        assertEquals(14, logCaptor.getValue().getSatelliteCount());
 
         // Verify telemetry event published
         ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);

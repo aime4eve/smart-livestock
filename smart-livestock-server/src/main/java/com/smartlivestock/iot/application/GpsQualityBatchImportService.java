@@ -6,6 +6,7 @@ import com.smartlivestock.iot.domain.model.DynamicTestRoute;
 import com.smartlivestock.iot.domain.model.GpsQualityTest;
 import com.smartlivestock.iot.domain.model.RtkReferencePoint;
 import com.smartlivestock.iot.domain.model.TestType;
+import com.smartlivestock.iot.domain.port.CalibrationWritebackPort;
 import com.smartlivestock.iot.domain.repository.DynamicTestRouteRepository;
 import com.smartlivestock.iot.domain.repository.GpsQualityTestRepository;
 import com.smartlivestock.iot.domain.repository.RtkReferencePointRepository;
@@ -93,6 +94,7 @@ public class GpsQualityBatchImportService {
     private final DeviceRepository deviceRepository;
     private final RtkReferencePointRepository rtkPointRepository;
     private final DynamicTestRouteRepository routeRepository;
+    private final CalibrationWritebackPort calibrationWritebackPort;
 
     // --- In-memory caches for truth reference lookups ---
     private final Map<String, List<RtkReferencePoint>> rtkCache = new ConcurrentHashMap<>();
@@ -217,6 +219,10 @@ public class GpsQualityBatchImportService {
                 }
 
                 GpsQualityTest saved = testRepository.save(test);
+                // Task 9 writeback (#141): a STATIC row with RTK point and
+                // bounded window becomes a COMPLETED admin calibration session.
+                // Never flips the row result — the hook swallows its own errors.
+                writebackAdminStaticSession(saved);
 
                 results.add(new RowResult(row.rowIndex(), test.getStatus(),
                     row.eui(), row.deviceCode(), deviceDto.id(), saved.getId(), null));
@@ -312,7 +318,11 @@ public class GpsQualityBatchImportService {
                 if (deviceDto.platformDeviceId() != null) {
                     test.setStatus("READY");
                     test.setErrorMessage(null);
-                    testRepository.save(test);
+                    GpsQualityTest saved = testRepository.save(test);
+                    // Task 9 writeback (#141): a DEVICE_PENDING STATIC check
+                    // only becomes eligible for calibration once its device is
+                    // registered — retry is the first save with usable frames.
+                    writebackAdminStaticSession(saved);
                     results.add(new RowResult(0, "READY", eui,
                         test.getDeviceCode(), test.getDeviceId(), test.getId(), "Registration succeeded"));
                 } else {
@@ -386,6 +396,38 @@ public class GpsQualityBatchImportService {
     }
 
     // --- Private helpers ---
+
+    /**
+     * Task 9 writeback hook (#141): a persisted STATIC row with an RTK truth
+     * point and a bounded window is written back as a COMPLETED calibration
+     * session (source=ADMIN_SESSION) via the ranch-side port, then the device
+     * quality row is recomputed. Swallows its own failures — an import row
+     * that saved successfully must not be reported FAILED because the
+     * calibration side effect did not apply.
+     */
+    private void writebackAdminStaticSession(GpsQualityTest saved) {
+        if (saved.getTestType() != TestType.STATIC
+                || saved.getRtkPointId() == null
+                || saved.getEndedAt() == null
+                || saved.getDeviceId() == null) {
+            return;
+        }
+        try {
+            RtkReferencePoint point = rtkPointRepository.findById(saved.getRtkPointId())
+                    .orElse(null);
+            if (point == null || point.getLatitude() == null || point.getLongitude() == null) {
+                log.info("Batch import writeback skipped: RTK point {} missing or "
+                        + "coordinate-less (check {})", saved.getRtkPointId(), saved.getId());
+                return;
+            }
+            calibrationWritebackPort.writeAdminStaticSession(
+                    saved.getDeviceId(), point.getLatitude(), point.getLongitude(),
+                    saved.getStartedAt(), saved.getEndedAt());
+        } catch (Exception e) {
+            log.warn("Batch import writeback failed for check {} (device [{}]): {}",
+                    saved.getId(), saved.getDeviceId(), e.getMessage());
+        }
+    }
 
     private BatchParseResultDto.ParseRow precheckRow(RawRow raw, Long tenantId) {
         String eui = raw.eui().trim();

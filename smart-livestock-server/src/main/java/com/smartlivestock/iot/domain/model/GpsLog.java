@@ -16,6 +16,10 @@ public class GpsLog extends Entity {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private BigDecimal accuracy;
+    // GNSS quality indicators (#141 P0): null when the firmware (or the
+    // platform decodeData) did not provide them.
+    private BigDecimal hdop;
+    private Integer satelliteCount;
     private Instant recordedAt;
     private TelemetrySource source;
 
@@ -29,10 +33,18 @@ public class GpsLog extends Entity {
 
     public GpsLog(Long deviceId, BigDecimal latitude, BigDecimal longitude,
                   BigDecimal accuracy, Instant recordedAt, TelemetrySource source) {
+        this(deviceId, latitude, longitude, accuracy, null, null, recordedAt, source);
+    }
+
+    public GpsLog(Long deviceId, BigDecimal latitude, BigDecimal longitude,
+                  BigDecimal accuracy, BigDecimal hdop, Integer satelliteCount,
+                  Instant recordedAt, TelemetrySource source) {
         this.deviceId = deviceId;
         this.latitude = latitude;
         this.longitude = longitude;
         this.accuracy = accuracy;
+        this.hdop = hdop;
+        this.satelliteCount = satelliteCount;
         this.recordedAt = recordedAt;
         this.source = source;
     }
@@ -50,6 +62,12 @@ public class GpsLog extends Entity {
 
     public BigDecimal getAccuracy() { return accuracy; }
     public void setAccuracy(BigDecimal accuracy) { this.accuracy = accuracy; }
+
+    public BigDecimal getHdop() { return hdop; }
+    public void setHdop(BigDecimal hdop) { this.hdop = hdop; }
+
+    public Integer getSatelliteCount() { return satelliteCount; }
+    public void setSatelliteCount(Integer satelliteCount) { this.satelliteCount = satelliteCount; }
 
     public Instant getRecordedAt() { return recordedAt; }
     public void setRecordedAt(Instant recordedAt) { this.recordedAt = recordedAt; }

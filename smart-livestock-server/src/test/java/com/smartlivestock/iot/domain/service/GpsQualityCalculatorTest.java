@@ -350,4 +350,69 @@ class GpsQualityCalculatorTest {
             assertThat(stats.jitterDiameter()).isEqualTo(0.0);
         }
     }
+
+    // ==================================================================
+    //  #141 N4/P2: E-caliber p90 (nearest-rank), STATIC report eP90
+    // ==================================================================
+
+    @Nested
+    class EP90Caliber {
+
+        @Test
+        void n20_uniform_p90MatchesValue() {
+            GpsQualityStats stats = calculator.calculate(
+                nPointsAt(20, 10.0), RTK_LAT, RTK_LNG, false);
+
+            assertThat(stats.p90()).isCloseTo(10.0, within(1e-6));
+            assertThat(stats.p95()).isCloseTo(10.0, within(1e-6));
+        }
+
+        @Test
+        void p90IsNearestRank_p95StaysInterpolated() {
+            // sorted errors: [9×10, 12×9, 90] (n=20)
+            // nearest-rank p90: rank = ceil(0.9·20) = 18 → 18th value = 12
+            // interpolated p95: index = 0.95·19 = 18.05 → 12 + 0.05·(90−12) = 15.9
+            List<GpsPointWithTelemetry> pts = new ArrayList<>(20);
+            for (int i = 0; i < 10; i++) pts.add(pointNorthOf(9.0));
+            for (int i = 0; i < 9; i++) pts.add(pointNorthOf(12.0));
+            pts.add(pointNorthOf(90.0));
+
+            GpsQualityStats stats = calculator.calculate(pts, RTK_LAT, RTK_LNG, false);
+
+            assertThat(stats.p90()).isCloseTo(12.0, within(1e-6));
+            assertThat(stats.p95()).isCloseTo(15.9, within(1e-6));
+        }
+
+        @Test
+        void below20Frames_p90DegradesToMax_likeP95() {
+            // errors: 3, 6, 9, 12, 15 (n=5 < 20 → both degrade to max)
+            List<GpsPointWithTelemetry> pts = List.of(
+                pointNorthOf(3), pointNorthOf(6), pointNorthOf(9),
+                pointNorthOf(12), pointNorthOf(15)
+            );
+
+            GpsQualityStats stats = calculator.calculate(pts, RTK_LAT, RTK_LNG, false);
+
+            assertThat(stats.p90()).isCloseTo(15.0, within(1e-6));
+            assertThat(stats.p95()).isCloseTo(15.0, within(1e-6));
+        }
+
+        @Test
+        void suspectFilterStillAppliesToP90() {
+            // 15 clean at 10m + 7 suspects at 100m
+            List<GpsPointWithTelemetry> pts = new ArrayList<>(22);
+            for (int i = 0; i < 15; i++) pts.add(pointNorthOf(10.0));
+            for (int i = 0; i < 7; i++) pts.add(pointNorthOf(100.0, 5));
+
+            // Excluded: 15 effective (< 20) → p90 degrades to max = 10.
+            GpsQualityStats excl = calculator.calculate(pts, RTK_LAT, RTK_LNG, true);
+            assertThat(excl.effectivePoints()).isEqualTo(15);
+            assertThat(excl.p90()).isCloseTo(10.0, within(1e-6));
+
+            // Included: 22 effective → rank = ceil(0.9·22) = 20 → 20th value = 100.
+            GpsQualityStats incl = calculator.calculate(pts, RTK_LAT, RTK_LNG, false);
+            assertThat(incl.effectivePoints()).isEqualTo(22);
+            assertThat(incl.p90()).isCloseTo(100.0, within(1e-6));
+        }
+    }
 }
