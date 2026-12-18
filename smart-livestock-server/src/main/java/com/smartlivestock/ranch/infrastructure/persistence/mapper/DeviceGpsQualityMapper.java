@@ -20,6 +20,7 @@ public final class DeviceGpsQualityMapper {
         jpa.setEP95M(quality.getEP95M());
         jpa.setEStaticM(quality.getEStaticM());
         jpa.setEStaticSource(staticSourceOr(quality.getEStaticSource()));
+        jpa.setThresholdOverrideM(quality.getThresholdOverrideM());
         jpa.setConfidence(quality.getConfidence());
         jpa.setSource(quality.getSource());
         jpa.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -37,6 +38,11 @@ public final class DeviceGpsQualityMapper {
         existing.setEP95M(quality.getEP95M());
         existing.setEStaticM(quality.getEStaticM());
         existing.setEStaticSource(staticSourceOr(quality.getEStaticSource()));
+        // threshold_override_m is deliberately NOT copied here (#141 B4):
+        // full-row saves come from recompute / feedback with the field left
+        // null, and overwriting would silently wipe the rancher's override
+        // on every nightly recompute. It is written only through the
+        // targeted updateThresholdOverride query (audit preservation).
         existing.setConfidence(quality.getConfidence());
         existing.setSource(quality.getSource());
         existing.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -55,6 +61,7 @@ public final class DeviceGpsQualityMapper {
         quality.setEP95M(jpa.getEP95M());
         quality.setEStaticM(jpa.getEStaticM());
         quality.setEStaticSource(jpa.getEStaticSource());
+        quality.setThresholdOverrideM(jpa.getThresholdOverrideM());
         quality.setConfidence(jpa.getConfidence());
         quality.setSource(jpa.getSource());
         quality.setSampleCount(jpa.getSampleCount());

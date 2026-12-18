@@ -4,6 +4,8 @@ import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.infrastructure.persistence.entity.DeviceGpsQualityJpaEntity;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -66,5 +68,31 @@ class DeviceGpsQualityMapperTest {
         DeviceGpsQualityJpaEntity existing = new DeviceGpsQualityJpaEntity();
         DeviceGpsQualityMapper.updateEntity(existing, quality);
         assertThat(existing.getEStaticSource()).isEqualTo("MODEL_DEFAULT");
+    }
+
+    /**
+     * #141 B4 (Task 8): threshold_override_m is written only through the
+     * targeted update query. The update direction (full-row save path of
+     * recompute / feedback) must never clobber it — audit preservation —
+     * while insert and read directions carry the value.
+     */
+    @Test
+    void updateEntityNeverTouchesThresholdOverrideButInsertAndReadCarryIt() {
+        DeviceGpsQuality quality = new DeviceGpsQuality();
+        quality.setDeviceId(1L);
+        quality.setConfidence("UNCALIBRATED");
+        quality.setSource("DEFAULT");
+
+        DeviceGpsQualityJpaEntity existing = new DeviceGpsQualityJpaEntity();
+        existing.setThresholdOverrideM(new BigDecimal("18.00"));
+        DeviceGpsQualityMapper.updateEntity(existing, quality);
+        assertThat(existing.getThresholdOverrideM()).isEqualByComparingTo("18.00");
+
+        quality.setThresholdOverrideM(new BigDecimal("10"));
+        DeviceGpsQualityJpaEntity inserted = DeviceGpsQualityMapper.toJpaEntity(quality);
+        assertThat(inserted.getThresholdOverrideM()).isEqualByComparingTo("10");
+
+        DeviceGpsQuality read = DeviceGpsQualityMapper.toDomain(inserted);
+        assertThat(read.getThresholdOverrideM()).isEqualByComparingTo("10");
     }
 }

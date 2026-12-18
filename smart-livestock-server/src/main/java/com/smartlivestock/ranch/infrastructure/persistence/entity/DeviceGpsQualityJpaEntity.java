@@ -37,6 +37,15 @@ public class DeviceGpsQualityJpaEntity {
     @Column(name = "e_static_source", length = 30)
     private String eStaticSource = "MODEL_DEFAULT";
 
+    /**
+     * Rancher's in-guardrail threshold adjustment in meters (#141 B4).
+     * Nullable; NULL = no override. Deliberately written only through the
+     * targeted {@code updateThresholdOverride} query — full-row saves keep
+     * this column untouched so recomputes cannot clobber it.
+     */
+    @Column(name = "threshold_override_m", precision = 8, scale = 2)
+    private BigDecimal thresholdOverrideM;
+
     @Column(name = "confidence", nullable = false, length = 20)
     private String confidence;
 
@@ -85,6 +94,11 @@ public class DeviceGpsQualityJpaEntity {
 
     public String getEStaticSource() { return eStaticSource; }
     public void setEStaticSource(String eStaticSource) { this.eStaticSource = eStaticSource; }
+
+    public BigDecimal getThresholdOverrideM() { return thresholdOverrideM; }
+    public void setThresholdOverrideM(BigDecimal thresholdOverrideM) {
+        this.thresholdOverrideM = thresholdOverrideM;
+    }
 
     public String getConfidence() { return confidence; }
     public void setConfidence(String confidence) { this.confidence = confidence; }

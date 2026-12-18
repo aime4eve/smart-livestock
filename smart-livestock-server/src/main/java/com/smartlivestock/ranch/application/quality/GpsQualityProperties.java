@@ -41,6 +41,17 @@ public class GpsQualityProperties {
     private String engineUses = "static";
 
     /**
+     * Normalized {@link #engineUses} for callers that must match the exact
+     * layer switch in {@link AutoDeviceQualityProvider} (#141 B4, Task 8 —
+     * e.g. the threshold override only ever applies in the "static"
+     * branch). Unknown values are returned as-is; the provider warns about
+     * them and keeps the raw envelope estimate.
+     */
+    public String effectiveEngineUses() {
+        return engineUses == null ? "static" : engineUses.trim().toLowerCase();
+    }
+
+    /**
      * Model-level static positioning error in meters (P95), measured by
      * parking sample devices on RTK truth points (2026-12-17/18 campaign:
      * 9.9 m and 14.6 m for two units → default 15).
