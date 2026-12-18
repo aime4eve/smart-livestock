@@ -102,3 +102,10 @@ PUT /farms/1/fences/{id}：{ vertices: [...] }（PUT 不可改 alertOnExit——
 - RTK 过夜数据采集后执行 §7 三项分析；
 - kimi-cu 已弃用（2026-12-17），Playwright MCP（user 级、系统 Chrome）已配置替代——补 #131/#126 可视化走查；
 - 结果回填议题 #75 承诺表。
+
+**步骤 2 执行记录（12-18 01:14 +08）**：
+
+- PUT 南移成功（version 1→2，北沿 28.246047；带 `expectedVersion=1` 反而 STATE_CONFLICT、省略即成功——版本比对疑似装箱/语义缺陷，另立议题，不阻塞实验）。
+- **现场实况修正**：111（设备 511）与 112（fb98e/512）是**活动状态**——4 小时内在 zone 原几何边缘持续进出（43 条 APPROACHING/JUST_LEFT/FAR 全部 AUTO_RESOLVED，属活体动物正常往返）。主角不受影响：48 仅 1 条已消解 APPROACHING、113 零告警。**分析时按 livestock_id ∈ {48,113} 过滤 fence 57 噪声**。
+- 孤儿设备（321/50/313/277/86/508 等，无 active installation）高频上报但不参与围栏评估，无污染。
+- 分化预期（重画后首帧）：48/555 → 规则 C (a) 56.6 > 38.57 → FAR 开案；113/666 → 55.1 < 93.94 → 扣住 + EXIT_HELD。监控已布。
