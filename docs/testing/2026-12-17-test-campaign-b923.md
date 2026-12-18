@@ -150,3 +150,9 @@ PUT /farms/1/fences/{id}：{ vertices: [...] }（PUT 不可改 alertOnExit——
 
 - fence 57 去留（建议：删除 deleteAlerts=true——分化实验已完成，E 校准语料不依赖围栏）+ fence 22 恢复 ACTIVE；
 - 新议题：①E 估算校准（9.1）②PUT expectedVersion 装箱疑点。
+
+### 9.5 收尾（12-18 早，用户批准）
+
+- fence 57 已删（`deleteAlerts=true` 被三级农场守卫正确拒绝——"不允许物理删除告警历史"；默认路径删除：告警保留 fence_id 置空，555 FAR 12577 随删 AUTO_RESOLVED，围栏名快照留存于告警文案）；
+- fence 22 恢复 ACTIVE（12508 此前已消解，无残留）；
+- 两台设备继续自然积累帧（E 校准语料不依赖围栏，#141 用）。
