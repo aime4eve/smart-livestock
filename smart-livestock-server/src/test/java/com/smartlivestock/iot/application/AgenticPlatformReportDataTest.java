@@ -99,4 +99,41 @@ class AgenticPlatformReportDataTest {
 
         assertFalse(readings.containsKey("accuracy"));
     }
+
+    @Test
+    void toReadings_decodeDataCarriesHdopAndSatelliteNum() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.247567,"longitude":112.851499,"hdop":1.8,"satelliteNum":14}}}
+                """);
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertEquals(new BigDecimal("1.8"), readings.get("hdop"));
+        assertEquals(14, readings.get("satelliteCount"));
+    }
+
+    @Test
+    void toReadings_implausibleHdopIsDropped() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.247567,"longitude":112.851499,"hdop":99}}}
+                """);
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertFalse(readings.containsKey("hdop"));
+    }
+
+    @Test
+    void toReadings_zeroSatelliteNumIsDropped() {
+        ReportRecordPageResp.ReportRecord record = new ReportRecordPageResp.ReportRecord();
+        record.setDecodeData("""
+                {"properties":{"properties":{"latitude":28.247567,"longitude":112.851499,"satelliteNum":0}}}
+                """);
+
+        Map<String, Object> readings = AgenticPlatformReportData.toReadings(record, DeviceType.TRACKER);
+
+        assertFalse(readings.containsKey("satelliteCount"));
+    }
 }

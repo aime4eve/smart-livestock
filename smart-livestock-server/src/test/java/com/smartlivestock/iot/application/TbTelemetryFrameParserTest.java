@@ -184,4 +184,36 @@ class TbTelemetryFrameParserTest {
         assertThat(frames.get(1).readings().get("stepNumber")).isEqualTo(42);
         assertThat(frames.get(1).readings().get("accelXRaw")).isEqualTo(100);
     }
+
+    @Test
+    void shouldMapHdopAndSatelliteNumFromDecodedProperties() throws Exception {
+        String result = resultValue(Map.of(
+                "latitude", 28.24,
+                "longitude", 112.85,
+                "hdop", 1.8,
+                "satelliteNum", 14));
+        var node = mapper.readTree(mapper.writeValueAsString(Map.of(
+                "result", List.of(Map.of("ts", 1000, "value", result)))));
+
+        var frames = TbTelemetryFrameParser.extract(node, DeviceType.TRACKER).frames();
+
+        assertThat(frames).hasSize(1);
+        assertThat(frames.get(0).readings().get("hdop")).isEqualTo(new BigDecimal("1.8"));
+        assertThat(frames.get(0).readings().get("satelliteCount")).isEqualTo(14);
+    }
+
+    @Test
+    void shouldMapHdopAndSatelliteAliasesWhenPrimaryKeysAbsent() throws Exception {
+        String result = resultValue(Map.of(
+                "hdopValue", 2.1,
+                "satellites", 9));
+        var node = mapper.readTree(mapper.writeValueAsString(Map.of(
+                "result", List.of(Map.of("ts", 1000, "value", result)))));
+
+        var frames = TbTelemetryFrameParser.extract(node, DeviceType.TRACKER).frames();
+
+        assertThat(frames).hasSize(1);
+        assertThat(frames.get(0).readings().get("hdop")).isEqualTo(new BigDecimal("2.1"));
+        assertThat(frames.get(0).readings().get("satelliteCount")).isEqualTo(9);
+    }
 }

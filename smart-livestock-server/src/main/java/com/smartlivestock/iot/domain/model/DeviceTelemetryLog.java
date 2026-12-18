@@ -21,6 +21,9 @@ public class DeviceTelemetryLog {
     private Long gastricMotility;
     private BigDecimal latitude;
     private BigDecimal longitude;
+    // GNSS quality indicators (#141 P0): null when the frame did not carry them.
+    private BigDecimal hdop;
+    private Integer satelliteCount;
     private Integer accelXRaw;
     private Integer accelYRaw;
     private Integer accelZRaw;
@@ -73,6 +76,12 @@ public class DeviceTelemetryLog {
 
     public BigDecimal getLongitude() { return longitude; }
     public void setLongitude(BigDecimal longitude) { this.longitude = longitude; }
+
+    public BigDecimal getHdop() { return hdop; }
+    public void setHdop(BigDecimal hdop) { this.hdop = hdop; }
+
+    public Integer getSatelliteCount() { return satelliteCount; }
+    public void setSatelliteCount(Integer satelliteCount) { this.satelliteCount = satelliteCount; }
 
     public Integer getAccelXRaw() { return accelXRaw; }
     public void setAccelXRaw(Integer accelXRaw) { this.accelXRaw = accelXRaw; }

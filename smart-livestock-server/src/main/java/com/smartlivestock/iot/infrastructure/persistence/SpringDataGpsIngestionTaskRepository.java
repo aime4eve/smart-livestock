@@ -15,16 +15,20 @@ public interface SpringDataGpsIngestionTaskRepository extends JpaRepository<GpsI
     @Modifying
     @Query(value = """
            INSERT INTO gps_ingestion_tasks (
-               device_id, latitude, longitude, accuracy, recorded_at, source,
+               device_id, latitude, longitude, accuracy, hdop, satellite_count,
+               recorded_at, source,
                status, attempts, next_attempt_at, created_at, updated_at
            ) VALUES (
-               :deviceId, :latitude, :longitude, :accuracy, :recordedAt, :source,
+               :deviceId, :latitude, :longitude, :accuracy, :hdop, :satelliteCount,
+               :recordedAt, :source,
                'PENDING', 0, NOW(), NOW(), NOW()
            )
            ON CONFLICT (device_id, recorded_at) DO UPDATE SET
                latitude = EXCLUDED.latitude,
                longitude = EXCLUDED.longitude,
                accuracy = EXCLUDED.accuracy,
+               hdop = EXCLUDED.hdop,
+               satellite_count = EXCLUDED.satellite_count,
                source = EXCLUDED.source,
                status = 'PENDING',
                attempts = 0,
@@ -37,6 +41,8 @@ public interface SpringDataGpsIngestionTaskRepository extends JpaRepository<GpsI
             @Param("latitude") BigDecimal latitude,
             @Param("longitude") BigDecimal longitude,
             @Param("accuracy") BigDecimal accuracy,
+            @Param("hdop") BigDecimal hdop,
+            @Param("satelliteCount") Integer satelliteCount,
             @Param("recordedAt") Instant recordedAt,
             @Param("source") String source);
 

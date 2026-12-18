@@ -35,6 +35,12 @@ public class GpsIngestionTaskJpaEntity {
     @Column(precision = 6, scale = 2)
     private BigDecimal accuracy;
 
+    @Column(name = "hdop", precision = 4, scale = 1)
+    private BigDecimal hdop;
+
+    @Column(name = "satellite_count")
+    private Integer satelliteCount;
+
     @Column(name = "recorded_at", nullable = false)
     private Instant recordedAt;
 

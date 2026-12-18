@@ -15,6 +15,8 @@ public final class GpsIngestionTaskMapper {
         jpa.setLatitude(task.getLatitude());
         jpa.setLongitude(task.getLongitude());
         jpa.setAccuracy(task.getAccuracy());
+        jpa.setHdop(task.getHdop());
+        jpa.setSatelliteCount(task.getSatelliteCount());
         jpa.setRecordedAt(task.getRecordedAt());
         jpa.setSource(task.getSource() != null ? task.getSource().name() : TelemetrySource.HTTP.name());
         jpa.setStatus(task.getStatus() != null ? task.getStatus().name() : GpsIngestionTaskStatus.PENDING.name());
@@ -33,6 +35,8 @@ public final class GpsIngestionTaskMapper {
         task.setLatitude(jpa.getLatitude());
         task.setLongitude(jpa.getLongitude());
         task.setAccuracy(jpa.getAccuracy());
+        task.setHdop(jpa.getHdop());
+        task.setSatelliteCount(jpa.getSatelliteCount());
         task.setRecordedAt(jpa.getRecordedAt());
         task.setSource(TelemetrySource.valueOf(jpa.getSource()));
         task.setStatus(GpsIngestionTaskStatus.valueOf(jpa.getStatus()));

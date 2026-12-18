@@ -25,8 +25,10 @@ public class GpsLogApplicationService {
 
     @Transactional
     public GpsLogDto logGps(Long deviceId, BigDecimal latitude, BigDecimal longitude,
-                            BigDecimal accuracy, Instant recordedAt, TelemetrySource source) {
-        GpsLog gpsLog = new GpsLog(deviceId, latitude, longitude, accuracy, recordedAt, source);
+                            BigDecimal accuracy, BigDecimal hdop, Integer satelliteCount,
+                            Instant recordedAt, TelemetrySource source) {
+        GpsLog gpsLog = new GpsLog(deviceId, latitude, longitude, accuracy,
+                hdop, satelliteCount, recordedAt, source);
         GpsLog saved = gpsLogRepository.save(gpsLog);
 
         // Publish domain event for cross-context consumers (e.g., fence breach detection)

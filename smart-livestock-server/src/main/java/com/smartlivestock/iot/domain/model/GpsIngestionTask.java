@@ -18,6 +18,10 @@ public class GpsIngestionTask extends Entity {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private BigDecimal accuracy;
+    // GNSS quality indicators (#141 P0): carried through the outbox so the
+    // async gps_logs write keeps the values of the ingested frame.
+    private BigDecimal hdop;
+    private Integer satelliteCount;
     private Instant recordedAt;
     private TelemetrySource source;
     private GpsIngestionTaskStatus status = GpsIngestionTaskStatus.PENDING;

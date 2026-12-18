@@ -96,6 +96,8 @@ public class AgenticPlatformReportData {
                 putIfPresent(readings, props, "antiDisassemblyStatus");
                 putAccuracyIfPlausible(readings, props, "accuracy");
                 putAccuracyIfPlausible(readings, props, "gpsAccuracy");
+                putHdopIfPlausible(readings, props);
+                putSatelliteCountIfPlausible(readings, props);
 
                 // Accelerometer raw values
                 Integer accelX = getNullableInt(props, "xAxisDirectionAccelerationValue");
@@ -213,6 +215,45 @@ public class AgenticPlatformReportData {
         BigDecimal value = node.decimalValue();
         if (value.signum() > 0 && value.compareTo(BigDecimal.valueOf(500)) <= 0) {
             readings.put("accuracy", value);
+        }
+    }
+
+    /**
+     * Dimensionless HDOP from decodeData ({@code hdop}, camelCase on new
+     * firmware). No unit-scale trap like accuracy's raw 0x63 counter, but an
+     * implausible magnitude means the platform mapped a non-HDOP property
+     * into the key — drop it instead of poisoning gps_logs.hdop (#141 P0).
+     */
+    private static void putHdopIfPlausible(Map<String, Object> readings, JsonNode props) {
+        if (readings.containsKey("hdop")) return;
+        JsonNode node = props.path("hdop");
+        if (node.isMissingNode() || node.isNull() || !node.isNumber()) {
+            return;
+        }
+        BigDecimal value = node.decimalValue();
+        if (value.signum() > 0 && value.compareTo(BigDecimal.valueOf(50)) < 0) {
+            readings.put("hdop", value);
+        } else {
+            log.debug("Dropped implausible hdop {} (expected 0 < hdop < 50)", value);
+        }
+    }
+
+    /**
+     * Satellite count from decodeData ({@code satelliteNum}) mapped to the
+     * standard readings key {@code satelliteCount} (#141 P0). A fix cannot
+     * plausibly carry more than 60 satellites; zero means no fix.
+     */
+    private static void putSatelliteCountIfPlausible(Map<String, Object> readings, JsonNode props) {
+        if (readings.containsKey("satelliteCount")) return;
+        JsonNode node = props.path("satelliteNum");
+        if (node.isMissingNode() || node.isNull() || !node.isNumber()) {
+            return;
+        }
+        int value = node.asInt();
+        if (value > 0 && value < 60) {
+            readings.put("satelliteCount", value);
+        } else {
+            log.debug("Dropped implausible satelliteNum {} (expected 0 < satelliteNum < 60)", value);
         }
     }
 

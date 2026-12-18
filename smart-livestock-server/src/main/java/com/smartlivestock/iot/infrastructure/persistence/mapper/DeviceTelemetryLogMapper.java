@@ -22,6 +22,8 @@ public final class DeviceTelemetryLogMapper {
         jpa.setGastricMotility(log.getGastricMotility());
         jpa.setLatitude(log.getLatitude());
         jpa.setLongitude(log.getLongitude());
+        jpa.setHdop(log.getHdop());
+        jpa.setSatelliteCount(log.getSatelliteCount());
         jpa.setAccelXRaw(log.getAccelXRaw());
         jpa.setAccelYRaw(log.getAccelYRaw());
         jpa.setAccelZRaw(log.getAccelZRaw());
@@ -54,6 +56,8 @@ public final class DeviceTelemetryLogMapper {
         log.setGastricMotility(jpa.getGastricMotility());
         log.setLatitude(jpa.getLatitude());
         log.setLongitude(jpa.getLongitude());
+        log.setHdop(jpa.getHdop());
+        log.setSatelliteCount(jpa.getSatelliteCount());
         log.setAccelXRaw(jpa.getAccelXRaw());
         log.setAccelYRaw(jpa.getAccelYRaw());
         log.setAccelZRaw(jpa.getAccelZRaw());

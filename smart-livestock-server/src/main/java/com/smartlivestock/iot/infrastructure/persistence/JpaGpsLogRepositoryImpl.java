@@ -42,6 +42,8 @@ public class JpaGpsLogRepositoryImpl implements GpsLogRepository {
                 gpsLog.getLatitude(),
                 gpsLog.getLongitude(),
                 gpsLog.getAccuracy(),
+                gpsLog.getHdop(),
+                gpsLog.getSatelliteCount(),
                 gpsLog.getRecordedAt(),
                 gpsLog.getSource() != null ? gpsLog.getSource().name()
                         : TelemetrySource.AGENTIC_PLATFORM.name());

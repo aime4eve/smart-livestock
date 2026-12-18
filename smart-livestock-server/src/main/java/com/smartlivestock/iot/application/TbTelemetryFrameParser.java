@@ -139,6 +139,12 @@ public final class TbTelemetryFrameParser {
         copyDecimal(readings, props, "longitude");
         copyDecimal(readings, props, "accuracy", "accuracy");
         copyDecimal(readings, props, "gpsAccuracy", "accuracy");
+        // GNSS quality indicators (#141 P0): primary key first, firmware/blade
+        // alias second — first present wins for hdop via copyDecimal's guard.
+        copyDecimal(readings, props, "hdop", "hdop");
+        copyDecimal(readings, props, "hdopValue", "hdop");
+        copyInt(readings, props, "satelliteNum", "satelliteCount");
+        copyInt(readings, props, "satellites", "satelliteCount");
         copyInt(readings, props, "stepNumber", "stepNumber");
         copyInt(readings, props, "battery", "battery");
         copyInt(readings, props, "workMode", "workMode");

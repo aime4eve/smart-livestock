@@ -406,6 +406,10 @@ public class TelemetryIngestionService {
         logEntry.setGatewayId(gatewayId != null ? gatewayId : device.getLastGateway());
         logEntry.setLatitude(getBigDecimal(readings, "latitude"));
         logEntry.setLongitude(getBigDecimal(readings, "longitude"));
+        // GNSS quality indicators (#141 P0): pass through when the decoded
+        // frame carries them; old firmware leaves them null.
+        logEntry.setHdop(parseHdop(readings.get("hdop")));
+        logEntry.setSatelliteCount(parseSatelliteCount(readings.get("satelliteCount")));
         // Hex fallback writes per-cycle steps as stepCount. Persist it when
         // the platform decodeData carries no stepNumber, otherwise the
         // static-drift gate would silently lose its step evidence.
@@ -474,6 +478,8 @@ public class TelemetryIngestionService {
            task.setLatitude(latitude);
            task.setLongitude(longitude);
            task.setAccuracy(parseAccuracy(readings.get("accuracy")));
+           task.setHdop(parseHdop(readings.get("hdop")));
+           task.setSatelliteCount(parseSatelliteCount(readings.get("satelliteCount")));
            task.setRecordedAt(recordedAt);
            task.setSource(source);
            gpsIngestionTaskRepository.enqueue(task);
@@ -552,6 +558,36 @@ public class TelemetryIngestionService {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * Dimensionless HDOP only (#141 P0): same plausibility window as the
+     * decodeData parser (0 &lt; hdop &lt; 50). Guarding here too keeps direct
+     * HTTP/MANUAL_IMPORT writers from pushing arbitrary numbers into gps_logs.
+     */
+    private BigDecimal parseHdop(Object value) {
+        if (value == null) return null;
+        try {
+            BigDecimal hdop = toBigDecimal(value);
+            if (hdop.signum() <= 0 || hdop.compareTo(BigDecimal.valueOf(50)) >= 0) {
+                return null;
+            }
+            return hdop;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Plausible satellite count only (#141 P0): 0 is "no fix" and a fix never
+     * carries 60+ satellites; out-of-range values are dropped.
+     */
+    private Integer parseSatelliteCount(Object value) {
+        Integer count = toInteger(value);
+        if (count == null || count <= 0 || count >= 60) {
+            return null;
+        }
+        return count;
     }
 
     private Integer toInteger(Object value) {

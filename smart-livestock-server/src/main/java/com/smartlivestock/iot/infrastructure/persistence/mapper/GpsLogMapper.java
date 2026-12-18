@@ -15,6 +15,8 @@ public final class GpsLogMapper {
         jpa.setLatitude(gpsLog.getLatitude());
         jpa.setLongitude(gpsLog.getLongitude());
         jpa.setAccuracy(gpsLog.getAccuracy());
+        jpa.setHdop(gpsLog.getHdop());
+        jpa.setSatelliteCount(gpsLog.getSatelliteCount());
         jpa.setRecordedAt(gpsLog.getRecordedAt());
         if (gpsLog.getSource() != null) {
             jpa.setSource(gpsLog.getSource().name());
@@ -29,6 +31,8 @@ public final class GpsLogMapper {
         gpsLog.setLatitude(jpa.getLatitude());
         gpsLog.setLongitude(jpa.getLongitude());
         gpsLog.setAccuracy(jpa.getAccuracy());
+        gpsLog.setHdop(jpa.getHdop());
+        gpsLog.setSatelliteCount(jpa.getSatelliteCount());
         gpsLog.setRecordedAt(jpa.getRecordedAt());
         gpsLog.setSource(jpa.getSource() != null
                 ? TelemetrySource.valueOf(jpa.getSource())

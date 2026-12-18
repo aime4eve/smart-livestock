@@ -25,6 +25,8 @@ public class JpaGpsIngestionTaskRepositoryImpl implements GpsIngestionTaskReposi
                 task.getLatitude(),
                 task.getLongitude(),
                 task.getAccuracy(),
+                task.getHdop(),
+                task.getSatelliteCount(),
                 task.getRecordedAt(),
                 task.getSource() != null ? task.getSource().name() : TelemetrySource.HTTP.name());
         springDataRepo.flush();
@@ -59,6 +61,8 @@ public class JpaGpsIngestionTaskRepositoryImpl implements GpsIngestionTaskReposi
         entity.setLatitude(task.getLatitude());
         entity.setLongitude(task.getLongitude());
         entity.setAccuracy(task.getAccuracy());
+        entity.setHdop(task.getHdop());
+        entity.setSatelliteCount(task.getSatelliteCount());
         entity.setRecordedAt(task.getRecordedAt());
         entity.setSource(task.getSource() != null ? task.getSource().name() : TelemetrySource.HTTP.name());
         entity.setStatus(task.getStatus().name());
