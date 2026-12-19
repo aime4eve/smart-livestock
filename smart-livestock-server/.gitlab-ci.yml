@@ -4,13 +4,8 @@
 stages:
   - build
   - test
-  - docker
-  - deploy
 
 variables:
-  DOCKER_REGISTRY: 172.22.1.123:5000
-  IMAGE_NAME: smart-livestock-server
-  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
   GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
@@ -96,26 +91,11 @@ migration-test:
     reports:
       junit: smart-livestock-server/build/test-results/test/TEST-*.xml
 
-docker-build:
-  stage: docker
-  image: docker:24
-  services:
-    - docker:24-dind
-  script:
-    - docker build -t $DOCKER_REGISTRY/$IMAGE_NAME:$IMAGE_TAG smart-livestock-server
-    - docker push $DOCKER_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-deploy:
-  stage: deploy
-  image: alpine:3.19
-  before_script:
-    - apk add --no-cache openssh-client sshpass
-  script:
-    - sshpass -p $SSH_PASSWORD ssh -o StrictHostKeyChecking=no root@172.22.1.123 "
-        cd /opt/smart-livestock &&
-        IMAGE_TAG=$IMAGE_TAG docker compose up -d"
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  when: manual
+# 2026-12-19: docker-build + deploy removed (dead jobs, red since 2026-12-13).
+# docker-build used docker:24-dind services, incompatible with this runner
+# (privileged=false + host-socket mount) — the dind service container exits
+# before link ("Cannot link to a non running container"). deploy ssh'd to a
+# path (/opt/smart-livestock) that no longer exists. The real release chain
+# is build-release-package.sh on 172.22.1.123 + scripts/deploy.sh; operative
+# gates stay: build / test / migration-test / unit-test / mr-gates. Restore a
+# real CI image/deploy pipeline only when it mirrors the actual chain.
