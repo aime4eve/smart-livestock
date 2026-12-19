@@ -8772,10 +8772,16 @@
   },
   "calibrationBadgeModel": "Model baseline",
   "@calibrationBadgeModel": {},
+  "calibrationBadgePoint": "Calibration point",
+  "@calibrationBadgePoint": {},
+  "calibrationBadgeReported": "P6",
+  "@calibrationBadgeReported": {},
   "calibrationBadgeSession": "Session calibrated",
   "@calibrationBadgeSession": {},
   "calibrationBaselineHint": "Per-device calibration overrides this baseline. Park devices at the calibration point to charge regularly and the error refreshes automatically.",
   "@calibrationBaselineHint": {},
+  "calibrationEmptyDevices": "No tracking devices in this farm yet",
+  "@calibrationEmptyDevices": {},
   "calibrationMyDevicesTitle": "My devices ({count})",
   "@calibrationMyDevicesTitle": {
     "placeholders": {

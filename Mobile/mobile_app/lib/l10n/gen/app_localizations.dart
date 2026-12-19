@@ -19514,6 +19514,18 @@ abstract class AppLocalizations {
   /// **'型号基准'**
   String get calibrationBadgeModel;
 
+  /// No description provided for @calibrationBadgePoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定点'**
+  String get calibrationBadgePoint;
+
+  /// No description provided for @calibrationBadgeReported.
+  ///
+  /// In zh, this message translates to:
+  /// **'P6'**
+  String get calibrationBadgeReported;
+
   /// No description provided for @calibrationBadgeSession.
   ///
   /// In zh, this message translates to:
@@ -19525,6 +19537,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。'**
   String get calibrationBaselineHint;
+
+  /// No description provided for @calibrationEmptyDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前牧场暂无定位设备'**
+  String get calibrationEmptyDevices;
 
   /// No description provided for @calibrationMyDevicesTitle.
   ///

@@ -70,6 +70,8 @@ extension AppRouteL10n on AppRoute {
         return l10n.devicesManagement;
       case AppRoute.deviceDetail:
         return l10n.deviceDetailTitle;
+      case AppRoute.calibration:
+        return l10n.navDeviceCalibration;
       case AppRoute.livestockList:
         return l10n.livestockListTitle;
       case AppRoute.livestockDetail:

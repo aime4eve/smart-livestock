@@ -15,6 +15,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_shadows.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/widgets/phone_field.dart';
 import 'package:hkt_livestock_agentic/features/auth/presentation/acting_as_banner.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_entry_tile.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_status_chip.dart';
 import 'package:hkt_livestock_agentic/features/fence_validation/presentation/fence_validation_controller.dart';
@@ -379,6 +380,11 @@ class MinePage extends ConsumerWidget {
               onTap: () => context.push(AppRoute.devices.path),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Issue #141 M0 entry: device location calibration (owner/worker,
+          // same farm-data guard as the rows above).
+          const CalibrationEntryTile(),
           const SizedBox(height: AppSpacing.md),
         ],
 

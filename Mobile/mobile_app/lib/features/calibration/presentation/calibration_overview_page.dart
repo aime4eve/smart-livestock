@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_shadows.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_placeholder_page.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/device_calibration_list_row.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/model_baseline_card.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+
+/// M1 · calibration overview (route /calibration): model baseline card +
+/// per-device list (E value + source badge) + start-session primary button.
+class CalibrationOverviewPage extends ConsumerWidget {
+  const CalibrationOverviewPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final asyncOverview = ref.watch(calibrationOverviewControllerProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.calibrationSurfaceAlt,
+      appBar: AppBar(title: Text(l10n.calibrationTitle)),
+      body: asyncOverview.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                userFacingErrorMessage(e, L10n.instance),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.calibrationTextSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextButton(
+                key: const Key('calibration-retry'),
+                onPressed: () => ref
+                    .read(calibrationOverviewControllerProvider.notifier)
+                    .refresh(),
+                child: Text(l10n.commonRetry),
+              ),
+            ],
+          ),
+        ),
+        data: (state) => ListView(
+          key: const Key('page-calibration'),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            ModelBaselineCard(baselineM: state.modelBaselineM),
+            const SizedBox(height: AppSpacing.lg),
+            _buildDeviceListCard(context, state),
+            const SizedBox(height: AppSpacing.xl),
+            _buildStartButton(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDeviceListCard(BuildContext context, CalibrationOverviewState state) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.calibrationMyDevicesTitle(state.rows.length),
+                  style: CalibrationTypography.body
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              Text(
+                l10n.calibrationSortByError,
+                style: CalibrationTypography.caption,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (state.rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              child: Center(
+                child: Text(
+                  key: const Key('calibration-device-empty'),
+                  l10n.calibrationEmptyDevices,
+                  style: CalibrationTypography.caption,
+                ),
+              ),
+            )
+          else
+            ..._buildRows(context, state),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildRows(BuildContext context, CalibrationOverviewState state) {
+    final dividers = <Widget>[];
+    for (var i = 0; i < state.rows.length; i++) {
+      if (i > 0) {
+        dividers.add(Container(height: 1, color: AppColors.calibrationOutline));
+      }
+      final row = state.rows[i];
+      dividers.add(
+        DeviceCalibrationListRow(
+          row: row,
+          fallbackBaselineM: state.modelBaselineM,
+          // TODO(T14): route to the per-device calibration detail page.
+          onTap: () => _openPlaceholder(context),
+        ),
+      );
+    }
+    return dividers;
+  }
+
+  Widget _buildStartButton(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: FilledButton(
+            key: const Key('calibration-start-session-btn'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.calibrationPrimary,
+              shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadius.mdAll),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            // TODO(T14): opens the M2 session flow (anchor map + progress).
+            onPressed: () => _openPlaceholder(context),
+            child: Text(l10n.calibrationStartSessionBtn),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          l10n.calibrationStartSessionHint,
+          textAlign: TextAlign.center,
+          style: CalibrationTypography.caption.copyWith(
+            fontSize: 12,
+            color: AppColors.calibrationTextTertiary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Task 13 placeholder target — Task 14 replaces it with the M2 flow.
+  void _openPlaceholder(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const CalibrationSessionPlaceholderPage(),
+      ),
+    );
+  }
+}

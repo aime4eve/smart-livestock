@@ -11031,11 +11031,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationBadgeModel => 'Model baseline';
 
   @override
+  String get calibrationBadgePoint => 'Calibration point';
+
+  @override
+  String get calibrationBadgeReported => 'P6';
+
+  @override
   String get calibrationBadgeSession => 'Session calibrated';
 
   @override
   String get calibrationBaselineHint =>
       'Per-device calibration overrides this baseline. Park devices at the calibration point to charge regularly and the error refreshes automatically.';
+
+  @override
+  String get calibrationEmptyDevices => 'No tracking devices in this farm yet';
 
   @override
   String calibrationMyDevicesTitle(int count) {

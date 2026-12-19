@@ -1,0 +1,155 @@
+import 'package:hkt_livestock_agentic/core/models/core_models.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+
+/// Where a device's static error (E_static) currently comes from — mirrors
+/// the backend `e_static_source` CHECK constraint (issue #141, spec §2 B1).
+enum CalibrationSource {
+  /// Rancher self-service session (Task 7) or admin write-back (Task 9).
+  calibrationSession,
+
+  /// Passive near-point frames at an RTK calibration point (legacy !111).
+  calibrationPoint,
+
+  /// P6: reported accuracy P90 (feature flag, default off).
+  reportedAccuracy,
+
+  /// Fallback model constant (15 m) — never null downstream.
+  modelDefault;
+
+  static CalibrationSource fromName(String? name) => switch (name) {
+        'CALIBRATION_SESSION' => calibrationSession,
+        'CALIBRATION_POINT' => calibrationPoint,
+        'REPORTED_ACCURACY' => reportedAccuracy,
+        _ => modelDefault,
+      };
+}
+
+/// Model default used when the backend gives no static value to display
+/// (spec §2: model constant 15 m from RTK sampling, backend-configurable).
+const double kCalibrationModelBaselineM = 15.0;
+
+/// Summary of the most recent completed calibration session
+/// (backend `QualityLayersDto.LastSession`); null = never completed one.
+class CalibrationLastSession {
+  const CalibrationLastSession({
+    required this.startedAt,
+    required this.endedAt,
+    required this.frameCount,
+    required this.eP90M,
+  });
+
+  /// Raw UTC ISO strings — render via [parseApiTime] (ruling 2026-10-12).
+  final String? startedAt;
+  final String? endedAt;
+  final int frameCount;
+  final double? eP90M;
+
+  static CalibrationLastSession? fromJson(Map<String, dynamic> m) {
+    // Absent (or non-object) lastSession means the device never completed
+    // a session — the M0 pending badge and the row subtitle key off null.
+    if (m.isEmpty) return null;
+    return CalibrationLastSession(
+      startedAt: m['startedAt'] as String?,
+      endedAt: m['endedAt'] as String?,
+      frameCount: (m['frameCount'] as num?)?.toInt() ?? 0,
+      eP90M: (m['eP90M'] as num?)?.toDouble(),
+    );
+  }
+}
+
+/// Threshold-override state (backend `QualityLayersDto.Threshold`, Task 8).
+class CalibrationThreshold {
+  const CalibrationThreshold({
+    required this.overrideM,
+    required this.overrideValid,
+    required this.guardrailMinM,
+    required this.guardrailMaxM,
+  });
+
+  final double? overrideM;
+  final bool overrideValid;
+  final double? guardrailMinM;
+  final double? guardrailMaxM;
+
+  static CalibrationThreshold? fromJson(Map<String, dynamic> m) {
+    if (m.isEmpty) return null;
+    return CalibrationThreshold(
+      overrideM: (m['overrideM'] as num?)?.toDouble(),
+      overrideValid: m['overrideValid'] == true,
+      guardrailMinM: (m['guardrailMinM'] as num?)?.toDouble(),
+      guardrailMaxM: (m['guardrailMaxM'] as num?)?.toDouble(),
+    );
+  }
+}
+
+/// Three-layer quality view of one device — deserialized from
+/// `GET /api/v1/farms/{farmId}/devices/{deviceId}/quality`
+/// (backend `QualityLayersDto`, Task 10; M1 list rows + M4 tuning read it).
+class QualityLayers {
+  const QualityLayers({
+    required this.eStaticM,
+    required this.source,
+    required this.eP95M,
+    required this.confidence,
+    required this.lastSession,
+    required this.threshold,
+    required this.currentBaselineM,
+  });
+
+  /// Static error from the resolver chain (may be null before first recompute).
+  final double? eStaticM;
+  final CalibrationSource source;
+  final double? eP95M;
+  final String? confidence;
+  final CalibrationLastSession? lastSession;
+  final CalibrationThreshold? threshold;
+
+  /// Display baseline the engine injects today: the valid override, else
+  /// E_static (backend javadoc); null → UI falls back to the model baseline.
+  final double? currentBaselineM;
+
+  static QualityLayers fromJson(Map<String, dynamic> m) {
+    return QualityLayers(
+      eStaticM: (m['eStaticM'] as num?)?.toDouble(),
+      source: CalibrationSource.fromName(m['eStaticSource'] as String?),
+      eP95M: (m['eP95M'] as num?)?.toDouble(),
+      confidence: m['confidence'] as String?,
+      lastSession: CalibrationLastSession.fromJson(
+        m['lastSession'] is Map<String, dynamic>
+            ? m['lastSession'] as Map<String, dynamic>
+            : const {},
+      ),
+      threshold: CalibrationThreshold.fromJson(
+        m['threshold'] is Map<String, dynamic>
+            ? m['threshold'] as Map<String, dynamic>
+            : const {},
+      ),
+      currentBaselineM: (m['currentBaselineM'] as num?)?.toDouble(),
+    );
+  }
+}
+
+/// One row of the M1 overview list: a farm tracker joined with its quality
+/// layers. [quality] stays null when the per-device fetch failed so one bad
+/// device cannot blank the whole list (degrades to the model fallback row).
+class DeviceCalibrationRow {
+  const DeviceCalibrationRow({required this.device, this.quality});
+
+  final DeviceItem device;
+  final QualityLayers? quality;
+
+  bool get hasSession => quality?.lastSession != null;
+
+  CalibrationSource get source =>
+      quality?.source ?? CalibrationSource.modelDefault;
+
+  /// E value to render: the effective baseline, else null (caller falls back
+  /// to the model baseline card value).
+  double? get effectiveEM => quality?.currentBaselineM ?? quality?.eStaticM;
+
+  /// Last completed session end in the active presentation timezone.
+  DateTime? get lastEndedAt {
+    final dt = parseApiTime(quality?.lastSession?.endedAt);
+    return dt;
+  }
+}

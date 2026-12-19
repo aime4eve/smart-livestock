@@ -24,6 +24,7 @@ import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_farm_l
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_farm_creation_page.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_revenue_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_worker_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_overview_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/alerts_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/dashboard_page.dart';
 import 'package:hkt_livestock_agentic/features/pages/devices_page.dart';
@@ -586,6 +587,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoute.helpSupport.path,
             name: AppRoute.helpSupport.routeName,
             builder: (context, state) => const HelpSupportPage(),
+          ),
+          // Issue #141 M1 calibration overview (M0 mine tile + device-detail
+          // entry). Farm-scoped: the redirect above bounces platformAdmin /
+          // b2bAdmin to their consoles, owner/worker pass through.
+          GoRoute(
+            path: AppRoute.calibration.path,
+            name: AppRoute.calibration.routeName,
+            builder: (context, state) => const CalibrationOverviewPage(),
           ),
           GoRoute(
             path: AppRoute.platformSubscriptionHealth.path,
