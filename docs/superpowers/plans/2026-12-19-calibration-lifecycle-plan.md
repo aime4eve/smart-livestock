@@ -1,9 +1,10 @@
 # 标定生命周期与 E 时间语义 实施计划（T0–T17）
 
-> 状态：**v1.2（plan 评审 P-a/P-d/P-j 已回填，待批准执行；spec v1.2 已批准）**（v1.0 → v1.1：plan 评审 ISS-01～ISS-09 全部回填——2 major + 7 minor，无异议保留项；specCoverage 五处漏项分别落 T1/T6/T9/T11/T15，Task 总数不变）。
-> 依据：spec v1.2（`docs/superpowers/specs/2026-12-19-calibration-lifecycle-e-semantics-spec.md`，已批准，两轮评审回填）。
+> 状态：**v1.3（第三轮联合评审 P1×2/P2×4/P3×2 已回填，待批准执行；spec v1.3 已批准基线上的增补）**（v1.0 → v1.1：plan 评审 ISS-01～ISS-09 全部回填——2 major + 7 minor，无异议保留项；specCoverage 五处漏项分别落 T1/T6/T9/T11/T15，Task 总数不变）。
+> v1.3 变更（2026-12-20 第三轮联合评审回填 8 项：P1-1 T7 放行分支显式接入 `AppResourceOwnershipGuard.requireDeviceInTenant(deviceId)` + 验证补"跨租户 403（requireDeviceInTenant 生效）+ 平台管理员旁路"断言；P1-2 T5 补"未标定 EUI 经 W2 无牛 provision 入库 → A2 会话标定 → 带牛 provision 成功"全链集成测试 + T14/T15 各加无牛 provision 入口可发现性待人工走查；P2-1 T3 markTrustStart 判别逻辑改写——先 SELECT 判行存在（INSERT / UPDATE / 幂等 no-op 三分支）+ 已存在行重绑幂等单测；P2-2 T8 删去 :142 引用（candidates() 非 E 源，列入 T8/T9 豁免清单）；P2-3 T6 A6 显式支持置 NULL 清除 + 单测；P2-4 T6 与头部 OQ8 权限口径统一为类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")`（不授 B2B_ADMIN）；P3-1 T2/T3 定向 INSERT 带 ON CONFLICT (device_id) DO NOTHING 防 recomputeAll 竞态；P3-2 为 spec §3.3 补键，plan T1 已有该键无 plan 改动）。
+> 依据：spec v1.3（`docs/superpowers/specs/2026-12-19-calibration-lifecycle-e-semantics-spec.md`，已批准基线上的增补，三轮评审回填）。
 > 惯例范本：`docs/superpowers/plans/2026-12-18-device-static-calibration-plan.md`（T0–T17 结构）。
-> OQ 取值：按 spec §7 建议默认值执行（OQ1=方案 A、OQ2=一次性校验、OQ4=人工 admin API、OQ5=不处理恶化向、OQ6=半开桶、OQ11=重绑不重置、OQ12=最小租户口径、OQ8=独立 admin 端点+超管+审计必填——**由 T6 承载实现**，评审 ISS-01 回填）；用户批准 plan 时若推翻某条 OQ，仅调整对应 Task，不影响整体结构。
+> OQ 取值：按 spec §7 建议默认值执行（OQ1=方案 A、OQ2=一次性校验、OQ4=人工 admin API、OQ5=不处理恶化向、OQ6=半开桶、OQ11=重绑不重置、OQ12=最小租户口径、OQ8=独立 admin 端点+类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")`+审计必填（第三轮评审 P2-4 更正：仓内无"超管"角色，不授 B2B_ADMIN——**由 T6 承载实现**，评审 ISS-01 回填））；用户批准 plan 时若推翻某条 OQ，仅调整对应 Task，不影响整体结构。
 > 执行准则（AGENTS 2026-09-29 裁决）：子智能体**串行**逐 Task 实施，每 Task 先过本计划验证步骤再进下一个；主智能体逐 Task 评审（对照 spec 验收、AGENTS 规范、lessons-learned）；T16 主智能体内建浏览器端到端走查后才收尾部署。
 > 分支：`feat/calibration-lifecycle-e-semantics`（自 master 拉出；**master 禁直推**，最终走 MR）。涉及 Flyway/实体/装配改动 → 全量 precheck + 远程集成测试（硬门槛）。
 > **上下文启动验证条款（!115 事故教训，硬性）**：凡涉 Spring 装配的 Task（新 Bean/Port/适配器、构造器注入、properties 绑定——T1/T2/T3/T5/T6/T7/T9/T11/T12），验证必须含**全上下文启动证据**，二选一：`./scripts/remote-integration-test.sh`（123 testbed 借 Docker 跑上下文类测试）或部署 dev 冒烟（`/actuator/health` 502→401 轨迹 + 种子账号登录 200）；**禁止以 excludeIntegrationTests 方式排除上下文类测试**。不涉装配的 Task 在验证步骤中显式注明"不涉装配"。
@@ -39,7 +40,7 @@
 - JPA 实体：`ranch/infrastructure/persistence/entity/DeviceCalibrationSessionJpaEntity.java`（M2 两列）、`DeviceGpsQualityJpaEntity.java`（M3 列，注释照 `threshold_override_m` 先例 ：43 明示"仅定向写、整行保存不携带"）；
 - **定向写保护（评审 ISS-02，硬约束）**：
   - `ranch/infrastructure/persistence/SpringDataDeviceGpsQualityRepository.java`：新增 `@Modifying` 定向 `updateEffectiveSince(deviceId, instant)`（照 `updateThresholdOverride` :28–31 先例）；
-  - `ranch/infrastructure/persistence/JpaDeviceGpsQualityRepositoryImpl.java`：暴露定向写 + "影响行数=0 时定向 INSERT 最小行（补齐 NOT NULL 列默认值）"；
+  - `ranch/infrastructure/persistence/JpaDeviceGpsQualityRepositoryImpl.java`：暴露定向写 + "影响行数=0 时定向 INSERT 最小行（补齐 NOT NULL 列默认值）"——定向 INSERT **带 `ON CONFLICT (device_id) DO NOTHING`**（第三轮评审 P3-1：防与 03:20 `recomputeAll()` 整批单事务竞态撞唯一键导致整批回滚）；行存在性判别顺序见 T3 markTrustStart（P2-1：先 SELECT 判存在再选 INSERT/UPDATE/no-op，不得以"影响行数=0"直接回退 INSERT）；
   - `ranch/infrastructure/persistence/mapper/DeviceGpsQualityMapper.java`：`updateEntity`（:36）**不拷贝** effective_since，注释按 threshold_override_m 同款明示豁免；recompute 构建的 domain 对象**不含**该字段。
 - 会话仓储失效条件（评审 S1）：`ranch/domain/repository/DeviceCalibrationSessionRepository.java` 的 `findTopByDeviceIdAndStatusOrderByEndedAtDesc`（:26）查询签名加 `invalidated_at IS NULL` 条件（改方法名或 `@Query` 显式化，调用方 `StaticErrorResolver.java:82` 与绑定校验同源更新）；存量调用处逐一核对（grep 该方法名）。
 - 边界：不动 `device_calibration_sessions` 既有列语义与 status CHECK；不动 `devices.status` 状态机；**window_start 真实窗下界改造不在本 Task**（T9）；`StaticErrorResolver` 只随查询签名更新调用，失效判定细节不在此处。
@@ -55,10 +56,10 @@
 - 新增 ranch 侧适配器：`ranch/infrastructure/acl/CalibrationQueryAdapter.java`（实现上述，照 `RanchQueryPortImpl`/`CalibrationWritebackAdapter` 组织方式）：
   - `hasValidCalibration`：最新 COMPLETED 会话（**已带 invalidated 排除的仓储方法**，T2）+ `ended_at ≥ now − sessionValidityDays`（读 CalibrationProperties，替代硬编码口径的调用侧）+ `e_p90` 非空；
   - **同源约束（评审 ISS-05）**：`StaticErrorResolver.SESSION_LOOKBACK`（`StaticErrorResolver.java:47-48` 硬编码 30）的新鲜度判定**本 Task 同改读** `CalibrationProperties.sessionValidityDays`（单一口径，默认 30 行为不变；`SESSION_LOOKBACK` 常量删除、留注释指向配置）——否则配置改值后出现「绑定认 45 天前会话、E 不认（跌 MODEL_DEFAULT）」的双口径静默漂移；
-  - `markTrustStart`：内部走 T2 定向 update/insert 路径，含**仅 NULL 时写入**（重绑不重置，ISS-05）+ **下界钳位** `≥ 2026-12-18 12:00 UTC`（`V20261219100000` 生效时刻）+ **上界钳位** `≤ now`（S4）。
+  - `markTrustStart`（判别逻辑第三轮评审 P2-1 改写）：**先 SELECT 判行存在**——行不存在 → 定向 INSERT 最小行（**ON CONFLICT (device_id) DO NOTHING**，防与 recomputeAll 批事务竞态撞唯一键，第三轮评审 P3-1 一并落）；行存在且 `effective_since` 非 NULL → 幂等 no-op（重绑不重置，ISS-05——原"仅 NULL 时写入 + 影响 0 行回退 INSERT"的字面组合在解绑→再绑路径必撞主键冲突、`install()` @Transactional 整体回滚绑定 500）；行存在且 NULL → 定向 UPDATE 写入。钳位不变：**下界** `≥ 2026-12-18 12:00 UTC`（`V20261219100000` 生效时刻）+ **上界** `≤ now`（S4）。
 - 新增绑定校验组件：`iot/application/CalibrationGateService.java`（或按既有命名惯例落位）：单一组件三路复用（§1.3）——设备类型白名单（读 `CalibrationProperties.locatingDeviceTypes`，默认 `TRACKER`——T1 配置键，评审 ISS-08；OQ10 EAR_TAG 型号待验证，型号能力表核实后**改配置即生效、不改码**）+ `hasValidCalibration` 存在性判断；读 `CalibrationProperties.enforceBeforeInstall`，**off 时直接放行**。
 - 边界：iot 层不 import ranch 任何类（只经 Port）；不实现失效登记（T6）；不动 `CalibrationSessionService` 现有会话流。
-- 验证：适配器单测（valid 四态矩阵：有效/过期/失效/缺失；markTrustStart 三钳位 + 仅 NULL 写入语义）；校验组件单测（白名单内外、白名单改配生效、开关两态）；resolver 新鲜度单口径单测（`sessionValidityDays` 改值后新鲜度边界随之移动、`SESSION_LOOKBACK` 无残留引用——ISS-05）；`./gradlew compileJava`。
+- 验证：适配器单测（valid 四态矩阵：有效/过期/失效/缺失；markTrustStart 三钳位 + 判别三分支语义——行不存在 INSERT / 行存在且 NULL UPDATE / 行存在且非 NULL 幂等 no-op，**含已存在行重绑幂等单测**，第三轮评审 P2-1）；校验组件单测（白名单内外、白名单改配生效、开关两态）；resolver 新鲜度单口径单测（`sessionValidityDays` 改值后新鲜度边界随之移动、`SESSION_LOOKBACK` 无残留引用——ISS-05）；`./gradlew compileJava`。
 - **上下文启动验证：是**（新 Port+适配器 Bean 装配）→ remote-integration。
 - 依赖：T2（仓储失效条件 + 定向写）、T1（CalibrationProperties）。估时 0.5 天。
 
@@ -82,39 +83,39 @@
 - **markTrustStart 接通**：三路安装保存成功后调用 Port 写操作（§2.1 写者 1；仅 NULL 写入 + 钳位在适配器内，T3）；
 - 失败语义：`shared/common/ErrorCode.java` 新增 `DEVICE_CALIBRATION_REQUIRED`（409 STATE_CONFLICT 族，实现时对齐现有习惯）+ `messages_zh.properties` / `messages_en.properties` 新增 `error.deviceCalibrationRequired` 双语（zh 参考 ：535 deviceNotActiveForInstall 邻域措辞）；
 - 边界：开关 `enforceBeforeInstall` **默认 off，off 时三路行为与现状逐字一致**（灰度载体）；**不动** `TbDeviceProvisioningService.importDevices`（:133–144 只激活不建安装，批量置 ACTIVE 是合法中间态，spec §1.3 已表态）；不动引擎与告警判定。
-- 验证：**三路各一条集成测试**（Testcontainers 或远程 testbed，验收 1）：未标定 ACTIVE TRACKER 绑定失败 + 错误码/双语文案正确；已标定设备三路成功（验收 1 后半）；类型豁免（CAPSULE 绑定成功不报错，验收 2）；开关 off 三路与现状一致；markTrustStart 在三路绑定后落值断言（验收 5 重绑不重置前半：解绑→再绑保留原值）。
+- 验证：**三路各一条集成测试**（Testcontainers 或远程 testbed，验收 1）：未标定 ACTIVE TRACKER 绑定失败 + 错误码/双语文案正确；已标定设备三路成功（验收 1 后半）；类型豁免（CAPSULE 绑定成功不报错，验收 2）；开关 off 三路与现状一致；markTrustStart 在三路绑定后落值断言（验收 5 重绑不重置前半：解绑→再绑保留原值）；**无牛 provision 全链集成测试（第三轮评审 P1-2）**：未标定 EUI 经 W2 无 livestockId provision 入库 → A2 会话标定 → 带牛 provision 成功（防 enforce=on 死锁的正向逃生链路——gate 409 会连事务内自建设备行一起回滚，无此链路则 W2/W3 新设备彻底卡死）。
 - **上下文启动验证：是（最高优先）**——三处构造器注入 GateService/Port，**正是 !115 事故模式（多构造器无 @Autowired）**：必须 remote-integration **加**部署 dev 冒烟双证据。
 - 依赖：T3（组件+Port）、T1（开关）。估时 0.5–1 天。
 
 ### Task 6 · A5 admin 失效登记 + A6 手动信任起点 + OQ8 强制绑定豁免通道
 
-- 新增端点：`POST /admin/devices/{deviceId}/calibration/invalidation`（落 `iot/interfaces/admin/` 或按既有 admin 控制器组织），body `{reason, operator}`（reason 四值校验；operator 审计必填，评审 S7；权限=超管/B2B_ADMIN，OQ8）；
+- 新增端点：`POST /admin/devices/{deviceId}/calibration/invalidation`（落 `iot/interfaces/admin/` 或按既有 admin 控制器组织），body `{reason, operator}`（reason 四值校验；operator 审计必填，评审 S7；**权限 = 类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")`**（第三轮评审 P2-4，OQ8 口径——照 `DeviceAdminController.java:29` 先例，仓内无"超管"角色，`AdminControllerPreAuthorizeCoverageTest` 守护；**不授 B2B_ADMIN**；若未来需要租户级管理员则必须 in-body device 归属校验（requireDeviceInTenant 模式））；
 - 语义：**失效范围 = 该设备全部 COMPLETED 会话**（评审 S2：仅失效最新一条会让次新会话回落优先级 1）→ 批量写 `invalidated_at` + `invalidation_reason`；联动写 `effective_since = 事件时刻`（经 T2 定向路径 + 双向钳位）；写审计日志；触发该设备 `recompute(deviceId)`（resolver 顺位下落 CALIBRATION_POINT → P6 → MODEL_DEFAULT 可观测）；
-- A6：admin 手动信任起点设置端点（并入 A5 端点 `effectiveSince` 可选字段或独立端点，实现时定，倾向独立 `PUT /admin/devices/{deviceId}/trust-start` 语义更清）；同走定向路径 + 双向钳位（上界 ≤now 请求校验挡在写入前，S4；下界 ≥2026-12-18 12:00 UTC）；
-- **OQ8 强制绑定豁免通道（评审 ISS-01，plan 头部 OQ8 取值的实现落点——spec §1.7 + §3.2 A1 行「admin force 通道见 OQ8」）**：新增 `POST /admin/farms/{farmId}/installations/force`（与 A5/A6 同族 admin 控制器），body `{deviceId, livestockId, operator, reason}`——operator/reason **审计均必填**（缺一 400）+ 写审计日志；**角色校验 = 超管/B2B_ADMIN**（其余角色 403）；复用 W1 写安装路径但**仅豁免 `CalibrationGateService` 一项**（设备 ACTIVE / 无活跃安装 / 牛无同类型活跃安装等既有校验全保留）；**强制绑定不产生有效标定**——仅越过校验，绑定后设备 `calibrationStatus` 仍 MISSING/EXPIRED（spec §1.7 明示语义）；markTrustStart 随绑定成功照常落值（§2.1 写者 1「绑定成功」语义与标定无关；若评审对强制绑定是否落信任起点有异议，先回 spec 消歧再动码）；
+- A6：admin 手动信任起点设置端点（并入 A5 端点 `effectiveSince` 可选字段或独立端点，实现时定，倾向独立 `PUT /admin/devices/{deviceId}/trust-start` 语义更清）；同走定向路径 + 双向钳位（上界 ≤now 请求校验挡在写入前，S4；下界 ≥2026-12-18 12:00 UTC）；**显式支持置 NULL（清除）**（第三轮评审 P2-3——请求不传/显式传 null 即清空 effective_since，照 `updateThresholdOverride`「A null clears the column」先例；作为 spec §4.3 回退通道：灰度期 A6 误设过近起点后可经此恢复，三开关切回无法剪除该值）；
+- **OQ8 强制绑定豁免通道（评审 ISS-01，plan 头部 OQ8 取值的实现落点——spec §1.7 + §3.2 A1 行「admin force 通道见 OQ8」）**：新增 `POST /admin/farms/{farmId}/installations/force`（与 A5/A6 同族 admin 控制器），body `{deviceId, livestockId, operator, reason}`——operator/reason **审计均必填**（缺一 400）+ 写审计日志；**角色校验 = 类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")`**（其余角色 403；第三轮评审 P2-4——仓内无"超管"角色，**不授 B2B_ADMIN**；若未来授租户级管理员必须 in-body device 归属校验，requireDeviceInTenant 模式）；复用 W1 写安装路径但**仅豁免 `CalibrationGateService` 一项**（设备 ACTIVE / 无活跃安装 / 牛无同类型活跃安装等既有校验全保留）；**强制绑定不产生有效标定**——仅越过校验，绑定后设备 `calibrationStatus` 仍 MISSING/EXPIRED（spec §1.7 明示语义）；markTrustStart 随绑定成功照常落值（§2.1 写者 1「绑定成功」语义与标定无关；若评审对强制绑定是否落信任起点有异议，先回 spec 消歧再动码）；
 - 边界：不做固件版本 diff / 硬件序列号自动监听（OQ4，P2 候选）；不删除任何会话行（失效≠删除）；M4 已由 T2 拍死本期不建列（ISS-06），本 Task 无列操作。
-- 验证：单测——A5 后未满 30 天会话**全部**失效（含次新会话，验收 4② resolver 跌落断言）；钳位两向（未来时刻 400、早于下界被钳位）；operator 缺失 400；重算触发；A6 设值后滑窗/点检测样本下界变化（与 T8 联测亦可）。i18n 错误键双语。**强制绑定集成测试（ISS-01）**：未标定 TRACKER 经 force 端点绑定成功且其 `calibrationStatus` 仍 MISSING（「不产生有效标定，仅越过校验」断言）；非超管/B2B_ADMIN 角色 403；operator/reason 缺失 400；审计日志落值断言。
+- 验证：单测——A5 后未满 30 天会话**全部**失效（含次新会话，验收 4② resolver 跌落断言）；钳位两向（未来时刻 400、早于下界被钳位）；operator 缺失 400；重算触发；A6 设值后滑窗/点检测样本下界变化（与 T8 联测亦可）；**A6 置 NULL 清除单测（第三轮评审 P2-3）**：设值 → 置 NULL → 断言列回 NULL 且 E 计算回退现行为（回退通道可走通）。i18n 错误键双语。**强制绑定集成测试（ISS-01）**：未标定 TRACKER 经 force 端点绑定成功且其 `calibrationStatus` 仍 MISSING（「不产生有效标定，仅越过校验」断言）；非 PLATFORM_ADMIN 角色 403（**含 B2B_ADMIN 亦 403**——第三轮评审 P2-4 口径）；operator/reason 缺失 400；审计日志落值断言。
 - **上下文启动验证：是**（新控制器/服务 Bean）→ remote-integration。
 - 依赖：T2（列+定向写）、T3（适配器钳位路径复用 + Gate 豁免对象）。估时 0.5–1 天（ISS-01 增补强制绑定通道）。
 
 ### Task 7 · A7 未绑定读取放行 + A3 列表 calibrationStatus + A4 preflight
 
-- **A7**：`ranch/interfaces/DeviceQualityController.java`（`deviceQuality` :42–53）——仅放行 `installedSignals()` 过滤（:74），**既有租户校验链保留不动**（评审 S6：放行安装过滤 ≠ 放行租户过滤）；设备存在、ACTIVE、定位白名单类型即返回 quality 行（无行设备 404 保留）；**`/farms/{farmId}/gps-quality` 维持仅已安装设备不变**；夜间 `recomputeAll()` 维持仅遍历已安装（`DeviceGpsQualityRecomputeService.java:38`，勘误口径——未绑定设备 quality 行仅由会话完成同步 recompute 与 A5/A6 创建/刷新）；
+- **A7**：`ranch/interfaces/DeviceQualityController.java`（`deviceQuality` :42–53）——仅放行 `installedSignals()` 过滤（:74），放行分支**显式接入 `AppResourceOwnershipGuard.requireDeviceInTenant(deviceId)`**（评审 S6：放行安装过滤 ≠ 放行租户过滤；第三轮评审 P1-1 升级——现行唯一租户校验就是 installedSignals 过滤本身，无 farmId 即无校验，跨租户枚举可读他租户设备；`iot/interfaces/support/AppResourceOwnershipGuard.java:42` 现成组件，含平台管理员旁路）；设备存在、ACTIVE、定位白名单类型即返回 quality 行（无行设备 404 保留）；**`/farms/{farmId}/gps-quality` 维持仅已安装设备不变**；夜间 `recomputeAll()` 维持仅遍历已安装（`DeviceGpsQualityRecomputeService.java:38`，勘误口径——未绑定设备 quality 行仅由会话完成同步 recompute 与 A5/A6 创建/刷新）；
 - **A3**：设备列表端点（`iot/interfaces/DeviceController.java`，`/farms/{farmId}/devices`）响应加 `calibrationStatus`（四态 + `lastSessionAt` + `eStaticSource`），推导经 `CalibrationQueryPort.calibrationStatus`（从会话表推导，天然覆盖未绑定设备）；
 - **A4**：`iot/application/TbDeviceProvisioningService.java` Preflight record（:541）加 `calibrationStatus` 字段（赋值经 Port）。
 - 边界：不动三层查询 API（#141 T10 产物）；不动 farm 级列表过滤；**遗留项 A3（M1 拉取侧 404 优化）在本 Task 只完成服务端放行部分，前端过滤移除归 T15**。
-- 验证：单测——未绑定已标定设备 `GET /devices/{deviceId}/gps-quality` 200 且含质量行（验收 11 服务端半）；跨租户设备 403/404（S6 断言，加显式测试）；列表四态推导正确（各造一行夹具）；preflight 字段透出。
+- 验证：单测——未绑定已标定设备 `GET /devices/{deviceId}/gps-quality` 200 且含质量行（验收 11 服务端半）；跨租户设备 403/404（S6 断言，加显式测试；**第三轮评审 P1-1 升级**：断言 403 由 `requireDeviceInTenant` 生效产生——A7 放行分支接入后跨租户枚举被租户防线拦截，**含平台管理员旁路断言**：PLATFORM_ADMIN 可读他租户未绑定设备、普通租户账号 403）；列表四态推导正确（各造一行夹具）；preflight 字段透出。
 - **上下文启动验证：是**（控制器/record 变更）→ remote-integration。
 - 依赖：T3（Port 读操作）。估时 0.5 天。
 
 ### Task 8 · effective_since 剪除接线（三源下界 + window_start 真实窗）
 
 - 样本查询下界 `max(effective_since, now − 窗长)` 落到三个 E 源（独立于 `e-window-semantics` 开关，rolling/sliding 均生效，ISS-04）：
-  - rest 帧滑窗查询调用侧：`ranch/application/quality/HistoricalRestQualityProvider.java`（:77/:142 调 `findRestFrames` 的 from 参数改下界）；
+  - rest 帧滑窗查询调用侧：`ranch/application/quality/HistoricalRestQualityProvider.java`（**仅 estimate() :77** 调 `findRestFrames` 的 from 参数改下界；第三轮评审 P2-2 删去 :142——:141-142 在 `candidates()`（静置确认消费者，**不是 E 源**）内，与 T9 边界、验收 9 逐字段一致要求不能同时成立）；
   - 点检测：`ranch/application/quality/CalibrationPointStaticSource.java`（近点计数窗口下界）；
   - P6：`ranch/application/quality/ReportedAccuracyStaticSource.java`（:48 采样下界，7d ∩ effective_since）；
 - `DeviceGpsQualityRecomputeService.java`：`window_start` 从装饰性 `now−30d`（:83–84，R8）改写真实估算窗下界（真实起点 = `max(effective_since, 窗集最老合格窗起点)`，窗集构成随 T9/T10 落地后本改造的取值源就位——本 Task 先落写入口径与 effective_since 分量，窗集分量 T9 补齐并在其验证清单**双分量复验**，评审 ISS-02）；
-- 边界：**不动** `CalibrationSessionService.java:170` 会话完成同步 recompute 载体；不动 `iot/infrastructure/persistence/SpringDataDeviceTelemetryLogRepository.findRestFrames` 查询本体签名（下界在调用侧传参实现）；CALIBRATION_SESSION 锚定窗不受 effective_since 影响（spec §2.6 注）。
+- 边界：**不动** `CalibrationSessionService.java:170` 会话完成同步 recompute 载体；不动 `iot/infrastructure/persistence/SpringDataDeviceTelemetryLogRepository.findRestFrames` 查询本体签名（下界在调用侧传参实现）；CALIBRATION_SESSION 锚定窗不受 effective_since 影响（spec §2.6 注）；**candidates()/静置确认链路列入豁免清单**（`HistoricalRestQualityProvider.candidates()` :141-142 零改动——逐字段一致要求维持，同 T9 边界与验收 9，第三轮评审 P2-2）。
 - 验证：**验收 5 夹具**——"起点前大误差帧 + 起点后良好帧"，E 只反映起点后（rolling 模式即测，不依赖 sliding）；定向写保护复测（T2 用例在接线后复跑）；钳位（T6）与三源下界联测；`window_start` 落真实下界断言。
 - 上下文启动验证：否（既有 Bean 内逻辑，装配不变）——显式注明；但**涉 E 数值语义，部署 dev 后以 307@`0fba16` / 512@`0fb98e` 真实数据抽查**。
 - 依赖：T2、T5（重绑不重置断言依赖 markTrustStart 接通）、T6（写者就位才有值可剪）。估时 0.5 天。
@@ -126,7 +127,7 @@
 - **P6 同步收窗**：`ReportedAccuracyStaticSource.java` 7 天窗叠加下界（T8 已落）+ GNSS-only 过滤**不在本 Task**（T11）；`p6Enabled=false` 不变；
 - **半开桶策略（OQ6 建议）**：起点所在桶起点前帧剔除、桶内剩余帧参与"≥5 帧"判定；
 - **总开关接线**：`eWindowSemantics=rolling` → 走现行 30 天日历窗（**行为与现状逐字一致**）；`sliding` → 新窗口集（§4.2 灰度载体）；
-- 边界：**不动** 2h 桶 UTC epoch 对齐（`HistoricalRestQualityProvider.java:84,148`、`CalibrationPointStaticSource.java:76–78`）；不为凑数放宽合格线；`candidates()`/静置确认链路零改动（#141 B1 约定）。
+- 边界：**不动** 2h 桶 UTC epoch 对齐（`HistoricalRestQualityProvider.java:84,148`、`CalibrationPointStaticSource.java:76–78`）；不为凑数放宽合格线；`candidates()`/静置确认链路零改动（#141 B1 约定，逐字段一致要求维持——验收 9；第三轮评审 P2-2 复核维持，T8 下界落点已剔除 candidates()）。
 - 验证：**验收 6 夹具**——30 天前若干大误差合格窗 + 近期良好窗：rolling 下 E 被抬高（现状复现）、sliding 下 E 只取最近 N 窗；**window_start 双分量复验（评审 ISS-02，验收 6 末句）**：sliding 模式断言 `window_start = max(effective_since, 窗集最老合格窗起点)` 双分量齐备（含 `effective_since=NULL` 时仅窗集分量的退化态）——窗集分量由本 Task 落地，T8 阶段的单分量断言在本清单复跑；**验收 9 断言**——`candidates()`/`StationaryFeedbackService` 输出与改动前逐字段一致（夹具回归）；半开桶边界单测（起点落桶中/桶界两态）；开关 rolling 两态逐字一致断言。
 - **上下文启动验证：是**（properties 注入 Provider/Source 构造器——静态引用转实例读取）→ remote-integration。
 - 依赖：T1（配置）、T8（下界口径）。估时 0.5–1 天。
@@ -187,7 +188,7 @@
 - 设备列表与牛详情候选行：`calibrationStatus` 徽标（四态，"待标定/已失效"红档；令牌沿用 T0 表）——挂点 `devices_page.dart`（绑定弹窗 :439–493）、`livestock_detail_page.dart`（候选列表 :965–972、`_install` :1102–1133）；
 - TB 向导：`tb_device_wizard_sheet.dart` preflight 响应新字段 → 选牛前"请先完成标定"引导步（`tb_device_wizard_controller.dart:49–63`、`devices_api_repository.dart:270–297` 接线）；
 - 错误透出验证：`ApiException.message` 自动透出后端 i18n（`core/api/api_exception.dart:10–13`）——两处绑定入口**不改文案逻辑**，仅验证透出链路 + "去标定"跳转挂既有路由 `AppRoute.calibration`（`app_route.dart:62`，入口卡 Key `device-detail-calibration-entry`）；
-- 边界：**不改**绑定请求契约（失败靠后端 409）；文案全部走 arb 禁止硬编码；i18n 引用标注键名（AGENTS 界面名词纪律）。
+- 边界：**不改**绑定请求契约（失败靠后端 409）；文案全部走 arb 禁止硬编码；i18n 引用标注键名（AGENTS 界面名词纪律）；**无牛 provision 入口（无 livestockId 的 provision/导入）在真实 UI 的可发现性——待人工走查（第三轮评审 P1-2；不可发现则 enforce=on 死锁升级）**。
 - 验证：`flutter gen-l10n` + `flutter analyze` 零问题；widget 测试（徽标四态、引导步出现/跳过、绑定失败 toast）；FarmScoped 切换刷新纪律核对（§5 checklist——Repository 用 farmGet、Controller 继承 FarmScoped*）。
 - 上下文启动验证：不适用（前端）；`flutter test` 目标文件全绿。
 - 依赖：T7（契约字段就位）、T13（dev 服务端可联调）。估时 0.5–1 天。
@@ -197,7 +198,7 @@
 - `Mobile/mobile_app/lib/features/calibration/presentation/calibration_controller.dart`：移除/改写 `DeviceNotCalibratableException` 404 过滤（:74–80，spec §1.6 行 5 + §6 遗留项 A3——**spec 已改标"被本 spec 吸收"，此处就是其落点**）；总览改读 `/farms/{farmId}/devices` 列表 `calibrationStatus`（A3 契约，天然覆盖未绑定设备），未绑定待标定设备进总览并可发起会话；失效态（INVALIDATED）徽标与"重标定"引导；
 - **设备质量详情页失效警示（评审 ISS-07，spec §1.5.4「已绑定设备的 UI 呈现（质量页警示）归前端任务」的本 plan 落点）**：`device_detail_page.dart` 质量区在 `calibrationStatus ∈ {INVALIDATED, EXPIRED}`（含已绑定设备）时呈现失效/过期警示条 + "去标定"跳转（挂既有 `AppRoute.calibration` 路由，参照 `device-detail-calibration-entry` 入口卡先例）；数据源经 A3 列表字段或单设备查询推导，实现时按既有加载链选取，不新增端点；
 - 未绑定读取闭环联调：未绑定已标定设备进详情页 `GET /devices/{deviceId}/gps-quality` 200（A7 放行链路，前端 404 过滤同步解除——:74 的 on DeviceNotCalibratableException 分支按新语义收窄为"无数据"而非"剔除"）；
-- 边界：不动会话进行中/结果页（#141 M2–M4）；不动 `d.type==gps` 能力过滤先例（:60–66，OQ10 白名单服务端裁决后前端跟随）；措辞清理前端部分（charged/充电字样活代码清扫，T12 指向本 Task——评审 ISS-09 更正）在本 Task 一并执行；质量详情页失效警示按 ISS-07 选型②**补挂点于本 Task**（不采「本期不做、偏离留档」选项，与 spec §1.5.4 前端任务归属保持一致）。
+- 边界：不动会话进行中/结果页（#141 M2–M4）；不动 `d.type==gps` 能力过滤先例（:60–66，OQ10 白名单服务端裁决后前端跟随）；措辞清理前端部分（charged/充电字样活代码清扫，T12 指向本 Task——评审 ISS-09 更正）在本 Task 一并执行；质量详情页失效警示按 ISS-07 选型②**补挂点于本 Task**（不采「本期不做、偏离留档」选项，与 spec §1.5.4 前端任务归属保持一致）；**无牛 provision 入口在真实 UI 的可发现性——待人工走查（第三轮评审 P1-2，同 T14；不可发现则死锁升级）**。
 - 验证：widget 测试（未绑定设备出现在总览、发起会话可达、失效态呈现、**质量详情页 INVALIDATED/EXPIRED 警示条与跳转**——ISS-07）；**可达性倒查（#25）**：owner 从哪个入口几击达"未绑定待标定设备"会话发起；联调 dev 真数据冒烟。
 - 上下文启动验证：不适用（前端）；`flutter test` 全绿。
 - 依赖：T7、T13、T14。估时 0.5 天。

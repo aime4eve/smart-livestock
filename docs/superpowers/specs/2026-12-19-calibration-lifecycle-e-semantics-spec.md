@@ -1,6 +1,7 @@
 # 标定生命周期与 E 时间语义 Spec（#141 后继：绑前强制标定 + 重标定触发 + E 滑窗/变点/GNSS-only）
 
-> 状态：**v1.2（已批准，2026-12-19）**（未批准不动码；本文涉 Flyway 迁移与会话创建语义变更，按工作区改码契约属"须用户确认后才能编码"清单）。
+> 状态：**v1.3（第三轮联合评审已回填，已批准基线上的增补）**（未批准不动码；本文涉 Flyway 迁移与会话创建语义变更，按工作区改码契约属"须用户确认后才能编码"清单）。
+> v1.3 变更（2026-12-20 第三轮联合评审回填 8 项：P1-1 A7 放行分支显式接入 `AppResourceOwnershipGuard.requireDeviceInTenant`（§3.2 A7，纠正 v1.2 S6"保留租户守卫"在代码上不成立的判断）、P1-2 未入库设备分流防 enforce=on 死锁（§1.6 注 + §3.2 A4）、P2-3 §4.3 括号注残留错误删除 + A6 显式支持置 NULL 清除（§3.2 A6）、P2-4 OQ8/§1.7 权限口径统一为类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")`、P3-2 §3.3 补 `locating-device-types` 键；P2-1/P2-2/P3-1 为 plan 侧修订（markTrustStart 判别逻辑 / T8 下界落点 / INSERT 防竞态），见 plan v1.3）。
 > v1.2 变更（2026-12-19 第二轮语义走查评审回填：S1 绑定校验排除失效会话落仓储层、S2 A5 失效范围=全部 COMPLETED+验收 4② 断言、S3 变点窗数 ≤K 不判定、S4 effective_since ≤now 上界钳位、S6 A7 仅放行安装过滤保留租户守卫、S7 A5 补 operator 审计、勘误 :37-48）。
 > v1.1 变更（2026-12-19 只读评审回填，代码引用均已复核）：ISS-01～ISS-09 全部应用，无异议项——3 major：§3.2 A7 未绑定设备读取/重算载体、§2.1+M3+验收 5 effective_since 定向写保护（threshold_override_m 先例）、§2.1+§3.4 markTrustStart 写 Port；6 minor：§2.1/§4.2 剪除与开关互作用、§2.1/OQ11 重绑不重置、§2.4 分档观察期与降档/刷新时机、§3.3 配置键 `smartlivestock.` 前缀、§1.2/OQ12 租户从属校验、§2.5 静态别名与充电注释清理；forgottenItems 6 条并入 §6（FR1–FR5 行 + A3 行改标）。
 > 用户要求依据（2026-12-19 裁决四条，本 spec 全部章节的源头）：
@@ -93,12 +94,14 @@
 | 引导跳转 | 设备详情页已有标定入口卡片 Key `device-detail-calibration-entry`（`device_detail_page.dart:296-309`），路由 `AppRoute.calibration('/calibration')`（`app_route.dart:62`） | 错误提示中的"去标定"跳转挂既有路由，不新增页面 |
 | 标定总览 | 未安装设备 404（`DeviceNotCalibratableException`）被剔除（`calibration_controller.dart:60-80`） | §1.2 放行后此过滤失效——总览需包含未绑定待标定设备；**前端改造随本 spec 前端任务执行** |
 
+**未入库设备分流（第三轮评审 P1-2，防 enforce=on 死锁）**：TB 向导 preflight `localDeviceId` 为空（设备未入库）→ 引导先走**无 livestockId 的 provision/导入**入库 → 标定 → 再带牛 provision——enforce=on 时 gate 抛 409 会连事务内自建设备行一起回滚（W2 `TbDeviceProvisioningService.provision` :188 事务内 :260-266 自建设备行；W3 `DeviceHubProvisioningService` :90-100 事务内 :203-208 同构），设备不存在则标定无从谈起（死锁）。无牛 provision 入口在真实 UI 的可发现性**待人工走查**（不可发现则死锁升级）。
+
 ### 1.7 豁免边界
 
 | 豁免 | 规则 | 备注 |
 |---|---|---|
 | 非定位设备类型 | 白名单外直接放行 | §1.3 规则 1 |
-| admin 强制绑定 | 建议走独立 admin 通道（或 install 请求带 `force=true` + `ROLE` 限制超管/B2B_ADMIN），写审计字段（操作人/原因） | 是否需要、权限口径归 OQ8；强制绑定不产生有效标定，仅越过校验 |
+| admin 强制绑定 | 建议走独立 admin 通道（或 install 请求带 `force=true` + 类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")` 限制，权限口径随 OQ8——第三轮评审 P2-4），写审计字段（操作人/原因） | 是否需要、权限口径归 OQ8；强制绑定不产生有效标定，仅越过校验 |
 | 存量已绑定设备 | grandfather，见 §4.1 | 不回溯 |
 
 ---
@@ -210,10 +213,10 @@ trailing = 滑窗全集（N 窗）中位数
 | A1 | `POST /farms/{farmId}/installations`（W1）及 TB/DeviceHub 建安装路径（W2/W3） | 增挂标定校验；失败 `error.deviceCalibrationRequired` 双语新增；admin force 通道见 OQ8 |
 | A2 | `POST /farms/{farmId}/calibration/sessions` | 放行未绑定 ACTIVE 定位设备（§1.2）；`farm_id` 归属按 OQ1 |
 | A3 | `/farms/{farmId}/devices` 列表响应 | 加 `calibrationStatus`（`VALID / EXPIRED / INVALIDATED / MISSING` + `lastSessionAt`、`eStaticSource`）——绑前引导与失效呈现共用 |
-| A4 | TB preflight 响应 record | 加 `calibrationStatus` 字段（`TbDeviceProvisioningService.java:541-548` 扩展） |
+| A4 | TB preflight 响应 record | 加 `calibrationStatus` 字段（`TbDeviceProvisioningService.java:541-548` 扩展）；**未入库分流**（第三轮评审 P1-2）：preflight `localDeviceId` 为空（设备未入库）→ 引导先走无 livestockId 的 provision/导入入库 → 标定 → 再带牛 provision（enforce=on 时 gate 409 会连事务内自建设备行一起回滚，设备不存在则标定无从谈起——死锁，分流详见 §1.6） |
 | A5 | admin 失效登记：`POST /admin/devices/{deviceId}/calibration/invalidation`，body `{reason, operator}`（reason ∈ HARDWARE_SWAP/FIRMWARE_UPGRADE/LOCATION_PARAM_CHANGE/MANUAL；operator 审计标识，口径对齐 §1.7——评审 S7） | **失效范围 = 该设备全部 `COMPLETED` 会话**（评审 S2：旧硬件测得的每一次会话均不可信，仅失效最新一条会让次新会话回落优先级 1、E 跳回旧硬件值）；写 invalidated_at（+reason）+ effective_since（§1.5/§2.1 联动）+ 审计日志；触发该设备 quality 重算 |
-| A6 | admin 手动信任起点：`effective_since` 的手动设置并入 A5 或独立端点（实现时定） | §2.1 写者 3 |
-| A7 | `GET /devices/{deviceId}/gps-quality` | **放行未绑定设备**（评审 ISS-01，绑前标定读取闭环的承载端点）：现行 `DeviceQualityController.deviceQuality`（`ranch/interfaces/DeviceQualityController.java:42-53`）经 `installedSignals` 过滤，未安装设备直接 404"设备未安装或不存在"；未绑定设备即使完成会话（finish 同步 `recompute(deviceId)` 写行，`CalibrationSessionService.java:170`），前端读取仍被 `calibration_controller.dart:74` 的 404 过滤剔除，§1.6 行 5 闭环断裂。放行口径：**仅放行 `installedSignals` 过滤，既有租户校验链保留不动**（评审 S6——放行安装过滤 ≠ 放行租户过滤；跨租户设备 403/404 行为加测试）；设备存在、ACTIVE、定位白名单类型即返回其 quality 行（"设备暂无定位质量数据" 404 保留给无行设备）；`GET /farms/{farmId}/gps-quality` 维持仅已安装设备不变。**重算载体口径**：未绑定设备的 quality 行仅由会话完成同步 recompute 与 A5/A6 写入路径创建/刷新；夜间 `recomputeAll()` 维持仅遍历已安装设备（`DeviceGpsQualityRecomputeService.java:37-48`，勘误自 :31-33）——未绑定设备无告警消费方，不纳入夜间滚动；标定总览列表数据走 A3 的 devices 列表 `calibrationStatus`（从会话表推导，天然覆盖未绑定设备），单设备质量详情走本端点，两条读取路径都不再被 404 过滤截断 |
+| A6 | admin 手动信任起点：`effective_since` 的手动设置并入 A5 或独立端点（实现时定） | §2.1 写者 3；**显式支持置 NULL（清除）**（第三轮评审 P2-3——照 `updateThresholdOverride`「A null clears the column」先例，作为 §4.3 回退通道） |
+| A7 | `GET /devices/{deviceId}/gps-quality` | **放行未绑定设备**（评审 ISS-01，绑前标定读取闭环的承载端点）：现行 `DeviceQualityController.deviceQuality`（`ranch/interfaces/DeviceQualityController.java:42-53`）经 `installedSignals` 过滤，未安装设备直接 404"设备未安装或不存在"；未绑定设备即使完成会话（finish 同步 `recompute(deviceId)` 写行，`CalibrationSessionService.java:170`），前端读取仍被 `calibration_controller.dart:74` 的 404 过滤剔除，§1.6 行 5 闭环断裂。放行口径：**仅放行 `installedSignals` 过滤；放行分支显式接入 `AppResourceOwnershipGuard.requireDeviceInTenant(deviceId)`**（评审 S6 放行安装过滤 ≠ 放行租户过滤；第三轮评审 P1-1 升级——现行唯一租户校验就是 installedSignals 过滤本身，无 farmId 即无校验，跨租户枚举可读他租户设备；`iot/interfaces/support/AppResourceOwnershipGuard.java:42` 现成组件，含平台管理员旁路；跨租户 403（requireDeviceInTenant 生效）+ 平台管理员旁路行为加测试）；设备存在、ACTIVE、定位白名单类型即返回其 quality 行（"设备暂无定位质量数据" 404 保留给无行设备）；`GET /farms/{farmId}/gps-quality` 维持仅已安装设备不变。**重算载体口径**：未绑定设备的 quality 行仅由会话完成同步 recompute 与 A5/A6 写入路径创建/刷新；夜间 `recomputeAll()` 维持仅遍历已安装设备（`DeviceGpsQualityRecomputeService.java:37-48`，勘误自 :31-33）——未绑定设备无告警消费方，不纳入夜间滚动；标定总览列表数据走 A3 的 devices 列表 `calibrationStatus`（从会话表推导，天然覆盖未绑定设备），单设备质量详情走本端点，两条读取路径都不再被 404 过滤截断 |
 
 ### 3.3 配置项（`GpsQualityProperties` + application.yml，全部带默认值=可回滚）
 
@@ -231,6 +234,7 @@ trailing = 滑窗全集（N 窗）中位数
 | `smartlivestock.gps-quality.e-window-semantics` | rolling | rolling=现行 30 天日历窗；sliding=§2.2/§2.3 新语义——E 语义总开关（effective_since 硬剪除独立于本开关，§2.1） |
 | `smartlivestock.calibration.enforce-before-install` | off | §1.3 绑定强制总开关 |
 | `smartlivestock.calibration.session-validity-days` | 30（可选） | OQ7：是否把 SESSION_LOOKBACK 硬编码常量提升为可配 |
+| `smartlivestock.calibration.locating-device-types` | `[TRACKER]` | §1.3 规则 1 绑定校验定位类型白名单（plan T1 `CalibrationProperties.locatingDeviceTypes` 消费；第三轮评审 P3-2 补登记——本表自称配置全量清单，防逐键对账报"多出键"） |
 
 ### 3.4 跨上下文 Port（依赖方向：ranch → iot 单向）
 
@@ -260,7 +264,7 @@ trailing = 滑窗全集（N 窗）中位数
 ### 4.3 回滚路径
 
 - 行为回滚 = 三个开关切回默认值，零代码。
-- 数据回滚 = M2–M4 `DROP COLUMN`；M1 方案 B 需先确认无 NULL 行；effective_since 写入的历史值保留可审计（storage-only，不参与逻辑当开关 off）。
+- 数据回滚 = M2–M4 `DROP COLUMN`；M1 方案 B 需先确认无 NULL 行；effective_since 写入的历史值保留可审计——**effective_since 剪除无独立开关**（硬剪除独立于 `e-window-semantics`，rolling/sliding 均生效，与 §2.1/§2.6 注一致，第三轮评审 P2-3 删除本行原"storage-only，不参与逻辑当开关 off"残留错误）；回退通道 = 经 A6 恢复较早值或**置 NULL（清除）**——A6 显式支持传 null 语义清空（照 `updateThresholdOverride` threshold_override_m「A null clears the column」先例）。
 - `candidates()`/静置确认链路回归断言延续 #141 B1 约定：同一输入输出逐字段一致（§5 验收 9）。
 
 ---
@@ -332,7 +336,7 @@ trailing = 滑窗全集（N 窗）中位数
 | OQ5 | 变点规则是否处理恶化向（recent > 阈值×trailing） | 本期不处理 |
 | OQ6 | effective_since/指定起点落在 2h 桶中间的半开桶策略：半开桶（建议）vs 整桶剔除 | 半开桶 |
 | OQ7 | 滑窗/变点参数默认值（N=8、K=3、maxAge=7d、ratio=0.5）与 SESSION_LOOKBACK 可配化 | 上线前用 306/514 数据回放定参（标注待验证） |
-| OQ8 | admin 强制绑定豁免：是否需要、通道与权限、审计字段 | 独立 admin 端点 + 超管角色 + 审计必填 |
+| OQ8 | admin 强制绑定豁免：是否需要、通道与权限、审计字段 | 独立 admin 端点 + 类级 `@PreAuthorize("hasRole('PLATFORM_ADMIN')")`（照 `DeviceAdminController.java:29` 先例，仓内无"超管"角色；`AdminControllerPreAuthorizeCoverageTest` 守护）+ 审计必填——**不授 B2B_ADMIN**；若未来需要租户级管理员则必须 in-body device 归属校验（requireDeviceInTenant 模式）（第三轮评审 P2-4） |
 | OQ9 | 半径收窄 + 近点计数改窗内后，`staticMinFrames=20` 是否同步调整 | 维持 20，回放后复核 |
 | OQ10 | 设备类型白名单：TRACKER 之外是否含带定位的 EAR_TAG 型号 | 按型号能力表核实（待验证） |
 | OQ11 | 解绑→再绑（同牧场换绑/误操作重绑）是否重置 effective_since（评审 ISS-05：重置会清零 E 样本窗、短窗期 E 落 MODEL_DEFAULT 15 m、阈值护栏上抬告警收窄；绑定牧场变更场景是否区别对待） | 不重置——markTrustStart 仅在 NULL 时写入，标定未失效即环境信任未变，滑窗自然收敛；牧场变更暂不区别对待（若实测发现换牧场后 E 长期失真，再升级为"环境变更即刷新"） |
