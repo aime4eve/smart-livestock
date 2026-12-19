@@ -1,6 +1,6 @@
 # 标定生命周期与 E 时间语义 实施计划（T0–T17）
 
-> 状态：**v1.1（评审已回填，待批准执行）**（v1.0 → v1.1：plan 评审 ISS-01～ISS-09 全部回填——2 major + 7 minor，无异议保留项；specCoverage 五处漏项分别落 T1/T6/T9/T11/T15，Task 总数不变）。
+> 状态：**v1.2（plan 评审 P-a/P-d/P-j 已回填，待批准执行；spec v1.2 已批准）**（v1.0 → v1.1：plan 评审 ISS-01～ISS-09 全部回填——2 major + 7 minor，无异议保留项；specCoverage 五处漏项分别落 T1/T6/T9/T11/T15，Task 总数不变）。
 > 依据：spec v1.2（`docs/superpowers/specs/2026-12-19-calibration-lifecycle-e-semantics-spec.md`，已批准，两轮评审回填）。
 > 惯例范本：`docs/superpowers/plans/2026-12-18-device-static-calibration-plan.md`（T0–T17 结构）。
 > OQ 取值：按 spec §7 建议默认值执行（OQ1=方案 A、OQ2=一次性校验、OQ4=人工 admin API、OQ5=不处理恶化向、OQ6=半开桶、OQ11=重绑不重置、OQ12=最小租户口径、OQ8=独立 admin 端点+超管+审计必填——**由 T6 承载实现**，评审 ISS-01 回填）；用户批准 plan 时若推翻某条 OQ，仅调整对应 Task，不影响整体结构。
@@ -117,7 +117,7 @@
 - 边界：**不动** `CalibrationSessionService.java:170` 会话完成同步 recompute 载体；不动 `iot/infrastructure/persistence/SpringDataDeviceTelemetryLogRepository.findRestFrames` 查询本体签名（下界在调用侧传参实现）；CALIBRATION_SESSION 锚定窗不受 effective_since 影响（spec §2.6 注）。
 - 验证：**验收 5 夹具**——"起点前大误差帧 + 起点后良好帧"，E 只反映起点后（rolling 模式即测，不依赖 sliding）；定向写保护复测（T2 用例在接线后复跑）；钳位（T6）与三源下界联测；`window_start` 落真实下界断言。
 - 上下文启动验证：否（既有 Bean 内逻辑，装配不变）——显式注明；但**涉 E 数值语义，部署 dev 后以 307@`0fba16` / 512@`0fb98e` 真实数据抽查**。
-- 依赖：T2、T6（写者就位才有值可剪）。估时 0.5 天。
+- 依赖：T2、T5（重绑不重置断言依赖 markTrustStart 接通）、T6（写者就位才有值可剪）。估时 0.5 天。
 
 ### Task 9 · 滑窗 §2.2（N 合格窗 + maxAge + 半开桶 + 总开关）
 
