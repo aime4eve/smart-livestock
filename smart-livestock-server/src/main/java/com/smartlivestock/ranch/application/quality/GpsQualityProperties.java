@@ -81,6 +81,48 @@ public class GpsQualityProperties {
      * {@link #CALIBRATION_RADIUS_M} of one calibrates itself (#141). */
     private List<StaticCalibrationPoint> staticCalibrationPoints = new ArrayList<>();
 
+    /**
+     * Calibration-point near radius in meters (calibration-lifecycle plan
+     * 2026-12-19 Task 1, spec §3.3). Key only in Task 1 — every consumer
+     * still reads the compile-time {@link #CALIBRATION_RADIUS_M} constant
+     * (100 m) until the read path switches to this field (plan T12), so the
+     * default 50 (the tuned spec §2.5 target) deliberately differs from the
+     * live constant today. Behaviour is unchanged by this key alone.
+     */
+    private double calibrationRadiusM = 50.0;
+
+    /** Sliding-window knobs for the E time-semantics (spec §2.2/§2.3). */
+    private StaticWindow staticWindow = new StaticWindow();
+
+    /**
+     * GNSS tier upgrade threshold (spec §2.4, review ISS-06): a device is
+     * treated as GNSS tier while its observation window (the estimation
+     * window; re-judged on every recompute) holds at least this many frames
+     * with hdop present — default 1, i.e. pure presence semantics. Zero such
+     * frames degrade the device to LEGACY, which the GNSS-only filter never
+     * touches.
+     */
+    private int gnssTierMinFrames = 1;
+
+    /**
+     * GNSS-only window filter master switch (spec §2.4): on = the four
+     * window queries require hdop presence for GNSS-tier devices (LEGACY
+     * devices stay unfiltered, mirroring the fence engine's
+     * "NULL=unknown never skips" semantics). Default off = all four queries
+     * behave exactly as today.
+     */
+    private boolean gnssOnlyFilter = false;
+
+    /**
+     * E window semantics master switch (spec §4.2): "rolling" keeps the
+     * current 30-day calendar windows (default — byte-for-byte current
+     * behaviour); "sliding" switches the historical-rest source to the
+     * most-recent-N qualified windows ({@link #staticWindow}) plus the
+     * changepoint rule. The per-device effective_since hard cutoff is
+     * independent of this switch (spec §2.1).
+     */
+    private String eWindowSemantics = "rolling";
+
     /** Static calibrated values are clamped into [5, 50] m. */
     static final double STATIC_MIN_METERS = 5.0;
     static final double STATIC_MAX_METERS = 50.0;
@@ -109,5 +151,24 @@ public class GpsQualityProperties {
         private double lat;
         /** RTK truth longitude of the parking spot. */
         private double lng;
+    }
+
+    /**
+     * Sliding-window knobs (spec §2.2/§2.3, plan 2026-12-19 Task 1). Keys
+     * only in Task 1 — the window-set rework and the changepoint rule wire
+     * them up in plan T9/T10; until then no consumer reads these fields and
+     * the defaults below are the replay-tunable spec suggestions.
+     */
+    @Getter
+    @Setter
+    public static class StaticWindow {
+        /** Most-recent N qualified windows kept in the sliding window set (spec §2.2 N). */
+        private int maxWindows = 8;
+        /** Qualified windows older than this many days stop being collected (spec §2.2 maxAge). */
+        private int maxAgeDays = 7;
+        /** Regime-change rule compares the most recent K windows against the full set (spec §2.3 K). */
+        private int changepointK = 3;
+        /** E adopts the recent median only when recent &lt; ratio × trailing (spec §2.3). */
+        private double changepointRatio = 0.5;
     }
 }
