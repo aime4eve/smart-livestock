@@ -31,6 +31,7 @@ public class DeviceGpsQualityRecomputeService {
     private final HistoricalRestQualityProvider historicalProvider;
     private final DefaultQualityProvider defaultProvider;
     private final DeviceGpsQualityRepository qualityRepository;
+    private final StaticErrorResolver staticResolver;
 
     /** Recomputes every installed device; returns the number of rows written. */
     @Transactional
@@ -62,8 +63,18 @@ public class DeviceGpsQualityRecomputeService {
         quality.setEStaticM(estimate.eStaticM());
         // #141 B1/R3: provenance lives in its own NOT NULL column now; the
         // details JSONB no longer carries a staticSource key.
-        quality.setEStaticSource(estimate.staticSource() == null
-                ? "MODEL_DEFAULT" : estimate.staticSource());
+        // #141 live-verification fix: the resolver overlay also applies on
+        // the persistence path — a DEFAULT-fallback device (no rest windows)
+        // still gets its calibration session recorded as e_static.
+        String staticSource = estimate.staticSource();
+        if (estimate.eStaticM() == null) {
+            StaticErrorResolver.StaticEstimation overlay = staticResolver.resolve(deviceId);
+            if (overlay != null && overlay.eStaticM() != null) {
+                quality.setEStaticM(overlay.eStaticM());
+                staticSource = overlay.source();
+            }
+        }
+        quality.setEStaticSource(staticSource == null ? "MODEL_DEFAULT" : staticSource);
         quality.setConfidence(estimate.confidence());
         quality.setSource(estimate.source());
         quality.setSampleCount(estimate.sampleCount() == null ? 0 : estimate.sampleCount());

@@ -55,4 +55,14 @@ public record QualityEstimate(
         return new QualityEstimate(overridden, confidence, source, sampleCount,
                 updatedAt, eP50M, restSampleCount, eStaticM, staticSource);
     }
+
+    /** Copy with a static-layer overlay (#141 live-verification fix): the
+     * resolver must apply even when the envelope provider had no rest
+     * windows and fell back to DEFAULT — e.g. TB-channel devices whose
+     * telemetry carries no activity_class, so the HISTORICAL provider
+     * returns null before its embedded resolver call ever runs. */
+    public QualityEstimate withStatic(BigDecimal eStaticM, String staticSource) {
+        return new QualityEstimate(eMeters, confidence, source, sampleCount,
+                updatedAt, eP50M, restSampleCount, eStaticM, staticSource);
+    }
 }

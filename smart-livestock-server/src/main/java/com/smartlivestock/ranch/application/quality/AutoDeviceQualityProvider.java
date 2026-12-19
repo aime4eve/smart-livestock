@@ -29,17 +29,27 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
     private final GpsQualityProperties properties;
     private final DeviceGpsQualityRepository qualityRepository;
     private final ThresholdOverrideCache overrideCache;
+    private final StaticErrorResolver staticResolver;
 
     public AutoDeviceQualityProvider(List<DeviceQualityProvider> delegates,
                                      GpsQualityProperties properties,
                                      DeviceGpsQualityRepository qualityRepository,
                                      ThresholdOverrideCache overrideCache) {
+        this(delegates, properties, qualityRepository, overrideCache, null);
+    }
+
+    public AutoDeviceQualityProvider(List<DeviceQualityProvider> delegates,
+                                     GpsQualityProperties properties,
+                                     DeviceGpsQualityRepository qualityRepository,
+                                     ThresholdOverrideCache overrideCache,
+                                     StaticErrorResolver staticResolver) {
         this.delegates = delegates.stream()
                 .filter(provider -> !(provider instanceof AutoDeviceQualityProvider))
                 .toList();
         this.properties = properties;
         this.qualityRepository = qualityRepository;
         this.overrideCache = overrideCache;
+        this.staticResolver = staticResolver;
     }
 
     @Override
@@ -83,6 +93,18 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
     private QualityEstimate applyEngineUses(QualityEstimate estimate, Long deviceId) {
         if (estimate == null) {
             return null;
+        }
+        // #141 live-verification fix (2026-12-19): overlay the static layer
+        // regardless of which envelope provider won. A device whose
+        // HISTORICAL estimate is null (no rest windows — e.g. TB-channel
+        // telemetry without activity_class) must still surface a COMPLETED
+        // calibration session as e_static instead of silently losing it to
+        // the DEFAULT fallback.
+        if (estimate.eStaticM() == null && staticResolver != null) {
+            StaticErrorResolver.StaticEstimation overlay = staticResolver.resolve(deviceId);
+            if (overlay != null && overlay.eStaticM() != null) {
+                estimate = estimate.withStatic(overlay.eStaticM(), overlay.source());
+            }
         }
         String uses = properties.effectiveEngineUses();
         switch (uses) {
