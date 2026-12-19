@@ -38,6 +38,10 @@ public class AutoDeviceQualityProvider implements DeviceQualityProvider {
         this(delegates, properties, qualityRepository, overrideCache, null);
     }
 
+    // With multiple constructors Spring needs an explicit injection marker,
+    // otherwise it falls back to a non-existent no-arg constructor and the
+    // whole context fails to start (caught live on test, 2026-12-19).
+    @org.springframework.beans.factory.annotation.Autowired
     public AutoDeviceQualityProvider(List<DeviceQualityProvider> delegates,
                                      GpsQualityProperties properties,
                                      DeviceGpsQualityRepository qualityRepository,
