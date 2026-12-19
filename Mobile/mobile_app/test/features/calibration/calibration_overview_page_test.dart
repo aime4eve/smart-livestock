@@ -131,7 +131,7 @@ void main() {
     expect(find.text('开始新标定会话'), findsOneWidget);
   });
 
-  testWidgets('row tap opens the anchor acquisition step (Task 14 flow)',
+  testWidgets('row tap opens the device calibration detail (Task 15 flow)',
       (tester) async {
     final calibrationRepo = FakeCalibrationRepository(
       qualityByDevice: _qualityByDevice,
@@ -145,13 +145,17 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('calibration-device-row-1')));
-    // Fixed pumps: the anchor page arms a one-shot fix guard timer, and no
-    // geolocator mock is installed here (permission path degrades to the
-    // error card) — pumpAndSettle would chase the pending timer.
+    // Fixed pumps: the detail page loads the quality layers in a notifier.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byKey(const Key('page-calibration-anchor')), findsOneWidget);
+    // Task 15: rows lead to the M4 tuning page; starting a session stays
+    // on the primary button below.
+    expect(
+        find.byKey(const Key('page-calibration-device-detail')),
+        findsOneWidget);
+    expect(find.text('预警误差调节 · DEV-1'), findsOneWidget);
+    expect(find.byKey(const Key('page-calibration-anchor')), findsNothing);
   });
 
   testWidgets('start button opens the device picker sheet (Task 14 flow)',

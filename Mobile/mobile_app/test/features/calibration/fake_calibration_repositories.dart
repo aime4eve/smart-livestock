@@ -19,6 +19,7 @@ Map<String, dynamic> calibrationSessionJson({
   int frameCount = 0,
   double? scatterP90M,
   double? anchorDistanceM,
+  double? eP90M,
   String? abortReason,
 }) =>
     {
@@ -35,7 +36,7 @@ Map<String, dynamic> calibrationSessionJson({
       'frameCount': frameCount,
       'scatterP90M': scatterP90M,
       'anchorDistanceM': anchorDistanceM,
-      'eP90M': null,
+      'eP90M': eP90M,
       'abortReason': abortReason,
       'source': 'SELF_SERVICE',
       'createdBy': 3,
@@ -82,6 +83,20 @@ class FakeCalibrationRepository implements CalibrationRepository {
   Object? abandonError;
   int abandonCallCount = 0;
 
+  /// POST finish: response fixture / throwable (409 ConflictException for
+  /// the already-terminal path, ValidationException for M4 guardrails).
+  Map<String, dynamic>? finishedSession;
+  Object? finishError;
+  int finishCallCount = 0;
+
+  /// PUT threshold-override: last meters value / throwable.
+  double? savedOverrideMeters;
+  Object? saveOverrideError;
+  int saveOverrideCallCount = 0;
+
+  /// DELETE threshold-override call counter (clear path).
+  int clearOverrideCallCount = 0;
+
   @override
   Future<QualityLayers?> loadDeviceQuality(String deviceId) async {
     loadCallCount++;
@@ -123,6 +138,30 @@ class FakeCalibrationRepository implements CalibrationRepository {
     final error = abandonError;
     if (error != null) throw error;
     return CalibrationSessionDetail.fromJson(abandonedSession!);
+  }
+
+  @override
+  Future<CalibrationSessionDetail> finishSession(String sessionId) async {
+    finishCallCount++;
+    final error = finishError;
+    if (error != null) throw error;
+    return CalibrationSessionDetail.fromJson(finishedSession!);
+  }
+
+  @override
+  Future<void> saveThresholdOverride({
+    required String deviceId,
+    required double meters,
+  }) async {
+    saveOverrideCallCount++;
+    savedOverrideMeters = meters;
+    final error = saveOverrideError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> clearThresholdOverride({required String deviceId}) async {
+    clearOverrideCallCount++;
   }
 }
 

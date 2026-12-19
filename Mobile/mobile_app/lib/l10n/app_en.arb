@@ -8871,6 +8871,8 @@
   },
   "calibrationAbortBtn": "Abandon this calibration",
   "@calibrationAbortBtn": {},
+  "calibrationFinishBtn": "Finish calibration",
+  "@calibrationFinishBtn": {},
   "calibrationResultTitle": "Calibration complete · {name} ({eui})",
   "@calibrationResultTitle": {
     "placeholders": {
@@ -8899,6 +8901,8 @@
   "@calibrationCompareTitle": {},
   "calibrationCompareOldLabel": "Old E (historical estimate)",
   "@calibrationCompareOldLabel": {},
+  "calibrationCompareOldModelLabel": "Old E (model baseline)",
+  "@calibrationCompareOldModelLabel": {},
   "calibrationCompareNewLabel": "New E (this calibration)",
   "@calibrationCompareNewLabel": {},
   "calibrationCompareReason": "Why it changed: the old value counted the animal's in-pen movement as error; the new value reflects only the device's own positioning error.",
@@ -8928,6 +8932,34 @@
   "@calibrationApplyBtn": {},
   "calibrationSaveOnlyBtn": "Save only (not applied)",
   "@calibrationSaveOnlyBtn": {},
+  "calibrationAlertImpactExplainToggle": "How to read this",
+  "@calibrationAlertImpactExplainToggle": {},
+  "calibrationResultInsufficientAppbarTitle": "Calibration not completed · {name} ({eui})",
+  "@calibrationResultInsufficientAppbarTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationResultInsufficientTitle": "Not enough frames to finish calibration",
+  "@calibrationResultInsufficientTitle": {},
+  "calibrationResultInsufficientBody": "Only {count} frames were collected this session (at least {min} suggested) — not enough to measure the device's own positioning error. Keep the device parked for longer, then start a new calibration.",
+  "@calibrationResultInsufficientBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationResultInsufficientRetryBtn": "Calibrate again",
+  "@calibrationResultInsufficientRetryBtn": {},
   "thresholdOverrideTitle": "Alert Error Tuning · {name}",
   "@thresholdOverrideTitle": {
     "placeholders": {
@@ -8985,6 +9017,16 @@
   "@thresholdOverrideRulerOpen": {},
   "thresholdOverrideSaveBtn": "Save tuning",
   "@thresholdOverrideSaveBtn": {},
+  "thresholdOverrideInvalidMessage": "This adjustment is no longer valid (the device error was updated). Please set it again.",
+  "@thresholdOverrideInvalidMessage": {},
+  "thresholdOverrideClearInvalidBtn": "Clear stale adjustment",
+  "@thresholdOverrideClearInvalidBtn": {},
+  "thresholdOverrideSaved": "Adjustment saved",
+  "@thresholdOverrideSaved": {},
+  "thresholdOverrideCleared": "Adjustment cleared",
+  "@thresholdOverrideCleared": {},
+  "thresholdOverrideNoQuality": "No positioning quality data yet — tuning unlocks after the device recomputes",
+  "@thresholdOverrideNoQuality": {},
   "navDeviceCalibration": "Device Calibration",
   "@navDeviceCalibration": {},
   "calibrationOverviewCalibratedCard": "Devices session-calibrated",

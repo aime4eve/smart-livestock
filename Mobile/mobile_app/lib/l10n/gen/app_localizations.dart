@@ -19658,6 +19658,12 @@ abstract class AppLocalizations {
   /// **'放弃本次标定'**
   String get calibrationAbortBtn;
 
+  /// No description provided for @calibrationFinishBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成标定'**
+  String get calibrationFinishBtn;
+
   /// No description provided for @calibrationResultTitle.
   ///
   /// In zh, this message translates to:
@@ -19687,6 +19693,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'原 E（历史估算）'**
   String get calibrationCompareOldLabel;
+
+  /// No description provided for @calibrationCompareOldModelLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'原 E（型号基准）'**
+  String get calibrationCompareOldModelLabel;
 
   /// No description provided for @calibrationCompareNewLabel.
   ///
@@ -19736,6 +19748,12 @@ abstract class AppLocalizations {
   /// **'设备定位本身有 ±{e} m 的固有误差。牛的位置看似越界不超过 {e} m 时，先不惊动您，等下一帧位置再确认；超过 {e} m 才判定为出栏并告警。相比原来 {old} m 的门槛，真实出栏能提前约 8 倍距离被发现。'**
   String calibrationAlertImpactExplain(String e, String old);
 
+  /// No description provided for @calibrationAlertImpactExplainToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看说明'**
+  String get calibrationAlertImpactExplainToggle;
+
   /// No description provided for @calibrationApplyBtn.
   ///
   /// In zh, this message translates to:
@@ -19747,6 +19765,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'仅保存不生效'**
   String get calibrationSaveOnlyBtn;
+
+  /// No description provided for @calibrationResultInsufficientAppbarTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定未完成 · {name}（{eui}）'**
+  String calibrationResultInsufficientAppbarTitle(String name, String eui);
+
+  /// No description provided for @calibrationResultInsufficientTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧数不足，未能完成标定'**
+  String get calibrationResultInsufficientTitle;
+
+  /// No description provided for @calibrationResultInsufficientBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次会话仅收集 {count} 帧（建议至少 {min} 帧），还不足以测出设备本身的定位误差。请把设备原地停放更久后，重新发起标定。'**
+  String calibrationResultInsufficientBody(int count, int min);
+
+  /// No description provided for @calibrationResultInsufficientRetryBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新标定'**
+  String get calibrationResultInsufficientRetryBtn;
 
   /// No description provided for @thresholdOverrideTitle.
   ///
@@ -19819,6 +19861,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'保存调节'**
   String get thresholdOverrideSaveBtn;
+
+  /// No description provided for @thresholdOverrideInvalidMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节已失效（设备误差已更新），请重新设置'**
+  String get thresholdOverrideInvalidMessage;
+
+  /// No description provided for @thresholdOverrideClearInvalidBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除失效调节'**
+  String get thresholdOverrideClearInvalidBtn;
+
+  /// No description provided for @thresholdOverrideSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节已保存'**
+  String get thresholdOverrideSaved;
+
+  /// No description provided for @thresholdOverrideCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节已清除'**
+  String get thresholdOverrideCleared;
+
+  /// No description provided for @thresholdOverrideNoQuality.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无定位质量数据，设备重算后即可调节'**
+  String get thresholdOverrideNoQuality;
 
   /// No description provided for @navDeviceCalibration.
   ///

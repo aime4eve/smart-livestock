@@ -9000,6 +9000,8 @@
   },
   "calibrationAbortBtn": "放弃本次标定",
   "@calibrationAbortBtn": {},
+  "calibrationFinishBtn": "完成标定",
+  "@calibrationFinishBtn": {},
   "calibrationResultTitle": "标定完成 · {name}（{eui}）",
   "@calibrationResultTitle": {
     "placeholders": {
@@ -9028,6 +9030,8 @@
   "@calibrationCompareTitle": {},
   "calibrationCompareOldLabel": "原 E（历史估算）",
   "@calibrationCompareOldLabel": {},
+  "calibrationCompareOldModelLabel": "原 E（型号基准）",
+  "@calibrationCompareOldModelLabel": {},
   "calibrationCompareNewLabel": "新 E（本次标定）",
   "@calibrationCompareNewLabel": {},
   "calibrationCompareReason": "变化原因：原值把牛在栏内的走动算进了误差；新值只反映设备本身的定位误差。",
@@ -9053,10 +9057,38 @@
       }
     }
   },
+  "calibrationAlertImpactExplainToggle": "查看说明",
+  "@calibrationAlertImpactExplainToggle": {},
   "calibrationApplyBtn": "应用本次标定",
   "@calibrationApplyBtn": {},
   "calibrationSaveOnlyBtn": "仅保存不生效",
   "@calibrationSaveOnlyBtn": {},
+  "calibrationResultInsufficientAppbarTitle": "标定未完成 · {name}（{eui}）",
+  "@calibrationResultInsufficientAppbarTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationResultInsufficientTitle": "帧数不足，未能完成标定",
+  "@calibrationResultInsufficientTitle": {},
+  "calibrationResultInsufficientBody": "本次会话仅收集 {count} 帧（建议至少 {min} 帧），还不足以测出设备本身的定位误差。请把设备原地停放更久后，重新发起标定。",
+  "@calibrationResultInsufficientBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationResultInsufficientRetryBtn": "重新标定",
+  "@calibrationResultInsufficientRetryBtn": {},
   "thresholdOverrideTitle": "预警误差调节 · {name}",
   "@thresholdOverrideTitle": {
     "placeholders": {
@@ -9114,6 +9146,16 @@
   "@thresholdOverrideRulerOpen": {},
   "thresholdOverrideSaveBtn": "保存调节",
   "@thresholdOverrideSaveBtn": {},
+  "thresholdOverrideInvalidMessage": "调节已失效（设备误差已更新），请重新设置",
+  "@thresholdOverrideInvalidMessage": {},
+  "thresholdOverrideClearInvalidBtn": "清除失效调节",
+  "@thresholdOverrideClearInvalidBtn": {},
+  "thresholdOverrideSaved": "调节已保存",
+  "@thresholdOverrideSaved": {},
+  "thresholdOverrideCleared": "调节已清除",
+  "@thresholdOverrideCleared": {},
+  "thresholdOverrideNoQuality": "暂无定位质量数据，设备重算后即可调节",
+  "@thresholdOverrideNoQuality": {},
   "navDeviceCalibration": "设备校准",
   "@navDeviceCalibration": {},
   "calibrationOverviewCalibratedCard": "已会话标定设备",

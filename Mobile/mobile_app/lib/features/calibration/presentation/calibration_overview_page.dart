@@ -11,6 +11,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_anchor_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_device_detail_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/device_calibration_list_row.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/model_baseline_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -126,9 +127,10 @@ class CalibrationOverviewPage extends ConsumerWidget {
         DeviceCalibrationListRow(
           row: row,
           fallbackBaselineM: state.modelBaselineM,
-          // Task 14: a tapped row is the selected device — jump straight to
-          // the anchor-acquisition step with its deviceId.
-          onTap: () => _openAnchorFlow(context, row.device),
+          // Task 15: a tapped row opens the device's calibration detail
+          // (M4 threshold tuning inside); starting a session stays on the
+          // primary button below (device picker → anchor flow).
+          onTap: () => _openDeviceDetail(context, row.device),
         ),
       );
     }
@@ -156,8 +158,9 @@ class CalibrationOverviewPage extends ConsumerWidget {
             // TODO(T15): the M2 session page offers no finish wiring yet —
             // this flow stops at the in-progress screen until Task 15 ships
             // the result page.
-            onPressed: () => _showDevicePicker(context),
-            child: Text(l10n.calibrationStartSessionBtn),
+            // Task 15 shipped the M3 result page — the picker → anchor →
+            // session → result chain is complete end to end.
+            onPressed: () => _showDevicePicker(context),            child: Text(l10n.calibrationStartSessionBtn),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -246,6 +249,16 @@ class CalibrationOverviewPage extends ConsumerWidget {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CalibrationAnchorPage(device: device),
+      ),
+    );
+  }
+
+  /// Row tap → device calibration detail (M4 threshold tuning, Task 15).
+  Future<void> _openDeviceDetail(
+      BuildContext context, DeviceItem device) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CalibrationDeviceDetailPage(device: device),
       ),
     );
   }

@@ -25,4 +25,21 @@ abstract class CalibrationRepository {
 
   /// Manually voids the session. Returns the ABANDONED detail.
   Future<CalibrationSessionDetail> abandonSession(String sessionId);
+
+  /// Finishes the session (Task 15 / spec §4): ≥20 frames → COMPLETED with
+  /// eP90M and the E_static write-back already effective; fewer →
+  /// INSUFFICIENT. Throws [ConflictException] (409) when the session is
+  /// already terminal — the caller then re-GETs to learn which verdict won.
+  Future<CalibrationSessionDetail> finishSession(String sessionId);
+
+  /// Persists the threshold adjustment (PUT, body {meters}). A value outside
+  /// the server-side guardrail [0.5×E, 2×E] throws with the localized
+  /// `error.thresholdOutOfGuardrail` message (400).
+  Future<void> saveThresholdOverride({
+    required String deviceId,
+    required double meters,
+  });
+
+  /// Clears the threshold adjustment (DELETE) — back to the pure E_static.
+  Future<void> clearThresholdOverride({required String deviceId});
 }

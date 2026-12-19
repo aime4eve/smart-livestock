@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
 import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
@@ -29,8 +30,9 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pushSessionPage(
   WidgetTester tester,
   FakeCalibrationRepository repo,
-  CalibrationSessionDetail session,
-) async {
+  CalibrationSessionDetail session, {
+  double? beforeEM,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -49,6 +51,7 @@ Future<void> _pushSessionPage(
     builder: (_) => CalibrationSessionPage(
       device: makeTracker('1', '00956906000fba16'),
       session: session,
+      beforeEM: beforeEM,
     ),
   )));
   await _settle(tester);
@@ -88,6 +91,7 @@ void main() {
       tester,
       repo,
       _detailOf(calibrationSessionJson(id: 101, frameCount: 8)),
+      beforeEM: 93.9,
     );
 
     // App bar title with EUI tail + in-progress badge.
@@ -268,5 +272,158 @@ void main() {
     // A second interval must NOT hit the API again.
     await tester.pump(kCalibrationPollInterval * 2);
     expect(repo.loadSessionCallCount, callsAfterVerdict);
+  });
+
+  testWidgets('finish button hidden below 20 frames, shown at 20+',
+      (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 8),
+    ];
+
+    await _pushSessionPage(
+      tester,
+      repo,
+      _detailOf(calibrationSessionJson(id: 101, frameCount: 8)),
+    );
+
+    expect(find.byKey(const Key('calibration-finish-btn')), findsNothing);
+
+    // Poll crosses the backend quality gate (≥20 frames) — button appears.
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 21, anchorDistanceM: 4),
+    ];
+    await tester.pump(kCalibrationPollInterval + const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('calibration-finish-btn')), findsOneWidget);
+    expect(find.text('完成标定'), findsOneWidget);
+  });
+
+  testWidgets('finish COMPLETED routes to M3 with the before snapshot',
+      (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 21, anchorDistanceM: 4),
+    ];
+    repo.finishedSession = calibrationSessionJson(
+      id: 101,
+      frameCount: 28,
+      status: 'COMPLETED',
+      eP90M: 9.9,
+      endedAt: '2026-12-19T12:00:00Z',
+    );
+
+    await _pushSessionPage(
+      tester,
+      repo,
+      _detailOf(calibrationSessionJson(id: 101, frameCount: 21)),
+      beforeEM: 93.9,
+    );
+
+    await tester.tap(find.byKey(const Key('calibration-finish-btn')));
+    await _settle(tester);
+    await _settle(tester);
+
+    expect(repo.finishCallCount, 1);
+    // M3 completed view replaced the session page.
+    expect(find.byKey(const Key('page-calibration-session')), findsNothing);
+    expect(find.byKey(const Key('calibration-result-completed')),
+        findsOneWidget);
+    expect(find.text('标定完成 · DEV-1（0fba16）'), findsOneWidget);
+    // Hero + compare card driven by the finish payload and the snapshot.
+    expect(find.byKey(const Key('calibration-result-ep90')), findsOneWidget);
+    expect(find.text('9.9'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-before-after')), findsOneWidget);
+    expect(find.text('原 E（历史估算）'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-compare-old-value')),
+        findsOneWidget);
+    expect(find.text('93.9 m'), findsOneWidget);
+    expect(find.text('9.9 m'), findsWidgets);
+    // Apply button sits below the fold on the 600 px test surface —
+    // scroll it into view before tapping.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('calibration-apply-btn')),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('page-calibration-result')),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
+    await _settle(tester);
+    // Apply closes back to the M1 stand-in.
+    await tester.tap(find.byKey(const Key('calibration-apply-btn')));
+    await _settle(tester);
+    expect(find.text('M1-stand-in'), findsOneWidget);
+  });
+
+  testWidgets('finish INSUFFICIENT routes to the amber retry state',
+      (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 20, anchorDistanceM: 4),
+    ];
+    repo.finishedSession = calibrationSessionJson(
+      id: 101,
+      frameCount: 12,
+      status: 'INSUFFICIENT',
+      endedAt: '2026-12-19T12:00:00Z',
+    );
+
+    await _pushSessionPage(
+      tester,
+      repo,
+      _detailOf(calibrationSessionJson(id: 101, frameCount: 20)),
+    );
+
+    await tester.tap(find.byKey(const Key('calibration-finish-btn')));
+    await _settle(tester);
+    await _settle(tester);
+
+    expect(find.byKey(const Key('calibration-result-insufficient')),
+        findsOneWidget);
+    expect(find.text('帧数不足，未能完成标定'), findsOneWidget);
+    expect(find.textContaining('仅收集 12 帧'), findsOneWidget);
+    // Retry pops back to M1.
+    await tester.tap(
+        find.byKey(const Key('calibration-insufficient-retry-btn')));
+    await _settle(tester);
+    expect(find.text('M1-stand-in'), findsOneWidget);
+  });
+
+  testWidgets('finish 409 with an ABANDONED verdict renders the voided view',
+      (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 20, anchorDistanceM: 4),
+      // Re-GET after the 409: the lazy ruling voided it meanwhile.
+      calibrationSessionJson(
+        id: 101,
+        frameCount: 20,
+        status: 'ABANDONED',
+        abortReason: 'LEFT_ANCHOR_RADIUS',
+        endedAt: '2026-12-19T11:00:00Z',
+      ),
+    ];
+    repo.finishError = const ConflictException(
+      message: '仅进行中且未离圈的标定会话可以结束',
+    );
+
+    await _pushSessionPage(
+      tester,
+      repo,
+      _detailOf(calibrationSessionJson(id: 101, frameCount: 20)),
+    );
+
+    await tester.tap(find.byKey(const Key('calibration-finish-btn')));
+    await _settle(tester);
+    await _settle(tester);
+
+    expect(repo.finishCallCount, 1);
+    // The voided view renders in place (no M3 navigation, no snackbar).
+    expect(find.byKey(const Key('calibration-session-abandoned')),
+        findsOneWidget);
+    expect(find.text('设备离开了锚点 50 m 看护圈，会话自动作废'), findsOneWidget);
+    expect(find.byKey(const Key('page-calibration-result')), findsNothing);
   });
 }

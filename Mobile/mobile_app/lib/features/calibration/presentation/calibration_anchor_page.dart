@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_page.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -117,6 +118,21 @@ class _CalibrationAnchorPageState extends ConsumerState<CalibrationAnchorPage> {
     final pos = _position;
     if (pos == null || _submitting) return;
     setState(() => _submitting = true);
+    // Snapshot the pre-session display baseline for the M3 before/after
+    // card (Task 15): currentBaselineM now, E_static as fallback, model
+    // constant when the device has no quality row at all.
+    double? beforeEM;
+    try {
+      final quality = await ref
+          .read(calibrationRepositoryProvider)
+          .loadDeviceQuality(widget.device.id);
+      beforeEM =
+          quality?.currentBaselineM ?? quality?.eStaticM;
+    } catch (_) {
+      // Snapshot is best-effort — the M3 card falls back to the model
+      // baseline label; the calibration itself must not be blocked.
+      beforeEM = null;
+    }
     final detail =
         await ref.read(calibrationSessionCreationControllerProvider.notifier)
             .createSession(
@@ -144,6 +160,7 @@ class _CalibrationAnchorPageState extends ConsumerState<CalibrationAnchorPage> {
       builder: (_) => CalibrationSessionPage(
         device: widget.device,
         session: created,
+        beforeEM: beforeEM,
       ),
     ));
   }

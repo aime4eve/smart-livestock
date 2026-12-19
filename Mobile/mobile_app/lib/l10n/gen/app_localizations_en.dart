@@ -11122,6 +11122,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationAbortBtn => 'Abandon this calibration';
 
   @override
+  String get calibrationFinishBtn => 'Finish calibration';
+
+  @override
   String calibrationResultTitle(String name, String eui) {
     return 'Calibration complete · $name ($eui)';
   }
@@ -11140,6 +11143,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calibrationCompareOldLabel => 'Old E (historical estimate)';
+
+  @override
+  String get calibrationCompareOldModelLabel => 'Old E (model baseline)';
 
   @override
   String get calibrationCompareNewLabel => 'New E (this calibration)';
@@ -11170,10 +11176,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calibrationAlertImpactExplainToggle => 'How to read this';
+
+  @override
   String get calibrationApplyBtn => 'Apply this calibration';
 
   @override
   String get calibrationSaveOnlyBtn => 'Save only (not applied)';
+
+  @override
+  String calibrationResultInsufficientAppbarTitle(String name, String eui) {
+    return 'Calibration not completed · $name ($eui)';
+  }
+
+  @override
+  String get calibrationResultInsufficientTitle =>
+      'Not enough frames to finish calibration';
+
+  @override
+  String calibrationResultInsufficientBody(int count, int min) {
+    return 'Only $count frames were collected this session (at least $min suggested) — not enough to measure the device\'s own positioning error. Keep the device parked for longer, then start a new calibration.';
+  }
+
+  @override
+  String get calibrationResultInsufficientRetryBtn => 'Calibrate again';
 
   @override
   String thresholdOverrideTitle(String name) {
@@ -11221,6 +11247,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thresholdOverrideSaveBtn => 'Save tuning';
+
+  @override
+  String get thresholdOverrideInvalidMessage =>
+      'This adjustment is no longer valid (the device error was updated). Please set it again.';
+
+  @override
+  String get thresholdOverrideClearInvalidBtn => 'Clear stale adjustment';
+
+  @override
+  String get thresholdOverrideSaved => 'Adjustment saved';
+
+  @override
+  String get thresholdOverrideCleared => 'Adjustment cleared';
+
+  @override
+  String get thresholdOverrideNoQuality =>
+      'No positioning quality data yet — tuning unlocks after the device recomputes';
 
   @override
   String get navDeviceCalibration => 'Device Calibration';

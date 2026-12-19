@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
+import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_controller.dart';
 
@@ -242,6 +244,109 @@ void main() {
         container.read(calibrationSessionControllerProvider('101')).value!.isInProgress,
         isTrue,
       );
+      sub.close();
+    });
+
+    test('finish returns the COMPLETED detail and updates the state',
+        () async {
+      repo.finishedSession = calibrationSessionJson(
+        id: 101,
+        frameCount: 28,
+        status: 'COMPLETED',
+        eP90M: 9.9,
+        endedAt: '2026-12-19T12:00:00Z',
+      );
+      repo.sessionDetailQueue = [
+        calibrationSessionJson(id: 101, frameCount: 20),
+      ];
+      final container = setupContainer();
+      addTearDown(container.dispose);
+      final sub = container.listen(
+          calibrationSessionControllerProvider('101'), (_, __) {});
+
+      await container.read(calibrationSessionControllerProvider('101').future);
+      final routed = await container
+          .read(calibrationSessionControllerProvider('101').notifier)
+          .finish();
+
+      expect(repo.finishCallCount, 1);
+      expect(routed, isNotNull);
+      expect(routed!.status, CalibrationSessionStatus.completed);
+      expect(routed.eP90M, 9.9);
+      expect(
+        container.read(calibrationSessionControllerProvider('101')).value!.status,
+        CalibrationSessionStatus.completed,
+      );
+      sub.close();
+    });
+
+    test('finish returns the INSUFFICIENT detail for too few frames',
+        () async {
+      repo.finishedSession = calibrationSessionJson(
+        id: 101,
+        frameCount: 12,
+        status: 'INSUFFICIENT',
+        endedAt: '2026-12-19T12:00:00Z',
+      );
+      repo.sessionDetailQueue = [
+        calibrationSessionJson(id: 101, frameCount: 12),
+      ];
+      final container = setupContainer();
+      addTearDown(container.dispose);
+      final sub = container.listen(
+          calibrationSessionControllerProvider('101'), (_, __) {});
+
+      await container.read(calibrationSessionControllerProvider('101').future);
+      final routed = await container
+          .read(calibrationSessionControllerProvider('101').notifier)
+          .finish();
+
+      expect(routed, isNotNull);
+      expect(routed!.status, CalibrationSessionStatus.insufficient);
+      sub.close();
+    });
+
+    test('finish 409 re-GETs: ABANDONED verdict returns null (stay here), '
+        'COMPLETED verdict routes to M3', () async {
+      repo.finishError = const ConflictException(message: 'not finishable');
+      repo.sessionDetailQueue = [
+        calibrationSessionJson(id: 101, frameCount: 20),
+        // Re-GET #1: the session had already been voided.
+        calibrationSessionJson(
+          id: 101,
+          frameCount: 20,
+          status: 'ABANDONED',
+          abortReason: 'SESSION_TIMEOUT',
+        ),
+        // Re-GET #2 (second test call): completed elsewhere.
+        calibrationSessionJson(
+          id: 101,
+          frameCount: 26,
+          status: 'COMPLETED',
+          eP90M: 11.2,
+        ),
+      ];
+      final container = setupContainer();
+      addTearDown(container.dispose);
+      final sub = container.listen(
+          calibrationSessionControllerProvider('101'), (_, __) {});
+
+      await container.read(calibrationSessionControllerProvider('101').future);
+      final notifier = container
+          .read(calibrationSessionControllerProvider('101').notifier);
+
+      final abandoned = await notifier.finish();
+      expect(abandoned, isNull);
+      expect(
+        container.read(calibrationSessionControllerProvider('101')).value!.isAbandoned,
+        isTrue,
+      );
+
+      final completed = await notifier.finish();
+      expect(completed, isNotNull);
+      expect(completed!.status, CalibrationSessionStatus.completed);
+      expect(completed.eP90M, 11.2);
+      expect(repo.loadSessionCallCount, 3);
       sub.close();
     });
   });

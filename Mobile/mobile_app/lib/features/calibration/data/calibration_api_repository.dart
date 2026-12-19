@@ -49,4 +49,34 @@ class CalibrationApiRepository implements CalibrationRepository {
         .farmPost('/calibration/sessions/$sessionId/abandon');
     return CalibrationSessionDetail.fromJson(data);
   }
+
+  @override
+  Future<CalibrationSessionDetail> finishSession(String sessionId) async {
+    // Task 7 backend replies with the terminal DTO (COMPLETED + eP90M once
+    // E_static is written back, or INSUFFICIENT on too few frames); 409
+    // surfaces as ConflictException when the session already ended.
+    final data = await ApiClient.instance
+        .farmPost('/calibration/sessions/$sessionId/finish');
+    return CalibrationSessionDetail.fromJson(data);
+  }
+
+  @override
+  Future<void> saveThresholdOverride({
+    required String deviceId,
+    required double meters,
+  }) async {
+    // 400 out-of-guardrail arrives as ValidationException carrying the
+    // localized error.thresholdOutOfGuardrail message (error_message.dart
+    // keeps ApiException messages verbatim for the snackbar).
+    await ApiClient.instance
+        .farmPut('/devices/$deviceId/threshold-override', body: {
+      'meters': meters,
+    });
+  }
+
+  @override
+  Future<void> clearThresholdOverride({required String deviceId}) async {
+    await ApiClient.instance
+        .farmDelete('/devices/$deviceId/threshold-override');
+  }
 }

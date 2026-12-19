@@ -1,12 +1,15 @@
-// Riverpod controllers for the M2 calibration-session flow (Task 14).
+// Riverpod controllers for the M2 calibration-session flow (Task 14) and
+// the M3 finish wiring (Task 15).
 //
 // Deliberately NOT FarmScoped*: a session is addressed by its own id, not by
 // farm-scoped list data — the API path still resolves the farm via
 // ApiClient.farmGet/farmPost with the active farm at call time, but the M2
-// page is a short-lived flow (create → poll → abandon) where a farm switch
-// mid-session should not silently rebuild the controller (AGENTS.md §5
-// targets list pages; this is a command flow anchored to one session row).
+// page is a short-lived flow (create → poll → finish → abandon) where a
+// farm switch mid-session should not silently rebuild the controller
+// (AGENTS.md §5 targets list pages; this is a command flow anchored to one
+// session row).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart'
     show calibrationRepositoryProvider;
@@ -80,6 +83,28 @@ class CalibrationSessionController extends AsyncNotifier<CalibrationSessionDetai
         .read(calibrationRepositoryProvider)
         .abandonSession(sessionId);
     state = AsyncData(detail);
+  }
+
+  /// POSTs finish (Task 15, spec §4). Returns the terminal detail for the
+  /// M3 routing, or null when the session had already ended ABANDONED —
+  /// the state then carries the voided verdict and the page renders the
+  /// shared voided view in place (409 path).
+  Future<CalibrationSessionDetail?> finish() async {
+    try {
+      final detail = await ref
+          .read(calibrationRepositoryProvider)
+          .finishSession(sessionId);
+      state = AsyncData(detail);
+      return detail;
+    } on ConflictException {
+      // 409: already terminal (another client / lazy ruling won the race).
+      // Re-GET to learn which verdict stands — COMPLETED/INSUFFICIENT still
+      // route to M3 with it; ABANDONED renders the voided view here.
+      final detail =
+          await ref.read(calibrationRepositoryProvider).loadSession(sessionId);
+      state = AsyncData(detail);
+      return detail.isAbandoned ? null : detail;
+    }
   }
 }
 

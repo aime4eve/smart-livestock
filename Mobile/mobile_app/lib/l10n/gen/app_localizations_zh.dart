@@ -10781,6 +10781,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get calibrationAbortBtn => '放弃本次标定';
 
   @override
+  String get calibrationFinishBtn => '完成标定';
+
+  @override
   String calibrationResultTitle(String name, String eui) {
     return '标定完成 · $name（$eui）';
   }
@@ -10798,6 +10801,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get calibrationCompareOldLabel => '原 E（历史估算）';
+
+  @override
+  String get calibrationCompareOldModelLabel => '原 E（型号基准）';
 
   @override
   String get calibrationCompareNewLabel => '新 E（本次标定）';
@@ -10826,10 +10832,29 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get calibrationAlertImpactExplainToggle => '查看说明';
+
+  @override
   String get calibrationApplyBtn => '应用本次标定';
 
   @override
   String get calibrationSaveOnlyBtn => '仅保存不生效';
+
+  @override
+  String calibrationResultInsufficientAppbarTitle(String name, String eui) {
+    return '标定未完成 · $name（$eui）';
+  }
+
+  @override
+  String get calibrationResultInsufficientTitle => '帧数不足，未能完成标定';
+
+  @override
+  String calibrationResultInsufficientBody(int count, int min) {
+    return '本次会话仅收集 $count 帧（建议至少 $min 帧），还不足以测出设备本身的定位误差。请把设备原地停放更久后，重新发起标定。';
+  }
+
+  @override
+  String get calibrationResultInsufficientRetryBtn => '重新标定';
 
   @override
   String thresholdOverrideTitle(String name) {
@@ -10876,6 +10901,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get thresholdOverrideSaveBtn => '保存调节';
+
+  @override
+  String get thresholdOverrideInvalidMessage => '调节已失效（设备误差已更新），请重新设置';
+
+  @override
+  String get thresholdOverrideClearInvalidBtn => '清除失效调节';
+
+  @override
+  String get thresholdOverrideSaved => '调节已保存';
+
+  @override
+  String get thresholdOverrideCleared => '调节已清除';
+
+  @override
+  String get thresholdOverrideNoQuality => '暂无定位质量数据，设备重算后即可调节';
 
   @override
   String get navDeviceCalibration => '设备校准';

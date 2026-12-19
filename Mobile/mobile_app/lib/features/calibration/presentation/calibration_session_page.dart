@@ -15,8 +15,10 @@ import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_format.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_result_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/anchor_map.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_voided_view.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/session_progress_ring.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
@@ -43,18 +45,24 @@ String calibrationEuiTail(String? eui) =>
 
 /// M2 · calibration session in progress (Task 14, replaces the Task 13
 /// placeholder): anchor map + progress ring + status lines + abandon warning
-/// card + 30 s stats polling + manual abandon. The M3 finish flow is Task 15.
+/// card + 30 s stats polling + manual abandon; at ≥20 frames the finish
+/// button routes to the M3 result page (Task 15).
 class CalibrationSessionPage extends ConsumerStatefulWidget {
   const CalibrationSessionPage({
     super.key,
     required this.device,
     required this.session,
+    required this.beforeEM,
   });
 
   final DeviceItem device;
 
   /// Session as created (IN_PROGRESS) — the controller re-GETs for live stats.
   final CalibrationSessionDetail session;
+
+  /// Display baseline captured before the session opened (anchor-page
+  /// quality snapshot) — carried through to the M3 before/after card.
+  final double? beforeEM;
 
   @override
   ConsumerState<CalibrationSessionPage> createState() =>
@@ -65,6 +73,10 @@ class _CalibrationSessionPageState
     extends ConsumerState<CalibrationSessionPage> {
   Timer? _pollTimer;
   SmartTileProvider? _tileProvider;
+
+  /// POST finish in flight — the finish button shows the submitting copy
+  /// and stays disabled (anchor-page _submitting precedent).
+  bool _finishing = false;
 
   /// Last successful stats GET — drives the "上次检测" warning-card line.
   DateTime? _lastCheckAt;
@@ -169,60 +181,11 @@ class _CalibrationSessionPageState
             ],
           ),
         ),
-        data: (detail) =>
-            detail.isAbandoned ? _abandonedView(l10n, detail) : _liveView(l10n, detail),
-      ),
-    );
-  }
-
-  // ── ABANDONED verdict (server-side lazy ruling surfaced by polling) ──
-
-  Widget _abandonedView(AppLocalizations l10n, CalibrationSessionDetail detail) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          key: const Key('calibration-session-abandoned'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cancel_outlined,
-                size: 48, color: AppColors.danger),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              l10n.calibrationAbandonedTitle,
-              key: const Key('calibration-abandoned-title'),
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: AppColors.danger,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              calibrationAbandonedBodyText(l10n, detail.abortReason),
-              textAlign: TextAlign.center,
-              style: CalibrationTypography.caption,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton(
-                key: const Key('calibration-abandoned-back-btn'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.calibrationPrimary,
-                  side: const BorderSide(color: AppColors.calibrationPrimary),
-                  shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.mdAll),
-                  textStyle: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.calibrationAbandonedBackBtn),
-              ),
-            ),
-          ],
-        ),
+        data: (detail) => detail.isAbandoned
+            ? CalibrationVoidedView(
+                bodyText: calibrationAbandonedBodyText(l10n, detail.abortReason),
+              )
+            : _liveView(l10n, detail),
       ),
     );
   }
@@ -254,9 +217,68 @@ class _CalibrationSessionPageState
         const SizedBox(height: AppSpacing.lg),
         _abortWarningCard(l10n, detail),
         const SizedBox(height: AppSpacing.xl),
+        // Task 15: the finish button only appears once the backend quality
+        // gate is reachable (≥20 frames) — before that the session simply
+        // keeps collecting.
+        if (detail.frameCount >= kCalibrationTargetFrames) ...[
+          _finishButton(l10n),
+          const SizedBox(height: AppSpacing.md),
+        ],
         _abandonButton(l10n, detail),
       ],
     );
+  }
+
+  Widget _finishButton(AppLocalizations l10n) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: FilledButton(
+        key: const Key('calibration-finish-btn'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.calibrationPrimary,
+          disabledBackgroundColor: AppColors.textSecondary,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+          textStyle:
+              const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        onPressed: _finishing ? null : () => _finishSession(l10n),
+        child: Text(_finishing
+            ? l10n.commonSubmitting
+            : l10n.calibrationFinishBtn),
+      ),
+    );
+  }
+
+  /// POST finish → route to M3 by the returned verdict (Task 15). A 409
+  /// means the session already ended elsewhere: the controller re-GETs and
+  /// either still routes to M3 (COMPLETED/INSUFFICIENT) or leaves the
+  /// shared voided view rendered in place (ABANDONED → null).
+  Future<void> _finishSession(AppLocalizations l10n) async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
+    try {
+      final routed = await ref
+          .read(calibrationSessionControllerProvider(widget.session.id)
+              .notifier)
+          .finish();
+      if (!mounted) return;
+      if (routed == null) return;
+      await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => CalibrationResultPage(
+          device: widget.device,
+          session: routed,
+          beforeEM: widget.beforeEM,
+        ),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(userFacingErrorMessage(e, l10n)),
+      ));
+    } finally {
+      if (mounted) setState(() => _finishing = false);
+    }
   }
 
   Widget _progressCard(AppLocalizations l10n, CalibrationSessionDetail detail) {
