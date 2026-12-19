@@ -278,7 +278,7 @@ trailing = 滑窗全集（N 窗）中位数
 | 7 | 变点规则 | 夹具：最近 K=3 窗中位数 < 0.5×trailing → E 采用 recent；ratio 不满足 → 维持全集中位数 |
 | 8 | GNSS-only 过滤 | ①GNSS 档设备混入无 hdop 帧的窗被过滤（以 511@`1264f9` P90 7→164 m 实测差异作断言参照）；②LEGACY 档设备（全无 hdop）估算/标定链路不中断；③off 时与现状逐字一致 |
 | 9 | 静置确认零回归 | `candidates()`/`StationaryFeedbackService` 输出与改动前逐字段一致（#141 B1 断言延续） |
-| 10 | 半径调优 | `calibration-radius-m=50` 时 307@`0fba16` 放牧污染场景 CALIBRATION_POINT 不再点亮（或值回落至真值量级）；三处引用半径值一致（grep 验证） |
+| 10 | 半径调优 | **联合条件判定（复审 P-j）**：radius=50 且 T9 滑窗生效后的窗内近点帧集共同作用（34.43 m 污染点仍在 50 m 半径内，单独 radius 剪除不了）；验收用受控夹具隔离半径变量，判定注明滑窗状态；三处引用半径值一致（grep 验证） |
 | 11 | 前端引导 | 两处绑定入口错误文案透出（i18n key 核对）；设备列表/ preflight `calibrationStatus` 呈现；标定总览含未绑定待标定设备；**未绑定读取闭环**（评审 ISS-01）：未绑定已标定设备 `GET /devices/{deviceId}/gps-quality` 返回 200 且含质量行（A7 放行，不再被 404 过滤剔除）；`python3 -I tools/verify_claims.py` 报告 FAIL=0 |
 | 12 | 回归基线 | 后端全量单测失败集合不大于既有 19 项基线；`./scripts/precheck-ci.sh` 绿；涉实体/迁移改动加跑 `./scripts/remote-integration-test.sh` |
 
