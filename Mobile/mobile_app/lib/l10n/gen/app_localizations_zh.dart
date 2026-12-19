@@ -10909,6 +10909,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thresholdOverrideClearInvalidBtn => '清除失效调节';
 
   @override
+  String get thresholdOverrideClearBtn => '清除调节';
+
+  @override
   String get thresholdOverrideSaved => '调节已保存';
 
   @override

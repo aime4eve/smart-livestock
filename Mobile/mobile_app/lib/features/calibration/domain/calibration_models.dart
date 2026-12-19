@@ -233,8 +233,12 @@ class QualityLayers {
 }
 
 /// One row of the M1 overview list: a farm tracker joined with its quality
-/// layers. [quality] stays null when the per-device fetch failed so one bad
-/// device cannot blank the whole list (degrades to the model fallback row).
+/// layers. [quality] stays null only when the per-device fetch failed with a
+/// non-404 error (network/5xx) so one bad device cannot blank the whole list
+/// (degrades to the model fallback row). A quality 404 means the device is
+/// not on this farm at all ([DeviceNotCalibratableException]) — such devices
+/// never reach a row; the controller drops them from the list (ZCode #141
+/// finding O2).
 class DeviceCalibrationRow {
   const DeviceCalibrationRow({required this.device, this.quality});
 

@@ -19874,6 +19874,12 @@ abstract class AppLocalizations {
   /// **'清除失效调节'**
   String get thresholdOverrideClearInvalidBtn;
 
+  /// No description provided for @thresholdOverrideClearBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除调节'**
+  String get thresholdOverrideClearBtn;
+
   /// No description provided for @thresholdOverrideSaved.
   ///
   /// In zh, this message translates to:

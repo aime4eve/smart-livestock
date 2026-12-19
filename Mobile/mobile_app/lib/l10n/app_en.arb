@@ -9021,6 +9021,8 @@
   "@thresholdOverrideInvalidMessage": {},
   "thresholdOverrideClearInvalidBtn": "Clear stale adjustment",
   "@thresholdOverrideClearInvalidBtn": {},
+  "thresholdOverrideClearBtn": "Clear tuning",
+  "@thresholdOverrideClearBtn": {},
   "thresholdOverrideSaved": "Adjustment saved",
   "@thresholdOverrideSaved": {},
   "thresholdOverrideCleared": "Adjustment cleared",

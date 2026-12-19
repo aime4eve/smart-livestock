@@ -157,6 +157,32 @@ void main() {
     sub.close();
   });
 
+  test('quality 404 drops the device row entirely (not calibratable)', () async {
+    // Device '5' comes from the devices API but sits outside the quality
+    // scope (loadDeviceQuality throws DeviceNotCalibratableException in the
+    // fake for a missing fixture) — the M1 list must not show it (ZCode O2).
+    devicesRepo.devices = [
+      _sessionDevice,
+      makeTracker('5', '00956906000fb9a1'),
+    ];
+    final container = setupContainer();
+    addTearDown(container.dispose);
+    final sub =
+        container.listen(calibrationOverviewControllerProvider, (_, __) {});
+
+    final state =
+        await container.read(calibrationOverviewControllerProvider.future);
+
+    // The 404 device never reaches a row; only the calibratable one stays.
+    expect(state.rows, hasLength(1));
+    expect(state.rows.single.device.id, '1');
+    expect(state.rows.single.quality, isNotNull);
+    // Pending badge counts calibratable devices only — the dropped device
+    // must not inflate it.
+    expect(state.pendingCount, 0);
+    sub.close();
+  });
+
   test('build surfaces the error when the device list fails', () async {
     devicesRepo.throwOnLoad = true;
     final container = setupContainer();

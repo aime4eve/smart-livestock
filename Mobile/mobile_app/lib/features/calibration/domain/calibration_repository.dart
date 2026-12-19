@@ -1,14 +1,34 @@
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 
+/// The quality API answered 404 RESOURCE_NOT_FOUND ("device not on this farm
+/// or not installed") — the device sits outside the quality-ownership scope
+/// and cannot be calibrated at all, as opposed to a transport/5xx failure
+/// where the overview keeps the row with the model-baseline fallback
+/// (ZCode #141 integration finding O2).
+class DeviceNotCalibratableException implements Exception {
+  const DeviceNotCalibratableException(this.deviceId);
+
+  final String deviceId;
+
+  @override
+  String toString() =>
+      'DeviceNotCalibratableException(device: $deviceId not on this farm)';
+}
+
 /// Access to the three-layer quality view (Task 10 API) and the self-service
 /// calibration session API (Task 7 backend, M2 client flow).
 ///
 /// The M1 device list itself reuses [DevicesRepository.loadDevices] — the
 /// calibration feature owns no second device-list source.
 abstract class CalibrationRepository {
-  /// Farm-scoped quality for one device. Returns null when the backend has
-  /// no quality row for the device (404) — callers render the model fallback.
-  Future<QualityLayers?> loadDeviceQuality(String deviceId);
+  /// Farm-scoped quality for one device.
+  ///
+  /// Throws [DeviceNotCalibratableException] on 404 (device not on this farm
+  /// / not installed — the M1 overview drops the row entirely). Any other
+  /// failure (network, 5xx) propagates as-is so callers keep their degrade
+  /// path; the backend never answers 200-with-no-row — a device on the farm
+  /// without a quality row triggers a lazy recompute server-side.
+  Future<QualityLayers> loadDeviceQuality(String deviceId);
 
   /// Opens a session with the phone-GPS anchor. Returns the created session
   /// detail (status IN_PROGRESS) with its first live statistics snapshot.

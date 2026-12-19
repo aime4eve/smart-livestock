@@ -11256,6 +11256,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thresholdOverrideClearInvalidBtn => 'Clear stale adjustment';
 
   @override
+  String get thresholdOverrideClearBtn => 'Clear tuning';
+
+  @override
   String get thresholdOverrideSaved => 'Adjustment saved';
 
   @override

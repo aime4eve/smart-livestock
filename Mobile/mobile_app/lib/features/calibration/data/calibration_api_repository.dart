@@ -7,16 +7,19 @@ class CalibrationApiRepository implements CalibrationRepository {
   const CalibrationApiRepository();
 
   @override
-  Future<QualityLayers?> loadDeviceQuality(String deviceId) async {
+  Future<QualityLayers> loadDeviceQuality(String deviceId) async {
     try {
       final data =
           await ApiClient.instance.farmGet('/devices/$deviceId/quality');
       return QualityLayers.fromJson(data);
     } on NotFoundException {
-      // No quality row yet (device never recomputed) — the overview row
-      // degrades to the model baseline instead of failing the whole list.
-      return null;
+      // 404 = the device is not on this farm (or not installed) — not a
+      // "no data yet" case. Rethrown as the domain signal so the overview
+      // drops the row, while a device that merely never recomputed still
+      // answers 200 via the backend's lazy recompute (ZCode finding O2).
+      throw DeviceNotCalibratableException(deviceId);
     }
+    // Network/5xx failures propagate: callers degrade to the model baseline.
   }
 
   @override

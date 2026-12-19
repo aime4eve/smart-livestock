@@ -96,9 +96,12 @@ class CalibrationDeviceDetailPage extends ConsumerWidget {
 
 /// The M4 tuning section (spec §6.2): effective-threshold card +
 /// guardrail slider card + sensitivity preview ruler + save/clear actions.
-/// Inline-embeddable — the detail page mounts it directly; a stale override
-/// (overrideValid=false, spec §4 B4) greys the slider and offers the clear
-/// action instead of a save.
+/// Inline-embeddable — the detail page mounts it directly. An active valid
+/// override offers a secondary "clear" next to save (ZCode #141 finding D1:
+/// after saving, the rancher must be able to revert to the pure baseline
+/// without dragging the slider back); a stale override (overrideValid=false,
+/// spec §4 B4) greys the slider and offers the stale-clear action instead
+/// of a save.
 class ThresholdTuningSection extends ConsumerWidget {
   const ThresholdTuningSection({super.key, required this.device});
 
@@ -113,10 +116,12 @@ class ThresholdTuningSection extends ConsumerWidget {
     final notifier =
         ref.read(calibrationDeviceQualityProvider(device.id).notifier);
 
-    final staleOverride =
-        quality.threshold != null &&
-            quality.threshold!.overrideM != null &&
-            !(quality.threshold!.overrideValid);
+    // Null-safe local copies: the override exists only when the API sent a
+    // value, and its validity splits the stale vs active paths below.
+    final overrideM = quality.threshold?.overrideM;
+    final overrideValid = quality.threshold?.overrideValid ?? false;
+    final staleOverride = overrideM != null && !overrideValid;
+    final activeOverride = overrideM != null && overrideValid;
     final sliderValue = state.resolvedSliderM(quality);
     final range = state.guardrailRange(quality);
     final baseline = quality.currentBaselineM ??
@@ -143,11 +148,33 @@ class ThresholdTuningSection extends ConsumerWidget {
         _previewCard(l10n, sliderValue),
         const SizedBox(height: AppSpacing.xl),
         if (staleOverride) ...[
-          _clearStaleButton(context, l10n, ref, notifier, busy: state.busy),
+          _clearButton(
+            context,
+            l10n,
+            ref,
+            notifier,
+            key: const Key('calibration-clear-stale-btn'),
+            label: l10n.thresholdOverrideClearInvalidBtn,
+            busy: state.busy,
+          ),
           const SizedBox(height: AppSpacing.md),
         ],
         _saveButton(context, l10n, ref, notifier,
             enabled: !staleOverride && !state.busy && state.draftM != null),
+        // Active override (D1): the clear action below save — DELETE then
+        // reload, so the slider falls back to the pure E_static baseline.
+        if (activeOverride) ...[
+          const SizedBox(height: AppSpacing.md),
+          _clearButton(
+            context,
+            l10n,
+            ref,
+            notifier,
+            key: const Key('calibration-clear-override-btn'),
+            label: l10n.thresholdOverrideClearBtn,
+            busy: state.busy,
+          ),
+        ],
       ],
     );
   }
@@ -352,18 +379,24 @@ class ThresholdTuningSection extends ConsumerWidget {
     );
   }
 
-  Widget _clearStaleButton(
+  /// Outlined secondary action shared by both clear paths (D1 refactor):
+  /// the stale-override clear and the active-override clear render the same
+  /// outlined style and go through the same DELETE-then-reload flow; only
+  /// the test key and the label differ.
+  Widget _clearButton(
     BuildContext context,
     AppLocalizations l10n,
     WidgetRef ref,
     CalibrationDeviceQualityController notifier, {
+    required Key key,
+    required String label,
     required bool busy,
   }) {
     return SizedBox(
       width: double.infinity,
       height: 48,
       child: OutlinedButton(
-        key: const Key('calibration-clear-stale-btn'),
+        key: key,
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.calibrationPrimary,
           side: const BorderSide(color: AppColors.calibrationPrimary),
@@ -374,7 +407,7 @@ class ThresholdTuningSection extends ConsumerWidget {
         onPressed: busy
             ? null
             : () => _clearOverride(context, l10n, ref, notifier),
-        child: Text(l10n.thresholdOverrideClearInvalidBtn),
+        child: Text(label),
       ),
     );
   }

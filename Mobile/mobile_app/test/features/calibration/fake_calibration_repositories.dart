@@ -60,7 +60,10 @@ class FakeCalibrationRepository implements CalibrationRepository {
 
   final Map<String, Map<String, dynamic>> qualityByDevice;
 
-  /// Device ids whose quality fetch throws — exercises the per-row degrade.
+  /// Device ids whose quality fetch throws a plain exception (network/5xx)
+  /// — exercises the per-row degrade; 404 semantics are modelled by a
+  /// device missing from [qualityByDevice] (throws
+  /// [DeviceNotCalibratableException], matching the real API repository).
   final Set<String> failFor;
   int loadCallCount = 0;
 
@@ -98,11 +101,13 @@ class FakeCalibrationRepository implements CalibrationRepository {
   int clearOverrideCallCount = 0;
 
   @override
-  Future<QualityLayers?> loadDeviceQuality(String deviceId) async {
+  Future<QualityLayers> loadDeviceQuality(String deviceId) async {
     loadCallCount++;
     if (failFor.contains(deviceId)) throw Exception('quality fetch failed');
     final raw = qualityByDevice[deviceId];
-    return raw == null ? null : QualityLayers.fromJson(raw);
+    // Missing fixture = the quality API's 404 (device not on this farm).
+    if (raw == null) throw DeviceNotCalibratableException(deviceId);
+    return QualityLayers.fromJson(raw);
   }
 
   @override
