@@ -1,0 +1,2 @@
+{"code":"VALIDATION_ERROR","message":"调节值超出护栏区间：合法范围 2.94 – 11.74 米","requestId":"edd9947d-e8ec-4731-ba76-054dd19ed66b"}
+http=400

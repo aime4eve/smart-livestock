@@ -200,6 +200,10 @@ void main() {
     expect(state.draftM, isNull);
     expect(state.busy, isFalse);
     expect(find.text('调节已保存'), findsOneWidget);
+    // ZCode D1: once an active override exists, the clear entry appears
+    // next to save so the rancher can revert without dragging back.
+    expect(find.byKey(const Key('calibration-clear-override-btn')),
+        findsOneWidget);
   });
 
   testWidgets('PUT 400 snaps the slider back and surfaces the message',
@@ -282,8 +286,44 @@ void main() {
     final container = await _pumpDetail(tester, repo);
     addTearDown(container.dispose);
 
+    // Missing fixture = quality 404 (device not on this farm): the page
+    // keeps the not-available notice, not a retry-forever error state.
     expect(find.byKey(const Key('calibration-detail-no-quality')),
         findsOneWidget);
     expect(find.byKey(const Key('guardrail-slider')), findsNothing);
+  });
+
+  testWidgets('active override offers clear; clearing reverts to baseline',
+      (tester) async {
+    final repo = FakeCalibrationRepository(
+      qualityByDevice: {'1': _validOverrideJson()},
+    );
+    final container = await _pumpDetail(tester, repo);
+    addTearDown(container.dispose);
+
+    // D1: an active override shows the secondary outlined clear next to
+    // save; the stale-clear button stays out of the active path.
+    expect(find.byKey(const Key('calibration-clear-override-btn')),
+        findsOneWidget);
+    expect(find.text('清除调节'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-clear-stale-btn')), findsNothing);
+    expect(find.byKey(const Key('calibration-stale-warning')), findsNothing);
+
+    // Clear → DELETE → re-GET answers the pure-E baseline; the slider falls
+    // back to it and the "cleared" feedback shows (shared clear flow).
+    repo.qualityByDevice['1'] = _qualityJson(currentBaselineM: 9.9);
+    await tester.tap(find.byKey(const Key('calibration-clear-override-btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(repo.clearOverrideCallCount, 1);
+    expect(repo.loadCallCount, 2); // initial + post-clear re-GET
+    final state =
+        container.read(calibrationDeviceQualityProvider('1')).value!;
+    expect(state.quality!.threshold, isNull);
+    expect(state.resolvedSliderM(state.quality!), closeTo(9.9, 0.01));
+    expect(find.text('调节已清除'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-clear-override-btn')),
+        findsNothing);
   });
 }

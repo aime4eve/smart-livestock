@@ -45,8 +45,10 @@ class CalibrationOverviewState {
 }
 
 /// Loads the farm's trackers (existing devices API) and joins each with its
-/// quality layers. A per-device quality failure degrades that row to null
-/// quality instead of failing the whole overview.
+/// quality layers. A quality 404 (device not on this farm — quality scope
+/// mismatch, ZCode finding O2) drops the row entirely; any other per-device
+/// failure degrades that row to null quality instead of failing the whole
+/// overview.
 class CalibrationOverviewController
     extends FarmScopedAsyncNotifier<CalibrationOverviewState> {
   /// Wide page so small/medium farms load their trackers in one call.
@@ -63,16 +65,24 @@ class CalibrationOverviewController
     final trackers =
         devices.items.where((d) => d.type == DeviceType.gps).toList();
 
-    final rows = await Future.wait(trackers.map((device) async {
+    final rows = (await Future.wait(trackers.map((device) async {
       try {
         final quality = await ref
             .read(calibrationRepositoryProvider)
             .loadDeviceQuality(device.id);
         return DeviceCalibrationRow(device: device, quality: quality);
+      } on DeviceNotCalibratableException {
+        // 404 "not on this farm / not installed": the device cannot be
+        // calibrated — drop it from the list instead of showing a
+        // meaningless model-baseline row (O2).
+        return null;
       } catch (_) {
+        // Network/5xx: keep the row on the model-baseline fallback.
         return DeviceCalibrationRow(device: device);
       }
-    }));
+    })))
+        .whereType<DeviceCalibrationRow>()
+        .toList();
 
     sortByEffectiveE(rows);
     return CalibrationOverviewState(rows: rows);

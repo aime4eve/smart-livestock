@@ -8,6 +8,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/api/farm_scoped_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
+import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_repository.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart'
     show calibrationRepositoryProvider;
 
@@ -22,8 +23,9 @@ class CalibrationDeviceQualityState {
     this.busy = false,
   });
 
-  /// null when the backend has no quality row for the device (404) — the
-  /// section degrades to a "not available yet" notice.
+  /// null when the quality API answered 404 (device not on this farm /
+  /// not installed — [DeviceNotCalibratableException]) — the section
+  /// degrades to a "not available yet" notice.
   final QualityLayers? quality;
 
   /// Slider draft while the rancher drags; null = resolved value.
@@ -79,9 +81,18 @@ class CalibrationDeviceQualityController
   @override
   Future<CalibrationDeviceQualityState> build() async {
     watchActiveFarmId();
-    final quality =
-        await ref.read(calibrationRepositoryProvider).loadDeviceQuality(deviceId);
-    return CalibrationDeviceQualityState(quality: quality);
+    try {
+      final quality = await ref
+          .read(calibrationRepositoryProvider)
+          .loadDeviceQuality(deviceId);
+      return CalibrationDeviceQualityState(quality: quality);
+    } on DeviceNotCalibratableException {
+      // 404: the device is not on this farm (quality scope). Kept as a
+      // null-quality state so the M4 page shows the not-available notice
+      // instead of a retry-forever error (the M1 list already drops such
+      // devices after O2; this covers farm-switch rebuilds of a stale page).
+      return const CalibrationDeviceQualityState(quality: null);
+    }
   }
 
   /// Slider drag — a pure UI-draft write, no API.

@@ -9150,6 +9150,8 @@
   "@thresholdOverrideInvalidMessage": {},
   "thresholdOverrideClearInvalidBtn": "清除失效调节",
   "@thresholdOverrideClearInvalidBtn": {},
+  "thresholdOverrideClearBtn": "清除调节",
+  "@thresholdOverrideClearBtn": {},
   "thresholdOverrideSaved": "调节已保存",
   "@thresholdOverrideSaved": {},
   "thresholdOverrideCleared": "调节已清除",
