@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
@@ -289,6 +291,21 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                           child: Text(l10n.stationaryCandidatesTitle),
                         ),
                       ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              // Issue #141 entry 2: device-detail card straight to the M1
+              // calibration overview (prototype navigation annotation).
+              _Card(
+                key: const Key('device-detail-calibration-entry'),
+                title: l10n.calibrationEntryTileTitle,
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.calibrationTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoute.calibration.path),
+                  ),
+                ],
               ),
             ],
           );

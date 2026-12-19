@@ -19477,6 +19477,822 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'仅显示最近 20 条'**
   String get adminDeviceAlertsHistoryLimit;
+
+  /// No description provided for @calibrationEntryTileTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备定位校准'**
+  String get calibrationEntryTileTitle;
+
+  /// No description provided for @calibrationEntryPendingBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 台待标定'**
+  String calibrationEntryPendingBadge(int count);
+
+  /// No description provided for @calibrationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备校准'**
+  String get calibrationTitle;
+
+  /// No description provided for @calibrationBaselineCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'型号静态误差基准'**
+  String get calibrationBaselineCardTitle;
+
+  /// No description provided for @calibrationBaselineSourceRtk.
+  ///
+  /// In zh, this message translates to:
+  /// **'厂商 RTK 标定 · {date}'**
+  String calibrationBaselineSourceRtk(String date);
+
+  /// No description provided for @calibrationBadgeModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'型号基准'**
+  String get calibrationBadgeModel;
+
+  /// No description provided for @calibrationBadgePoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定点'**
+  String get calibrationBadgePoint;
+
+  /// No description provided for @calibrationBadgeReported.
+  ///
+  /// In zh, this message translates to:
+  /// **'P6'**
+  String get calibrationBadgeReported;
+
+  /// No description provided for @calibrationBadgeSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话标定'**
+  String get calibrationBadgeSession;
+
+  /// No description provided for @calibrationBaselineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。'**
+  String get calibrationBaselineHint;
+
+  /// No description provided for @calibrationEmptyDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前牧场暂无定位设备'**
+  String get calibrationEmptyDevices;
+
+  /// No description provided for @calibrationMyDevicesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的设备（{count}）'**
+  String calibrationMyDevicesTitle(int count);
+
+  /// No description provided for @calibrationSortByError.
+  ///
+  /// In zh, this message translates to:
+  /// **'按误差从小到大'**
+  String get calibrationSortByError;
+
+  /// No description provided for @calibrationDeviceLastCalibrated.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次标定：{summary}'**
+  String calibrationDeviceLastCalibrated(String summary);
+
+  /// No description provided for @calibrationNeverCalibrated.
+  ///
+  /// In zh, this message translates to:
+  /// **'从未标定 · 使用型号基准'**
+  String get calibrationNeverCalibrated;
+
+  /// No description provided for @calibrationStartSessionBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始新标定会话'**
+  String get calibrationStartSessionBtn;
+
+  /// No description provided for @calibrationStartSessionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把设备停到固定点，站在旁边，用手机定位即可开始'**
+  String get calibrationStartSessionHint;
+
+  /// No description provided for @calibrationSessionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在标定 · {name}（{eui}）'**
+  String calibrationSessionTitle(String name, String eui);
+
+  /// No description provided for @calibrationBadgeInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get calibrationBadgeInProgress;
+
+  /// No description provided for @calibrationLegendAnchor.
+  ///
+  /// In zh, this message translates to:
+  /// **'锚点（手机定位）'**
+  String get calibrationLegendAnchor;
+
+  /// No description provided for @calibrationLegendFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备帧（实时）'**
+  String get calibrationLegendFrame;
+
+  /// No description provided for @calibrationLegendCenter.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧群中心（测量基准）'**
+  String get calibrationLegendCenter;
+
+  /// No description provided for @calibrationLegendGuardCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'锚点 50 m 看护圈'**
+  String get calibrationLegendGuardCircle;
+
+  /// No description provided for @calibrationStatusGood.
+  ///
+  /// In zh, this message translates to:
+  /// **'采集良好 · 请保持设备不动'**
+  String get calibrationStatusGood;
+
+  /// No description provided for @calibrationFramesCollected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收集 {count} 帧 · 建议至少 {min} 帧'**
+  String calibrationFramesCollected(int count, int min);
+
+  /// No description provided for @calibrationSessionElapsed.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行 {elapsed} · 剩余约 {remaining}'**
+  String calibrationSessionElapsed(String elapsed, String remaining);
+
+  /// No description provided for @calibrationCenterInRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧群中心距锚点 {distance} — 正常（看护圈内）'**
+  String calibrationCenterInRange(String distance);
+
+  /// No description provided for @calibrationAbortWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'⚠ 若设备离开看护圈，会话自动作废'**
+  String get calibrationAbortWarning;
+
+  /// No description provided for @calibrationLastCheckOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次检测：{time} · 位置正常'**
+  String calibrationLastCheckOk(String time);
+
+  /// No description provided for @calibrationAbortBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃本次标定'**
+  String get calibrationAbortBtn;
+
+  /// No description provided for @calibrationFinishBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成标定'**
+  String get calibrationFinishBtn;
+
+  /// No description provided for @calibrationResultTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定完成 · {name}（{eui}）'**
+  String calibrationResultTitle(String name, String eui);
+
+  /// No description provided for @calibrationResultMeasuredLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次会话测得静态误差（P90）'**
+  String get calibrationResultMeasuredLabel;
+
+  /// No description provided for @calibrationResultMetaBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话标定 · {frames} 帧 · {duration}'**
+  String calibrationResultMetaBadge(int frames, String duration);
+
+  /// No description provided for @calibrationCompareTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'与前值对比'**
+  String get calibrationCompareTitle;
+
+  /// No description provided for @calibrationCompareOldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'原 E（历史估算）'**
+  String get calibrationCompareOldLabel;
+
+  /// No description provided for @calibrationCompareOldModelLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'原 E（型号基准）'**
+  String get calibrationCompareOldModelLabel;
+
+  /// No description provided for @calibrationCompareNewLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'新 E（本次标定）'**
+  String get calibrationCompareNewLabel;
+
+  /// No description provided for @calibrationCompareReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'变化原因：原值把牛在栏内的走动算进了误差；新值只反映设备本身的定位误差。'**
+  String get calibrationCompareReason;
+
+  /// No description provided for @calibrationAlertImpactTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'对出栏告警的影响'**
+  String get calibrationAlertImpactTitle;
+
+  /// No description provided for @calibrationRulerFenceEdge.
+  ///
+  /// In zh, this message translates to:
+  /// **'围栏边'**
+  String get calibrationRulerFenceEdge;
+
+  /// No description provided for @calibrationRulerBufferOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'50 m 缓冲带外'**
+  String get calibrationRulerBufferOutside;
+
+  /// No description provided for @calibrationRulerHoldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不告警 · 可能是定位波动'**
+  String get calibrationRulerHoldLabel;
+
+  /// No description provided for @calibrationRulerOpenLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认出栏 · 发出告警'**
+  String get calibrationRulerOpenLabel;
+
+  /// No description provided for @calibrationAlertImpactExplain.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备定位本身有 ±{e} m 的固有误差。牛的位置看似越界不超过 {e} m 时，先不惊动您，等下一帧位置再确认；超过 {e} m 才判定为出栏并告警。相比原来 {old} m 的门槛，真实出栏能提前约 8 倍距离被发现。'**
+  String calibrationAlertImpactExplain(String e, String old);
+
+  /// No description provided for @calibrationAlertImpactExplainToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看说明'**
+  String get calibrationAlertImpactExplainToggle;
+
+  /// No description provided for @calibrationApplyBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用本次标定'**
+  String get calibrationApplyBtn;
+
+  /// No description provided for @calibrationSaveOnlyBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅保存不生效'**
+  String get calibrationSaveOnlyBtn;
+
+  /// No description provided for @calibrationResultInsufficientAppbarTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定未完成 · {name}（{eui}）'**
+  String calibrationResultInsufficientAppbarTitle(String name, String eui);
+
+  /// No description provided for @calibrationResultInsufficientTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧数不足，未能完成标定'**
+  String get calibrationResultInsufficientTitle;
+
+  /// No description provided for @calibrationResultInsufficientBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次会话仅收集 {count} 帧（建议至少 {min} 帧），还不足以测出设备本身的定位误差。请把设备原地停放更久后，重新发起标定。'**
+  String calibrationResultInsufficientBody(int count, int min);
+
+  /// No description provided for @calibrationResultInsufficientRetryBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新标定'**
+  String get calibrationResultInsufficientRetryBtn;
+
+  /// No description provided for @thresholdOverrideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'预警误差调节 · {name}'**
+  String thresholdOverrideTitle(String name);
+
+  /// No description provided for @thresholdOverrideCurrentLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前生效阈值'**
+  String get thresholdOverrideCurrentLabel;
+
+  /// No description provided for @thresholdOverrideBadgeSessionBased.
+  ///
+  /// In zh, this message translates to:
+  /// **'基于会话标定'**
+  String get thresholdOverrideBadgeSessionBased;
+
+  /// No description provided for @thresholdOverrideRangeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节范围：{min} – {max} m（标定值 × 0.5 – × 2.0）'**
+  String thresholdOverrideRangeHint(String min, String max);
+
+  /// No description provided for @thresholdOverrideThresholdLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'越界告警门槛'**
+  String get thresholdOverrideThresholdLabel;
+
+  /// No description provided for @thresholdOverrideLowLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{min} m（更灵敏）'**
+  String thresholdOverrideLowLabel(String min);
+
+  /// No description provided for @thresholdOverrideHighLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{max} m（更安静）'**
+  String thresholdOverrideHighLabel(String max);
+
+  /// No description provided for @thresholdOverrideHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认 {defaultValue} m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。'**
+  String thresholdOverrideHint(String defaultValue);
+
+  /// No description provided for @thresholdOverridePreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'灵敏度预览'**
+  String get thresholdOverridePreviewTitle;
+
+  /// No description provided for @thresholdOverrideRulerHold.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不告警'**
+  String get thresholdOverrideRulerHold;
+
+  /// No description provided for @thresholdOverrideRulerOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'出栏告警'**
+  String get thresholdOverrideRulerOpen;
+
+  /// No description provided for @thresholdOverrideSaveBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存调节'**
+  String get thresholdOverrideSaveBtn;
+
+  /// No description provided for @thresholdOverrideInvalidMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节已失效（设备误差已更新），请重新设置'**
+  String get thresholdOverrideInvalidMessage;
+
+  /// No description provided for @thresholdOverrideClearInvalidBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除失效调节'**
+  String get thresholdOverrideClearInvalidBtn;
+
+  /// No description provided for @thresholdOverrideSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节已保存'**
+  String get thresholdOverrideSaved;
+
+  /// No description provided for @thresholdOverrideCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'调节已清除'**
+  String get thresholdOverrideCleared;
+
+  /// No description provided for @thresholdOverrideNoQuality.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无定位质量数据，设备重算后即可调节'**
+  String get thresholdOverrideNoQuality;
+
+  /// No description provided for @navDeviceCalibration.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备校准'**
+  String get navDeviceCalibration;
+
+  /// No description provided for @calibrationOverviewCalibratedCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'已会话标定设备'**
+  String get calibrationOverviewCalibratedCard;
+
+  /// No description provided for @calibrationOverviewCalibratedSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'{names} · {place}'**
+  String calibrationOverviewCalibratedSub(String names, String place);
+
+  /// No description provided for @calibrationOverviewModelCountCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用型号基准'**
+  String get calibrationOverviewModelCountCard;
+
+  /// No description provided for @calibrationOverviewModelSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}（{eui}）· 建议停放标定'**
+  String calibrationOverviewModelSub(String name, String eui);
+
+  /// No description provided for @calibrationOverviewPointsCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定点'**
+  String get calibrationOverviewPointsCard;
+
+  /// No description provided for @calibrationOverviewPointsValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 处'**
+  String calibrationOverviewPointsValue(int count);
+
+  /// No description provided for @calibrationOverviewPointsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'{place} · 累计 {count} 次会话'**
+  String calibrationOverviewPointsSub(String place, int count);
+
+  /// No description provided for @calibrationColDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备'**
+  String get calibrationColDevice;
+
+  /// No description provided for @calibrationColEffectiveE.
+  ///
+  /// In zh, this message translates to:
+  /// **'静态 E（生效）'**
+  String get calibrationColEffectiveE;
+
+  /// No description provided for @calibrationColSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源'**
+  String get calibrationColSource;
+
+  /// No description provided for @calibrationColEnvelopeE.
+  ///
+  /// In zh, this message translates to:
+  /// **'包络 E（诊断）'**
+  String get calibrationColEnvelopeE;
+
+  /// No description provided for @calibrationColLastCalibration.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次标定'**
+  String get calibrationColLastCalibration;
+
+  /// No description provided for @calibrationColHealth.
+  ///
+  /// In zh, this message translates to:
+  /// **'健康度'**
+  String get calibrationColHealth;
+
+  /// No description provided for @qualityLayersEnvelopeSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'（含栏内走动）'**
+  String get qualityLayersEnvelopeSuffix;
+
+  /// No description provided for @qualityLayersEnvelopeInsufficient.
+  ///
+  /// In zh, this message translates to:
+  /// **'—（休息窗不足）'**
+  String get qualityLayersEnvelopeInsufficient;
+
+  /// No description provided for @calibrationNever.
+  ///
+  /// In zh, this message translates to:
+  /// **'从未'**
+  String get calibrationNever;
+
+  /// No description provided for @calibrationBadgeHealthy.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常'**
+  String get calibrationBadgeHealthy;
+
+  /// No description provided for @calibrationBadgeRecommend.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议标定'**
+  String get calibrationBadgeRecommend;
+
+  /// No description provided for @calibrationDetailLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'详情 ›'**
+  String get calibrationDetailLink;
+
+  /// No description provided for @calibrationStartLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'发起标定 ›'**
+  String get calibrationStartLink;
+
+  /// No description provided for @calibrationBadgeSessionActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话标定生效中'**
+  String get calibrationBadgeSessionActive;
+
+  /// No description provided for @qualityLayersStaticELabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'静态 E（引擎生效）'**
+  String get qualityLayersStaticELabel;
+
+  /// No description provided for @qualityLayersStaticEFootnote.
+  ///
+  /// In zh, this message translates to:
+  /// **'护栏可调 {min} – {max} m · 当前默认'**
+  String qualityLayersStaticEFootnote(String min, String max);
+
+  /// No description provided for @qualityLayersEnvelopeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'包络 E（诊断 · median 窗 P90）'**
+  String get qualityLayersEnvelopeLabel;
+
+  /// No description provided for @qualityLayersEnvelopeFootnote.
+  ///
+  /// In zh, this message translates to:
+  /// **'含栏内真实走动 · 不进引擎'**
+  String get qualityLayersEnvelopeFootnote;
+
+  /// No description provided for @qualityLayersBaselineLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'型号基准'**
+  String get qualityLayersBaselineLabel;
+
+  /// No description provided for @qualityLayersBaselineFootnote.
+  ///
+  /// In zh, this message translates to:
+  /// **'厂商 RTK 标定 · 兜底值'**
+  String get qualityLayersBaselineFootnote;
+
+  /// No description provided for @qualityLayersDistTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'30 天休息窗散布分布（每窗 P90）'**
+  String get qualityLayersDistTitle;
+
+  /// No description provided for @qualityLayersDistSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 窗 · 中位 {median} m · 停放窗 {min} m 以绿显示'**
+  String qualityLayersDistSummary(int count, String median, String min);
+
+  /// No description provided for @qualityLayersDistExplain.
+  ///
+  /// In zh, this message translates to:
+  /// **'绿条（{date} 停放窗）≈ 纯传感器误差 — 会话标定即取此类窗口。橙条为佩戴时窗口（含走动），仅供诊断。'**
+  String qualityLayersDistExplain(String date);
+
+  /// No description provided for @calibrationHistoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定会话历史'**
+  String get calibrationHistoryTitle;
+
+  /// No description provided for @calibrationHistoryColTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间'**
+  String get calibrationHistoryColTime;
+
+  /// No description provided for @calibrationHistoryColPoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定点'**
+  String get calibrationHistoryColPoint;
+
+  /// No description provided for @calibrationHistoryColFrames.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧数'**
+  String get calibrationHistoryColFrames;
+
+  /// No description provided for @calibrationHistoryColDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长'**
+  String get calibrationHistoryColDuration;
+
+  /// No description provided for @calibrationHistoryColP90.
+  ///
+  /// In zh, this message translates to:
+  /// **'结果 P90'**
+  String get calibrationHistoryColP90;
+
+  /// No description provided for @calibrationHistoryColStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get calibrationHistoryColStatus;
+
+  /// No description provided for @calibrationBadgeApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已应用'**
+  String get calibrationBadgeApplied;
+
+  /// No description provided for @calibrationBadgeVoidedInsufficient.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧数不足作废'**
+  String get calibrationBadgeVoidedInsufficient;
+
+  /// No description provided for @calibrationHistoryInsufficientFrames.
+  ///
+  /// In zh, this message translates to:
+  /// **'不足 {min} 帧'**
+  String calibrationHistoryInsufficientFrames(int min);
+
+  /// No description provided for @calibrationAnchorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认标定锚点'**
+  String get calibrationAnchorTitle;
+
+  /// No description provided for @calibrationLat.
+  ///
+  /// In zh, this message translates to:
+  /// **'纬度'**
+  String get calibrationLat;
+
+  /// No description provided for @calibrationLng.
+  ///
+  /// In zh, this message translates to:
+  /// **'经度'**
+  String get calibrationLng;
+
+  /// No description provided for @calibrationAnchorLocating.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在获取手机定位…'**
+  String get calibrationAnchorLocating;
+
+  /// No description provided for @calibrationAnchorAccuracy.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位成功 · 精度约 {accuracy} m'**
+  String calibrationAnchorAccuracy(String accuracy);
+
+  /// No description provided for @calibrationAnchorPermDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获得定位权限，请在系统设置中开启定位后重试'**
+  String get calibrationAnchorPermDenied;
+
+  /// No description provided for @calibrationAnchorUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法获取定位，请到空旷处或开启定位服务后重试'**
+  String get calibrationAnchorUnavailable;
+
+  /// No description provided for @calibrationAnchorHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请把设备停在固定点，站在设备旁，确认锚点后开始'**
+  String get calibrationAnchorHint;
+
+  /// No description provided for @calibrationAnchorConfirmBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'以当前位置开始标定'**
+  String get calibrationAnchorConfirmBtn;
+
+  /// No description provided for @calibrationPickDeviceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要标定的设备'**
+  String get calibrationPickDeviceTitle;
+
+  /// No description provided for @calibrationSessionElapsedOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行 {elapsed}'**
+  String calibrationSessionElapsedOnly(String elapsed);
+
+  /// No description provided for @calibrationCenterOutOfRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧群中心距锚点 {distance} — 已超出看护圈'**
+  String calibrationCenterOutOfRange(String distance);
+
+  /// No description provided for @calibrationDurationHm.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时 {minutes} 分'**
+  String calibrationDurationHm(int hours, int minutes);
+
+  /// No description provided for @calibrationDurationH.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时'**
+  String calibrationDurationH(int hours);
+
+  /// No description provided for @calibrationDurationM.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String calibrationDurationM(int minutes);
+
+  /// No description provided for @calibrationAbandonedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话已作废'**
+  String get calibrationAbandonedTitle;
+
+  /// No description provided for @calibrationAbandonedLeftCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备离开了锚点 50 m 看护圈，会话自动作废'**
+  String get calibrationAbandonedLeftCircle;
+
+  /// No description provided for @calibrationAbandonedTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话超过 24 小时未完成，已自动作废'**
+  String get calibrationAbandonedTimeout;
+
+  /// No description provided for @calibrationAbandonedManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话已手动放弃'**
+  String get calibrationAbandonedManual;
+
+  /// No description provided for @calibrationAbandonedGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话已作废'**
+  String get calibrationAbandonedGeneric;
+
+  /// No description provided for @calibrationAbandonedBackBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回设备列表'**
+  String get calibrationAbandonedBackBtn;
+
+  /// No description provided for @calibrationAbortConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃本次标定？'**
+  String get calibrationAbortConfirmTitle;
+
+  /// No description provided for @calibrationAbortConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收集的 {count} 帧将作废，不影响已有标定结果。'**
+  String calibrationAbortConfirmBody(int count);
+
+  /// No description provided for @calibrationAbortConfirmBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃标定'**
+  String get calibrationAbortConfirmBtn;
+
+  /// No description provided for @errorCalibrationSessionNotFinishable.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次标定会话无法完成：会话不在进行中，或设备已离开看护圈'**
+  String get errorCalibrationSessionNotFinishable;
+
+  /// No description provided for @errorThresholdOutOfGuardrail.
+  ///
+  /// In zh, this message translates to:
+  /// **'告警门槛 {meters} m 超出护栏范围（{min} – {max} m）'**
+  String errorThresholdOutOfGuardrail(String meters, String min, String max);
 }
 
 class _AppLocalizationsDelegate

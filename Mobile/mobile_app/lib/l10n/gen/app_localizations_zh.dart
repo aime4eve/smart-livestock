@@ -10671,4 +10671,483 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get adminDeviceAlertsHistoryLimit => '仅显示最近 20 条';
+
+  @override
+  String get calibrationEntryTileTitle => '设备定位校准';
+
+  @override
+  String calibrationEntryPendingBadge(int count) {
+    return '$count 台待标定';
+  }
+
+  @override
+  String get calibrationTitle => '设备校准';
+
+  @override
+  String get calibrationBaselineCardTitle => '型号静态误差基准';
+
+  @override
+  String calibrationBaselineSourceRtk(String date) {
+    return '厂商 RTK 标定 · $date';
+  }
+
+  @override
+  String get calibrationBadgeModel => '型号基准';
+
+  @override
+  String get calibrationBadgePoint => '标定点';
+
+  @override
+  String get calibrationBadgeReported => 'P6';
+
+  @override
+  String get calibrationBadgeSession => '会话标定';
+
+  @override
+  String get calibrationBaselineHint => '每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。';
+
+  @override
+  String get calibrationEmptyDevices => '当前牧场暂无定位设备';
+
+  @override
+  String calibrationMyDevicesTitle(int count) {
+    return '我的设备（$count）';
+  }
+
+  @override
+  String get calibrationSortByError => '按误差从小到大';
+
+  @override
+  String calibrationDeviceLastCalibrated(String summary) {
+    return '上次标定：$summary';
+  }
+
+  @override
+  String get calibrationNeverCalibrated => '从未标定 · 使用型号基准';
+
+  @override
+  String get calibrationStartSessionBtn => '开始新标定会话';
+
+  @override
+  String get calibrationStartSessionHint => '把设备停到固定点，站在旁边，用手机定位即可开始';
+
+  @override
+  String calibrationSessionTitle(String name, String eui) {
+    return '正在标定 · $name（$eui）';
+  }
+
+  @override
+  String get calibrationBadgeInProgress => '进行中';
+
+  @override
+  String get calibrationLegendAnchor => '锚点（手机定位）';
+
+  @override
+  String get calibrationLegendFrame => '设备帧（实时）';
+
+  @override
+  String get calibrationLegendCenter => '帧群中心（测量基准）';
+
+  @override
+  String get calibrationLegendGuardCircle => '锚点 50 m 看护圈';
+
+  @override
+  String get calibrationStatusGood => '采集良好 · 请保持设备不动';
+
+  @override
+  String calibrationFramesCollected(int count, int min) {
+    return '已收集 $count 帧 · 建议至少 $min 帧';
+  }
+
+  @override
+  String calibrationSessionElapsed(String elapsed, String remaining) {
+    return '进行 $elapsed · 剩余约 $remaining';
+  }
+
+  @override
+  String calibrationCenterInRange(String distance) {
+    return '帧群中心距锚点 $distance — 正常（看护圈内）';
+  }
+
+  @override
+  String get calibrationAbortWarning => '⚠ 若设备离开看护圈，会话自动作废';
+
+  @override
+  String calibrationLastCheckOk(String time) {
+    return '上次检测：$time · 位置正常';
+  }
+
+  @override
+  String get calibrationAbortBtn => '放弃本次标定';
+
+  @override
+  String get calibrationFinishBtn => '完成标定';
+
+  @override
+  String calibrationResultTitle(String name, String eui) {
+    return '标定完成 · $name（$eui）';
+  }
+
+  @override
+  String get calibrationResultMeasuredLabel => '本次会话测得静态误差（P90）';
+
+  @override
+  String calibrationResultMetaBadge(int frames, String duration) {
+    return '会话标定 · $frames 帧 · $duration';
+  }
+
+  @override
+  String get calibrationCompareTitle => '与前值对比';
+
+  @override
+  String get calibrationCompareOldLabel => '原 E（历史估算）';
+
+  @override
+  String get calibrationCompareOldModelLabel => '原 E（型号基准）';
+
+  @override
+  String get calibrationCompareNewLabel => '新 E（本次标定）';
+
+  @override
+  String get calibrationCompareReason => '变化原因：原值把牛在栏内的走动算进了误差；新值只反映设备本身的定位误差。';
+
+  @override
+  String get calibrationAlertImpactTitle => '对出栏告警的影响';
+
+  @override
+  String get calibrationRulerFenceEdge => '围栏边';
+
+  @override
+  String get calibrationRulerBufferOutside => '50 m 缓冲带外';
+
+  @override
+  String get calibrationRulerHoldLabel => '暂不告警 · 可能是定位波动';
+
+  @override
+  String get calibrationRulerOpenLabel => '确认出栏 · 发出告警';
+
+  @override
+  String calibrationAlertImpactExplain(String e, String old) {
+    return '设备定位本身有 ±$e m 的固有误差。牛的位置看似越界不超过 $e m 时，先不惊动您，等下一帧位置再确认；超过 $e m 才判定为出栏并告警。相比原来 $old m 的门槛，真实出栏能提前约 8 倍距离被发现。';
+  }
+
+  @override
+  String get calibrationAlertImpactExplainToggle => '查看说明';
+
+  @override
+  String get calibrationApplyBtn => '应用本次标定';
+
+  @override
+  String get calibrationSaveOnlyBtn => '仅保存不生效';
+
+  @override
+  String calibrationResultInsufficientAppbarTitle(String name, String eui) {
+    return '标定未完成 · $name（$eui）';
+  }
+
+  @override
+  String get calibrationResultInsufficientTitle => '帧数不足，未能完成标定';
+
+  @override
+  String calibrationResultInsufficientBody(int count, int min) {
+    return '本次会话仅收集 $count 帧（建议至少 $min 帧），还不足以测出设备本身的定位误差。请把设备原地停放更久后，重新发起标定。';
+  }
+
+  @override
+  String get calibrationResultInsufficientRetryBtn => '重新标定';
+
+  @override
+  String thresholdOverrideTitle(String name) {
+    return '预警误差调节 · $name';
+  }
+
+  @override
+  String get thresholdOverrideCurrentLabel => '当前生效阈值';
+
+  @override
+  String get thresholdOverrideBadgeSessionBased => '基于会话标定';
+
+  @override
+  String thresholdOverrideRangeHint(String min, String max) {
+    return '调节范围：$min – $max m（标定值 × 0.5 – × 2.0）';
+  }
+
+  @override
+  String get thresholdOverrideThresholdLabel => '越界告警门槛';
+
+  @override
+  String thresholdOverrideLowLabel(String min) {
+    return '$min m（更灵敏）';
+  }
+
+  @override
+  String thresholdOverrideHighLabel(String max) {
+    return '$max m（更安静）';
+  }
+
+  @override
+  String thresholdOverrideHint(String defaultValue) {
+    return '默认 $defaultValue m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。';
+  }
+
+  @override
+  String get thresholdOverridePreviewTitle => '灵敏度预览';
+
+  @override
+  String get thresholdOverrideRulerHold => '暂不告警';
+
+  @override
+  String get thresholdOverrideRulerOpen => '出栏告警';
+
+  @override
+  String get thresholdOverrideSaveBtn => '保存调节';
+
+  @override
+  String get thresholdOverrideInvalidMessage => '调节已失效（设备误差已更新），请重新设置';
+
+  @override
+  String get thresholdOverrideClearInvalidBtn => '清除失效调节';
+
+  @override
+  String get thresholdOverrideSaved => '调节已保存';
+
+  @override
+  String get thresholdOverrideCleared => '调节已清除';
+
+  @override
+  String get thresholdOverrideNoQuality => '暂无定位质量数据，设备重算后即可调节';
+
+  @override
+  String get navDeviceCalibration => '设备校准';
+
+  @override
+  String get calibrationOverviewCalibratedCard => '已会话标定设备';
+
+  @override
+  String calibrationOverviewCalibratedSub(String names, String place) {
+    return '$names · $place';
+  }
+
+  @override
+  String get calibrationOverviewModelCountCard => '使用型号基准';
+
+  @override
+  String calibrationOverviewModelSub(String name, String eui) {
+    return '$name（$eui）· 建议停放标定';
+  }
+
+  @override
+  String get calibrationOverviewPointsCard => '标定点';
+
+  @override
+  String calibrationOverviewPointsValue(int count) {
+    return '$count 处';
+  }
+
+  @override
+  String calibrationOverviewPointsSub(String place, int count) {
+    return '$place · 累计 $count 次会话';
+  }
+
+  @override
+  String get calibrationColDevice => '设备';
+
+  @override
+  String get calibrationColEffectiveE => '静态 E（生效）';
+
+  @override
+  String get calibrationColSource => '来源';
+
+  @override
+  String get calibrationColEnvelopeE => '包络 E（诊断）';
+
+  @override
+  String get calibrationColLastCalibration => '上次标定';
+
+  @override
+  String get calibrationColHealth => '健康度';
+
+  @override
+  String get qualityLayersEnvelopeSuffix => '（含栏内走动）';
+
+  @override
+  String get qualityLayersEnvelopeInsufficient => '—（休息窗不足）';
+
+  @override
+  String get calibrationNever => '从未';
+
+  @override
+  String get calibrationBadgeHealthy => '正常';
+
+  @override
+  String get calibrationBadgeRecommend => '建议标定';
+
+  @override
+  String get calibrationDetailLink => '详情 ›';
+
+  @override
+  String get calibrationStartLink => '发起标定 ›';
+
+  @override
+  String get calibrationBadgeSessionActive => '会话标定生效中';
+
+  @override
+  String get qualityLayersStaticELabel => '静态 E（引擎生效）';
+
+  @override
+  String qualityLayersStaticEFootnote(String min, String max) {
+    return '护栏可调 $min – $max m · 当前默认';
+  }
+
+  @override
+  String get qualityLayersEnvelopeLabel => '包络 E（诊断 · median 窗 P90）';
+
+  @override
+  String get qualityLayersEnvelopeFootnote => '含栏内真实走动 · 不进引擎';
+
+  @override
+  String get qualityLayersBaselineLabel => '型号基准';
+
+  @override
+  String get qualityLayersBaselineFootnote => '厂商 RTK 标定 · 兜底值';
+
+  @override
+  String get qualityLayersDistTitle => '30 天休息窗散布分布（每窗 P90）';
+
+  @override
+  String qualityLayersDistSummary(int count, String median, String min) {
+    return '$count 窗 · 中位 $median m · 停放窗 $min m 以绿显示';
+  }
+
+  @override
+  String qualityLayersDistExplain(String date) {
+    return '绿条（$date 停放窗）≈ 纯传感器误差 — 会话标定即取此类窗口。橙条为佩戴时窗口（含走动），仅供诊断。';
+  }
+
+  @override
+  String get calibrationHistoryTitle => '标定会话历史';
+
+  @override
+  String get calibrationHistoryColTime => '时间';
+
+  @override
+  String get calibrationHistoryColPoint => '标定点';
+
+  @override
+  String get calibrationHistoryColFrames => '帧数';
+
+  @override
+  String get calibrationHistoryColDuration => '时长';
+
+  @override
+  String get calibrationHistoryColP90 => '结果 P90';
+
+  @override
+  String get calibrationHistoryColStatus => '状态';
+
+  @override
+  String get calibrationBadgeApplied => '已应用';
+
+  @override
+  String get calibrationBadgeVoidedInsufficient => '帧数不足作废';
+
+  @override
+  String calibrationHistoryInsufficientFrames(int min) {
+    return '不足 $min 帧';
+  }
+
+  @override
+  String get calibrationAnchorTitle => '确认标定锚点';
+
+  @override
+  String get calibrationLat => '纬度';
+
+  @override
+  String get calibrationLng => '经度';
+
+  @override
+  String get calibrationAnchorLocating => '正在获取手机定位…';
+
+  @override
+  String calibrationAnchorAccuracy(String accuracy) {
+    return '定位成功 · 精度约 $accuracy m';
+  }
+
+  @override
+  String get calibrationAnchorPermDenied => '未获得定位权限，请在系统设置中开启定位后重试';
+
+  @override
+  String get calibrationAnchorUnavailable => '暂时无法获取定位，请到空旷处或开启定位服务后重试';
+
+  @override
+  String get calibrationAnchorHint => '请把设备停在固定点，站在设备旁，确认锚点后开始';
+
+  @override
+  String get calibrationAnchorConfirmBtn => '以当前位置开始标定';
+
+  @override
+  String get calibrationPickDeviceTitle => '选择要标定的设备';
+
+  @override
+  String calibrationSessionElapsedOnly(String elapsed) {
+    return '进行 $elapsed';
+  }
+
+  @override
+  String calibrationCenterOutOfRange(String distance) {
+    return '帧群中心距锚点 $distance — 已超出看护圈';
+  }
+
+  @override
+  String calibrationDurationHm(int hours, int minutes) {
+    return '$hours 小时 $minutes 分';
+  }
+
+  @override
+  String calibrationDurationH(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String calibrationDurationM(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get calibrationAbandonedTitle => '会话已作废';
+
+  @override
+  String get calibrationAbandonedLeftCircle => '设备离开了锚点 50 m 看护圈，会话自动作废';
+
+  @override
+  String get calibrationAbandonedTimeout => '会话超过 24 小时未完成，已自动作废';
+
+  @override
+  String get calibrationAbandonedManual => '会话已手动放弃';
+
+  @override
+  String get calibrationAbandonedGeneric => '会话已作废';
+
+  @override
+  String get calibrationAbandonedBackBtn => '返回设备列表';
+
+  @override
+  String get calibrationAbortConfirmTitle => '放弃本次标定？';
+
+  @override
+  String calibrationAbortConfirmBody(int count) {
+    return '已收集的 $count 帧将作废，不影响已有标定结果。';
+  }
+
+  @override
+  String get calibrationAbortConfirmBtn => '放弃标定';
+
+  @override
+  String get errorCalibrationSessionNotFinishable =>
+      '本次标定会话无法完成：会话不在进行中，或设备已离开看护圈';
+
+  @override
+  String errorThresholdOutOfGuardrail(String meters, String min, String max) {
+    return '告警门槛 $meters m 超出护栏范围（$min – $max m）';
+  }
 }

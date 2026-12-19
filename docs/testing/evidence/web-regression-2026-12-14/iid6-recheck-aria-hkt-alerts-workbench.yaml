@@ -1,0 +1,35 @@
+- heading "HKT Main Ranch" [level=2]
+- button "HKT Main Ranch"
+- group "测试围栏 新环光网 v077验证围栏1":
+  - button "555"
+  - button "安格斯1号"
+  - button "木子2"
+  - button "木子3"
+  - button "安格斯2号"
+- text: 高德
+- button
+- button "概览"
+- button "围栏"
+- button "告警 2"
+- group:
+  - text: 概览：牧场现状 → 围栏：空间资产 → 告警：统一处置
+  - button "立即处置 0 越界 · 疫病 · 拆卸"
+  - button "现场巡检 6 接近 · 低电 · 离线 3"
+  - button "持续观察 0 AI 留意 · 未开单"
+  - button "今日已处理 3 今日关单"
+  - group:
+    - button "全部资产"
+    - button "牲畜"
+    - button "牛群"
+    - button "围栏"
+    - button "设备"
+  - text: 立即处置 现场巡检
+  - 'button "设备信号弱: GPS-00956906000fb97f 网关24e124fffef23f49 平均RSSI -100dBm GPS-00956906000fb97f · 12-11 16:33 · 未读 现场巡检 设备 证据 1"'
+  - 'button "牲畜 [555] 已远离围栏 [v077验证围栏1]，位置: (28.247567, 112.851499) 555 · 12-14 14:20 · 已出界 101 米 · 未读 现场巡检 已经远离围栏 低置信 牲畜 证据 1"'
+  - 'button "牲畜 [木子2] 接近围栏 [v077验证围栏1]，位置: (28.246634, 112.851306) 木子2 · 12-14 15:35 · 距边界 4 米 · 未读 现场巡检 接近围栏 低置信 牲畜 证据 1"'
+  - text: 持续观察
+  - button "谁最需要关注"
+- group:
+  - button "牧场"
+  - text: "3"
+  - button "我的"

@@ -8876,5 +8876,541 @@
     }
   },
   "adminDeviceAlertsHistoryLimit": "仅显示最近 20 条",
-  "@adminDeviceAlertsHistoryLimit": {}
+  "@adminDeviceAlertsHistoryLimit": {},
+  "calibrationEntryTileTitle": "设备定位校准",
+  "@calibrationEntryTileTitle": {},
+  "calibrationEntryPendingBadge": "{count} 台待标定",
+  "@calibrationEntryPendingBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationTitle": "设备校准",
+  "@calibrationTitle": {},
+  "calibrationBaselineCardTitle": "型号静态误差基准",
+  "@calibrationBaselineCardTitle": {},
+  "calibrationBaselineSourceRtk": "厂商 RTK 标定 · {date}",
+  "@calibrationBaselineSourceRtk": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationBadgeModel": "型号基准",
+  "@calibrationBadgeModel": {},
+  "calibrationBadgePoint": "标定点",
+  "@calibrationBadgePoint": {},
+  "calibrationBadgeReported": "P6",
+  "@calibrationBadgeReported": {},
+  "calibrationBadgeSession": "会话标定",
+  "@calibrationBadgeSession": {},
+  "calibrationBaselineHint": "每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。",
+  "@calibrationBaselineHint": {},
+  "calibrationEmptyDevices": "当前牧场暂无定位设备",
+  "@calibrationEmptyDevices": {},
+  "calibrationMyDevicesTitle": "我的设备（{count}）",
+  "@calibrationMyDevicesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationSortByError": "按误差从小到大",
+  "@calibrationSortByError": {},
+  "calibrationDeviceLastCalibrated": "上次标定：{summary}",
+  "@calibrationDeviceLastCalibrated": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationNeverCalibrated": "从未标定 · 使用型号基准",
+  "@calibrationNeverCalibrated": {},
+  "calibrationStartSessionBtn": "开始新标定会话",
+  "@calibrationStartSessionBtn": {},
+  "calibrationStartSessionHint": "把设备停到固定点，站在旁边，用手机定位即可开始",
+  "@calibrationStartSessionHint": {},
+  "calibrationSessionTitle": "正在标定 · {name}（{eui}）",
+  "@calibrationSessionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationBadgeInProgress": "进行中",
+  "@calibrationBadgeInProgress": {},
+  "calibrationLegendAnchor": "锚点（手机定位）",
+  "@calibrationLegendAnchor": {},
+  "calibrationLegendFrame": "设备帧（实时）",
+  "@calibrationLegendFrame": {},
+  "calibrationLegendCenter": "帧群中心（测量基准）",
+  "@calibrationLegendCenter": {},
+  "calibrationLegendGuardCircle": "锚点 50 m 看护圈",
+  "@calibrationLegendGuardCircle": {},
+  "calibrationStatusGood": "采集良好 · 请保持设备不动",
+  "@calibrationStatusGood": {},
+  "calibrationFramesCollected": "已收集 {count} 帧 · 建议至少 {min} 帧",
+  "@calibrationFramesCollected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationSessionElapsed": "进行 {elapsed} · 剩余约 {remaining}",
+  "@calibrationSessionElapsed": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCenterInRange": "帧群中心距锚点 {distance} — 正常（看护圈内）",
+  "@calibrationCenterInRange": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAbortWarning": "⚠ 若设备离开看护圈，会话自动作废",
+  "@calibrationAbortWarning": {},
+  "calibrationLastCheckOk": "上次检测：{time} · 位置正常",
+  "@calibrationLastCheckOk": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAbortBtn": "放弃本次标定",
+  "@calibrationAbortBtn": {},
+  "calibrationFinishBtn": "完成标定",
+  "@calibrationFinishBtn": {},
+  "calibrationResultTitle": "标定完成 · {name}（{eui}）",
+  "@calibrationResultTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationResultMeasuredLabel": "本次会话测得静态误差（P90）",
+  "@calibrationResultMeasuredLabel": {},
+  "calibrationResultMetaBadge": "会话标定 · {frames} 帧 · {duration}",
+  "@calibrationResultMetaBadge": {
+    "placeholders": {
+      "frames": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCompareTitle": "与前值对比",
+  "@calibrationCompareTitle": {},
+  "calibrationCompareOldLabel": "原 E（历史估算）",
+  "@calibrationCompareOldLabel": {},
+  "calibrationCompareOldModelLabel": "原 E（型号基准）",
+  "@calibrationCompareOldModelLabel": {},
+  "calibrationCompareNewLabel": "新 E（本次标定）",
+  "@calibrationCompareNewLabel": {},
+  "calibrationCompareReason": "变化原因：原值把牛在栏内的走动算进了误差；新值只反映设备本身的定位误差。",
+  "@calibrationCompareReason": {},
+  "calibrationAlertImpactTitle": "对出栏告警的影响",
+  "@calibrationAlertImpactTitle": {},
+  "calibrationRulerFenceEdge": "围栏边",
+  "@calibrationRulerFenceEdge": {},
+  "calibrationRulerBufferOutside": "50 m 缓冲带外",
+  "@calibrationRulerBufferOutside": {},
+  "calibrationRulerHoldLabel": "暂不告警 · 可能是定位波动",
+  "@calibrationRulerHoldLabel": {},
+  "calibrationRulerOpenLabel": "确认出栏 · 发出告警",
+  "@calibrationRulerOpenLabel": {},
+  "calibrationAlertImpactExplain": "设备定位本身有 ±{e} m 的固有误差。牛的位置看似越界不超过 {e} m 时，先不惊动您，等下一帧位置再确认；超过 {e} m 才判定为出栏并告警。相比原来 {old} m 的门槛，真实出栏能提前约 8 倍距离被发现。",
+  "@calibrationAlertImpactExplain": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      },
+      "old": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAlertImpactExplainToggle": "查看说明",
+  "@calibrationAlertImpactExplainToggle": {},
+  "calibrationApplyBtn": "应用本次标定",
+  "@calibrationApplyBtn": {},
+  "calibrationSaveOnlyBtn": "仅保存不生效",
+  "@calibrationSaveOnlyBtn": {},
+  "calibrationResultInsufficientAppbarTitle": "标定未完成 · {name}（{eui}）",
+  "@calibrationResultInsufficientAppbarTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationResultInsufficientTitle": "帧数不足，未能完成标定",
+  "@calibrationResultInsufficientTitle": {},
+  "calibrationResultInsufficientBody": "本次会话仅收集 {count} 帧（建议至少 {min} 帧），还不足以测出设备本身的定位误差。请把设备原地停放更久后，重新发起标定。",
+  "@calibrationResultInsufficientBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationResultInsufficientRetryBtn": "重新标定",
+  "@calibrationResultInsufficientRetryBtn": {},
+  "thresholdOverrideTitle": "预警误差调节 · {name}",
+  "@thresholdOverrideTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideCurrentLabel": "当前生效阈值",
+  "@thresholdOverrideCurrentLabel": {},
+  "thresholdOverrideBadgeSessionBased": "基于会话标定",
+  "@thresholdOverrideBadgeSessionBased": {},
+  "thresholdOverrideRangeHint": "调节范围：{min} – {max} m（标定值 × 0.5 – × 2.0）",
+  "@thresholdOverrideRangeHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideThresholdLabel": "越界告警门槛",
+  "@thresholdOverrideThresholdLabel": {},
+  "thresholdOverrideLowLabel": "{min} m（更灵敏）",
+  "@thresholdOverrideLowLabel": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideHighLabel": "{max} m（更安静）",
+  "@thresholdOverrideHighLabel": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideHint": "默认 {defaultValue} m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。",
+  "@thresholdOverrideHint": {
+    "placeholders": {
+      "defaultValue": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverridePreviewTitle": "灵敏度预览",
+  "@thresholdOverridePreviewTitle": {},
+  "thresholdOverrideRulerHold": "暂不告警",
+  "@thresholdOverrideRulerHold": {},
+  "thresholdOverrideRulerOpen": "出栏告警",
+  "@thresholdOverrideRulerOpen": {},
+  "thresholdOverrideSaveBtn": "保存调节",
+  "@thresholdOverrideSaveBtn": {},
+  "thresholdOverrideInvalidMessage": "调节已失效（设备误差已更新），请重新设置",
+  "@thresholdOverrideInvalidMessage": {},
+  "thresholdOverrideClearInvalidBtn": "清除失效调节",
+  "@thresholdOverrideClearInvalidBtn": {},
+  "thresholdOverrideSaved": "调节已保存",
+  "@thresholdOverrideSaved": {},
+  "thresholdOverrideCleared": "调节已清除",
+  "@thresholdOverrideCleared": {},
+  "thresholdOverrideNoQuality": "暂无定位质量数据，设备重算后即可调节",
+  "@thresholdOverrideNoQuality": {},
+  "navDeviceCalibration": "设备校准",
+  "@navDeviceCalibration": {},
+  "calibrationOverviewCalibratedCard": "已会话标定设备",
+  "@calibrationOverviewCalibratedCard": {},
+  "calibrationOverviewCalibratedSub": "{names} · {place}",
+  "@calibrationOverviewCalibratedSub": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationOverviewModelCountCard": "使用型号基准",
+  "@calibrationOverviewModelCountCard": {},
+  "calibrationOverviewModelSub": "{name}（{eui}）· 建议停放标定",
+  "@calibrationOverviewModelSub": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationOverviewPointsCard": "标定点",
+  "@calibrationOverviewPointsCard": {},
+  "calibrationOverviewPointsValue": "{count} 处",
+  "@calibrationOverviewPointsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationOverviewPointsSub": "{place} · 累计 {count} 次会话",
+  "@calibrationOverviewPointsSub": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationColDevice": "设备",
+  "@calibrationColDevice": {},
+  "calibrationColEffectiveE": "静态 E（生效）",
+  "@calibrationColEffectiveE": {},
+  "calibrationColSource": "来源",
+  "@calibrationColSource": {},
+  "calibrationColEnvelopeE": "包络 E（诊断）",
+  "@calibrationColEnvelopeE": {},
+  "calibrationColLastCalibration": "上次标定",
+  "@calibrationColLastCalibration": {},
+  "calibrationColHealth": "健康度",
+  "@calibrationColHealth": {},
+  "qualityLayersEnvelopeSuffix": "（含栏内走动）",
+  "@qualityLayersEnvelopeSuffix": {},
+  "qualityLayersEnvelopeInsufficient": "—（休息窗不足）",
+  "@qualityLayersEnvelopeInsufficient": {},
+  "calibrationNever": "从未",
+  "@calibrationNever": {},
+  "calibrationBadgeHealthy": "正常",
+  "@calibrationBadgeHealthy": {},
+  "calibrationBadgeRecommend": "建议标定",
+  "@calibrationBadgeRecommend": {},
+  "calibrationDetailLink": "详情 ›",
+  "@calibrationDetailLink": {},
+  "calibrationStartLink": "发起标定 ›",
+  "@calibrationStartLink": {},
+  "calibrationBadgeSessionActive": "会话标定生效中",
+  "@calibrationBadgeSessionActive": {},
+  "qualityLayersStaticELabel": "静态 E（引擎生效）",
+  "@qualityLayersStaticELabel": {},
+  "qualityLayersStaticEFootnote": "护栏可调 {min} – {max} m · 当前默认",
+  "@qualityLayersStaticEFootnote": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityLayersEnvelopeLabel": "包络 E（诊断 · median 窗 P90）",
+  "@qualityLayersEnvelopeLabel": {},
+  "qualityLayersEnvelopeFootnote": "含栏内真实走动 · 不进引擎",
+  "@qualityLayersEnvelopeFootnote": {},
+  "qualityLayersBaselineLabel": "型号基准",
+  "@qualityLayersBaselineLabel": {},
+  "qualityLayersBaselineFootnote": "厂商 RTK 标定 · 兜底值",
+  "@qualityLayersBaselineFootnote": {},
+  "qualityLayersDistTitle": "30 天休息窗散布分布（每窗 P90）",
+  "@qualityLayersDistTitle": {},
+  "qualityLayersDistSummary": "{count} 窗 · 中位 {median} m · 停放窗 {min} m 以绿显示",
+  "@qualityLayersDistSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "median": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityLayersDistExplain": "绿条（{date} 停放窗）≈ 纯传感器误差 — 会话标定即取此类窗口。橙条为佩戴时窗口（含走动），仅供诊断。",
+  "@qualityLayersDistExplain": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationHistoryTitle": "标定会话历史",
+  "@calibrationHistoryTitle": {},
+  "calibrationHistoryColTime": "时间",
+  "@calibrationHistoryColTime": {},
+  "calibrationHistoryColPoint": "标定点",
+  "@calibrationHistoryColPoint": {},
+  "calibrationHistoryColFrames": "帧数",
+  "@calibrationHistoryColFrames": {},
+  "calibrationHistoryColDuration": "时长",
+  "@calibrationHistoryColDuration": {},
+  "calibrationHistoryColP90": "结果 P90",
+  "@calibrationHistoryColP90": {},
+  "calibrationHistoryColStatus": "状态",
+  "@calibrationHistoryColStatus": {},
+  "calibrationBadgeApplied": "已应用",
+  "@calibrationBadgeApplied": {},
+  "calibrationBadgeVoidedInsufficient": "帧数不足作废",
+  "@calibrationBadgeVoidedInsufficient": {},
+  "calibrationHistoryInsufficientFrames": "不足 {min} 帧",
+  "@calibrationHistoryInsufficientFrames": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAnchorTitle": "确认标定锚点",
+  "@calibrationAnchorTitle": {},
+  "calibrationLat": "纬度",
+  "@calibrationLat": {},
+  "calibrationLng": "经度",
+  "@calibrationLng": {},
+  "calibrationAnchorLocating": "正在获取手机定位…",
+  "@calibrationAnchorLocating": {},
+  "calibrationAnchorAccuracy": "定位成功 · 精度约 {accuracy} m",
+  "@calibrationAnchorAccuracy": {
+    "placeholders": {
+      "accuracy": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAnchorPermDenied": "未获得定位权限，请在系统设置中开启定位后重试",
+  "@calibrationAnchorPermDenied": {},
+  "calibrationAnchorUnavailable": "暂时无法获取定位，请到空旷处或开启定位服务后重试",
+  "@calibrationAnchorUnavailable": {},
+  "calibrationAnchorHint": "请把设备停在固定点，站在设备旁，确认锚点后开始",
+  "@calibrationAnchorHint": {},
+  "calibrationAnchorConfirmBtn": "以当前位置开始标定",
+  "@calibrationAnchorConfirmBtn": {},
+  "calibrationPickDeviceTitle": "选择要标定的设备",
+  "@calibrationPickDeviceTitle": {},
+  "calibrationSessionElapsedOnly": "进行 {elapsed}",
+  "@calibrationSessionElapsedOnly": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCenterOutOfRange": "帧群中心距锚点 {distance} — 已超出看护圈",
+  "@calibrationCenterOutOfRange": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationDurationHm": "{hours} 小时 {minutes} 分",
+  "@calibrationDurationHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationH": "{hours} 小时",
+  "@calibrationDurationH": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationM": "{minutes} 分钟",
+  "@calibrationDurationM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbandonedTitle": "会话已作废",
+  "@calibrationAbandonedTitle": {},
+  "calibrationAbandonedLeftCircle": "设备离开了锚点 50 m 看护圈，会话自动作废",
+  "@calibrationAbandonedLeftCircle": {},
+  "calibrationAbandonedTimeout": "会话超过 24 小时未完成，已自动作废",
+  "@calibrationAbandonedTimeout": {},
+  "calibrationAbandonedManual": "会话已手动放弃",
+  "@calibrationAbandonedManual": {},
+  "calibrationAbandonedGeneric": "会话已作废",
+  "@calibrationAbandonedGeneric": {},
+  "calibrationAbandonedBackBtn": "返回设备列表",
+  "@calibrationAbandonedBackBtn": {},
+  "calibrationAbortConfirmTitle": "放弃本次标定？",
+  "@calibrationAbortConfirmTitle": {},
+  "calibrationAbortConfirmBody": "已收集的 {count} 帧将作废，不影响已有标定结果。",
+  "@calibrationAbortConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbortConfirmBtn": "放弃标定",
+  "@calibrationAbortConfirmBtn": {},
+  "errorCalibrationSessionNotFinishable": "本次标定会话无法完成：会话不在进行中，或设备已离开看护圈",
+  "@errorCalibrationSessionNotFinishable": {},
+  "errorThresholdOutOfGuardrail": "告警门槛 {meters} m 超出护栏范围（{min} – {max} m）",
+  "@errorThresholdOutOfGuardrail": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  }
 }

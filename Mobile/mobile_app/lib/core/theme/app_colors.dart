@@ -78,4 +78,57 @@ class AppColors {
   static const Color roleWorkerSoft = Color(0xFFEFF3E7);
 
   static const Color overlayDark = Color(0xB3000000);
+
+  // ---------------------------------------------------------------------------
+  // Device static calibration (issue #141) feature-local palette.
+  // Source: docs/prototypes/2026-12-18-device-static-calibration-tokens.md §1.1
+  // (ruling D1). The prototype uses a cold-green palette deliberately distinct
+  // from the global warm scheme, so — following the `heroG*`/`fever` precedent
+  // — these are appended as feature-local constants; the global ColorScheme,
+  // scaffold and text colors stay untouched. Reused without a constant:
+  // card face = [surfaceAlt] (white), on-primary = Colors.white.
+  // ---------------------------------------------------------------------------
+  /// Primary actions, progress arc, slider fill, W2 cold bars.
+  static const Color calibrationPrimary = Color(0xFF2E7D32);
+
+  /// Weak primary background: W2 regular bars, M0 avatar disc, badge.session.
+  static const Color calibrationPrimaryWeak = Color(0xFFE8F5E9);
+
+  /// Secondary surface / screen body background (prototype
+  /// `--color-surface-alt`, cold gray — global [surface] is warm white).
+  static const Color calibrationSurfaceAlt = Color(0xFFF5F7F5);
+
+  /// Separators, card borders, slider track, progress-ring base arc
+  /// (prototype `--color-outline`; global [border] is warm khaki).
+  static const Color calibrationOutline = Color(0xFFDDE3DD);
+
+  /// Main text (prototype `--color-text`; global [textPrimary] #263126).
+  static const Color calibrationText = Color(0xFF1C231C);
+
+  /// Secondary/muted text (prototype `--color-text-2nd`).
+  static const Color calibrationTextSecondary = Color(0xFF5C675C);
+
+  /// Weak text: tiny labels, ruler ticks, table headers, strikethrough old
+  /// values, baseline fallback figures (prototype `--color-text-3rd`; no
+  /// global equivalent — new token).
+  static const Color calibrationTextTertiary = Color(0xFF8A948A);
+
+  /// Stale / in-progress accent (prototype `--color-accent-amber`).
+  static const Color calibrationAmber = Color(0xFFF59E0B);
+  static const Color calibrationAmberWeak = Color(0xFFFEF3E2);
+
+  /// Voided / abnormal accent: abort banner, abort button, exit-confirmed
+  /// ruler segment, badge.dead (prototype `--color-danger`).
+  static const Color calibrationDanger = Color(0xFFD93025);
+  static const Color calibrationDangerWeak = Color(0xFFFDECEA);
+
+  /// Anchor pin, map legend, model-baseline badge (prototype `--color-info`).
+  static const Color calibrationInfo = Color(0xFF1A73E8);
+  static const Color calibrationInfoWeak = Color(0xFFE8F0FE);
+
+  /// Success state (frame-group center, parking-window bars, badge.session).
+  /// The prototype declares `--color-ok` with the same value as
+  /// `--color-primary`; these aliases deliberately share the constants above.
+  static const Color calibrationOk = calibrationPrimary;
+  static const Color calibrationOkWeak = calibrationPrimaryWeak;
 }

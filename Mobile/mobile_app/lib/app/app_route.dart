@@ -59,6 +59,7 @@ enum AppRoute {
   b2bWorkerDetail('/b2b/admin/farms/:farmId', 'b2b-worker-detail', '牧工详情'),
   mineApiAuth('/mine/api-auth', 'mine-api-auth', 'API授权管理'),
   helpSupport('/mine/help', 'help-support', '帮助与支持'),
+  calibration('/calibration', 'calibration', '设备校准'),
   farmCreation('/farm/create', 'farm-creation', '创建牧场'),
   platformAuditLog('/admin/audit-logs', 'platform-audit-log', '审计日志'),
   platformSubscriptionHealth('/admin/subscription-overview', 'platform-subscription-health', '订阅健康度'),

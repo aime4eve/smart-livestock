@@ -1,0 +1,24 @@
+- heading "test-muchang" [level=2]
+- button "test-muchang"
+- button "大围栏 围栏1"
+- text: 高德
+- button
+- button "概览"
+- button "围栏"
+- button "告警"
+- group:
+  - text: 12月14日 星期一 · test-muchang 牧场一切平稳 100% 52/52 只健康 健康率 52 头在养 98% 设备在线 需要处理 共 0 起 · 点击进入
+  - button "围栏 0 无越界"
+  - button "健康 0 暂无异常"
+  - button "设备 0 正常"
+  - text: 健康管理
+  - button "查看全部健康告警 全部 ›"
+  - button "发热管理 平稳 体温均在正常区间"
+  - button "消化管理 平稳 反刍频率均在正常区间"
+  - button "发情管理 平稳 暂无高分个体，适合巡查"
+  - button "疫病防控 平稳 7 日异常率 0.0%，低于警戒线"
+  - button "分娩预警 平稳 暂无临产风险个体"
+  - text: 智能健康观察 AI 观察暂未开启，恢复后自动展示
+- group:
+  - button "牧场"
+  - button "我的"

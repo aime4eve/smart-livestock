@@ -8747,5 +8747,541 @@
     }
   },
   "adminDeviceAlertsHistoryLimit": "Showing the latest 20 only",
-  "@adminDeviceAlertsHistoryLimit": {}
+  "@adminDeviceAlertsHistoryLimit": {},
+  "calibrationEntryTileTitle": "Device Location Calibration",
+  "@calibrationEntryTileTitle": {},
+  "calibrationEntryPendingBadge": "{count} to calibrate",
+  "@calibrationEntryPendingBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationTitle": "Device Calibration",
+  "@calibrationTitle": {},
+  "calibrationBaselineCardTitle": "Model Static-Error Baseline",
+  "@calibrationBaselineCardTitle": {},
+  "calibrationBaselineSourceRtk": "Factory RTK calibration · {date}",
+  "@calibrationBaselineSourceRtk": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationBadgeModel": "Model baseline",
+  "@calibrationBadgeModel": {},
+  "calibrationBadgePoint": "Calibration point",
+  "@calibrationBadgePoint": {},
+  "calibrationBadgeReported": "P6",
+  "@calibrationBadgeReported": {},
+  "calibrationBadgeSession": "Session calibrated",
+  "@calibrationBadgeSession": {},
+  "calibrationBaselineHint": "Per-device calibration overrides this baseline. Park devices at the calibration point to charge regularly and the error refreshes automatically.",
+  "@calibrationBaselineHint": {},
+  "calibrationEmptyDevices": "No tracking devices in this farm yet",
+  "@calibrationEmptyDevices": {},
+  "calibrationMyDevicesTitle": "My devices ({count})",
+  "@calibrationMyDevicesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationSortByError": "Sorted by error, smallest first",
+  "@calibrationSortByError": {},
+  "calibrationDeviceLastCalibrated": "Last calibration: {summary}",
+  "@calibrationDeviceLastCalibrated": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationNeverCalibrated": "Never calibrated · using model baseline",
+  "@calibrationNeverCalibrated": {},
+  "calibrationStartSessionBtn": "Start new calibration session",
+  "@calibrationStartSessionBtn": {},
+  "calibrationStartSessionHint": "Park the device at a fixed spot, stand nearby, and start with your phone's location.",
+  "@calibrationStartSessionHint": {},
+  "calibrationSessionTitle": "Calibrating · {name} ({eui})",
+  "@calibrationSessionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationBadgeInProgress": "In progress",
+  "@calibrationBadgeInProgress": {},
+  "calibrationLegendAnchor": "Anchor (phone location)",
+  "@calibrationLegendAnchor": {},
+  "calibrationLegendFrame": "Device frames (live)",
+  "@calibrationLegendFrame": {},
+  "calibrationLegendCenter": "Frame-group center (measurement basis)",
+  "@calibrationLegendCenter": {},
+  "calibrationLegendGuardCircle": "Anchor 50 m guard circle",
+  "@calibrationLegendGuardCircle": {},
+  "calibrationStatusGood": "Good collection · keep the device still",
+  "@calibrationStatusGood": {},
+  "calibrationFramesCollected": "{count} frames collected · at least {min} recommended",
+  "@calibrationFramesCollected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationSessionElapsed": "Elapsed {elapsed} · about {remaining} left",
+  "@calibrationSessionElapsed": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCenterInRange": "Frame-group center is {distance} from the anchor — normal (inside guard circle)",
+  "@calibrationCenterInRange": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAbortWarning": "⚠ If the device leaves the guard circle, the session is voided automatically",
+  "@calibrationAbortWarning": {},
+  "calibrationLastCheckOk": "Last check: {time} · position OK",
+  "@calibrationLastCheckOk": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAbortBtn": "Abandon this calibration",
+  "@calibrationAbortBtn": {},
+  "calibrationFinishBtn": "Finish calibration",
+  "@calibrationFinishBtn": {},
+  "calibrationResultTitle": "Calibration complete · {name} ({eui})",
+  "@calibrationResultTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationResultMeasuredLabel": "Static error measured this session (P90)",
+  "@calibrationResultMeasuredLabel": {},
+  "calibrationResultMetaBadge": "Session calibrated · {frames} frames · {duration}",
+  "@calibrationResultMetaBadge": {
+    "placeholders": {
+      "frames": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCompareTitle": "Compared with previous value",
+  "@calibrationCompareTitle": {},
+  "calibrationCompareOldLabel": "Old E (historical estimate)",
+  "@calibrationCompareOldLabel": {},
+  "calibrationCompareOldModelLabel": "Old E (model baseline)",
+  "@calibrationCompareOldModelLabel": {},
+  "calibrationCompareNewLabel": "New E (this calibration)",
+  "@calibrationCompareNewLabel": {},
+  "calibrationCompareReason": "Why it changed: the old value counted the animal's in-pen movement as error; the new value reflects only the device's own positioning error.",
+  "@calibrationCompareReason": {},
+  "calibrationAlertImpactTitle": "Impact on exit alerts",
+  "@calibrationAlertImpactTitle": {},
+  "calibrationRulerFenceEdge": "Fence edge",
+  "@calibrationRulerFenceEdge": {},
+  "calibrationRulerBufferOutside": "Beyond 50 m buffer",
+  "@calibrationRulerBufferOutside": {},
+  "calibrationRulerHoldLabel": "No alert yet · possible location drift",
+  "@calibrationRulerHoldLabel": {},
+  "calibrationRulerOpenLabel": "Exit confirmed · alert raised",
+  "@calibrationRulerOpenLabel": {},
+  "calibrationAlertImpactExplain": "The device's own positioning has an inherent error of about ±{e} m. If an animal seems to cross the fence by no more than {e} m, we hold the alert and wait for the next position to confirm; only beyond {e} m is it judged an exit and alerted. Compared with the previous {old} m threshold, a real exit can be detected about 8x sooner.",
+  "@calibrationAlertImpactExplain": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      },
+      "old": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationApplyBtn": "Apply this calibration",
+  "@calibrationApplyBtn": {},
+  "calibrationSaveOnlyBtn": "Save only (not applied)",
+  "@calibrationSaveOnlyBtn": {},
+  "calibrationAlertImpactExplainToggle": "How to read this",
+  "@calibrationAlertImpactExplainToggle": {},
+  "calibrationResultInsufficientAppbarTitle": "Calibration not completed · {name} ({eui})",
+  "@calibrationResultInsufficientAppbarTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationResultInsufficientTitle": "Not enough frames to finish calibration",
+  "@calibrationResultInsufficientTitle": {},
+  "calibrationResultInsufficientBody": "Only {count} frames were collected this session (at least {min} suggested) — not enough to measure the device's own positioning error. Keep the device parked for longer, then start a new calibration.",
+  "@calibrationResultInsufficientBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationResultInsufficientRetryBtn": "Calibrate again",
+  "@calibrationResultInsufficientRetryBtn": {},
+  "thresholdOverrideTitle": "Alert Error Tuning · {name}",
+  "@thresholdOverrideTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideCurrentLabel": "Currently effective threshold",
+  "@thresholdOverrideCurrentLabel": {},
+  "thresholdOverrideBadgeSessionBased": "Based on session calibration",
+  "@thresholdOverrideBadgeSessionBased": {},
+  "thresholdOverrideRangeHint": "Adjustable range: {min} – {max} m (calibrated value × 0.5 – × 2.0)",
+  "@thresholdOverrideRangeHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideThresholdLabel": "Exit alert threshold",
+  "@thresholdOverrideThresholdLabel": {},
+  "thresholdOverrideLowLabel": "{min} m (more sensitive)",
+  "@thresholdOverrideLowLabel": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideHighLabel": "{max} m (quieter)",
+  "@thresholdOverrideHighLabel": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverrideHint": "Default is {defaultValue} m. Higher means fewer false alerts but later detection; lower detects sooner but may over-alert. Revert any time within 30 days.",
+  "@thresholdOverrideHint": {
+    "placeholders": {
+      "defaultValue": {
+        "type": "String"
+      }
+    }
+  },
+  "thresholdOverridePreviewTitle": "Sensitivity preview",
+  "@thresholdOverridePreviewTitle": {},
+  "thresholdOverrideRulerHold": "No alert yet",
+  "@thresholdOverrideRulerHold": {},
+  "thresholdOverrideRulerOpen": "Exit alert",
+  "@thresholdOverrideRulerOpen": {},
+  "thresholdOverrideSaveBtn": "Save tuning",
+  "@thresholdOverrideSaveBtn": {},
+  "thresholdOverrideInvalidMessage": "This adjustment is no longer valid (the device error was updated). Please set it again.",
+  "@thresholdOverrideInvalidMessage": {},
+  "thresholdOverrideClearInvalidBtn": "Clear stale adjustment",
+  "@thresholdOverrideClearInvalidBtn": {},
+  "thresholdOverrideSaved": "Adjustment saved",
+  "@thresholdOverrideSaved": {},
+  "thresholdOverrideCleared": "Adjustment cleared",
+  "@thresholdOverrideCleared": {},
+  "thresholdOverrideNoQuality": "No positioning quality data yet — tuning unlocks after the device recomputes",
+  "@thresholdOverrideNoQuality": {},
+  "navDeviceCalibration": "Device Calibration",
+  "@navDeviceCalibration": {},
+  "calibrationOverviewCalibratedCard": "Devices session-calibrated",
+  "@calibrationOverviewCalibratedCard": {},
+  "calibrationOverviewCalibratedSub": "{names} · {place}",
+  "@calibrationOverviewCalibratedSub": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationOverviewModelCountCard": "Using model baseline",
+  "@calibrationOverviewModelCountCard": {},
+  "calibrationOverviewModelSub": "{name} ({eui}) · parking calibration recommended",
+  "@calibrationOverviewModelSub": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "eui": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationOverviewPointsCard": "Calibration points",
+  "@calibrationOverviewPointsCard": {},
+  "calibrationOverviewPointsValue": "{count} site(s)",
+  "@calibrationOverviewPointsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationOverviewPointsSub": "{place} · {count} sessions in total",
+  "@calibrationOverviewPointsSub": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationColDevice": "Device",
+  "@calibrationColDevice": {},
+  "calibrationColEffectiveE": "Static E (effective)",
+  "@calibrationColEffectiveE": {},
+  "calibrationColSource": "Source",
+  "@calibrationColSource": {},
+  "calibrationColEnvelopeE": "Envelope E (diagnostic)",
+  "@calibrationColEnvelopeE": {},
+  "calibrationColLastCalibration": "Last calibration",
+  "@calibrationColLastCalibration": {},
+  "calibrationColHealth": "Health",
+  "@calibrationColHealth": {},
+  "qualityLayersEnvelopeSuffix": "(incl. in-pen movement)",
+  "@qualityLayersEnvelopeSuffix": {},
+  "qualityLayersEnvelopeInsufficient": "— (insufficient rest windows)",
+  "@qualityLayersEnvelopeInsufficient": {},
+  "calibrationNever": "Never",
+  "@calibrationNever": {},
+  "calibrationBadgeHealthy": "Normal",
+  "@calibrationBadgeHealthy": {},
+  "calibrationBadgeRecommend": "Calibration suggested",
+  "@calibrationBadgeRecommend": {},
+  "calibrationDetailLink": "Details ›",
+  "@calibrationDetailLink": {},
+  "calibrationStartLink": "Start calibration ›",
+  "@calibrationStartLink": {},
+  "calibrationBadgeSessionActive": "Session calibration active",
+  "@calibrationBadgeSessionActive": {},
+  "qualityLayersStaticELabel": "Static E (engine-effective)",
+  "@qualityLayersStaticELabel": {},
+  "qualityLayersStaticEFootnote": "Guardrail range {min} – {max} m · currently default",
+  "@qualityLayersStaticEFootnote": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityLayersEnvelopeLabel": "Envelope E (diagnostic · median-window P90)",
+  "@qualityLayersEnvelopeLabel": {},
+  "qualityLayersEnvelopeFootnote": "Real in-pen movement included · not fed to the engine",
+  "@qualityLayersEnvelopeFootnote": {},
+  "qualityLayersBaselineLabel": "Model baseline",
+  "@qualityLayersBaselineLabel": {},
+  "qualityLayersBaselineFootnote": "Factory RTK calibration · fallback",
+  "@qualityLayersBaselineFootnote": {},
+  "qualityLayersDistTitle": "30-day rest-window spread (P90 per window)",
+  "@qualityLayersDistTitle": {},
+  "qualityLayersDistSummary": "{count} windows · median {median} m · parking windows ({min} m) in green",
+  "@qualityLayersDistSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "median": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityLayersDistExplain": "Green bars ({date} parking window) ≈ pure sensor error — session calibration uses this window type. Orange bars are worn-time windows (incl. movement), for diagnosis only.",
+  "@qualityLayersDistExplain": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationHistoryTitle": "Calibration session history",
+  "@calibrationHistoryTitle": {},
+  "calibrationHistoryColTime": "Time",
+  "@calibrationHistoryColTime": {},
+  "calibrationHistoryColPoint": "Calibration point",
+  "@calibrationHistoryColPoint": {},
+  "calibrationHistoryColFrames": "Frames",
+  "@calibrationHistoryColFrames": {},
+  "calibrationHistoryColDuration": "Duration",
+  "@calibrationHistoryColDuration": {},
+  "calibrationHistoryColP90": "Result P90",
+  "@calibrationHistoryColP90": {},
+  "calibrationHistoryColStatus": "Status",
+  "@calibrationHistoryColStatus": {},
+  "calibrationBadgeApplied": "Applied",
+  "@calibrationBadgeApplied": {},
+  "calibrationBadgeVoidedInsufficient": "Voided · too few frames",
+  "@calibrationBadgeVoidedInsufficient": {},
+  "calibrationHistoryInsufficientFrames": "Under {min} frames",
+  "@calibrationHistoryInsufficientFrames": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAnchorTitle": "Confirm calibration anchor",
+  "@calibrationAnchorTitle": {},
+  "calibrationLat": "Latitude",
+  "@calibrationLat": {},
+  "calibrationLng": "Longitude",
+  "@calibrationLng": {},
+  "calibrationAnchorLocating": "Getting your phone's location…",
+  "@calibrationAnchorLocating": {},
+  "calibrationAnchorAccuracy": "Location ready · accuracy ≈ {accuracy} m",
+  "@calibrationAnchorAccuracy": {
+    "placeholders": {
+      "accuracy": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAnchorPermDenied": "Location permission denied. Enable location in system settings and retry.",
+  "@calibrationAnchorPermDenied": {},
+  "calibrationAnchorUnavailable": "Could not get a location fix. Try in an open area or turn on location services.",
+  "@calibrationAnchorUnavailable": {},
+  "calibrationAnchorHint": "Park the device at its fixed spot, stand next to it, then confirm the anchor.",
+  "@calibrationAnchorHint": {},
+  "calibrationAnchorConfirmBtn": "Start calibrating from this position",
+  "@calibrationAnchorConfirmBtn": {},
+  "calibrationPickDeviceTitle": "Choose a device to calibrate",
+  "@calibrationPickDeviceTitle": {},
+  "calibrationSessionElapsedOnly": "Elapsed {elapsed}",
+  "@calibrationSessionElapsedOnly": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCenterOutOfRange": "Frame cluster center is {distance} from the anchor — outside the guard circle",
+  "@calibrationCenterOutOfRange": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationDurationHm": "{hours} h {minutes} min",
+  "@calibrationDurationHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationH": "{hours} h",
+  "@calibrationDurationH": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationM": "{minutes} min",
+  "@calibrationDurationM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbandonedTitle": "Session voided",
+  "@calibrationAbandonedTitle": {},
+  "calibrationAbandonedLeftCircle": "The device left the 50 m guard circle around the anchor, so the session was voided automatically.",
+  "@calibrationAbandonedLeftCircle": {},
+  "calibrationAbandonedTimeout": "The session exceeded 24 hours and was voided automatically.",
+  "@calibrationAbandonedTimeout": {},
+  "calibrationAbandonedManual": "The session was abandoned manually.",
+  "@calibrationAbandonedManual": {},
+  "calibrationAbandonedGeneric": "The session was voided.",
+  "@calibrationAbandonedGeneric": {},
+  "calibrationAbandonedBackBtn": "Back to devices",
+  "@calibrationAbandonedBackBtn": {},
+  "calibrationAbortConfirmTitle": "Abandon this calibration?",
+  "@calibrationAbortConfirmTitle": {},
+  "calibrationAbortConfirmBody": "The {count} frames collected so far will be voided. Existing calibration results are not affected.",
+  "@calibrationAbortConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbortConfirmBtn": "Abandon calibration",
+  "@calibrationAbortConfirmBtn": {},
+  "errorCalibrationSessionNotFinishable": "This calibration session cannot be finished: it is not in progress, or the device has left the guard circle.",
+  "@errorCalibrationSessionNotFinishable": {},
+  "errorThresholdOutOfGuardrail": "Threshold {meters} m is outside the guardrail range ({min} – {max} m).",
+  "@errorThresholdOutOfGuardrail": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  }
 }
