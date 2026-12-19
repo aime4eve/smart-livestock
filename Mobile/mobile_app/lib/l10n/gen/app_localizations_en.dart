@@ -11007,4 +11007,362 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDeviceAlertsHistoryLimit => 'Showing the latest 20 only';
+
+  @override
+  String get calibrationEntryTileTitle => 'Device Location Calibration';
+
+  @override
+  String calibrationEntryPendingBadge(int count) {
+    return '$count to calibrate';
+  }
+
+  @override
+  String get calibrationTitle => 'Device Calibration';
+
+  @override
+  String get calibrationBaselineCardTitle => 'Model Static-Error Baseline';
+
+  @override
+  String calibrationBaselineSourceRtk(String date) {
+    return 'Factory RTK calibration · $date';
+  }
+
+  @override
+  String get calibrationBadgeModel => 'Model baseline';
+
+  @override
+  String get calibrationBadgeSession => 'Session calibrated';
+
+  @override
+  String get calibrationBaselineHint =>
+      'Per-device calibration overrides this baseline. Park devices at the calibration point to charge regularly and the error refreshes automatically.';
+
+  @override
+  String calibrationMyDevicesTitle(int count) {
+    return 'My devices ($count)';
+  }
+
+  @override
+  String get calibrationSortByError => 'Sorted by error, smallest first';
+
+  @override
+  String calibrationDeviceLastCalibrated(String summary) {
+    return 'Last calibration: $summary';
+  }
+
+  @override
+  String get calibrationNeverCalibrated =>
+      'Never calibrated · using model baseline';
+
+  @override
+  String get calibrationStartSessionBtn => 'Start new calibration session';
+
+  @override
+  String get calibrationStartSessionHint =>
+      'Park the device at a fixed spot, stand nearby, and start with your phone\'s location.';
+
+  @override
+  String calibrationSessionTitle(String name, String eui) {
+    return 'Calibrating · $name ($eui)';
+  }
+
+  @override
+  String get calibrationBadgeInProgress => 'In progress';
+
+  @override
+  String get calibrationLegendAnchor => 'Anchor (phone location)';
+
+  @override
+  String get calibrationLegendFrame => 'Device frames (live)';
+
+  @override
+  String get calibrationLegendCenter =>
+      'Frame-group center (measurement basis)';
+
+  @override
+  String get calibrationLegendGuardCircle => 'Anchor 50 m guard circle';
+
+  @override
+  String get calibrationStatusGood => 'Good collection · keep the device still';
+
+  @override
+  String calibrationFramesCollected(int count, int min) {
+    return '$count frames collected · at least $min recommended';
+  }
+
+  @override
+  String calibrationSessionElapsed(String elapsed, String remaining) {
+    return 'Elapsed $elapsed · about $remaining left';
+  }
+
+  @override
+  String calibrationCenterInRange(String distance) {
+    return 'Frame-group center is $distance from the anchor — normal (inside guard circle)';
+  }
+
+  @override
+  String get calibrationAbortWarning =>
+      '⚠ If the device leaves the guard circle, the session is voided automatically';
+
+  @override
+  String calibrationLastCheckOk(String time) {
+    return 'Last check: $time · position OK';
+  }
+
+  @override
+  String get calibrationAbortBtn => 'Abandon this calibration';
+
+  @override
+  String calibrationResultTitle(String name, String eui) {
+    return 'Calibration complete · $name ($eui)';
+  }
+
+  @override
+  String get calibrationResultMeasuredLabel =>
+      'Static error measured this session (P90)';
+
+  @override
+  String calibrationResultMetaBadge(int frames, String duration) {
+    return 'Session calibrated · $frames frames · $duration';
+  }
+
+  @override
+  String get calibrationCompareTitle => 'Compared with previous value';
+
+  @override
+  String get calibrationCompareOldLabel => 'Old E (historical estimate)';
+
+  @override
+  String get calibrationCompareNewLabel => 'New E (this calibration)';
+
+  @override
+  String get calibrationCompareReason =>
+      'Why it changed: the old value counted the animal\'s in-pen movement as error; the new value reflects only the device\'s own positioning error.';
+
+  @override
+  String get calibrationAlertImpactTitle => 'Impact on exit alerts';
+
+  @override
+  String get calibrationRulerFenceEdge => 'Fence edge';
+
+  @override
+  String get calibrationRulerBufferOutside => 'Beyond 50 m buffer';
+
+  @override
+  String get calibrationRulerHoldLabel =>
+      'No alert yet · possible location drift';
+
+  @override
+  String get calibrationRulerOpenLabel => 'Exit confirmed · alert raised';
+
+  @override
+  String calibrationAlertImpactExplain(String e, String old) {
+    return 'The device\'s own positioning has an inherent error of about ±$e m. If an animal seems to cross the fence by no more than $e m, we hold the alert and wait for the next position to confirm; only beyond $e m is it judged an exit and alerted. Compared with the previous $old m threshold, a real exit can be detected about 8x sooner.';
+  }
+
+  @override
+  String get calibrationApplyBtn => 'Apply this calibration';
+
+  @override
+  String get calibrationSaveOnlyBtn => 'Save only (not applied)';
+
+  @override
+  String thresholdOverrideTitle(String name) {
+    return 'Alert Error Tuning · $name';
+  }
+
+  @override
+  String get thresholdOverrideCurrentLabel => 'Currently effective threshold';
+
+  @override
+  String get thresholdOverrideBadgeSessionBased =>
+      'Based on session calibration';
+
+  @override
+  String thresholdOverrideRangeHint(String min, String max) {
+    return 'Adjustable range: $min – $max m (calibrated value × 0.5 – × 2.0)';
+  }
+
+  @override
+  String get thresholdOverrideThresholdLabel => 'Exit alert threshold';
+
+  @override
+  String thresholdOverrideLowLabel(String min) {
+    return '$min m (more sensitive)';
+  }
+
+  @override
+  String thresholdOverrideHighLabel(String max) {
+    return '$max m (quieter)';
+  }
+
+  @override
+  String thresholdOverrideHint(String defaultValue) {
+    return 'Default is $defaultValue m. Higher means fewer false alerts but later detection; lower detects sooner but may over-alert. Revert any time within 30 days.';
+  }
+
+  @override
+  String get thresholdOverridePreviewTitle => 'Sensitivity preview';
+
+  @override
+  String get thresholdOverrideRulerHold => 'No alert yet';
+
+  @override
+  String get thresholdOverrideRulerOpen => 'Exit alert';
+
+  @override
+  String get thresholdOverrideSaveBtn => 'Save tuning';
+
+  @override
+  String get navDeviceCalibration => 'Device Calibration';
+
+  @override
+  String get calibrationOverviewCalibratedCard => 'Devices session-calibrated';
+
+  @override
+  String calibrationOverviewCalibratedSub(String names, String place) {
+    return '$names · $place';
+  }
+
+  @override
+  String get calibrationOverviewModelCountCard => 'Using model baseline';
+
+  @override
+  String calibrationOverviewModelSub(String name, String eui) {
+    return '$name ($eui) · parking calibration recommended';
+  }
+
+  @override
+  String get calibrationOverviewPointsCard => 'Calibration points';
+
+  @override
+  String calibrationOverviewPointsValue(int count) {
+    return '$count site(s)';
+  }
+
+  @override
+  String calibrationOverviewPointsSub(String place, int count) {
+    return '$place · $count sessions in total';
+  }
+
+  @override
+  String get calibrationColDevice => 'Device';
+
+  @override
+  String get calibrationColEffectiveE => 'Static E (effective)';
+
+  @override
+  String get calibrationColSource => 'Source';
+
+  @override
+  String get calibrationColEnvelopeE => 'Envelope E (diagnostic)';
+
+  @override
+  String get calibrationColLastCalibration => 'Last calibration';
+
+  @override
+  String get calibrationColHealth => 'Health';
+
+  @override
+  String get qualityLayersEnvelopeSuffix => '(incl. in-pen movement)';
+
+  @override
+  String get qualityLayersEnvelopeInsufficient =>
+      '— (insufficient rest windows)';
+
+  @override
+  String get calibrationNever => 'Never';
+
+  @override
+  String get calibrationBadgeHealthy => 'Normal';
+
+  @override
+  String get calibrationBadgeRecommend => 'Calibration suggested';
+
+  @override
+  String get calibrationDetailLink => 'Details ›';
+
+  @override
+  String get calibrationStartLink => 'Start calibration ›';
+
+  @override
+  String get calibrationBadgeSessionActive => 'Session calibration active';
+
+  @override
+  String get qualityLayersStaticELabel => 'Static E (engine-effective)';
+
+  @override
+  String qualityLayersStaticEFootnote(String min, String max) {
+    return 'Guardrail range $min – $max m · currently default';
+  }
+
+  @override
+  String get qualityLayersEnvelopeLabel =>
+      'Envelope E (diagnostic · median-window P90)';
+
+  @override
+  String get qualityLayersEnvelopeFootnote =>
+      'Real in-pen movement included · not fed to the engine';
+
+  @override
+  String get qualityLayersBaselineLabel => 'Model baseline';
+
+  @override
+  String get qualityLayersBaselineFootnote =>
+      'Factory RTK calibration · fallback';
+
+  @override
+  String get qualityLayersDistTitle =>
+      '30-day rest-window spread (P90 per window)';
+
+  @override
+  String qualityLayersDistSummary(int count, String median, String min) {
+    return '$count windows · median $median m · parking windows ($min m) in green';
+  }
+
+  @override
+  String qualityLayersDistExplain(String date) {
+    return 'Green bars ($date parking window) ≈ pure sensor error — session calibration uses this window type. Orange bars are worn-time windows (incl. movement), for diagnosis only.';
+  }
+
+  @override
+  String get calibrationHistoryTitle => 'Calibration session history';
+
+  @override
+  String get calibrationHistoryColTime => 'Time';
+
+  @override
+  String get calibrationHistoryColPoint => 'Calibration point';
+
+  @override
+  String get calibrationHistoryColFrames => 'Frames';
+
+  @override
+  String get calibrationHistoryColDuration => 'Duration';
+
+  @override
+  String get calibrationHistoryColP90 => 'Result P90';
+
+  @override
+  String get calibrationHistoryColStatus => 'Status';
+
+  @override
+  String get calibrationBadgeApplied => 'Applied';
+
+  @override
+  String get calibrationBadgeVoidedInsufficient => 'Voided · too few frames';
+
+  @override
+  String calibrationHistoryInsufficientFrames(int min) {
+    return 'Under $min frames';
+  }
+
+  @override
+  String get errorCalibrationSessionNotFinishable =>
+      'This calibration session cannot be finished: it is not in progress, or the device has left the guard circle.';
+
+  @override
+  String errorThresholdOutOfGuardrail(String meters, String min, String max) {
+    return 'Threshold $meters m is outside the guardrail range ($min – $max m).';
+  }
 }
