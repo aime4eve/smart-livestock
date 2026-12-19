@@ -25,10 +25,11 @@ class DeviceGpsQualityRecomputeServiceTest {
     @Mock private HistoricalRestQualityProvider historicalProvider;
     @Mock private DefaultQualityProvider defaultProvider;
     @Mock private DeviceGpsQualityRepository qualityRepository;
+    @Mock private StaticErrorResolver staticResolver;
 
     private DeviceGpsQualityRecomputeService service() {
         return new DeviceGpsQualityRecomputeService(deviceSignalPort, historicalProvider,
-                defaultProvider, qualityRepository);
+                defaultProvider, qualityRepository, staticResolver);
     }
 
     @Test
@@ -56,6 +57,25 @@ class DeviceGpsQualityRecomputeServiceTest {
                 .isEqualTo("{\"lookbackDays\":30,\"windowHours\":2}")
                 .doesNotContain("staticSource");
         assertThat(quality.getWindowStart()).isBefore(quality.getWindowEnd());
+    }
+
+    @Test
+    void defaultFallbackStillSurfacesACalibrationSessionOverlay() {
+        // Live-verification fix (2026-12-19): TB-channel device with no rest
+        // windows falls back to DEFAULT, but its COMPLETED session must
+        // still be persisted as e_static with CALIBRATION_SESSION source.
+        when(historicalProvider.estimate(7L)).thenReturn(null);
+        when(defaultProvider.estimate(7L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(30), "UNCALIBRATED", "DEFAULT", 0, Instant.now()));
+        when(staticResolver.resolve(7L)).thenReturn(new StaticErrorResolver.StaticEstimation(
+                BigDecimal.valueOf(7.59), "CALIBRATION_SESSION"));
+        lenient().when(qualityRepository.save(any(DeviceGpsQuality.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DeviceGpsQuality quality = service().recompute(7L);
+
+        assertThat(quality.getEStaticM()).isEqualByComparingTo("7.59");
+        assertThat(quality.getEStaticSource()).isEqualTo("CALIBRATION_SESSION");
     }
 
     @Test
