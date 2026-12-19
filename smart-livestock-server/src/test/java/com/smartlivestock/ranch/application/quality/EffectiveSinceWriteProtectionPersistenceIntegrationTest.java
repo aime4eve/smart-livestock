@@ -51,7 +51,8 @@ import static org.mockito.Mockito.when;
         ReportedAccuracyStaticSource.class,
         JpaDeviceGpsQualityRepositoryImpl.class,
         JpaDeviceCalibrationSessionRepositoryImpl.class,
-        GpsQualityProperties.class})
+        GpsQualityProperties.class,
+        CalibrationProperties.class})
 class EffectiveSinceWriteProtectionPersistenceIntegrationTest {
 
     /** V10 seed devices — the FK to devices must resolve off the chain. */

@@ -49,9 +49,15 @@ class StaticErrorResolverTest {
 
     private StaticErrorResolver resolver(GpsQualityProperties properties,
                                          ReportedAccuracyStaticSource p6) {
+        return resolver(properties, p6, new CalibrationProperties());
+    }
+
+    private StaticErrorResolver resolver(GpsQualityProperties properties,
+                                         ReportedAccuracyStaticSource p6,
+                                         CalibrationProperties calibrationProperties) {
         return new StaticErrorResolver(sessionRepository,
                 new CalibrationPointStaticSource(deviceSignalPort, properties),
-                p6, properties);
+                p6, properties, calibrationProperties);
     }
 
     /** Properties with one RTK point and a lowered near-frame threshold. */
@@ -289,5 +295,42 @@ class StaticErrorResolverTest {
         assertThat(estimation.source()).isEqualTo("MODEL_DEFAULT");
         verify(deviceSignalPort, never()).findRestFrames(
                 any(), any(), any(), any());
+    }
+
+    // ── single freshness authority (lifecycle ISS-05, plan Task 3) ────────
+
+    @Test
+    void sessionValidityDaysConfigMovesTheFreshnessBoundaryOutwards() {
+        // 40 days old: outside the default 30-day window, inside a 45-day one.
+        givenSession(session("COMPLETED",
+                Instant.now().minus(Duration.ofDays(40)), "8.1"));
+        givenPointFrames();
+        CalibrationProperties calibrationProperties = new CalibrationProperties();
+        calibrationProperties.setSessionValidityDays(45);
+
+        StaticErrorResolver.StaticEstimation estimation =
+                resolver(pointProperties(), mock(ReportedAccuracyStaticSource.class),
+                        calibrationProperties)
+                        .resolve(DEVICE_ID);
+
+        assertThat(estimation.source()).isEqualTo("CALIBRATION_SESSION");
+        assertThat(estimation.eStaticM()).isEqualByComparingTo("8.10");
+    }
+
+    @Test
+    void sessionValidityDaysConfigMovesTheFreshnessBoundaryInwards() {
+        // 10 days old: inside the default 30-day window, outside a 7-day one.
+        givenSession(session("COMPLETED",
+                Instant.now().minus(Duration.ofDays(10)), "8.1"));
+        givenPointFrames();
+        CalibrationProperties calibrationProperties = new CalibrationProperties();
+        calibrationProperties.setSessionValidityDays(7);
+
+        StaticErrorResolver.StaticEstimation estimation =
+                resolver(pointProperties(), mock(ReportedAccuracyStaticSource.class),
+                        calibrationProperties)
+                        .resolve(DEVICE_ID);
+
+        assertThat(estimation.source()).isEqualTo("CALIBRATION_POINT");
     }
 }

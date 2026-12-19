@@ -401,6 +401,9 @@ public class GlobalExceptionHandler {
             case STATE_CONFLICT -> HttpStatus.CONFLICT;
             case DUPLICATE_RESOURCE -> HttpStatus.CONFLICT;
             case DEVICE_NOT_ACTIVE -> HttpStatus.CONFLICT;
+            // Calibration lifecycle (spec §1.3 rule 3): same 409 semantics as
+            // DEVICE_NOT_ACTIVE — a state conflict, not a malformed request.
+            case DEVICE_CALIBRATION_REQUIRED -> HttpStatus.CONFLICT;
             case RESOURCE_DELETED -> HttpStatus.GONE;
             case FARM_SCOPE_CONFLICT -> HttpStatus.CONFLICT;
             case RATE_LIMIT_EXCEEDED -> HttpStatus.TOO_MANY_REQUESTS;

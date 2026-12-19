@@ -31,6 +31,13 @@ public interface SpringDataDeviceCalibrationSessionRepository
     Optional<DeviceCalibrationSessionJpaEntity> findTopByDeviceIdAndStatusOrderByStartedAtDesc(
             Long deviceId, String status);
 
+    /**
+     * Whether at least one invalidated session exists for the device
+     * (lifecycle spec §1.5) — the INVALIDATED branch of the Task 3
+     * calibrationStatus matrix.
+     */
+    boolean existsByDeviceIdAndInvalidatedAtIsNotNull(Long deviceId);
+
     /** One device's session history; sort and page size come from the pageable. */
     Page<DeviceCalibrationSessionJpaEntity> findByDeviceId(Long deviceId, Pageable pageable);
 }

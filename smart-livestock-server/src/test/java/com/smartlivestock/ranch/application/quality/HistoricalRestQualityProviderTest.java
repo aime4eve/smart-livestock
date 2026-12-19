@@ -50,7 +50,8 @@ class HistoricalRestQualityProviderTest {
                 calibrationSessionRepository,
                 new CalibrationPointStaticSource(deviceSignalPort, properties),
                 reportedAccuracySource,
-                properties);
+                properties,
+                new CalibrationProperties());
         return new HistoricalRestQualityProvider(deviceSignalPort, resolver);
     }
 

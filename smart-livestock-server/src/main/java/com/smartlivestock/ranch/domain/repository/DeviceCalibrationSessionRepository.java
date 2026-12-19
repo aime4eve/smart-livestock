@@ -44,4 +44,15 @@ public interface DeviceCalibrationSessionRepository {
      * rows (session list in the quality endpoint, Task 10).
      */
     List<DeviceCalibrationSession> findByDeviceIdOrderByStartedAtDesc(Long deviceId, int limit);
+
+    /**
+     * Whether the device owns at least one invalidated session (lifecycle
+     * spec §1.5). Carries the INVALIDATED lifecycle status when the
+     * invalidated-excluded top-session finder above comes back empty: the
+     * device WAS calibrated and every COMPLETED session has since been
+     * invalidated (hardware swap / firmware upgrade / location parameter
+     * change / manual ruling), which is a different state from never having
+     * calibrated at all (Task 3 calibrationStatus four-state matrix).
+     */
+    boolean existsByDeviceIdAndInvalidatedAtIsNotNull(Long deviceId);
 }

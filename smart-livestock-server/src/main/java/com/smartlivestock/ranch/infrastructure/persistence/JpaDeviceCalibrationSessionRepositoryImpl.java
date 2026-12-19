@@ -67,4 +67,9 @@ public class JpaDeviceCalibrationSessionRepositoryImpl implements DeviceCalibrat
                 .map(DeviceCalibrationSessionMapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public boolean existsByDeviceIdAndInvalidatedAtIsNotNull(Long deviceId) {
+        return springDataRepo.existsByDeviceIdAndInvalidatedAtIsNotNull(deviceId);
+    }
 }
