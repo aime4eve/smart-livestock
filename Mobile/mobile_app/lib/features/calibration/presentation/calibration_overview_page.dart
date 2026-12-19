@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
+import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_shadows.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
+import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_anchor_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
-import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_placeholder_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/device_calibration_list_row.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/model_baseline_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -124,8 +126,9 @@ class CalibrationOverviewPage extends ConsumerWidget {
         DeviceCalibrationListRow(
           row: row,
           fallbackBaselineM: state.modelBaselineM,
-          // TODO(T14): route to the per-device calibration detail page.
-          onTap: () => _openPlaceholder(context),
+          // Task 14: a tapped row is the selected device — jump straight to
+          // the anchor-acquisition step with its deviceId.
+          onTap: () => _openAnchorFlow(context, row.device),
         ),
       );
     }
@@ -150,8 +153,10 @@ class CalibrationOverviewPage extends ConsumerWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            // TODO(T14): opens the M2 session flow (anchor map + progress).
-            onPressed: () => _openPlaceholder(context),
+            // TODO(T15): the M2 session page offers no finish wiring yet —
+            // this flow stops at the in-progress screen until Task 15 ships
+            // the result page.
+            onPressed: () => _showDevicePicker(context),
             child: Text(l10n.calibrationStartSessionBtn),
           ),
         ),
@@ -168,11 +173,79 @@ class CalibrationOverviewPage extends ConsumerWidget {
     );
   }
 
-  /// Task 13 placeholder target — Task 14 replaces it with the M2 flow.
-  void _openPlaceholder(BuildContext context) {
-    Navigator.of(context).push(
+  /// Task 14 entry: no pre-selected row → simple device picker sheet first.
+  /// Rows come straight from the controller (no need to thread selection
+  /// state through the page).
+  Future<void> _showDevicePicker(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final state = container.read(calibrationOverviewControllerProvider);
+    final devices = state.value?.rows ?? const <DeviceCalibrationRow>[];
+
+    final selected = await showModalBottomSheet<DeviceItem>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          key: const Key('calibration-device-sheet'),
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              child: Text(
+                l10n.calibrationPickDeviceTitle,
+                style: CalibrationTypography.body
+                    .copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (devices.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Center(
+                  child: Text(l10n.calibrationEmptyDevices,
+                      style: CalibrationTypography.caption),
+                ),
+              )
+            else
+              for (final row in devices)
+                ListTile(
+                  key: Key('calibration-sheet-device-${row.device.id}'),
+                  leading: const Icon(Icons.gps_fixed,
+                      color: AppColors.calibrationPrimary),
+                  title: Text(row.device.name),
+                  subtitle: Text(
+                    row.device.devEui == null
+                        ? ''
+                        : row.device.devEui!.substring(
+                            row.device.devEui!.length >= 6
+                                ? row.device.devEui!.length - 6
+                                : 0,
+                          ),
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(ctx, row.device),
+                ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !context.mounted) return;
+    await _openAnchorFlow(context, selected);
+  }
+
+  /// Anchor acquisition → POST create → M2 session page (pushReplacement so
+  /// back from M2 lands on this overview).
+  Future<void> _openAnchorFlow(
+      BuildContext context, DeviceItem device) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const CalibrationSessionPlaceholderPage(),
+        builder: (_) => CalibrationAnchorPage(device: device),
       ),
     );
   }

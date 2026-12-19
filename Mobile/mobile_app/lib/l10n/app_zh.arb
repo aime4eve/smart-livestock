@@ -9262,6 +9262,99 @@
       }
     }
   },
+  "calibrationAnchorTitle": "确认标定锚点",
+  "@calibrationAnchorTitle": {},
+  "calibrationLat": "纬度",
+  "@calibrationLat": {},
+  "calibrationLng": "经度",
+  "@calibrationLng": {},
+  "calibrationAnchorLocating": "正在获取手机定位…",
+  "@calibrationAnchorLocating": {},
+  "calibrationAnchorAccuracy": "定位成功 · 精度约 {accuracy} m",
+  "@calibrationAnchorAccuracy": {
+    "placeholders": {
+      "accuracy": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAnchorPermDenied": "未获得定位权限，请在系统设置中开启定位后重试",
+  "@calibrationAnchorPermDenied": {},
+  "calibrationAnchorUnavailable": "暂时无法获取定位，请到空旷处或开启定位服务后重试",
+  "@calibrationAnchorUnavailable": {},
+  "calibrationAnchorHint": "请把设备停在固定点，站在设备旁，确认锚点后开始",
+  "@calibrationAnchorHint": {},
+  "calibrationAnchorConfirmBtn": "以当前位置开始标定",
+  "@calibrationAnchorConfirmBtn": {},
+  "calibrationPickDeviceTitle": "选择要标定的设备",
+  "@calibrationPickDeviceTitle": {},
+  "calibrationSessionElapsedOnly": "进行 {elapsed}",
+  "@calibrationSessionElapsedOnly": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCenterOutOfRange": "帧群中心距锚点 {distance} — 已超出看护圈",
+  "@calibrationCenterOutOfRange": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationDurationHm": "{hours} 小时 {minutes} 分",
+  "@calibrationDurationHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationH": "{hours} 小时",
+  "@calibrationDurationH": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationM": "{minutes} 分钟",
+  "@calibrationDurationM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbandonedTitle": "会话已作废",
+  "@calibrationAbandonedTitle": {},
+  "calibrationAbandonedLeftCircle": "设备离开了锚点 50 m 看护圈，会话自动作废",
+  "@calibrationAbandonedLeftCircle": {},
+  "calibrationAbandonedTimeout": "会话超过 24 小时未完成，已自动作废",
+  "@calibrationAbandonedTimeout": {},
+  "calibrationAbandonedManual": "会话已手动放弃",
+  "@calibrationAbandonedManual": {},
+  "calibrationAbandonedGeneric": "会话已作废",
+  "@calibrationAbandonedGeneric": {},
+  "calibrationAbandonedBackBtn": "返回设备列表",
+  "@calibrationAbandonedBackBtn": {},
+  "calibrationAbortConfirmTitle": "放弃本次标定？",
+  "@calibrationAbortConfirmTitle": {},
+  "calibrationAbortConfirmBody": "已收集的 {count} 帧将作废，不影响已有标定结果。",
+  "@calibrationAbortConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbortConfirmBtn": "放弃标定",
+  "@calibrationAbortConfirmBtn": {},
   "errorCalibrationSessionNotFinishable": "本次标定会话无法完成：会话不在进行中，或设备已离开看护圈",
   "@errorCalibrationSessionNotFinishable": {},
   "errorThresholdOutOfGuardrail": "告警门槛 {meters} m 超出护栏范围（{min} – {max} m）",

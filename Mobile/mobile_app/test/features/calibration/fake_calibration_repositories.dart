@@ -1,14 +1,61 @@
+import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 
-/// Configurable quality payload per device id for overview tests.
+/// Session DTO fixture with the figures M2 renders (frame count, basis
+/// median, keep-in distance, abort reason).
+Map<String, dynamic> calibrationSessionJson({
+  int id = 101,
+  int deviceId = 1,
+  double anchorLat = 28.2280,
+  double anchorLng = 112.9400,
+  double? basisLat,
+  double? basisLng,
+  String startedAt = '2026-12-19T08:00:00Z',
+  String endedAt = '',
+  String status = 'IN_PROGRESS',
+  int frameCount = 0,
+  double? scatterP90M,
+  double? anchorDistanceM,
+  String? abortReason,
+}) =>
+    {
+      'id': id,
+      'deviceId': deviceId,
+      'farmId': 7,
+      'anchorLat': anchorLat,
+      'anchorLng': anchorLng,
+      'basisLat': basisLat,
+      'basisLng': basisLng,
+      'startedAt': startedAt,
+      'endedAt': endedAt.isEmpty ? null : endedAt,
+      'status': status,
+      'frameCount': frameCount,
+      'scatterP90M': scatterP90M,
+      'anchorDistanceM': anchorDistanceM,
+      'eP90M': null,
+      'abortReason': abortReason,
+      'source': 'SELF_SERVICE',
+      'createdBy': 3,
+      'createdAt': startedAt,
+    };
+
+/// Configurable quality payload per device id for overview tests, plus the
+/// session API fixtures for the M2 controller/widget tests.
 class FakeCalibrationRepository implements CalibrationRepository {
   FakeCalibrationRepository({
     this.qualityByDevice = const {},
     Set<String>? failFor,
-  }) : failFor = failFor ?? <String>{};
+    this.createdSession,
+    this.createError,
+    List<Map<String, dynamic>>? sessionDetailQueue,
+    this.failLoadSessionAfter,
+    this.abandonedSession,
+    this.abandonError,
+  })  : failFor = failFor ?? <String>{},
+        sessionDetailQueue = sessionDetailQueue ?? const [];
 
   final Map<String, Map<String, dynamic>> qualityByDevice;
 
@@ -16,12 +63,66 @@ class FakeCalibrationRepository implements CalibrationRepository {
   final Set<String> failFor;
   int loadCallCount = 0;
 
+  /// POST create: response fixture / throwable.
+  Map<String, dynamic>? createdSession;
+  Object? createError;
+  int createCallCount = 0;
+
+  /// GET detail responses consumed in order; the last one repeats so an
+  /// unbounded poll sequence stays on the terminal state.
+  List<Map<String, dynamic>> sessionDetailQueue;
+  int loadSessionCallCount = 0;
+
+  /// When set, GET calls after this many succeed-throws — simulates a flaky
+  /// link after the initial load (null = never fails).
+  int? failLoadSessionAfter;
+
+  /// POST abandon: response fixture / throwable.
+  Map<String, dynamic>? abandonedSession;
+  Object? abandonError;
+  int abandonCallCount = 0;
+
   @override
   Future<QualityLayers?> loadDeviceQuality(String deviceId) async {
     loadCallCount++;
     if (failFor.contains(deviceId)) throw Exception('quality fetch failed');
     final raw = qualityByDevice[deviceId];
     return raw == null ? null : QualityLayers.fromJson(raw);
+  }
+
+  @override
+  Future<CalibrationSessionDetail> createSession({
+    required String deviceId,
+    required double anchorLat,
+    required double anchorLng,
+  }) async {
+    createCallCount++;
+    final error = createError;
+    if (error != null) throw error;
+    return CalibrationSessionDetail.fromJson(createdSession!);
+  }
+
+  @override
+  Future<CalibrationSessionDetail> loadSession(String sessionId) async {
+    loadSessionCallCount++;
+    final failing = failLoadSessionAfter != null &&
+        loadSessionCallCount > failLoadSessionAfter!;
+    if (failing || sessionDetailQueue.isEmpty) {
+      throw const NotFoundException(message: 'no session fixture');
+    }
+    final index =
+        loadSessionCallCount - 1 < sessionDetailQueue.length
+            ? loadSessionCallCount - 1
+            : sessionDetailQueue.length - 1;
+    return CalibrationSessionDetail.fromJson(sessionDetailQueue[index]);
+  }
+
+  @override
+  Future<CalibrationSessionDetail> abandonSession(String sessionId) async {
+    abandonCallCount++;
+    final error = abandonError;
+    if (error != null) throw error;
+    return CalibrationSessionDetail.fromJson(abandonedSession!);
   }
 }
 

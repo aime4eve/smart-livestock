@@ -18,4 +18,35 @@ class CalibrationApiRepository implements CalibrationRepository {
       return null;
     }
   }
+
+  @override
+  Future<CalibrationSessionDetail> createSession({
+    required String deviceId,
+    required double anchorLat,
+    required double anchorLng,
+  }) async {
+    // Server (Task 7) replies 201 with the session detail; _interpretBody
+    // unwraps the ApiResponse envelope to the DTO map.
+    final data = await ApiClient.instance
+        .farmPost('/calibration/sessions', body: {
+      'deviceId': int.parse(deviceId),
+      'anchorLat': anchorLat,
+      'anchorLng': anchorLng,
+    });
+    return CalibrationSessionDetail.fromJson(data);
+  }
+
+  @override
+  Future<CalibrationSessionDetail> loadSession(String sessionId) async {
+    final data =
+        await ApiClient.instance.farmGet('/calibration/sessions/$sessionId');
+    return CalibrationSessionDetail.fromJson(data);
+  }
+
+  @override
+  Future<CalibrationSessionDetail> abandonSession(String sessionId) async {
+    final data = await ApiClient.instance
+        .farmPost('/calibration/sessions/$sessionId/abandon');
+    return CalibrationSessionDetail.fromJson(data);
+  }
 }

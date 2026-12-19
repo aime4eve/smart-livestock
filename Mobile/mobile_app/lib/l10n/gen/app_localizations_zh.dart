@@ -11017,6 +11017,92 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get calibrationAnchorTitle => '确认标定锚点';
+
+  @override
+  String get calibrationLat => '纬度';
+
+  @override
+  String get calibrationLng => '经度';
+
+  @override
+  String get calibrationAnchorLocating => '正在获取手机定位…';
+
+  @override
+  String calibrationAnchorAccuracy(String accuracy) {
+    return '定位成功 · 精度约 $accuracy m';
+  }
+
+  @override
+  String get calibrationAnchorPermDenied => '未获得定位权限，请在系统设置中开启定位后重试';
+
+  @override
+  String get calibrationAnchorUnavailable => '暂时无法获取定位，请到空旷处或开启定位服务后重试';
+
+  @override
+  String get calibrationAnchorHint => '请把设备停在固定点，站在设备旁，确认锚点后开始';
+
+  @override
+  String get calibrationAnchorConfirmBtn => '以当前位置开始标定';
+
+  @override
+  String get calibrationPickDeviceTitle => '选择要标定的设备';
+
+  @override
+  String calibrationSessionElapsedOnly(String elapsed) {
+    return '进行 $elapsed';
+  }
+
+  @override
+  String calibrationCenterOutOfRange(String distance) {
+    return '帧群中心距锚点 $distance — 已超出看护圈';
+  }
+
+  @override
+  String calibrationDurationHm(int hours, int minutes) {
+    return '$hours 小时 $minutes 分';
+  }
+
+  @override
+  String calibrationDurationH(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String calibrationDurationM(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get calibrationAbandonedTitle => '会话已作废';
+
+  @override
+  String get calibrationAbandonedLeftCircle => '设备离开了锚点 50 m 看护圈，会话自动作废';
+
+  @override
+  String get calibrationAbandonedTimeout => '会话超过 24 小时未完成，已自动作废';
+
+  @override
+  String get calibrationAbandonedManual => '会话已手动放弃';
+
+  @override
+  String get calibrationAbandonedGeneric => '会话已作废';
+
+  @override
+  String get calibrationAbandonedBackBtn => '返回设备列表';
+
+  @override
+  String get calibrationAbortConfirmTitle => '放弃本次标定？';
+
+  @override
+  String calibrationAbortConfirmBody(int count) {
+    return '已收集的 $count 帧将作废，不影响已有标定结果。';
+  }
+
+  @override
+  String get calibrationAbortConfirmBtn => '放弃标定';
+
+  @override
   String get errorCalibrationSessionNotFinishable =>
       '本次标定会话无法完成：会话不在进行中，或设备已离开看护圈';
 

@@ -9133,6 +9133,99 @@
       }
     }
   },
+  "calibrationAnchorTitle": "Confirm calibration anchor",
+  "@calibrationAnchorTitle": {},
+  "calibrationLat": "Latitude",
+  "@calibrationLat": {},
+  "calibrationLng": "Longitude",
+  "@calibrationLng": {},
+  "calibrationAnchorLocating": "Getting your phone's location…",
+  "@calibrationAnchorLocating": {},
+  "calibrationAnchorAccuracy": "Location ready · accuracy ≈ {accuracy} m",
+  "@calibrationAnchorAccuracy": {
+    "placeholders": {
+      "accuracy": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationAnchorPermDenied": "Location permission denied. Enable location in system settings and retry.",
+  "@calibrationAnchorPermDenied": {},
+  "calibrationAnchorUnavailable": "Could not get a location fix. Try in an open area or turn on location services.",
+  "@calibrationAnchorUnavailable": {},
+  "calibrationAnchorHint": "Park the device at its fixed spot, stand next to it, then confirm the anchor.",
+  "@calibrationAnchorHint": {},
+  "calibrationAnchorConfirmBtn": "Start calibrating from this position",
+  "@calibrationAnchorConfirmBtn": {},
+  "calibrationPickDeviceTitle": "Choose a device to calibrate",
+  "@calibrationPickDeviceTitle": {},
+  "calibrationSessionElapsedOnly": "Elapsed {elapsed}",
+  "@calibrationSessionElapsedOnly": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationCenterOutOfRange": "Frame cluster center is {distance} from the anchor — outside the guard circle",
+  "@calibrationCenterOutOfRange": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationDurationHm": "{hours} h {minutes} min",
+  "@calibrationDurationHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationH": "{hours} h",
+  "@calibrationDurationH": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationDurationM": "{minutes} min",
+  "@calibrationDurationM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbandonedTitle": "Session voided",
+  "@calibrationAbandonedTitle": {},
+  "calibrationAbandonedLeftCircle": "The device left the 50 m guard circle around the anchor, so the session was voided automatically.",
+  "@calibrationAbandonedLeftCircle": {},
+  "calibrationAbandonedTimeout": "The session exceeded 24 hours and was voided automatically.",
+  "@calibrationAbandonedTimeout": {},
+  "calibrationAbandonedManual": "The session was abandoned manually.",
+  "@calibrationAbandonedManual": {},
+  "calibrationAbandonedGeneric": "The session was voided.",
+  "@calibrationAbandonedGeneric": {},
+  "calibrationAbandonedBackBtn": "Back to devices",
+  "@calibrationAbandonedBackBtn": {},
+  "calibrationAbortConfirmTitle": "Abandon this calibration?",
+  "@calibrationAbortConfirmTitle": {},
+  "calibrationAbortConfirmBody": "The {count} frames collected so far will be voided. Existing calibration results are not affected.",
+  "@calibrationAbortConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationAbortConfirmBtn": "Abandon calibration",
+  "@calibrationAbortConfirmBtn": {},
   "errorCalibrationSessionNotFinishable": "This calibration session cannot be finished: it is not in progress, or the device has left the guard circle.",
   "@errorCalibrationSessionNotFinishable": {},
   "errorThresholdOutOfGuardrail": "Threshold {meters} m is outside the guardrail range ({min} – {max} m).",

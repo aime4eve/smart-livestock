@@ -131,7 +131,8 @@ void main() {
     expect(find.text('开始新标定会话'), findsOneWidget);
   });
 
-  testWidgets('row tap opens the placeholder page', (tester) async {
+  testWidgets('row tap opens the anchor acquisition step (Task 14 flow)',
+      (tester) async {
     final calibrationRepo = FakeCalibrationRepository(
       qualityByDevice: _qualityByDevice,
     );
@@ -144,10 +145,37 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('calibration-device-row-1')));
+    // Fixed pumps: the anchor page arms a one-shot fix guard timer, and no
+    // geolocator mock is installed here (permission path degrades to the
+    // error card) — pumpAndSettle would chase the pending timer.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('page-calibration-anchor')), findsOneWidget);
+  });
+
+  testWidgets('start button opens the device picker sheet (Task 14 flow)',
+      (tester) async {
+    final calibrationRepo = FakeCalibrationRepository(
+      qualityByDevice: _qualityByDevice,
+    );
+    final devicesRepo = FakeDevicesRepository(devices: [
+      makeTracker('1', '00956906000fba16'),
+      makeTracker('2', '00956906000fba3f'),
+    ]);
+
+    useTallSurface(tester);
+    await tester.pumpWidget(_host(calibrationRepo, devicesRepo));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('page-calibration-placeholder')),
-        findsOneWidget);
+    await tester.tap(find.byKey(const Key('calibration-start-session-btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('calibration-device-sheet')), findsOneWidget);
+    expect(find.text('选择要标定的设备'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-1')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-2')), findsOneWidget);
   });
 
   testWidgets('empty device list renders the empty state with baseline card',

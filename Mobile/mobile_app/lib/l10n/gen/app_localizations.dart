@@ -20066,6 +20066,150 @@ abstract class AppLocalizations {
   /// **'不足 {min} 帧'**
   String calibrationHistoryInsufficientFrames(int min);
 
+  /// No description provided for @calibrationAnchorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认标定锚点'**
+  String get calibrationAnchorTitle;
+
+  /// No description provided for @calibrationLat.
+  ///
+  /// In zh, this message translates to:
+  /// **'纬度'**
+  String get calibrationLat;
+
+  /// No description provided for @calibrationLng.
+  ///
+  /// In zh, this message translates to:
+  /// **'经度'**
+  String get calibrationLng;
+
+  /// No description provided for @calibrationAnchorLocating.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在获取手机定位…'**
+  String get calibrationAnchorLocating;
+
+  /// No description provided for @calibrationAnchorAccuracy.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位成功 · 精度约 {accuracy} m'**
+  String calibrationAnchorAccuracy(String accuracy);
+
+  /// No description provided for @calibrationAnchorPermDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获得定位权限，请在系统设置中开启定位后重试'**
+  String get calibrationAnchorPermDenied;
+
+  /// No description provided for @calibrationAnchorUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法获取定位，请到空旷处或开启定位服务后重试'**
+  String get calibrationAnchorUnavailable;
+
+  /// No description provided for @calibrationAnchorHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请把设备停在固定点，站在设备旁，确认锚点后开始'**
+  String get calibrationAnchorHint;
+
+  /// No description provided for @calibrationAnchorConfirmBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'以当前位置开始标定'**
+  String get calibrationAnchorConfirmBtn;
+
+  /// No description provided for @calibrationPickDeviceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要标定的设备'**
+  String get calibrationPickDeviceTitle;
+
+  /// No description provided for @calibrationSessionElapsedOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行 {elapsed}'**
+  String calibrationSessionElapsedOnly(String elapsed);
+
+  /// No description provided for @calibrationCenterOutOfRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧群中心距锚点 {distance} — 已超出看护圈'**
+  String calibrationCenterOutOfRange(String distance);
+
+  /// No description provided for @calibrationDurationHm.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时 {minutes} 分'**
+  String calibrationDurationHm(int hours, int minutes);
+
+  /// No description provided for @calibrationDurationH.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时'**
+  String calibrationDurationH(int hours);
+
+  /// No description provided for @calibrationDurationM.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String calibrationDurationM(int minutes);
+
+  /// No description provided for @calibrationAbandonedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话已作废'**
+  String get calibrationAbandonedTitle;
+
+  /// No description provided for @calibrationAbandonedLeftCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备离开了锚点 50 m 看护圈，会话自动作废'**
+  String get calibrationAbandonedLeftCircle;
+
+  /// No description provided for @calibrationAbandonedTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话超过 24 小时未完成，已自动作废'**
+  String get calibrationAbandonedTimeout;
+
+  /// No description provided for @calibrationAbandonedManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话已手动放弃'**
+  String get calibrationAbandonedManual;
+
+  /// No description provided for @calibrationAbandonedGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话已作废'**
+  String get calibrationAbandonedGeneric;
+
+  /// No description provided for @calibrationAbandonedBackBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回设备列表'**
+  String get calibrationAbandonedBackBtn;
+
+  /// No description provided for @calibrationAbortConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃本次标定？'**
+  String get calibrationAbortConfirmTitle;
+
+  /// No description provided for @calibrationAbortConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收集的 {count} 帧将作废，不影响已有标定结果。'**
+  String calibrationAbortConfirmBody(int count);
+
+  /// No description provided for @calibrationAbortConfirmBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃标定'**
+  String get calibrationAbortConfirmBtn;
+
   /// No description provided for @errorCalibrationSessionNotFinishable.
   ///
   /// In zh, this message translates to:

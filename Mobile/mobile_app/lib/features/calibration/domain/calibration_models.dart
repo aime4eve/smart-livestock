@@ -28,6 +28,109 @@ enum CalibrationSource {
 /// (spec §2: model constant 15 m from RTK sampling, backend-configurable).
 const double kCalibrationModelBaselineM = 15.0;
 
+/// Frames a session should collect before finishing (backend quality gate:
+/// FRAMES_INSUFFICIENT below this; prototype "建议至少 20 帧").
+const int kCalibrationTargetFrames = 20;
+
+/// Anchor keep-in radius in meters (server LEFT_ANCHOR_RADIUS gauge).
+const double kCalibrationGuardCircleM = 50.0;
+
+/// Session lifecycle — mirrors the backend status CHECK constraint
+/// (IN_PROGRESS / COMPLETED / ABANDONED / INSUFFICIENT).
+enum CalibrationSessionStatus {
+  inProgress,
+  completed,
+  abandoned,
+  insufficient;
+
+  static CalibrationSessionStatus fromName(String? name) => switch (name) {
+        'COMPLETED' => completed,
+        'ABANDONED' => abandoned,
+        'INSUFFICIENT' => insufficient,
+        _ => inProgress,
+      };
+}
+
+/// One self-service calibration session (backend `CalibrationSessionDto`).
+/// While IN_PROGRESS the frame figures are live server-side statistics —
+/// the API exposes the frame-cluster median (basis) only, never individual
+/// frames, so the client renders the cluster, not a fake frame cloud.
+class CalibrationSessionDetail {
+  const CalibrationSessionDetail({
+    required this.id,
+    required this.deviceId,
+    required this.anchorLat,
+    required this.anchorLng,
+    required this.startedAt,
+    required this.status,
+    this.basisLat,
+    this.basisLng,
+    this.endedAt,
+    this.frameCount = 0,
+    this.scatterP90M,
+    this.anchorDistanceM,
+    this.eP90M,
+    this.abortReason,
+  });
+
+  /// Numeric API ids normalised to String — navigation/params and DeviceItem
+  /// comparisons are String-typed across the app.
+  final String id;
+  final String deviceId;
+
+  /// Anchor the rancher confirmed with the phone GPS (WGS-84).
+  final double anchorLat;
+  final double anchorLng;
+
+  /// Live frame-cluster median (null until the first frame arrives).
+  final double? basisLat;
+  final double? basisLng;
+
+  /// Raw UTC ISO strings — render via [parseApiTime] (ruling 2026-10-12).
+  final String? startedAt;
+  final String? endedAt;
+
+  final CalibrationSessionStatus status;
+  final int frameCount;
+  final double? scatterP90M;
+
+  /// Live median-to-anchor distance (the 50 m keep-in gauge).
+  final double? anchorDistanceM;
+  final double? eP90M;
+
+  /// Why the session was abandoned (SESSION_TIMEOUT / LEFT_ANCHOR_RADIUS /
+  /// FRAMES_INSUFFICIENT / MANUAL); null while in progress.
+  final String? abortReason;
+
+  bool get isInProgress => status == CalibrationSessionStatus.inProgress;
+  bool get isAbandoned => status == CalibrationSessionStatus.abandoned;
+
+  static CalibrationSessionDetail fromJson(Map<String, dynamic> m) {
+    return CalibrationSessionDetail(
+      id: _idToString(m['id']),
+      deviceId: _idToString(m['deviceId']),
+      anchorLat: (m['anchorLat'] as num?)?.toDouble() ?? 0,
+      anchorLng: (m['anchorLng'] as num?)?.toDouble() ?? 0,
+      basisLat: (m['basisLat'] as num?)?.toDouble(),
+      basisLng: (m['basisLng'] as num?)?.toDouble(),
+      startedAt: m['startedAt'] as String?,
+      endedAt: m['endedAt'] as String?,
+      status: CalibrationSessionStatus.fromName(m['status'] as String?),
+      frameCount: (m['frameCount'] as num?)?.toInt() ?? 0,
+      scatterP90M: (m['scatterP90M'] as num?)?.toDouble(),
+      anchorDistanceM: (m['anchorDistanceM'] as num?)?.toDouble(),
+      eP90M: (m['eP90M'] as num?)?.toDouble(),
+      abortReason: m['abortReason'] as String?,
+    );
+  }
+
+  /// API ids arrive as JSON numbers (Java Long); tolerate String bodies too.
+  static String _idToString(Object? raw) {
+    if (raw is num) return raw.toInt().toString();
+    return raw?.toString() ?? '';
+  }
+}
+
 /// Summary of the most recent completed calibration session
 /// (backend `QualityLayersDto.LastSession`); null = never completed one.
 class CalibrationLastSession {

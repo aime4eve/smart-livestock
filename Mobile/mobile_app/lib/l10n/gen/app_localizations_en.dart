@@ -11367,6 +11367,99 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calibrationAnchorTitle => 'Confirm calibration anchor';
+
+  @override
+  String get calibrationLat => 'Latitude';
+
+  @override
+  String get calibrationLng => 'Longitude';
+
+  @override
+  String get calibrationAnchorLocating => 'Getting your phone\'s location…';
+
+  @override
+  String calibrationAnchorAccuracy(String accuracy) {
+    return 'Location ready · accuracy ≈ $accuracy m';
+  }
+
+  @override
+  String get calibrationAnchorPermDenied =>
+      'Location permission denied. Enable location in system settings and retry.';
+
+  @override
+  String get calibrationAnchorUnavailable =>
+      'Could not get a location fix. Try in an open area or turn on location services.';
+
+  @override
+  String get calibrationAnchorHint =>
+      'Park the device at its fixed spot, stand next to it, then confirm the anchor.';
+
+  @override
+  String get calibrationAnchorConfirmBtn =>
+      'Start calibrating from this position';
+
+  @override
+  String get calibrationPickDeviceTitle => 'Choose a device to calibrate';
+
+  @override
+  String calibrationSessionElapsedOnly(String elapsed) {
+    return 'Elapsed $elapsed';
+  }
+
+  @override
+  String calibrationCenterOutOfRange(String distance) {
+    return 'Frame cluster center is $distance from the anchor — outside the guard circle';
+  }
+
+  @override
+  String calibrationDurationHm(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String calibrationDurationH(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String calibrationDurationM(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get calibrationAbandonedTitle => 'Session voided';
+
+  @override
+  String get calibrationAbandonedLeftCircle =>
+      'The device left the 50 m guard circle around the anchor, so the session was voided automatically.';
+
+  @override
+  String get calibrationAbandonedTimeout =>
+      'The session exceeded 24 hours and was voided automatically.';
+
+  @override
+  String get calibrationAbandonedManual =>
+      'The session was abandoned manually.';
+
+  @override
+  String get calibrationAbandonedGeneric => 'The session was voided.';
+
+  @override
+  String get calibrationAbandonedBackBtn => 'Back to devices';
+
+  @override
+  String get calibrationAbortConfirmTitle => 'Abandon this calibration?';
+
+  @override
+  String calibrationAbortConfirmBody(int count) {
+    return 'The $count frames collected so far will be voided. Existing calibration results are not affected.';
+  }
+
+  @override
+  String get calibrationAbortConfirmBtn => 'Abandon calibration';
+
+  @override
   String get errorCalibrationSessionNotFinishable =>
       'This calibration session cannot be finished: it is not in progress, or the device has left the guard circle.';
 
