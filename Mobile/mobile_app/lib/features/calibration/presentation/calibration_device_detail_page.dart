@@ -23,6 +23,15 @@ class CalibrationDeviceDetailPage extends ConsumerWidget {
   const CalibrationDeviceDetailPage({super.key, required this.device});
 
   final DeviceItem device;
+  String _fieldLabel(AppLocalizations l10n) {
+    final eui = device.devEui;
+    final typeLabel = device.deviceTypeName ?? l10n.deviceTypeGps;
+    final tail =
+        eui == null || eui.length < 6 ? eui : eui.substring(eui.length - 6);
+    if (tail == null || tail.isEmpty) return device.name;
+    return '${device.name} · $typeLabel $tail';
+  }
+
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,7 +42,10 @@ class CalibrationDeviceDetailPage extends ConsumerWidget {
     return Scaffold(
       key: const Key('page-calibration-device-detail'),
       backgroundColor: AppColors.calibrationSurfaceAlt,
-      appBar: AppBar(title: Text(l10n.thresholdOverrideTitle(device.name))),
+      // Field-label discipline: same identity as the M1 row (code · type +
+      // EUI last-6) so on-site staff can match the collar tag from any page.
+      appBar: AppBar(
+          title: Text(l10n.thresholdOverrideTitle(_fieldLabel(l10n)))),
       body: asyncState.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(

@@ -95,7 +95,7 @@ void main() {
     addTearDown(container.dispose);
 
     // AppBar per the M4 prototype.
-    expect(find.text('预警误差调节 · DEV-1'), findsOneWidget);
+    expect(find.text('预警误差调节 · DEV-1 · GPS定位器 0fba16'), findsOneWidget);
 
     // Effective threshold card: display baseline + source badge + rails.
     expect(find.byKey(const Key('calibration-effective-threshold-card')),

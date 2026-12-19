@@ -154,7 +154,7 @@ void main() {
     expect(
         find.byKey(const Key('page-calibration-device-detail')),
         findsOneWidget);
-    expect(find.text('预警误差调节 · DEV-1'), findsOneWidget);
+    expect(find.text('预警误差调节 · DEV-1 · GPS定位器 0fba16'), findsOneWidget);
     expect(find.byKey(const Key('page-calibration-anchor')), findsNothing);
   });
 
