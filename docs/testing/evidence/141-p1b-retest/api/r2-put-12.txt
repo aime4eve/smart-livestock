@@ -1,0 +1,2 @@
+{"code":"OK","message":"success","requestId":"2524a4eb-e762-4dd2-a6ae-29cb76ce8c21","data":{"thresholdOverrideM":10.00,"overrideValid":true,"guardrailMinM":7.50,"guardrailMaxM":30.00,"eStaticM":15.00}}
+http=200
