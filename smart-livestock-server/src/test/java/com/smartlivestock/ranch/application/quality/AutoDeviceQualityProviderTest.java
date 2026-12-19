@@ -74,6 +74,16 @@ class AutoDeviceQualityProviderTest {
                 return quality;
             }).setThresholdOverrideM(overrideM);
         }
+
+        /** Targeted trust-start carrier mirrored like the override above. */
+        @Override
+        public void updateEffectiveSince(Long deviceId, Instant effectiveSince) {
+            rows.computeIfAbsent(deviceId, id -> {
+                DeviceGpsQuality quality = new DeviceGpsQuality();
+                quality.setDeviceId(id);
+                return quality;
+            }).setEffectiveSince(effectiveSince);
+        }
     }
 
     // ── #141: engine-uses switch (static default, user ruling 2026-12-18) ──

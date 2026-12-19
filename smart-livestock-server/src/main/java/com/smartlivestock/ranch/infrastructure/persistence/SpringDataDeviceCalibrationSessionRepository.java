@@ -16,9 +16,16 @@ import java.util.Optional;
 public interface SpringDataDeviceCalibrationSessionRepository
         extends JpaRepository<DeviceCalibrationSessionJpaEntity, Long> {
 
-    /** Most recent session of one device with the given status. */
-    Optional<DeviceCalibrationSessionJpaEntity> findTopByDeviceIdAndStatusOrderByEndedAtDesc(
-            Long deviceId, String status);
+    /**
+     * Most recent session of one device with the given status that is NOT
+     * invalidated (lifecycle spec §1.5, review S1): the exclusion lives in
+     * the query signature itself so the StaticErrorResolver priority-1
+     * source and the Task 3 binding check are same-source by construction —
+     * an invalidated newest session can no longer shadow an older valid one.
+     */
+    Optional<DeviceCalibrationSessionJpaEntity>
+            findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                    Long deviceId, String status);
 
     /** Most recent session by started_at (IN_PROGRESS rows carry no ended_at). */
     Optional<DeviceCalibrationSessionJpaEntity> findTopByDeviceIdAndStatusOrderByStartedAtDesc(

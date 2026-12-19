@@ -248,7 +248,7 @@ class HistoricalRestQualityProviderTest {
         session.setStatus("COMPLETED");
         session.setEndedAt(Instant.now().minus(Duration.ofDays(1)));
         session.setEP90M(BigDecimal.valueOf(8.5));
-        when(calibrationSessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+        when(calibrationSessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                 7L, "COMPLETED")).thenReturn(Optional.of(session));
 
         QualityEstimate estimate = provider(properties).estimate(7L);

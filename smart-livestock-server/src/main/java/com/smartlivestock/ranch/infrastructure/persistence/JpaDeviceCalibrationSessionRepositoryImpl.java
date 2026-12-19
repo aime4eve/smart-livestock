@@ -43,9 +43,12 @@ public class JpaDeviceCalibrationSessionRepositoryImpl implements DeviceCalibrat
     }
 
     @Override
-    public Optional<DeviceCalibrationSession> findTopByDeviceIdAndStatusOrderByEndedAtDesc(
-            Long deviceId, String status) {
-        return springDataRepo.findTopByDeviceIdAndStatusOrderByEndedAtDesc(deviceId, status)
+    public Optional<DeviceCalibrationSession>
+            findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                    Long deviceId, String status) {
+        return springDataRepo
+                .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                        deviceId, status)
                 .map(DeviceCalibrationSessionMapper::toDomain);
     }
 

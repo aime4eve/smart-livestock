@@ -76,7 +76,7 @@ class StaticErrorResolverTest {
     }
 
     private void givenSession(DeviceCalibrationSession session) {
-        when(sessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+        when(sessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                 DEVICE_ID, StaticErrorResolver.STATUS_COMPLETED))
                 .thenReturn(Optional.of(session));
     }

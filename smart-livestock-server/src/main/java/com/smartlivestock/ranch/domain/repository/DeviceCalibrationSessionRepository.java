@@ -19,12 +19,16 @@ public interface DeviceCalibrationSessionRepository {
 
     /**
      * Most recent session of one device with the given status, latest
-     * {@code ended_at} first. The StaticErrorResolver (Task 5) uses it with
-     * status=COMPLETED as its priority-1 source (ended_at within rolling
-     * 30 days).
+     * {@code ended_at} first, EXCLUDING invalidated sessions (lifecycle spec
+     * §1.5, review S1: the {@code invalidated_at IS NULL} condition lives in
+     * the repository query itself, so the StaticErrorResolver priority-1
+     * source and the binding check are same-source by construction — an
+     * invalidated session drops out of priority 1 immediately, falling the
+     * chain through to CALIBRATION_POINT / P6 / MODEL_DEFAULT).
      */
-    Optional<DeviceCalibrationSession> findTopByDeviceIdAndStatusOrderByEndedAtDesc(
-            Long deviceId, String status);
+    Optional<DeviceCalibrationSession>
+            findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                    Long deviceId, String status);
 
     /**
      * Most recent session of one device with the given status, latest

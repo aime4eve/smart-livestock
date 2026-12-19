@@ -77,9 +77,12 @@ public class StaticErrorResolver {
     public StaticEstimation resolve(Long deviceId,
                                     List<DeviceSignalPort.RestFrame> restFrames) {
         // 1. CALIBRATION_SESSION: explicit calibration beats passive estimates.
+        // The repository query itself excludes invalidated sessions (lifecycle
+        // spec §1.5, S1) — an invalidated newest session falls through here
+        // without any resolver-side filtering.
         Optional<DeviceCalibrationSession> session = deviceId == null
                 ? Optional.empty()
-                : sessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+                : sessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                         deviceId, STATUS_COMPLETED);
         if (session.isPresent() && isFresh(session.get())
                 && session.get().getEP90M() != null) {

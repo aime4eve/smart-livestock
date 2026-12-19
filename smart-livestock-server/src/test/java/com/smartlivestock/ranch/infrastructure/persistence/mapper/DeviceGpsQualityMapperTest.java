@@ -5,6 +5,7 @@ import com.smartlivestock.ranch.infrastructure.persistence.entity.DeviceGpsQuali
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -94,5 +95,40 @@ class DeviceGpsQualityMapperTest {
 
         DeviceGpsQuality read = DeviceGpsQualityMapper.toDomain(inserted);
         assertThat(read.getThresholdOverrideM()).isEqualByComparingTo("10");
+    }
+
+    /**
+     * Lifecycle spec §2.1 (Task 2, M3, review ISS-02): effective_since is
+     * written only through the targeted repository query. The update
+     * direction (full-row save path of recompute / confidence downgrade —
+     * fed with domain objects that carry no effectiveSince) must never
+     * clobber it, or every nightly 03:20 recompute would reset the trust
+     * start to NULL and hollow out the hard cut. Insert and read directions
+     * carry the value — same invariant shape as threshold_override_m above.
+     */
+    @Test
+    void updateEntityNeverTouchesEffectiveSinceButInsertAndReadCarryIt() {
+        Instant trustStart = Instant.parse("2026-12-20T03:00:00Z");
+
+        // Update direction: a recompute-shaped object (no effectiveSince)
+        // saved over a row that has one — the value must survive untouched.
+        DeviceGpsQuality quality = new DeviceGpsQuality();
+        quality.setDeviceId(1L);
+        quality.setConfidence("UNCALIBRATED");
+        quality.setSource("DEFAULT");
+
+        DeviceGpsQualityJpaEntity existing = new DeviceGpsQualityJpaEntity();
+        existing.setEffectiveSince(trustStart);
+        DeviceGpsQualityMapper.updateEntity(existing, quality);
+        assertThat(existing.getEffectiveSince()).isEqualTo(trustStart);
+
+        // Insert direction carries the value when the caller sets it.
+        quality.setEffectiveSince(trustStart.plusSeconds(60));
+        DeviceGpsQualityJpaEntity inserted = DeviceGpsQualityMapper.toJpaEntity(quality);
+        assertThat(inserted.getEffectiveSince()).isEqualTo(trustStart.plusSeconds(60));
+
+        // Read direction round-trips it (T8 needs the stored lower bound).
+        DeviceGpsQuality read = DeviceGpsQualityMapper.toDomain(inserted);
+        assertThat(read.getEffectiveSince()).isEqualTo(trustStart.plusSeconds(60));
     }
 }

@@ -46,6 +46,16 @@ public class DeviceGpsQualityJpaEntity {
     @Column(name = "threshold_override_m", precision = 8, scale = 2)
     private BigDecimal thresholdOverrideM;
 
+    /**
+     * Per-device trust start for every E source (lifecycle spec §2.1, M3).
+     * Nullable; NULL = not set, current behaviour. Deliberately written only
+     * through the targeted {@code updateEffectiveSince} query — full-row
+     * saves keep this column untouched so recomputes cannot clobber it
+     * (same write-protection contract as {@code threshold_override_m}).
+     */
+    @Column(name = "effective_since")
+    private Instant effectiveSince;
+
     @Column(name = "confidence", nullable = false, length = 20)
     private String confidence;
 
@@ -98,6 +108,11 @@ public class DeviceGpsQualityJpaEntity {
     public BigDecimal getThresholdOverrideM() { return thresholdOverrideM; }
     public void setThresholdOverrideM(BigDecimal thresholdOverrideM) {
         this.thresholdOverrideM = thresholdOverrideM;
+    }
+
+    public Instant getEffectiveSince() { return effectiveSince; }
+    public void setEffectiveSince(Instant effectiveSince) {
+        this.effectiveSince = effectiveSince;
     }
 
     public String getConfidence() { return confidence; }
