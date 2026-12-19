@@ -2,8 +2,9 @@ package com.smartlivestock.ranch.application.quality;
 
 import com.smartlivestock.ranch.application.dto.CalibrationSessionDto;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
-import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
+import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import com.smartlivestock.shared.common.ApiException;
@@ -31,6 +32,9 @@ import static org.mockito.Mockito.when;
 /**
  * Issue #141 Task 7: calibration session lifecycle — create gate, lazy TTL /
  * left-anchor rulings, finish completeness and the synchronous recompute.
+ * Lifecycle plan 2026-12-19 Task 4 extends the create gate: unbound ACTIVE
+ * devices may calibrate (OQ1 option A) and cross-tenant devices answer 404
+ * (review ISS-08).
  */
 @ExtendWith(MockitoExtension.class)
 class CalibrationSessionServiceTest {
@@ -38,6 +42,7 @@ class CalibrationSessionServiceTest {
     private static final Long SESSION_ID = 99L;
     private static final Long DEVICE_ID = 7L;
     private static final Long FARM_ID = 5L;
+    private static final Long TENANT_ID = 42L;
     /** Anchor: (30.0, 120.0). 0.0002 deg lat ≈ 22 m; 0.0005 deg ≈ 56 m. */
     private static final double ANCHOR_LAT = 30.0;
     private static final double ANCHOR_LNG = 120.0;
@@ -48,15 +53,16 @@ class CalibrationSessionServiceTest {
     private IoTQueryPort iotQueryPort;
     @Mock
     private DeviceGpsQualityRecomputeService recomputeService;
+    @Mock
+    private IdentityQueryPort identityQueryPort;
 
     // ── create ────────────────────────────────────────────────────────────
 
     @Test
     void create_happyPath_persistsInProgressRancherSession() {
+        stubTenantAffinity(TENANT_ID);
         when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
                 .thenReturn(Optional.of("ACTIVE"));
-        when(iotQueryPort.findActiveInstallation(DEVICE_ID))
-                .thenReturn(Optional.of(new InstallationInfo(1L, DEVICE_ID, 3L)));
         when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
                 DEVICE_ID, "IN_PROGRESS")).thenReturn(Optional.empty());
         when(sessionRepository.save(any())).thenAnswer(inv -> {
@@ -77,8 +83,37 @@ class CalibrationSessionServiceTest {
         verify(sessionRepository).save(any(DeviceCalibrationSession.class));
     }
 
+    /**
+     * Task 4 / OQ1 option A: an ACTIVE device without any installation is
+     * now the intended calibrate-before-bind flow — the session row carries
+     * the path farmId and the gate never consults the installation.
+     */
+    @Test
+    void create_unboundActiveDevice_allowedWithFarmIdFromPath() {
+        stubTenantAffinity(TENANT_ID);
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.of("ACTIVE"));
+        when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS")).thenReturn(Optional.empty());
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L);
+
+        assertThat(dto.farmId()).isEqualTo(FARM_ID);
+        org.mockito.ArgumentCaptor<DeviceCalibrationSession> captor =
+                org.mockito.ArgumentCaptor.forClass(DeviceCalibrationSession.class);
+        verify(sessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getFarmId()).isEqualTo(FARM_ID);
+        assertThat(captor.getValue().getDeviceId()).isEqualTo(DEVICE_ID);
+        // The release: the gate must not depend on an installation at all.
+        verify(iotQueryPort, never()).findActiveInstallation(any());
+    }
+
     @Test
     void create_deviceNotActive_rejectedWith409Code() {
+        stubTenantAffinity(TENANT_ID);
         when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
                 .thenReturn(Optional.of("DISABLED"));
 
@@ -92,26 +127,68 @@ class CalibrationSessionServiceTest {
         verify(sessionRepository, never()).save(any());
     }
 
+    /**
+     * Review ISS-08: a device of another tenant must not get a session row
+     * under this farm — 404 like requireDeviceInTenant, no existence leak.
+     */
     @Test
-    void create_deviceWithoutInstallation_rejected() {
+    void create_crossTenantDevice_rejectedWith404() {
+        stubForeignDevice();
         when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
                 .thenReturn(Optional.of("ACTIVE"));
-        when(iotQueryPort.findActiveInstallation(DEVICE_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service().create(
                 FARM_ID, DEVICE_ID,
                 BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L))
-                .isInstanceOf(ApiException.class)
-                .hasMessage("error.calibrationDeviceInvalid");
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+                    assertThat(ex.getMessage()).isEqualTo("error.deviceNotFound");
+                });
+        verify(sessionRepository, never()).save(any());
+    }
+
+    /**
+     * Gate ordering pin: the tenant gate fires BEFORE the ACTIVE gate, so a
+     * foreign device never reveals its lifecycle state (it answers the same
+     * 404 whether active or not).
+     */
+    @Test
+    void create_crossTenantDisabledDevice_answersSame404() {
+        stubForeignDevice();
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.of("DISABLED"));
+
+        assertThatThrownBy(() -> service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+                    assertThat(ex.getMessage()).isEqualTo("error.deviceNotFound");
+                });
+        verify(sessionRepository, never()).save(any());
+    }
+
+    /** Unknown device keeps the legacy DEVICE_NOT_ACTIVE answer. */
+    @Test
+    void create_unknownDevice_rejectedAsNotActive() {
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().create(
+                FARM_ID, DEVICE_ID,
+                BigDecimal.valueOf(ANCHOR_LAT), BigDecimal.valueOf(ANCHOR_LNG), 11L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.DEVICE_NOT_ACTIVE);
+                    assertThat(ex.getMessage()).isEqualTo("error.calibrationDeviceInvalid");
+                });
         verify(sessionRepository, never()).save(any());
     }
 
     @Test
     void create_duplicateInProgress_conflict() {
+        stubTenantAffinity(TENANT_ID);
         when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID))
                 .thenReturn(Optional.of("ACTIVE"));
-        when(iotQueryPort.findActiveInstallation(DEVICE_ID))
-                .thenReturn(Optional.of(new InstallationInfo(1L, DEVICE_ID, 3L)));
         when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
                 DEVICE_ID, "IN_PROGRESS"))
                 .thenReturn(Optional.of(session(Instant.now().minusSeconds(60))));
@@ -250,6 +327,35 @@ class CalibrationSessionServiceTest {
         verify(recomputeService, never()).recompute(any());
     }
 
+    /**
+     * Task 4 item 3: an unbound device's session finishes through the same
+     * carrier — the COMPLETED row is persisted with the clamped e_p90 and
+     * the synchronous recompute makes the resolver priority-1 value take
+     * effect (no installation dependency anywhere on the finish path).
+     */
+    @Test
+    void finish_unboundDevice_completesAndRecomputes() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+                .thenReturn(frames(21, 0.0002, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().finish(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("COMPLETED");
+        assertThat(dto.eP90M()).isEqualByComparingTo(BigDecimal.valueOf(5.00));
+        org.mockito.ArgumentCaptor<DeviceCalibrationSession> captor =
+                org.mockito.ArgumentCaptor.forClass(DeviceCalibrationSession.class);
+        verify(sessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo("COMPLETED");
+        assertThat(captor.getValue().getEP90M()).isEqualByComparingTo(BigDecimal.valueOf(5.00));
+        // The resolver carrier fires for the unbound device too.
+        verify(recomputeService).recompute(DEVICE_ID);
+        verify(iotQueryPort, never()).findActiveInstallation(any());
+    }
+
     @Test
     void finish_leftAnchorRadius_beforeFinish_conflict409() {
         Instant startedAt = Instant.now().minusSeconds(300);
@@ -325,7 +431,23 @@ class CalibrationSessionServiceTest {
 
     private CalibrationSessionService service() {
         return new CalibrationSessionService(
-                sessionRepository, iotQueryPort, new GpsQualityProperties(), recomputeService);
+                sessionRepository, iotQueryPort, new GpsQualityProperties(),
+                recomputeService, identityQueryPort);
+    }
+
+    /** Path farm belongs to {@code tenantId}; the device matches it. */
+    private void stubTenantAffinity(Long tenantId) {
+        when(iotQueryPort.findDeviceTenantId(DEVICE_ID)).thenReturn(Optional.of(tenantId));
+        when(identityQueryPort.findFarmById(FARM_ID)).thenReturn(Optional.of(
+                new FarmInfo(FARM_ID, tenantId, "Farm", null, null)));
+    }
+
+    /** Device of a different tenant than the path farm (review ISS-08). */
+    private void stubForeignDevice() {
+        when(iotQueryPort.findDeviceTenantId(DEVICE_ID))
+                .thenReturn(Optional.of(TENANT_ID + 1));
+        when(identityQueryPort.findFarmById(FARM_ID)).thenReturn(Optional.of(
+                new FarmInfo(FARM_ID, TENANT_ID, "Farm", null, null)));
     }
 
     /** IN_PROGRESS session anchored at (30, 120) belonging to the test farm. */

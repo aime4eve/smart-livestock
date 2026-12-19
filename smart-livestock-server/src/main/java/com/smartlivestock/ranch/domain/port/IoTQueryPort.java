@@ -124,6 +124,16 @@ public interface IoTQueryPort {
     Optional<String> findDeviceLifecycleStatus(Long deviceId);
 
     /**
+     * Owning tenant id of one device (lifecycle plan 2026-12-19 Task 4,
+     * review ISS-08): the session-side tenant-affinity check compares this
+     * against the path farm's tenant before a session row can be written
+     * under that farm. Empty when the device does not exist or carries no
+     * tenant — the caller must treat empty like a foreign device (404, no
+     * existence leak).
+     */
+    Optional<Long> findDeviceTenantId(Long deviceId);
+
+    /**
      * Raw gps_logs points of one device inside [from, to] — the calibration
      * session live statistics read the window directly instead of keeping a
      * per-frame session table (#141 Task 7, consumer untouched). Frames with

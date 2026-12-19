@@ -334,6 +334,16 @@ public class IoTQueryPortImpl implements IoTQueryPort {
     }
 
     @Override
+    public Optional<Long> findDeviceTenantId(Long deviceId) {
+        if (deviceId == null) {
+            return Optional.empty();
+        }
+        // Optional.map folds a null tenantId into an empty Optional — a
+        // tenant-less row is unprovable ownership, same as missing.
+        return deviceRepository.findById(deviceId).map(Device::getTenantId);
+    }
+
+    @Override
     public List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to) {
         if (deviceId == null || from == null || to == null) {
             return List.of();

@@ -2,7 +2,9 @@ package com.smartlivestock.ranch.application.quality;
 
 import com.smartlivestock.ranch.application.dto.CalibrationSessionDto;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import com.smartlivestock.shared.common.ApiException;
@@ -67,20 +69,27 @@ public class CalibrationSessionService {
     private final IoTQueryPort iotQueryPort;
     private final GpsQualityProperties properties;
     private final DeviceGpsQualityRecomputeService recomputeService;
+    private final IdentityQueryPort identityQueryPort;
 
     // ── API surface ───────────────────────────────────────────────────────
 
     /**
-     * Opens a session for one device. The device must be ACTIVE with an
-     * un-removed installation (a session on an uninstalled device would
-     * never see frames), and a device carries at most one IN_PROGRESS
-     * session at a time.
+     * Opens a session for one device. The device must be ACTIVE and belong
+     * to the path farm's tenant; an installation is <em>not</em> required
+     * any more — calibrating before binding is the intended flow since the
+     * lifecycle plan 2026-12-19 Task 4 (spec §1.2 OQ1 option A), and the
+     * session row carries the path farmId until a binding exists. A device
+     * carries at most one IN_PROGRESS session at a time. This service path
+     * is rancher-self-service only ({@code RANCHER_SESSION}); the admin
+     * writeback ({@code ADMIN_SESSION},
+     * {@code CalibrationWritebackAdapter}) never routes through here and
+     * keeps its own installation-based skip logic.
      */
     @Transactional
     public CalibrationSessionDto create(Long farmId, Long deviceId,
                                         BigDecimal anchorLat, BigDecimal anchorLng,
                                         Long createdBy) {
-        requireCalibratableDevice(deviceId);
+        requireCalibratableDevice(deviceId, farmId);
         sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
                         deviceId, STATUS_IN_PROGRESS)
                 .ifPresent(existing -> {
@@ -324,12 +333,42 @@ public class CalibrationSessionService {
         return session;
     }
 
-    /** Device must be ACTIVE and carry an un-removed installation (§5). */
-    private void requireCalibratableDevice(Long deviceId) {
+    /**
+     * Session create gate (lifecycle plan 2026-12-19 Task 4, spec §1.2).
+     * Order matters and is deliberately conservative:
+     * <ol>
+     *   <li>unknown device → the same DEVICE_NOT_ACTIVE answer as before
+     *       (no change to the legacy rejection path);</li>
+     *   <li>tenant affinity (review ISS-08, OQ12 minimal caliber): a device
+     *       that provably belongs to another tenant — or carries no tenant —
+     *       answers 404 {@code error.deviceNotFound} like
+     *       {@code AppResourceOwnershipGuard.requireDeviceInTenant} (no
+     *       existence/state leak). Checked BEFORE the ACTIVE gate so a
+     *       foreign device never reveals whether it is active;</li>
+     *   <li>own non-ACTIVE device → DEVICE_NOT_ACTIVE (unchanged);</li>
+     *   <li>no installation requirement: bind-before-calibrate is the
+     *       released flow (OQ1 option A — session {@code farm_id} carries
+     *       the path value; the binding gate never compares the session
+     *       farm against the binding farm). The old "active installation
+     *       required" rule survives only on the admin writeback path,
+     *       which does not route through this service.</li>
+     * </ol>
+     */
+    private void requireCalibratableDevice(Long deviceId, Long farmId) {
         String status = iotQueryPort.findDeviceLifecycleStatus(deviceId).orElse(null);
-        boolean active = "ACTIVE".equals(status)
-                && iotQueryPort.findActiveInstallation(deviceId).isPresent();
-        if (!active) {
+        if (status == null) {
+            throw new ApiException(ErrorCode.DEVICE_NOT_ACTIVE,
+                    "error.calibrationDeviceInvalid");
+        }
+        Long deviceTenantId = iotQueryPort.findDeviceTenantId(deviceId).orElse(null);
+        Long farmTenantId = identityQueryPort.findFarmById(farmId)
+                .map(FarmInfo::tenantId)
+                .orElse(null);
+        if (deviceTenantId == null || !deviceTenantId.equals(farmTenantId)) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                    "error.deviceNotFound", new Object[]{deviceId});
+        }
+        if (!"ACTIVE".equals(status)) {
             throw new ApiException(ErrorCode.DEVICE_NOT_ACTIVE,
                     "error.calibrationDeviceInvalid");
         }
