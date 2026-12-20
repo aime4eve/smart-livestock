@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -46,6 +47,11 @@ class HistoricalRestQualityProviderTest {
     @Mock
     private ReportedAccuracyStaticSource reportedAccuracySource;
 
+    /** Plan Task 11: GNSS-link tiering; the Mockito default verdict is
+     * false (LEGACY) — every pre-Task-11 test keeps the unfiltered query. */
+    @Mock
+    private GnssLinkTierService gnssLinkTierService;
+
     private HistoricalRestQualityProvider provider() {
         return provider(new GpsQualityProperties());
     }
@@ -58,12 +64,13 @@ class HistoricalRestQualityProviderTest {
     private HistoricalRestQualityProvider provider(GpsQualityProperties properties) {
         StaticErrorResolver resolver = new StaticErrorResolver(
                 calibrationSessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository),
+                new CalibrationPointStaticSource(
+                        deviceSignalPort, properties, qualityRepository, gnssLinkTierService),
                 reportedAccuracySource,
                 properties,
                 new CalibrationProperties());
         return new HistoricalRestQualityProvider(
-                deviceSignalPort, resolver, qualityRepository, properties);
+                deviceSignalPort, resolver, qualityRepository, properties, gnssLinkTierService);
     }
 
     @Test
@@ -1036,6 +1043,87 @@ class HistoricalRestQualityProviderTest {
         }
         frames.addAll(stationaryFramesAt(anchor - 3, 6, 100));
         return frames;
+    }
+
+    // ── Task 11 · GNSS-only window filter (lifecycle spec §2.4) ──────────
+
+    /**
+     * 验收 8①: a GNSS-tier device (≥1 hdop frame in the observation window)
+     * queries through the hdop presence gate — the mixed-quality frame set
+     * (511@1264f9 pattern: hdop frames P50 3 m vs hdop-less frames P50
+     * 33–73 m) is replaced by the gate's hdop-only frame set, and the
+     * unfiltered query is never issued.
+     */
+    @Test
+    void gnssTierDeviceQueriesThroughTheHdopPresenceGate() {
+        // The gate's answer: ONLY hdop-bearing frames (tight 3 m-class cluster).
+        List<DeviceSignalPort.RestFrame> hdopFrames = stationaryFrames(6, 0, 100);
+        when(gnssLinkTierService.filterAppliesOverTelemetry(eq(7L), any(), any()))
+                .thenReturn(true);
+        when(deviceSignalPort.findRestFramesGnssOnly(eq(7L), any(), any(), any()))
+                .thenReturn(hdopFrames);
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(6);
+        verify(deviceSignalPort).findRestFramesGnssOnly(eq(7L), any(), any(), any());
+        verify(deviceSignalPort, never()).findRestFrames(eq(7L), any(), any(), any());
+    }
+
+    /**
+     * 验收 8②: a LEGACY device (0 hdop frames in the window — old firmware
+     * or a regressed link) keeps the unfiltered query and the estimate chain
+     * runs untouched — degradation never interrupts calibration.
+     */
+    @Test
+    void legacyDeviceKeepsTheUnfilteredQueryAndTheChainIntact() {
+        // Mockito default verdict: false (LEGACY). Full fixture: hdop-less
+        // frames only — exactly what a GNSS-tier query would have stripped.
+        List<DeviceSignalPort.RestFrame> legacyFrames = stationaryFrames(6, 0, 100);
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(legacyFrames);
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(6);
+        verify(deviceSignalPort).findRestFrames(eq(7L), any(), any(), any());
+        verify(deviceSignalPort, never()).findRestFramesGnssOnly(eq(7L), any(), any(), any());
+    }
+
+    /**
+     * ISS-06 observation window: the tier is judged over the SAME window the
+     * query runs on — the trust-start hard cut moves both bounds together.
+     */
+    @Test
+    void tierObservationWindowFollowsTheEstimationWindow() {
+        Instant trustStart = Instant.parse("2026-12-20T03:00:00Z");
+        when(qualityRepository.findById(7L)).thenReturn(Optional.of(
+                qualityRowWithEffectiveSince(trustStart)));
+        when(gnssLinkTierService.filterAppliesOverTelemetry(eq(7L), any(), any()))
+                .thenReturn(false);
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFrames(6, 0, 100));
+
+        provider().estimate(7L);
+
+        ArgumentCaptor<Instant> tierFrom = ArgumentCaptor.forClass(Instant.class);
+        ArgumentCaptor<Instant> tierTo = ArgumentCaptor.forClass(Instant.class);
+        verify(gnssLinkTierService).filterAppliesOverTelemetry(
+                eq(7L), tierFrom.capture(), tierTo.capture());
+        // Window = [max(now − 30d, trust start), now): the trust start is
+        // fresher than the calendar bound here, so it IS the lower bound.
+        assertThat(tierFrom.getValue()).isEqualTo(trustStart);
+        assertThat(tierTo.getValue()).isCloseTo(Instant.now(), within(10, ChronoUnit.SECONDS));
+    }
+
+    /** Quality row carrying only the Task-8 trust start (all else null). */
+    private static DeviceGpsQuality qualityRowWithEffectiveSince(Instant effectiveSince) {
+        DeviceGpsQuality row = new DeviceGpsQuality();
+        row.setDeviceId(7L);
+        row.setEffectiveSince(effectiveSince);
+        return row;
     }
 
     /** Six tight frames inside the 2 h bucket with the given index. */

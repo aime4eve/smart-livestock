@@ -62,6 +62,10 @@ class CalibrationWritebackAdapterTest {
     private DeviceCalibrationSessionRepository sessionRepository;
     @Mock
     private DeviceGpsQualityRecomputeService recomputeService;
+    /** Plan Task 11: GNSS tiering; Mockito default false = LEGACY — the
+     *  unfiltered writeback window every pre-Task-11 test asserts. */
+    @Mock
+    private com.smartlivestock.ranch.application.quality.GnssLinkTierService gnssLinkTierService;
 
     private CalibrationWritebackAdapter adapter;
 
@@ -69,7 +73,7 @@ class CalibrationWritebackAdapterTest {
     void setUp() {
         adapter = new CalibrationWritebackAdapter(gpsLogRepository,
                 installationRepository, livestockRepository, sessionRepository,
-                recomputeService, new GpsQualityProperties());
+                recomputeService, new GpsQualityProperties(), gnssLinkTierService);
     }
 
     // ── helpers ───────────────────────────────────────────────────────────
@@ -80,6 +84,13 @@ class CalibrationWritebackAdapterTest {
                 RTK_LAT + distanceMeters / METERS_PER_DEG_LAT);
         return new GpsLog(DEVICE_ID, lat, BigDecimal.valueOf(RTK_LNG),
                 null, Instant.parse("2026-12-18T02:30:00Z"));
+    }
+
+    /** Same placement, but carrying hdop (a new-link / GNSS-tier frame). */
+    private static GpsLog gnssFrameAt(double distanceMeters) {
+        GpsLog frame = frameAt(distanceMeters);
+        frame.setHdop(new BigDecimal("0.9"));
+        return frame;
     }
 
     private static List<GpsLog> framesAt(double distanceMeters, int count) {
@@ -166,6 +177,67 @@ class CalibrationWritebackAdapterTest {
                     BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
                     STARTED_AT, ENDED_AT);
 
+            assertThat(savedSession().getEP90M())
+                    .isEqualByComparingTo(BigDecimal.valueOf(12.00));
+        }
+    }
+
+    // ── Task 11 · GNSS-only writeback window (lifecycle spec §2.4) ────────
+
+    @Nested
+    class GnssOnlyWindow {
+
+        /**
+         * A GNSS-tier device's check window keeps hdop-bearing frames only —
+         * hdop-less old-link frames are dropped BEFORE the near-point count,
+         * so they can neither inflate the frame count nor the spread. The
+         * tier is judged over the check window itself; no effective_since
+         * bound applies (spec §2.6: the session window is its own evidence).
+         */
+        @Test
+        void gnssTierDeviceWritesBackHdopFramesOnly() {
+            givenFarmResolvable();
+            when(gnssLinkTierService.filterAppliesOverGpsLogs(
+                    eq(DEVICE_ID), eq(STARTED_AT), eq(ENDED_AT))).thenReturn(true);
+            // 21 GNSS frames at 10 m pass; 10 hdop-less frames at 10 m are
+            // dropped — frameCount proves the gate ran (31 unfiltered).
+            List<GpsLog> frames = new ArrayList<>(framesAt(10.0, 10));
+            frames.addAll(framesAt(10.0, 21).stream()
+                    .map(f -> gnssFrameAt(10.0))
+                    .toList());
+            when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
+                    DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(frames);
+            when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            adapter.writeAdminStaticSession(DEVICE_ID,
+                    BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
+                    STARTED_AT, ENDED_AT);
+
+            DeviceCalibrationSession session = savedSession();
+            assertThat(session.getFrameCount()).isEqualTo(21);
+            assertThat(session.getEP90M()).isEqualByComparingTo(BigDecimal.valueOf(10.00));
+            verify(recomputeService).recompute(DEVICE_ID);
+        }
+
+        /** A LEGACY device (0 hdop frames in the check window — old firmware)
+         * keeps every frame: the admin writeback is byte-for-byte intact. */
+        @Test
+        void legacyDeviceWritesBackEveryWindowFrame() {
+            givenFarmResolvable();
+            // Mockito default tier verdict: false (LEGACY). Mixed frame set
+            // with none carrying hdop — exactly the old-firmware shape.
+            List<GpsLog> frames = framesAt(10.0, 21);
+            frames.addAll(framesAt(12.0, 9));
+            when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
+                    DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(frames);
+            when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            adapter.writeAdminStaticSession(DEVICE_ID,
+                    BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
+                    STARTED_AT, ENDED_AT);
+
+            assertThat(savedSession().getFrameCount()).isEqualTo(30);
+            // Nearest-rank P90 of [10×21, 12×9]: rank = ceil(0.9·30) = 27 → 12.
             assertThat(savedSession().getEP90M())
                     .isEqualByComparingTo(BigDecimal.valueOf(12.00));
         }

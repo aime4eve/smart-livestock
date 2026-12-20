@@ -152,4 +152,18 @@ public interface IoTQueryPort {
      * null coordinates are returned as-is; the caller filters them.
      */
     List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to);
+
+    /**
+     * GNSS-only overload (lifecycle spec §2.4, plan Task 11): when
+     * {@code gnssOnlyFrames} is true, frames without hdop are dropped at
+     * this ACL boundary so a GNSS-tier device's session statistics cannot
+     * mix old-link fixes (P50 33–73 m) into its GNSS-quality cluster (P50
+     * 3 m). Presence gate only — no numeric HDOP cut. The caller derives
+     * the flag from the session-window tier verdict
+     * ({@code GnssLinkTierService}); LEGACY sessions and the switch-off
+     * state pass false and get the unfiltered read, which keeps old-firmware
+     * calibration byte-for-byte intact.
+     */
+    List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to,
+                                          boolean gnssOnlyFrames);
 }

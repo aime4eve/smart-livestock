@@ -41,9 +41,13 @@ class CalibrationPointStaticSourceTest {
     private DeviceSignalPort deviceSignalPort;
     @Mock
     private DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 11: Mockito default false = LEGACY = unfiltered queries. */
+    @Mock
+    private GnssLinkTierService gnssLinkTierService;
 
     private CalibrationPointStaticSource source(GpsQualityProperties properties) {
-        return new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository);
+        return new CalibrationPointStaticSource(
+                deviceSignalPort, properties, qualityRepository, gnssLinkTierService);
     }
 
     /** One RTK point and a lowered near-frame threshold. */

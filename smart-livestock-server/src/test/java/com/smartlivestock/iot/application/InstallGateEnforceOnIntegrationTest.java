@@ -176,6 +176,10 @@ class InstallGateEnforceOnIntegrationTest {
     private IoTQueryPort iotQueryPort;
     @MockBean
     private IdentityQueryPort identityQueryPort;
+    // Plan Task 11: GNSS tiering — mocked to the LEGACY verdict (false) so
+    // the real session service keeps its unfiltered liveStats read here.
+    @MockBean
+    private com.smartlivestock.ranch.application.quality.GnssLinkTierService gnssLinkTierService;
     // The chain proves the gate + adapter + session interplay; recomputing E
     // is Task 8+ territory and would drag half the quality pipeline in.
     @MockBean
@@ -414,7 +418,7 @@ class InstallGateEnforceOnIntegrationTest {
             frames.add(new TrackDraftPoint(ANCHOR_LAT, ANCHOR_LNG, 1.5,
                     Instant.now().minusSeconds(600 - i * 10L)));
         }
-        when(iotQueryPort.findTrackPoints(eq(deviceId), any(Instant.class), any(Instant.class)))
+        when(iotQueryPort.findTrackPoints(eq(deviceId), any(Instant.class), any(Instant.class), eq(false)))
                 .thenReturn(frames);
         when(iotQueryPort.findDeviceLifecycleStatus(deviceId)).thenReturn(Optional.of("ACTIVE"));
         when(iotQueryPort.findDeviceTenantId(deviceId)).thenReturn(Optional.of(TENANT_ID));

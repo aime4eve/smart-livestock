@@ -275,9 +275,11 @@ class CalibrationLifecycleAdminIntegrationTest {
         GpsQualityProperties properties = new GpsQualityProperties();
         when(deviceSignalPort.findRestFrames(any(), any(), any(), any())).thenReturn(List.of());
         return new StaticErrorResolver(sessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository),
+                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository,
+                        // Tier verdict false (LEGACY) — filter never fires here.
+                        org.mockito.Mockito.mock(GnssLinkTierService.class)),
                 // P6 is off by default → the resolver never reaches its repo.
-                new ReportedAccuracyStaticSource(null, qualityRepository),
+                new ReportedAccuracyStaticSource(null, qualityRepository, null),
                 properties, new CalibrationProperties());
     }
 

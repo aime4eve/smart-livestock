@@ -45,6 +45,9 @@ class StaticErrorResolverTest {
      * the pre-Task-8 calendar-window behaviour (Mockito default empty). */
     @Mock
     private DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 11: GNSS tiering; Mockito default false = LEGACY. */
+    @Mock
+    private GnssLinkTierService gnssLinkTierService;
 
     // ── helpers ──────────────────────────────────────────────────────────
 
@@ -61,7 +64,8 @@ class StaticErrorResolverTest {
                                          ReportedAccuracyStaticSource p6,
                                          CalibrationProperties calibrationProperties) {
         return new StaticErrorResolver(sessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository),
+                new CalibrationPointStaticSource(
+                        deviceSignalPort, properties, qualityRepository, gnssLinkTierService),
                 p6, properties, calibrationProperties);
     }
 
@@ -143,7 +147,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(60);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("CALIBRATION_SESSION");
@@ -172,7 +176,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(60);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("CALIBRATION_POINT");
@@ -233,7 +237,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(49);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("MODEL_DEFAULT");
@@ -249,7 +253,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -264,7 +268,7 @@ class StaticErrorResolverTest {
         givenAccuracyValue(3.0, 50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -279,7 +283,7 @@ class StaticErrorResolverTest {
         givenAccuracyValue(80.0, 50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");

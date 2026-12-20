@@ -355,10 +355,23 @@ public class IoTQueryPortImpl implements IoTQueryPort {
 
     @Override
     public List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to) {
+        // Legacy shape: no GNSS gate — byte-for-byte the pre-Task-11 read.
+        return findTrackPoints(deviceId, from, to, false);
+    }
+
+    @Override
+    public List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to,
+                                                 boolean gnssOnlyFrames) {
         if (deviceId == null || from == null || to == null) {
             return List.of();
         }
+        // Lifecycle spec §2.4 (plan Task 11): hdop presence gate applied at
+        // this ACL boundary — GNSS-tier devices keep new-link frames only,
+        // LEGACY devices (gnssOnlyFrames=false) stay unfiltered. The frame
+        // windows are small (session-scoped), so the in-memory presence cut
+        // keeps the underlying gps_logs query itself untouched.
         return gpsLogRepository.findByDeviceIdAndRecordedAtBetween(deviceId, from, to).stream()
+                .filter(log -> !gnssOnlyFrames || log.getHdop() != null)
                 .map(IoTQueryPortImpl::toTrackDraftPoint)
                 .toList();
     }

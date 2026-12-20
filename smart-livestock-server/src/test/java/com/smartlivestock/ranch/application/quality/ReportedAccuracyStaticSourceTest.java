@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,9 +40,13 @@ class ReportedAccuracyStaticSourceTest {
     private GpsLogRepository gpsLogRepository;
     @Mock
     private DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 11: Mockito default false = LEGACY = unfiltered query. */
+    @Mock
+    private GnssLinkTierService gnssLinkTierService;
 
     private ReportedAccuracyStaticSource source() {
-        return new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository);
+        return new ReportedAccuracyStaticSource(
+                gpsLogRepository, qualityRepository, gnssLinkTierService);
     }
 
     private void givenAccuracies(int count) {
@@ -109,5 +114,63 @@ class ReportedAccuracyStaticSourceTest {
         quality.setDeviceId(DEVICE_ID);
         quality.setEffectiveSince(effectiveSince);
         return quality;
+    }
+
+    // ── Task 11 · GNSS-only accuracy sampling (lifecycle spec §2.4) ──────
+
+    /**
+     * A GNSS-tier device samples hdop-bearing accuracies only — the old-link
+     * frames' claimed values (15–37 m claimed, 89–184 m scattered,
+     * 512@0fb98e) never reach the P90, and the unfiltered read is not issued.
+     */
+    @Test
+    void gnssTierDeviceSamplesOnlyHdopBearingAccuracies() {
+        when(gnssLinkTierService.filterAppliesOverGpsLogs(eq(DEVICE_ID), any(), any()))
+                .thenReturn(true);
+        // 60 constant 42 m samples (≥ MIN_FRAMES; P90 raw 42 stays inside the
+        // clamp — the gate, not the percentile, is what this test pins).
+        when(gpsLogRepository.findAccuraciesByDeviceIdsGnssOnly(any(), any(), any()))
+                .thenReturn(java.util.Collections.nCopies(60, new BigDecimal("42")));
+
+        Optional<BigDecimal> estimate = source().estimate(DEVICE_ID);
+
+        assertThat(estimate).isPresent();
+        assertThat(estimate.get()).isEqualByComparingTo("42");
+        verify(gpsLogRepository).findAccuraciesByDeviceIdsGnssOnly(
+                eq(List.of(DEVICE_ID)), any(), any());
+        verify(gpsLogRepository, never()).findAccuraciesByDeviceIds(any(), any(), any());
+    }
+
+    /** LEGACY device (0 hdop frames in the sample window): the original
+     * unfiltered read stands — the P6 chain never breaks on old firmware. */
+    @Test
+    void legacyDeviceKeepsTheUnfilteredAccuracySample() {
+        givenAccuracies(50);
+
+        Optional<BigDecimal> estimate = source().estimate(DEVICE_ID);
+
+        assertThat(estimate).isPresent();
+        verify(gpsLogRepository).findAccuraciesByDeviceIds(
+                eq(List.of(DEVICE_ID)), any(), any());
+        verify(gpsLogRepository, never())
+                .findAccuraciesByDeviceIdsGnssOnly(any(), any(), any());
+    }
+
+    /** The tier observation window is the sample window itself (7d ∩ trust). */
+    @Test
+    void tierObservationWindowIsTheSampleWindow() {
+        Instant trustStart = Instant.now().minusSeconds(1800);
+        when(qualityRepository.findById(DEVICE_ID)).thenReturn(Optional.of(row(trustStart)));
+        when(gnssLinkTierService.filterAppliesOverGpsLogs(eq(DEVICE_ID), any(), any()))
+                .thenReturn(true);
+        when(gpsLogRepository.findAccuraciesByDeviceIdsGnssOnly(any(), any(), any()))
+                .thenReturn(List.of());
+
+        source().estimate(DEVICE_ID);
+
+        ArgumentCaptor<Instant> from = ArgumentCaptor.forClass(Instant.class);
+        verify(gnssLinkTierService).filterAppliesOverGpsLogs(
+                eq(DEVICE_ID), from.capture(), any());
+        assertThat(from.getValue()).isEqualTo(trustStart);
     }
 }

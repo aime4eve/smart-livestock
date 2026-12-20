@@ -55,6 +55,7 @@ import static org.mockito.Mockito.when;
         StaticErrorResolver.class,
         CalibrationPointStaticSource.class,
         ReportedAccuracyStaticSource.class,
+        GnssLinkTierService.class,
         CalibrationLifecycleAdminService.class,
         JpaDeviceGpsQualityRepositoryImpl.class,
         JpaDeviceCalibrationSessionRepositoryImpl.class,

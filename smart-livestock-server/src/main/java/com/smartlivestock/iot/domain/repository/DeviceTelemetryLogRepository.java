@@ -21,6 +21,22 @@ public interface DeviceTelemetryLogRepository {
     List<DeviceTelemetryLog> findRestFrames(Long deviceId, Instant from, Instant to,
                                             java.math.BigDecimal maxMotion);
 
+    /**
+     * GNSS-only flavor of {@link #findRestFrames} (lifecycle spec §2.4, plan
+     * Task 11): additionally requires hdop presence — consumed only for
+     * GNSS-tier devices while {@code gnss-only-filter} is on; LEGACY devices
+     * and the switch-off state keep the unfiltered query.
+     */
+    List<DeviceTelemetryLog> findRestFramesGnssOnly(Long deviceId, Instant from, Instant to,
+                                                    java.math.BigDecimal maxMotion);
+
+    /**
+     * Frames with hdop present inside {@code [from, to)} — the positive
+     * GNSS-link evidence count behind the device-tier verdict (lifecycle
+     * spec §2.4, plan Task 11). Presence only, no numeric HDOP gate.
+     */
+    long countHdopFrames(Long deviceId, Instant from, Instant to);
+
     /** Find the most recent telemetry log for a device (used for stepNumber delta calculation). */
     Optional<DeviceTelemetryLog> findLatestByDeviceId(Long deviceId);
 

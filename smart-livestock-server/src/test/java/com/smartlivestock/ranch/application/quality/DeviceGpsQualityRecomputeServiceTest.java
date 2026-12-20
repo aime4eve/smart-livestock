@@ -35,6 +35,9 @@ class DeviceGpsQualityRecomputeServiceTest {
     @Mock private StaticErrorResolver staticResolver;
     @Mock private DeviceCalibrationSessionRepository calibrationSessionRepository;
     @Mock private ReportedAccuracyStaticSource reportedAccuracySource;
+    /** Plan Task 11: GNSS tiering; Mockito default false = LEGACY = the
+     *  unfiltered queries every pre-Task-11 assertion was frozen on. */
+    @Mock private GnssLinkTierService gnssLinkTierService;
 
     private DeviceGpsQualityRecomputeService service() {
         return service(new GpsQualityProperties());
@@ -49,12 +52,13 @@ class DeviceGpsQualityRecomputeServiceTest {
     private DeviceGpsQualityRecomputeService realChainService(GpsQualityProperties properties) {
         StaticErrorResolver resolver = new StaticErrorResolver(
                 calibrationSessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository),
+                new CalibrationPointStaticSource(
+                        deviceSignalPort, properties, qualityRepository, gnssLinkTierService),
                 reportedAccuracySource,
                 properties,
                 new CalibrationProperties());
         HistoricalRestQualityProvider provider = new HistoricalRestQualityProvider(
-                deviceSignalPort, resolver, qualityRepository, properties);
+                deviceSignalPort, resolver, qualityRepository, properties, gnssLinkTierService);
         return new DeviceGpsQualityRecomputeService(deviceSignalPort, provider,
                 defaultProvider, qualityRepository, resolver, properties);
     }

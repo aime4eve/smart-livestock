@@ -70,6 +70,9 @@ public class CalibrationSessionService {
     private final GpsQualityProperties properties;
     private final DeviceGpsQualityRecomputeService recomputeService;
     private final IdentityQueryPort identityQueryPort;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — session window observation. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     // ── API surface ───────────────────────────────────────────────────────
 
@@ -242,10 +245,20 @@ public class CalibrationSessionService {
      * {@value #COLLECT_RADIUS_M} m of the anchor, their component-wise
      * median (the basis) and the nearest-rank P90 of the frame-to-basis
      * distances. Null-coordinate frames never join the cluster.
+     *
+     * <p>Lifecycle spec §2.4 (plan Task 11): the GNSS-only filter applies
+     * ONLY to GNSS-tier devices — tiered over the session window itself
+     * ([started_at, now], review ISS-06) with NO effective_since bound (the
+     * session is its own trust evidence, spec §2.6 note). A LEGACY device
+     * (old firmware: zero hdop frames in the window) passes
+     * {@code gnssOnlyFrames=false} and calibrates byte-for-byte as before —
+     * the session chain never depends on hdop being present.</p>
      */
     private CalibrationSessionDto.Stats liveStats(DeviceCalibrationSession session, Instant now) {
-        List<TrackDraftPoint> frames = iotQueryPort.findTrackPoints(
+        boolean gnssOnlyFrames = gnssLinkTierService.filterAppliesOverGpsLogs(
                 session.getDeviceId(), session.getStartedAt(), now);
+        List<TrackDraftPoint> frames = iotQueryPort.findTrackPoints(
+                session.getDeviceId(), session.getStartedAt(), now, gnssOnlyFrames);
         double anchorLat = session.getAnchorLat().doubleValue();
         double anchorLng = session.getAnchorLng().doubleValue();
         List<TrackDraftPoint> collected = new ArrayList<>(frames.size());

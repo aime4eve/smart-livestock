@@ -23,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,6 +56,10 @@ class CalibrationSessionServiceTest {
     private DeviceGpsQualityRecomputeService recomputeService;
     @Mock
     private IdentityQueryPort identityQueryPort;
+    /** Plan Task 11: GNSS tiering; Mockito default false = LEGACY session —
+     *  the unfiltered liveStats read every pre-Task-11 test asserts. */
+    @Mock
+    private GnssLinkTierService gnssLinkTierService;
 
     // ── create ────────────────────────────────────────────────────────────
 
@@ -210,7 +215,7 @@ class CalibrationSessionServiceTest {
         Instant startedAt = Instant.now().minusSeconds(300);
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0002, 0.0, startedAt));
 
         CalibrationSessionDto dto = service().getDetail(FARM_ID, SESSION_ID);
@@ -231,7 +236,7 @@ class CalibrationSessionServiceTest {
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
         // 0.0005 deg ≈ 56 m: collected (≤ 100 m) but median beyond the 50 m gauge.
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0005, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -259,7 +264,7 @@ class CalibrationSessionServiceTest {
 
         assertThat(dto.status()).isEqualTo("ABANDONED");
         assertThat(dto.abortReason()).isEqualTo("SESSION_TIMEOUT");
-        verify(iotQueryPort, never()).findTrackPoints(any(), any(), any());
+        verify(iotQueryPort, never()).findTrackPoints(any(), any(), any(), anyBoolean());
         verify(sessionRepository).save(any(DeviceCalibrationSession.class));
     }
 
@@ -288,7 +293,7 @@ class CalibrationSessionServiceTest {
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
         // Identical frames: raw spread 0 → clamped to the 5 m floor.
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0002, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -314,7 +319,7 @@ class CalibrationSessionServiceTest {
         Instant startedAt = Instant.now().minusSeconds(300);
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(19, 0.0002, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -338,7 +343,7 @@ class CalibrationSessionServiceTest {
         Instant startedAt = Instant.now().minusSeconds(300);
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0002, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -361,7 +366,7 @@ class CalibrationSessionServiceTest {
         Instant startedAt = Instant.now().minusSeconds(300);
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0005, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -394,6 +399,61 @@ class CalibrationSessionServiceTest {
         verify(sessionRepository, never()).save(any());
     }
 
+    // ── Task 11 · GNSS-only liveStats gating (lifecycle spec §2.4) ────────
+
+    /**
+     * A GNSS-tier session (≥1 hdop frame inside the session window, ISS-06)
+     * reads its live statistics through the presence gate — the flag rides
+     * on the port call so hdop-less old-link frames cannot join the cluster.
+     * No effective_since bound is consulted anywhere (spec §2.6: the session
+     * window is its own trust evidence).
+     */
+    @Test
+    void gnssTierSessionReadsLiveStatsThroughTheHdopGate() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(gnssLinkTierService.filterAppliesOverGpsLogs(
+                eq(DEVICE_ID), eq(startedAt), any())).thenReturn(true);
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(true)))
+                .thenReturn(frames(21, 0.0002, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().finish(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("COMPLETED");
+        assertThat(dto.frameCount()).isEqualTo(21);
+        verify(iotQueryPort).findTrackPoints(eq(DEVICE_ID), any(), any(), eq(true));
+        verify(iotQueryPort, never()).findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false));
+    }
+
+    /**
+     * 验收 8②（老固件会话豁免）: a LEGACY session — zero hdop frames in the
+     * window, old firmware — passes {@code gnssOnlyFrames=false} and the
+     * whole finish chain (cluster, clamp, synchronous recompute) runs
+     * byte-for-byte as before. Calibration never depends on hdop.
+     */
+    @Test
+    void legacyFirmwareSessionCalibratesUninterruptedWithoutHdop() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        // Mockito default tier verdict: false (LEGACY). The unfiltered
+        // 4-arg read carries the hdop-less old-firmware frames.
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
+                .thenReturn(frames(21, 0.0002, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CalibrationSessionDto dto = service().finish(FARM_ID, SESSION_ID);
+
+        assertThat(dto.status()).isEqualTo("COMPLETED");
+        assertThat(dto.frameCount()).isEqualTo(21);
+        assertThat(dto.eP90M()).isEqualByComparingTo(BigDecimal.valueOf(5.00));
+        verify(iotQueryPort).findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false));
+        verify(iotQueryPort, never()).findTrackPoints(eq(DEVICE_ID), any(), any(), eq(true));
+        verify(recomputeService).recompute(DEVICE_ID);
+    }
+
     // ── abandon ───────────────────────────────────────────────────────────
 
     @Test
@@ -401,7 +461,7 @@ class CalibrationSessionServiceTest {
         Instant startedAt = Instant.now().minusSeconds(300);
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
-        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any()))
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0002, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -430,9 +490,13 @@ class CalibrationSessionServiceTest {
     // ── helpers ───────────────────────────────────────────────────────────
 
     private CalibrationSessionService service() {
+        return service(new GpsQualityProperties());
+    }
+
+    private CalibrationSessionService service(GpsQualityProperties properties) {
         return new CalibrationSessionService(
-                sessionRepository, iotQueryPort, new GpsQualityProperties(),
-                recomputeService, identityQueryPort);
+                sessionRepository, iotQueryPort, properties,
+                recomputeService, identityQueryPort, gnssLinkTierService);
     }
 
     /** Path farm belongs to {@code tenantId}; the device matches it. */

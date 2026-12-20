@@ -125,6 +125,20 @@ public class JpaGpsLogRepositoryImpl implements GpsLogRepository {
         return springDataRepo.findAccuraciesByDeviceIds(deviceIds, from, to);
     }
 
+    @Override
+    public List<BigDecimal> findAccuraciesByDeviceIdsGnssOnly(
+            List<Long> deviceIds, Instant from, Instant to) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return List.of();
+        }
+        return springDataRepo.findAccuraciesByDeviceIdsGnssOnly(deviceIds, from, to);
+    }
+
+    @Override
+    public long countHdopFrames(Long deviceId, Instant from, Instant to) {
+        return springDataRepo.countHdopFrames(deviceId, from, to);
+    }
+
     private static BigDecimal toBigDecimal(Object o) {
         if (o == null) return null;
         if (o instanceof BigDecimal bd) return bd;

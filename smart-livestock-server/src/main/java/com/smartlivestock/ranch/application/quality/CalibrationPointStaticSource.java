@@ -43,6 +43,9 @@ class CalibrationPointStaticSource {
     private final DeviceSignalPort deviceSignalPort;
     private final GpsQualityProperties properties;
     private final DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — runtime verdict per lookup. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     /**
      * Standalone resolver path (no provider frames available): fetches the
@@ -50,7 +53,10 @@ class CalibrationPointStaticSource {
      * start (lifecycle spec §2.1, plan Task 8). In sliding mode (plan Task
      * 9, risk R4) the near-point count then lives inside the SAME window
      * set the estimate uses — the provider path gets this for free because
-     * it consumes the frames the provider already cut.
+     * it consumes the frames the provider already cut. GNSS-tier devices
+     * (plan Task 11, spec §2.4) additionally read through the hdop presence
+     * gate over the same span; LEGACY devices and the switch-off state keep
+     * the unfiltered query.
      */
     Optional<BigDecimal> estimate(Long deviceId) {
         if (deviceId == null) {
@@ -59,9 +65,14 @@ class CalibrationPointStaticSource {
         Instant now = Instant.now();
         Instant from = TrustStartPolicy.sampleWindowFrom(
                 now.minus(HistoricalRestQualityProvider.LOOKBACK), trustStart(deviceId));
-        List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
-                deviceId, from, now,
-                BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G));
+        List<DeviceSignalPort.RestFrame> frames = gnssLinkTierService
+                .filterAppliesOverTelemetry(deviceId, from, now)
+                ? deviceSignalPort.findRestFramesGnssOnly(
+                        deviceId, from, now,
+                        BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G))
+                : deviceSignalPort.findRestFrames(
+                        deviceId, from, now,
+                        BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G));
         if (properties.isSlidingWindow()) {
             frames = HistoricalRestQualityProvider.slidingSetFrames(frames, now, properties);
         }

@@ -106,6 +106,9 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
     /** Plan Task 9: e-window-semantics switch + sliding N/maxAge knobs
      *  (instance reads replace the former static-only shape). */
     private final GpsQualityProperties properties;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — runtime verdict per estimate. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     @Override
     public String source() {
@@ -127,8 +130,18 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         // (review P2-2).
         Instant from = TrustStartPolicy.sampleWindowFrom(
                 now.minus(LOOKBACK), trustStart(deviceId));
-        List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
-                deviceId, from, now, BigDecimal.valueOf(MAX_MOTION_G));
+        // Lifecycle spec §2.4 (plan Task 11): GNSS-tier devices query through
+        // the hdop presence gate so old-link frames (P50 33–73 m) cannot feed
+        // the window qualification of a new-link device (P50 3 m). LEGACY
+        // devices and the switch-off state keep the unfiltered query — the
+        // observation window is this fetch span [from, now), which in sliding
+        // mode fully contains the §2.2 window set.
+        List<DeviceSignalPort.RestFrame> frames = gnssLinkTierService
+                .filterAppliesOverTelemetry(deviceId, from, now)
+                ? deviceSignalPort.findRestFramesGnssOnly(
+                        deviceId, from, now, BigDecimal.valueOf(MAX_MOTION_G))
+                : deviceSignalPort.findRestFrames(
+                        deviceId, from, now, BigDecimal.valueOf(MAX_MOTION_G));
         if (frames.isEmpty()) {
             return null;
         }

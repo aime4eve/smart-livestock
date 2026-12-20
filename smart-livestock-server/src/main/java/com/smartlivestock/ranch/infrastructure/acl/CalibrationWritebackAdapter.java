@@ -4,6 +4,7 @@ import com.smartlivestock.iot.domain.model.GpsLog;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.ranch.application.quality.DeviceGpsQualityRecomputeService;
+import com.smartlivestock.ranch.application.quality.GnssLinkTierService;
 import com.smartlivestock.ranch.application.quality.GpsQualityProperties;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -59,6 +60,9 @@ public class CalibrationWritebackAdapter implements CalibrationWritebackPort {
     private final DeviceCalibrationSessionRepository sessionRepository;
     private final DeviceGpsQualityRecomputeService recomputeService;
     private final GpsQualityProperties properties;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — admin check window observation. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     @Override
     @Transactional
@@ -84,8 +88,20 @@ public class CalibrationWritebackAdapter implements CalibrationWritebackPort {
 
         // Same raw window query as the Task 7 live statistics (step-agnostic —
         // the E caliber must stay comparable across both session sources).
+        // Lifecycle spec §2.4 (plan Task 11): GNSS-tier devices keep hdop-
+        // bearing frames only — tiered over the check window itself, NO
+        // effective_since bound (the session is its own trust evidence, spec
+        // §2.6 note). A LEGACY device (old firmware) stays unfiltered, so the
+        // admin writeback for old-firmware hardware is byte-for-byte intact.
+        boolean gnssOnlyFrames = gnssLinkTierService.filterAppliesOverGpsLogs(
+                deviceId, startedAt, endedAt);
         List<GpsLog> windowFrames =
                 gpsLogRepository.findByDeviceIdAndRecordedAtBetween(deviceId, startedAt, endedAt);
+        if (gnssOnlyFrames) {
+            windowFrames = windowFrames.stream()
+                    .filter(frame -> frame.getHdop() != null)
+                    .toList();
+        }
         double anchorLatD = anchorLat.doubleValue();
         double anchorLngD = anchorLng.doubleValue();
         List<Double> spreads = new ArrayList<>(windowFrames.size());

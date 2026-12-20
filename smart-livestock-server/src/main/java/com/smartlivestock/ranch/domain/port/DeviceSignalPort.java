@@ -16,6 +16,22 @@ public interface DeviceSignalPort {
     List<RestFrame> findRestFrames(Long deviceId, Instant from, Instant to,
                                    java.math.BigDecimal maxMotion);
 
+    /**
+     * GNSS-only flavor of {@link #findRestFrames} (lifecycle spec §2.4, plan
+     * Task 11): additionally requires hdop presence — resolved for GNSS-tier
+     * devices only, LEGACY devices and the switch-off state keep the
+     * unfiltered query (fleet-degradation path never interrupts).
+     */
+    List<RestFrame> findRestFramesGnssOnly(Long deviceId, Instant from, Instant to,
+                                           java.math.BigDecimal maxMotion);
+
+    /**
+     * Telemetry frames with hdop present inside {@code [from, to)} — the
+     * positive GNSS-link evidence count behind the device-tier verdict
+     * (lifecycle spec §2.4, plan Task 11). Presence only, no numeric gate.
+     */
+    long countHdopFrames(Long deviceId, Instant from, Instant to);
+
     record RestFrame(
             Instant reportTime,
             java.math.BigDecimal latitude,

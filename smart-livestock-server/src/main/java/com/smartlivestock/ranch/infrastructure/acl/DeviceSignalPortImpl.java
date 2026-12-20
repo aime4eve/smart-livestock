@@ -39,6 +39,20 @@ public class DeviceSignalPortImpl implements DeviceSignalPort {
     }
 
     @Override
+    public List<RestFrame> findRestFramesGnssOnly(Long deviceId, Instant from, Instant to,
+                                                  java.math.BigDecimal maxMotion) {
+        return telemetryRepository.findRestFramesGnssOnly(deviceId, from, to, maxMotion).stream()
+                .map(frame -> new RestFrame(frame.getReportTime(), frame.getLatitude(),
+                        frame.getLongitude(), frame.getStepNumber()))
+                .toList();
+    }
+
+    @Override
+    public long countHdopFrames(Long deviceId, Instant from, Instant to) {
+        return telemetryRepository.countHdopFrames(deviceId, from, to);
+    }
+
+    @Override
     public List<DeviceSignal> findInstalledDeviceSignals() {
         Map<Long, Installation> installationByDevice = new LinkedHashMap<>();
         for (Installation installation : installationRepository.findAllActive()) {
