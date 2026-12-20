@@ -166,6 +166,22 @@ extension DeviceTypeCapabilities on DeviceType {
 
 enum DeviceStatus { online, offline }
 
+/// Four-state calibration lifecycle status of one device (lifecycle plan
+/// 2026-12-19 Task 7, spec §3.2 A3/A4). The backend derives it from the
+/// calibration session table, so it also covers unbound devices.
+enum DeviceCalibrationStatus { valid, expired, invalidated, missing }
+
+/// Lenient parse of the backend enum name; unknown/null API values yield
+/// null so callers simply hide the badge instead of guessing a state.
+DeviceCalibrationStatus? deviceCalibrationStatusFromApi(String? raw) =>
+    switch (raw?.toUpperCase()) {
+      'VALID' => DeviceCalibrationStatus.valid,
+      'EXPIRED' => DeviceCalibrationStatus.expired,
+      'INVALIDATED' => DeviceCalibrationStatus.invalidated,
+      'MISSING' => DeviceCalibrationStatus.missing,
+      _ => null,
+    };
+
 class DeviceItem {
   const DeviceItem({
     required this.id,
@@ -190,6 +206,11 @@ class DeviceItem {
     this.deviceTypeName,
     this.lifecycleStatus,
     this.lastOnlineAt,
+    // A3 (lifecycle plan Task 7): raw backend enum name, filled only by the
+    // device list endpoint; null on other construction paths.
+    this.calibrationStatus,
+    this.lastSessionAt,
+    this.eStaticSource,
   });
 
   final String id;
@@ -218,6 +239,17 @@ class DeviceItem {
   /// platform views need it explicitly; [lastSync] keeps the legacy fallback
   /// role for older callers.
   final String? lastOnlineAt;
+
+  /// A3 lifecycle triple (lifecycle plan Task 7): raw four-state calibration
+  /// status name plus the observability pair. Null when the endpoint did not
+  /// fill them (older backend / non-list construction).
+  final String? calibrationStatus;
+  final String? lastSessionAt;
+  final String? eStaticSource;
+
+  /// Parsed lifecycle state; null when unparseable so UI hides the badge.
+  DeviceCalibrationStatus? get calibrationLifecycle =>
+      deviceCalibrationStatusFromApi(calibrationStatus);
 
   bool get isPlatformRegistered => platformDeviceId != null;
   bool get hasTamperAlert =>
@@ -252,6 +284,9 @@ class DeviceItem {
       hardwareVersion: hardwareVersion,
       deviceTypeName: deviceTypeName,
       lifecycleStatus: lifecycleStatus,
+      calibrationStatus: calibrationStatus,
+      lastSessionAt: lastSessionAt,
+      eStaticSource: eStaticSource,
     );
   }
 }

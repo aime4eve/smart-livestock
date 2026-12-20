@@ -11153,4 +11153,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String errorThresholdOutOfGuardrail(String meters, String min, String max) {
     return '告警门槛 $meters m 超出护栏范围（$min – $max m）';
   }
+
+  @override
+  String get calibrationStatusValid => '标定有效';
+
+  @override
+  String get calibrationStatusExpired => '标定已过期';
+
+  @override
+  String get calibrationStatusInvalidated => '标定已失效';
+
+  @override
+  String get calibrationStatusMissing => '未标定';
+
+  @override
+  String get calibrationGuideStatusLabel => '标定状态';
+
+  @override
+  String calibrationGuideNotIngested(String option) {
+    return '该设备尚未入库，无法直接绑定牲畜。请先选择「$option」完成入库，完成标定后再重新预检并绑定。';
+  }
+
+  @override
+  String get calibrationGuideCalibrateFirst => '该设备暂无有效标定记录。建议先完成设备校准，再绑定到牲畜。';
+
+  @override
+  String get calibrationGuideGoCalibrate => '去标定';
 }

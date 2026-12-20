@@ -4,11 +4,14 @@ import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/api/api_client.dart';
 import 'package:hkt_livestock_agentic/core/charts/chart_readout_layer.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_guide_banner.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/features/livestock/domain/livestock_repository.dart';
@@ -614,14 +617,36 @@ class _InstallDialogState extends State<_InstallDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Lifecycle guidance (lifecycle plan Task 14): locating devices without
+    // a valid calibration get an advisory banner + badge in the binding
+    // dialog. Advisory only — the install action itself stays enabled and
+    // the enforce=on rejection surfaces through the backend i18n message.
+    final lifecycle = widget.device.calibrationLifecycle;
+    final needsCalibration = widget.device.type.supportsGps &&
+        lifecycle != null &&
+        lifecycle != DeviceCalibrationStatus.valid;
     return AlertDialog(
       key: const Key('install-device-dialog'),
-      title: Text(l10n.devicesInstallTo(widget.device.name)),
+      title: Row(
+        children: [
+          Expanded(child: Text(l10n.devicesInstallTo(widget.device.name))),
+          if (widget.device.type.supportsGps &&
+              widget.device.calibrationStatus != null)
+            CalibrationStatusBadge(status: widget.device.calibrationStatus!),
+        ],
+      ),
       content: SizedBox(
         width: double.maxFinite,
         height: 400,
         child: Column(
           children: [
+            if (needsCalibration) ...[
+              CalibrationGuideBanner(
+                message: l10n.calibrationGuideCalibrateFirst,
+                onGoCalibrate: _goCalibrate,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             TextField(
               key: const Key('install-livestock-search'),
               controller: _searchCtrl,
@@ -678,6 +703,16 @@ class _InstallDialogState extends State<_InstallDialog> {
     if (context.mounted) {
       setState(() => _loading = false);
     }
+  }
+
+  /// "去标定" from the guidance banner: close the dialog, jump to the
+  /// calibration page (lifecycle plan Task 14; existing route from #141).
+  /// The router is resolved BEFORE popping so the push never runs against
+  /// a deactivated dialog element.
+  void _goCalibrate() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(AppRoute.calibration.path);
   }
 }
 

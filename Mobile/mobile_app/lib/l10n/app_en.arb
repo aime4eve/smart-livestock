@@ -9285,5 +9285,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "calibrationStatusValid": "Calibrated",
+  "@calibrationStatusValid": {},
+  "calibrationStatusExpired": "Calibration expired",
+  "@calibrationStatusExpired": {},
+  "calibrationStatusInvalidated": "Calibration invalidated",
+  "@calibrationStatusInvalidated": {},
+  "calibrationStatusMissing": "Not calibrated",
+  "@calibrationStatusMissing": {},
+  "calibrationGuideStatusLabel": "Calibration status",
+  "@calibrationGuideStatusLabel": {},
+  "calibrationGuideNotIngested": "This device is not ingested yet and cannot be bound to a livestock directly. Pick \"{option}\" to ingest it first, complete a calibration, then run preflight again to bind.",
+  "@calibrationGuideNotIngested": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationGuideCalibrateFirst": "This device has no valid calibration record yet. Complete a calibration before binding it to a livestock.",
+  "@calibrationGuideCalibrateFirst": {},
+  "calibrationGuideGoCalibrate": "Go to calibration",
+  "@calibrationGuideGoCalibrate": {}
 }

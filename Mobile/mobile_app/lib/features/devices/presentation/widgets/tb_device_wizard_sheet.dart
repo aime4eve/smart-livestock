@@ -4,11 +4,15 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/map/map_config.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_guide_banner.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/qr_eui_scan_page.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/tb_device_wizard_controller.dart';
@@ -149,6 +153,17 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
     Navigator.of(context).pop();
   }
 
+  /// "去标定" from the confirm-step guidance banner (lifecycle plan Task
+  /// 14): close the sheet and jump to the calibration page (route from
+  /// #141). The router is resolved BEFORE popping so the push never runs
+  /// against a deactivated sheet element; wizard state resets on reopen via
+  /// the page's reset() call.
+  void _goCalibrate() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(AppRoute.calibration.path);
+  }
+
   /// Title-row close: closing from the result step still acknowledges the
   /// success so the user never leaves without feedback.
   void _closeSheet() {
@@ -260,6 +275,7 @@ class _TbDeviceWizardSheetState extends ConsumerState<TbDeviceWizardSheet> {
                 onBack: _backToInput,
                 onRecheck: _preflight,
                 onProvision: () => _provision(state.preflight!),
+                onGoCalibrate: _goCalibrate,
               ),
               _WizardStep.result => _ResultStep(
                 result: state.result!,
@@ -385,6 +401,7 @@ class _ConfirmStep extends StatelessWidget {
     required this.onBack,
     required this.onRecheck,
     required this.onProvision,
+    required this.onGoCalibrate,
   });
 
   final TbDevicePreflight preflight;
@@ -398,6 +415,7 @@ class _ConfirmStep extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onRecheck;
   final VoidCallback onProvision;
+  final VoidCallback onGoCalibrate;
 
   @override
   Widget build(BuildContext context) {
@@ -417,6 +435,19 @@ class _ConfirmStep extends StatelessWidget {
     final installationConflict = activeLivestockId != null &&
         selectedLivestockId != null &&
         selectedLivestockId != activeLivestockId;
+    // Lifecycle guidance (lifecycle plan 2026-12-19 Task 14, spec §1.6):
+    // before picking a livestock, route un-ingested EUIs through the
+    // livestock-less provision first and ask for a calibration otherwise.
+    // Both banners are advisory — the provision action below is never
+    // disabled by them; with enforce=on the server 409s and the backend
+    // i18n message surfaces through the ApiException passthrough.
+    final lifecycle = preflight.calibrationLifecycle;
+    final locating = _isLocatingDeviceType(candidate?.deviceType);
+    final notIngested = locating && !preflight.localDeviceIngested;
+    final needsCalibration = locating &&
+        preflight.localDeviceIngested &&
+        lifecycle != null &&
+        lifecycle != DeviceCalibrationStatus.valid;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -443,6 +474,20 @@ class _ConfirmStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         if (candidate != null && candidate.profileValid) ...[
+          if (notIngested) ...[
+            CalibrationGuideBanner(
+              message: l10n.calibrationGuideNotIngested(
+                l10n.tbWizardNoLivestock,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ] else if (needsCalibration) ...[
+            CalibrationGuideBanner(
+              message: l10n.calibrationGuideCalibrateFirst,
+              onGoCalibrate: onGoCalibrate,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           TextField(
             key: const Key('tb-wizard-code'),
             controller: deviceCodeController,
@@ -1060,6 +1105,17 @@ class _PreflightCard extends StatelessWidget {
             label: l10n.tbWizardLatestTelemetry,
             value: preflight.latestTelemetryAt ?? l10n.tbWizardNoTelemetry,
           ),
+          // A4 (lifecycle plan Task 7): four-state calibration status from
+          // the preflight, rendered as the shared lifecycle badge; null
+          // before the device row exists locally.
+          if (preflight.calibrationStatus != null)
+            _DetailRow(
+              label: l10n.calibrationGuideStatusLabel,
+              value: '',
+              trailing: CalibrationStatusBadge(
+                status: preflight.calibrationStatus!,
+              ),
+            ),
           _DetailRow(
             label: l10n.tbWizardStatus,
             value: _statusText(context, preflight.status),
@@ -1363,6 +1419,16 @@ String _statusText(BuildContext context, String status) {
     _ => l10n.tbWizardStatusUnknown(status),
   };
 }
+
+/// Whether the wizard's candidate device type sits inside the calibration
+/// binding gate's locating dimension. Mirrors the frontend `supportsGps`
+/// capability (TRACKER/GPS/EAR_TAG); CAPSULE and unknown types return
+/// false so guidance never nags non-locating devices. The backend
+/// whitelist is the authority — this only scopes the advisory UI.
+bool _isLocatingDeviceType(String? apiType) => switch (apiType?.toUpperCase()) {
+      'TRACKER' || 'GPS' || 'EAR_TAG' => true,
+      _ => false,
+    };
 
 String _breedText(BuildContext context, Breed breed) {
   final l10n = AppLocalizations.of(context)!;

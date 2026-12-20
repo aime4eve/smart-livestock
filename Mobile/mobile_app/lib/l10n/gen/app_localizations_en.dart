@@ -11513,4 +11513,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String errorThresholdOutOfGuardrail(String meters, String min, String max) {
     return 'Threshold $meters m is outside the guardrail range ($min – $max m).';
   }
+
+  @override
+  String get calibrationStatusValid => 'Calibrated';
+
+  @override
+  String get calibrationStatusExpired => 'Calibration expired';
+
+  @override
+  String get calibrationStatusInvalidated => 'Calibration invalidated';
+
+  @override
+  String get calibrationStatusMissing => 'Not calibrated';
+
+  @override
+  String get calibrationGuideStatusLabel => 'Calibration status';
+
+  @override
+  String calibrationGuideNotIngested(String option) {
+    return 'This device is not ingested yet and cannot be bound to a livestock directly. Pick \"$option\" to ingest it first, complete a calibration, then run preflight again to bind.';
+  }
+
+  @override
+  String get calibrationGuideCalibrateFirst =>
+      'This device has no valid calibration record yet. Complete a calibration before binding it to a livestock.';
+
+  @override
+  String get calibrationGuideGoCalibrate => 'Go to calibration';
 }
