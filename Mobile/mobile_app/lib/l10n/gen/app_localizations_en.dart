@@ -11041,7 +11041,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calibrationBaselineHint =>
-      'Per-device calibration overrides this baseline. Park devices at the calibration point to charge regularly and the error refreshes automatically.';
+      'Per-device calibration overrides this baseline. Park devices at the calibration point regularly and the error refreshes automatically.';
 
   @override
   String get calibrationEmptyDevices => 'No tracking devices in this farm yet';

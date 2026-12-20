@@ -77,17 +77,18 @@ public class GpsQualityProperties {
      */
     private int sessionTimeoutHours = 24;
 
-    /** RTK-surveyed parking spots; a device resting within
-     * {@link #CALIBRATION_RADIUS_M} of one calibrates itself (#141). */
+    /** RTK-surveyed parking spots; a device resting within the configured
+     * {@link #calibrationRadiusM} of one calibrates itself (#141). */
     private List<StaticCalibrationPoint> staticCalibrationPoints = new ArrayList<>();
 
     /**
-     * Calibration-point near radius in meters (calibration-lifecycle plan
-     * 2026-12-19 Task 1, spec §3.3). Key only in Task 1 — every consumer
-     * still reads the compile-time {@link #CALIBRATION_RADIUS_M} constant
-     * (100 m) until the read path switches to this field (plan T12), so the
-     * default 50 (the tuned spec §2.5 target) deliberately differs from the
-     * live constant today. Behaviour is unchanged by this key alone.
+     * Calibration-point near radius in meters (spec §2.5, tuned 100 → 50).
+     * Every consumer reads THIS field since the lifecycle plan 2026-12-19
+     * Task 12 switched the read path — the former compile-time 100 m
+     * constant and its session-side alias are gone (grep-clean), so one
+     * configured value governs the point-detector cut, the session collect
+     * radius and the admin writeback window alike. Configurable back to 100
+     * as the rollback path (plan milestone M-E).
      */
     private double calibrationRadiusM = 50.0;
 
@@ -143,10 +144,6 @@ public class GpsQualityProperties {
     /** Static calibrated values are clamped into [5, 50] m. */
     static final double STATIC_MIN_METERS = 5.0;
     static final double STATIC_MAX_METERS = 50.0;
-    /** Near-point cut for calibration frames (#141 two-step experiment);
-     *  public since Task 9 — the admin writeback ACL cuts its window frames
-     *  with the same radius. */
-    public static final double CALIBRATION_RADIUS_M = 100.0;
 
     /** Clamps a static candidate into [5, 50] m, two decimals HALF_UP.
      *  Public since Task 9 — the admin writeback ACL clamps the port value

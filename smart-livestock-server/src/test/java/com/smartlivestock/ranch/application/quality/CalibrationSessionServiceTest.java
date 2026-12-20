@@ -230,17 +230,26 @@ class CalibrationSessionServiceTest {
         verify(sessionRepository, never()).save(any());
     }
 
+    /**
+     * Lifecycle plan Task 12: the keep-in gauge needs a collect radius
+     * STRICTLY beyond it to be reachable — with the tuned default 50 m the
+     * radius cut already keeps every collected frame inside the gauge, so
+     * this ruling is exercised at the 100 m rollback radius (configurable,
+     * plan milestone M-E), where 56 m frames are collected yet drift past
+     * the gauge.
+     */
     @Test
     void getDetail_medianBeyondAnchorRadius_autoAbandonsWithLeftAnchorRadius() {
         Instant startedAt = Instant.now().minusSeconds(300);
         when(sessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session(startedAt)));
-        // 0.0005 deg ≈ 56 m: collected (≤ 100 m) but median beyond the 50 m gauge.
+        // 0.0005 deg ≈ 56 m: collected (≤ the 100 m rollback radius) but
+        // median beyond the 50 m gauge.
         when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
                 .thenReturn(frames(21, 0.0005, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        CalibrationSessionDto dto = service().getDetail(FARM_ID, SESSION_ID);
+        CalibrationSessionDto dto = service(rollbackRadius100()).getDetail(FARM_ID, SESSION_ID);
 
         assertThat(dto.status()).isEqualTo("ABANDONED");
         assertThat(dto.abortReason()).isEqualTo("LEFT_ANCHOR_RADIUS");
@@ -370,7 +379,9 @@ class CalibrationSessionServiceTest {
                 .thenReturn(frames(21, 0.0005, 0.0, startedAt));
         when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThatThrownBy(() -> service().finish(FARM_ID, SESSION_ID))
+        // Same reachability condition as the getDetail variant above: the
+        // gauge ruling runs at the 100 m rollback radius.
+        assertThatThrownBy(() -> service(rollbackRadius100()).finish(FARM_ID, SESSION_ID))
                 .isInstanceOfSatisfying(ApiException.class, ex -> {
                     assertThat(ex.getCode()).isEqualTo(ErrorCode.STATE_CONFLICT);
                     assertThat(ex.getMessage()).isEqualTo("error.calibrationSessionNotFinishable");
@@ -454,6 +465,42 @@ class CalibrationSessionServiceTest {
         verify(recomputeService).recompute(DEVICE_ID);
     }
 
+    // ── Task 12 · session collect radius reads the configured value ───────
+
+    /**
+     * Spec §2.5 / acceptance 10 (session leg, review P-j): the collect
+     * radius reads the SAME configured value as the point detector and the
+     * admin writeback. Fixed frame set (56 m frames), only the radius moves:
+     * default 50 m cuts the frames out of the cluster — the live statistics
+     * stay empty instead of auto-abandoning — while the 100 m rollback
+     * radius collects them (the gauge ruling above). The 34.43 m grazing
+     * contamination distance from the field report sits INSIDE 50 m, so the
+     * radius cut alone cannot remove it — that is the sliding-window
+     * legibility (Task 9), deliberately not asserted here.
+     */
+    @Test
+    void collectRadiusFollowsTheConfiguredValue() {
+        Instant startedAt = Instant.now().minusSeconds(300);
+        when(sessionRepository.findById(SESSION_ID))
+                .thenReturn(Optional.of(session(startedAt)));
+        when(iotQueryPort.findTrackPoints(eq(DEVICE_ID), any(), any(), eq(false)))
+                .thenReturn(frames(21, 0.0005, 0.0, startedAt));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Default radius 50: 56 m frames never join the cluster → empty
+        // stats, no gauge ruling, session stays IN_PROGRESS with 0 frames.
+        CalibrationSessionDto atDefault = service().getDetail(FARM_ID, SESSION_ID);
+        assertThat(atDefault.frameCount()).isZero();
+        assertThat(atDefault.basisLat()).isNull();
+        assertThat(atDefault.status()).isEqualTo("IN_PROGRESS");
+
+        // Rollback radius 100: the identical frame set is collected.
+        CalibrationSessionDto atRollback = service(rollbackRadius100())
+                .getDetail(FARM_ID, SESSION_ID);
+        assertThat(atRollback.frameCount()).isEqualTo(21);
+        assertThat(atRollback.status()).isEqualTo("ABANDONED");
+    }
+
     // ── abandon ───────────────────────────────────────────────────────────
 
     @Test
@@ -497,6 +544,14 @@ class CalibrationSessionServiceTest {
         return new CalibrationSessionService(
                 sessionRepository, iotQueryPort, properties,
                 recomputeService, identityQueryPort, gnssLinkTierService);
+    }
+
+    /** The plan M-E rollback radius: today's tuned 50 m configured back to
+     *  100 m — also the only regime where the keep-in gauge is reachable. */
+    private static GpsQualityProperties rollbackRadius100() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setCalibrationRadiusM(100.0);
+        return properties;
     }
 
     /** Path farm belongs to {@code tenantId}; the device matches it. */

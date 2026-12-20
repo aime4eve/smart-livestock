@@ -228,9 +228,14 @@ class HistoricalRestQualityProviderTest {
         point.setLng(112.8400);
         properties.getStaticCalibrationPoints().add(point);
         properties.setStaticMinFrames(5);
-        // Frames symmetric ±55 m off the truth point (inside the 100 m
-        // radius, window spread ~55 m stays under the 100 m ceiling): the
-        // point-distance P90 ~55 m must clamp to the 50 m ceiling.
+        // Lifecycle plan Task 12: the clamp ceiling (50 m) needs frames
+        // BETWEEN the ceiling and the radius — unreachable at the tuned
+        // default 50 m radius (a collected frame can never exceed it), so
+        // this ceiling probe runs at the 100 m rollback radius. Frames
+        // symmetric ±55 m off the truth point, window spread ~55 m stays
+        // under the 100 m window ceiling: the point-distance P90 ~55 m must
+        // clamp to the 50 m ceiling.
+        properties.setCalibrationRadiusM(100.0);
         List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
         double[] offsets = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
         for (int i = 0; i < offsets.length; i++) {
@@ -1011,14 +1016,16 @@ class HistoricalRestQualityProviderTest {
 
     /**
      * Regime shift with the near-point frames on the STALE side: four wide
-     * windows whose frames sit ±55 m around the RTK truth point (spread
-     * ~55 m still qualifies under the 100 m ceiling, every frame counts as
-     * near; k=4..7) + three recent tight far windows (k=1,2,3). Fires under
-     * defaults (wide 4/7 majority trailing).
+     * windows whose frames sit ±35 m around the RTK truth point (lifecycle
+     * plan Task 12 — kept INSIDE the tuned 50 m radius so this Task 10
+     * fixture carries no radius coupling; the wide-ness is relative to the
+     * sub-metre tight windows and still qualifies under the 100 m window
+     * ceiling, every frame counts as near; k=4..7) + three recent tight far
+     * windows (k=1,2,3). Fires under defaults (wide 4/7 majority trailing).
      */
     private static List<DeviceSignalPort.RestFrame> nearPointRegimeShiftFrames(long anchor) {
         List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
-        double[] wide = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        double[] wide = {0.000315, -0.000315, 0.000315, -0.000315, 0.000315, -0.000315};
         for (int k = 4; k <= 7; k++) {
             for (int i = 0; i < wide.length; i++) {
                 frames.add(frame(Instant.ofEpochSecond((anchor - k) * 7200L + i * 300L),

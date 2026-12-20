@@ -32,8 +32,10 @@ import java.util.List;
  * <p>E caliber (N4/P2, unified with the Task 7 self-service path): frames are
  * read straight from gps_logs over the check window — no step/suspect
  * filtering, the same raw query the session live statistics use — and only
- * frames within {@code smartlivestock.gps-quality.calibration-radius-m}
- * (100 m) of the RTK point join the spread. Unlike the rancher session (whose
+ * frames within the configured {@code smartlivestock.gps-quality
+ * .calibration-radius-m} (default 50 m, lifecycle plan Task 12 — the same
+ * single value the point detector and the session collect radius read) of
+ * the RTK point join the spread. Unlike the rancher session (whose
  * ruler is the frame median, because the phone anchor carries its own
  * error), the admin ruler IS the surveyed RTK point, so anchor = basis = RTK
  * coordinates and the P90 measures frame→RTK distances directly.</p>
@@ -112,14 +114,14 @@ public class CalibrationWritebackAdapter implements CalibrationWritebackPort {
             double distance = MovementPhysics.haversineMeters(
                     frame.getLatitude().doubleValue(), frame.getLongitude().doubleValue(),
                     anchorLatD, anchorLngD);
-            if (distance <= GpsQualityProperties.CALIBRATION_RADIUS_M) {
+            if (distance <= properties.getCalibrationRadiusM()) {
                 spreads.add(distance);
             }
         }
         if (spreads.size() < properties.getStaticMinFrames()) {
             log.info("Admin static writeback skipped: {} frame(s) within {} m of the "
                     + "RTK point, {} required (device [{}], window {}..{})",
-                    spreads.size(), (int) GpsQualityProperties.CALIBRATION_RADIUS_M,
+                    spreads.size(), (int) properties.getCalibrationRadiusM(),
                     properties.getStaticMinFrames(), deviceId, startedAt, endedAt);
             return;
         }

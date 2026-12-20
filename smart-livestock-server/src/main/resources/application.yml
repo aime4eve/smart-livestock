@@ -185,7 +185,9 @@ smartlivestock:
     # Minimum near-point rest frames before a calibration-point E is trusted.
     static-min-frames: ${GPS_QUALITY_STATIC_MIN_FRAMES:20}
     # RTK-surveyed parking spots (11F points 34/35, 2026-12-17 campaign).
-    # Devices parked/charged within 100 m of one self-calibrate (#141).
+    # A device parked within the calibration radius of one self-calibrates
+    # (#141). The hardware has no charging mode — parking at the point is
+    # the whole ritual (user ruling ①, lifecycle plan Task 12).
     static-calibration-points:
       - lat: ${GPS_QUALITY_CAL_POINT1_LAT:28.2465840}
         lng: ${GPS_QUALITY_CAL_POINT1_LNG:112.8512110}
@@ -199,9 +201,10 @@ smartlivestock:
     # behaviour. Keys must stay inside THIS block: a wrong prefix level
     # silently disables the switches (spec §3.3 warning).
     # Near radius for the calibration-point sources, meters (spec §2.5).
-    # Default 50 is the tuned target; the compile-time CALIBRATION_RADIUS_M
-    # constant (100 m) still governs all behaviour until the read path
-    # switches to this key (plan T12), so the live radius stays 100 today.
+    # Tuned 100 → 50: since lifecycle plan Task 12 this single configured
+    # value governs the point-detector cut, the session collect radius and
+    # the admin writeback window (the compile-time 100 m constant is gone).
+    # Set 100 to restore the pre-Task-12 behaviour (rollback path).
     calibration-radius-m: ${GPS_QUALITY_CALIBRATION_RADIUS_M:50}
     static-window:
       # Sliding window set: keep the most recent N qualified windows (§2.2).

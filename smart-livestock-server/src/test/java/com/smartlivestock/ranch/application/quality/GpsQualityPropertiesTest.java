@@ -67,8 +67,8 @@ class GpsQualityPropertiesTest {
         assertThat(gps.getSessionTimeoutHours()).isEqualTo(24);
 
         // New keys, defaults per plan T1 verification line / spec §3.3.
-        // radius=50 — deliberately differs from the still-live 100 m
-        // CALIBRATION_RADIUS_M constant; wiring lands in T12.
+        // radius=50 — the tuned §2.5 value, live since T12 switched every
+        // consumer to this field (the 100 m compile-time constant is gone).
         assertThat(gps.getCalibrationRadiusM()).isEqualTo(50.0);
         assertThat(gps.getStaticWindow().getMaxWindows()).isEqualTo(8);
         assertThat(gps.getStaticWindow().getMaxAgeDays()).isEqualTo(7);

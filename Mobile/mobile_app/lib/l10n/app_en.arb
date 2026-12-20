@@ -8778,7 +8778,7 @@
   "@calibrationBadgeReported": {},
   "calibrationBadgeSession": "Session calibrated",
   "@calibrationBadgeSession": {},
-  "calibrationBaselineHint": "Per-device calibration overrides this baseline. Park devices at the calibration point to charge regularly and the error refreshes automatically.",
+  "calibrationBaselineHint": "Per-device calibration overrides this baseline. Park devices at the calibration point regularly and the error refreshes automatically.",
   "@calibrationBaselineHint": {},
   "calibrationEmptyDevices": "No tracking devices in this farm yet",
   "@calibrationEmptyDevices": {},

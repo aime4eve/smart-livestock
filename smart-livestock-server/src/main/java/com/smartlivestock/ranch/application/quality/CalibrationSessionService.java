@@ -47,10 +47,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CalibrationSessionService {
 
-    /** Frames within this radius of the anchor join the session cluster
-     * (same 100 m cut as the passive near-point estimator). */
-    private static final double COLLECT_RADIUS_M = GpsQualityProperties.CALIBRATION_RADIUS_M;
-    /** Cluster median beyond this distance from the anchor → auto ABANDONED. */
+    /** Cluster median beyond this distance from the anchor → auto ABANDONED.
+     *  Reachable only while the configured collect radius exceeds this gauge
+     *  (lifecycle plan Task 12: the collect radius itself moved to the
+     *  configurable {@code calibration-radius-m}, default 50 — with the
+     *  default the radius cut already keeps every collected frame inside the
+     *  gauge, and the abort fires only when an operator raises the radius,
+     *  e.g. back to the 100 m rollback value). */
     static final double LEFT_RADIUS_M = 50.0;
     /** Nearest-rank percentile of the frame-to-basis spread. */
     static final double SPREAD_PERCENTILE = 0.90;
@@ -241,10 +244,13 @@ public class CalibrationSessionService {
     // ── statistics ────────────────────────────────────────────────────────
 
     /**
-     * Live statistics over [started_at, now]: gps_logs frames within
-     * {@value #COLLECT_RADIUS_M} m of the anchor, their component-wise
-     * median (the basis) and the nearest-rank P90 of the frame-to-basis
-     * distances. Null-coordinate frames never join the cluster.
+     * Live statistics over [started_at, now]: gps_logs frames within the
+     * configured {@code calibration-radius-m} of the anchor (lifecycle plan
+     * Task 12, spec §2.5 — the same single configured value the passive
+     * near-point estimator and the admin writeback cut with), their
+     * component-wise median (the basis) and the nearest-rank P90 of the
+     * frame-to-basis distances. Null-coordinate frames never join the
+     * cluster.
      *
      * <p>Lifecycle spec §2.4 (plan Task 11): the GNSS-only filter applies
      * ONLY to GNSS-tier devices — tiered over the session window itself
@@ -268,7 +274,7 @@ public class CalibrationSessionService {
             }
             double distance = MovementPhysics.haversineMeters(
                     frame.lat().doubleValue(), frame.lng().doubleValue(), anchorLat, anchorLng);
-            if (distance <= COLLECT_RADIUS_M) {
+            if (distance <= properties.getCalibrationRadiusM()) {
                 collected.add(frame);
             }
         }

@@ -36,6 +36,11 @@ import static org.mockito.Mockito.when;
 class CalibrationPointStaticSourceTest {
 
     private static final Long DEVICE_ID = 7L;
+    /** Pure-north displacement round-trips exactly through haversine (the
+     *  lng cos-terms cancel for dLng = 0) — same trick as the writeback
+     *  test, so the fixture distances below are exact. */
+    private static final double EARTH_RADIUS = 6_371_000.0;
+    private static final double METERS_PER_DEG_LAT = Math.PI * EARTH_RADIUS / 180.0;
 
     @Mock
     private DeviceSignalPort deviceSignalPort;
@@ -151,6 +156,83 @@ class CalibrationPointStaticSourceTest {
                 .as("six near frames in one bucket → clamped floor estimate")
                 .isPresent();
         verifyNoInteractions(qualityRepository);
+    }
+
+    // ── lifecycle Task 12: the near radius reads the config (spec §2.5) ──
+
+    /**
+     * Frames at an exact pure-north distance from the fixture RTK point,
+     * all inside one bucket starting at {@code windowStart}.
+     */
+    private static List<DeviceSignalPort.RestFrame> framesAtDistance(
+            Instant windowStart, double distanceMeters, int count) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            frames.add(new DeviceSignalPort.RestFrame(
+                    windowStart.plusSeconds(i * 300L),
+                    BigDecimal.valueOf(28.2400 + distanceMeters / METERS_PER_DEG_LAT),
+                    BigDecimal.valueOf(112.8400),
+                    100));
+        }
+        return frames;
+    }
+
+    /** Production frame gate (20) instead of the lowered fixture default. */
+    private static GpsQualityProperties minFrames20(GpsQualityProperties properties) {
+        properties.setStaticMinFrames(20);
+        return properties;
+    }
+
+    /**
+     * Acceptance 10 (point-detector leg, review P-j), the radius variable
+     * isolated: one FIXED frame set — same bucket, same timestamps, 12
+     * frames at ~34.43 m (the grazing contamination distance from the field
+     * report, still inside 50 m) and 12 at ~70 m, between the two radii.
+     * The provider-path overload freezes the window set by construction
+     * (frames handed in — no sliding/time window applies on this path), so
+     * ONLY the radius moves between the two runs: 100 m keeps all 24 frames
+     * in the near-point count, the tuned 50 m drops the 70 m half below the
+     * 20-frame gate.
+     */
+    @Test
+    void nearRadiusFollowsTheConfiguredValueOnAFixedFrameSet() {
+        Instant windowStart = Instant.ofEpochSecond(
+                Instant.now().getEpochSecond() / 7200 * 7200);
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>(
+                framesAtDistance(windowStart, 34.43, 12));
+        frames.addAll(framesAtDistance(windowStart, 70.0, 12));
+
+        // Rollback radius 100: 24 frames ≥ 20 → an estimate stands.
+        GpsQualityProperties rollback = minFrames20(pointProperties());
+        rollback.setCalibrationRadiusM(100.0);
+        assertThat(source(rollback).estimate(frames))
+                .as("fixed window set, radius 100 → all 24 frames count")
+                .isPresent();
+
+        // Tuned default 50: the 70 m frames leave the near-point set —
+        // 12 < 20 → empty. Same frames, only the radius moved.
+        GpsQualityProperties tuned = minFrames20(pointProperties());
+        assertThat(source(tuned).estimate(frames))
+                .as("fixed window set, radius 50 → 12 frames < 20 gate")
+                .isEmpty();
+    }
+
+    /**
+     * The 34.43 m contamination point sits INSIDE the tuned 50 m radius —
+     * the radius cut alone cannot remove it (plan acceptance-10 note).
+     * Weeding those frames out is the sliding-window/time-window business
+     * (Task 9), deliberately not asserted here.
+     */
+    @Test
+    void contaminationInsideTheDefaultRadiusStillCounts() {
+        Instant windowStart = Instant.ofEpochSecond(
+                Instant.now().getEpochSecond() / 7200 * 7200);
+
+        GpsQualityProperties tuned = minFrames20(pointProperties());
+        assertThat(source(tuned)
+                .estimate(framesAtDistance(windowStart, 34.43, 20)))
+                .as("34.43 m frames are inside the 50 m radius — they count")
+                .isPresent();
     }
 
     // ── lifecycle Task 9: the near-point count lives inside the window set ──

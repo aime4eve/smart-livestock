@@ -24,8 +24,9 @@ import java.util.Optional;
  * forming a provider/resolver dependency cycle; the !111 semantics are
  * untouched — 30-day rolling rest frames
  * ({@link HistoricalRestQualityProvider#LOOKBACK}), at least
- * {@code staticMinFrames} frames within {@code CALIBRATION_RADIUS_M} of a
- * point, median of the per-window P90 distance-to-truth, clamped [5, 50] m.
+ * {@code staticMinFrames} frames within the configured
+ * {@code calibration-radius-m} of a point, median of the per-window P90
+ * distance-to-truth, clamped [5, 50] m.
  *
  * <p>Returns empty when no point qualifies — deciding on MODEL_DEFAULT is
  * the resolver's job, not this source's.</p>
@@ -106,7 +107,7 @@ class CalibrationPointStaticSource {
             if (point == null || MovementPhysics.haversineMeters(
                     frame.latitude().doubleValue(), frame.longitude().doubleValue(),
                     point.getLat(), point.getLng())
-                    > GpsQualityProperties.CALIBRATION_RADIUS_M) {
+                    > properties.getCalibrationRadiusM()) {
                 continue;
             }
             long bucket = frame.reportTime().getEpochSecond()

@@ -34,7 +34,10 @@ import static org.mockito.Mockito.when;
 /**
  * Issue #141 Task 9: the admin STATIC check writeback — COMPLETED
  * ADMIN_SESSION row fields, the [5, 50] clamp, the frame gates (≥ 20 frames,
- * ≤ 100 m radius, null coordinates dropped) and the synchronous recompute.
+ * ≤ configured radius cut, null coordinates dropped) and the synchronous
+ * recompute. Lifecycle plan Task 12 (spec §2.5): the radius cut reads the
+ * configured {@code calibration-radius-m} (default 50, was a 100 m
+ * compile-time constant).
  */
 @ExtendWith(MockitoExtension.class)
 class CalibrationWritebackAdapterTest {
@@ -71,9 +74,21 @@ class CalibrationWritebackAdapterTest {
 
     @BeforeEach
     void setUp() {
-        adapter = new CalibrationWritebackAdapter(gpsLogRepository,
+        adapter = adapter(new GpsQualityProperties());
+    }
+
+    private CalibrationWritebackAdapter adapter(GpsQualityProperties properties) {
+        return new CalibrationWritebackAdapter(gpsLogRepository,
                 installationRepository, livestockRepository, sessionRepository,
-                recomputeService, new GpsQualityProperties(), gnssLinkTierService);
+                recomputeService, properties, gnssLinkTierService);
+    }
+
+    /** The plan M-E rollback radius: today's tuned 50 m configured back to
+     *  100 m (the former compile-time constant value). */
+    private static GpsQualityProperties rollbackRadius100() {
+        GpsQualityProperties properties = new GpsQualityProperties();
+        properties.setCalibrationRadiusM(100.0);
+        return properties;
     }
 
     // ── helpers ───────────────────────────────────────────────────────────
@@ -161,14 +176,14 @@ class CalibrationWritebackAdapterTest {
         @Test
         void p90IsNearestRank_notInterpolated() {
             givenFarmResolvable();
-            // 20 distinct-ish values: 10 × 9 m + 9 × 12 m + 1 × 90 m
-            // sorted: [9×10, 12×9, 90]; rank = ceil(0.9·20) = 18 → 12.
-            // Linear interpolation would give 12 + ... up towards 90 at p95+
-            // — this pins the method choice.
+            // 20 distinct-ish values: 10 × 9 m + 9 × 12 m + 1 × 45 m — all
+            // inside the tuned 50 m radius. sorted: [9×10, 12×9, 45];
+            // rank = ceil(0.9·20) = 18 → 12. Linear interpolation would
+            // give 12 + ... up towards 45 at p95+ — this pins the method.
             List<GpsLog> frames = new ArrayList<>();
             frames.addAll(framesAt(9.0, 10));
             frames.addAll(framesAt(12.0, 9));
-            frames.add(frameAt(90.0));
+            frames.add(frameAt(45.0));
             when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
                     DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(frames);
             when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -266,12 +281,15 @@ class CalibrationWritebackAdapterTest {
         @Test
         void clampsAboveFiftyDown_toFifty() {
             givenFarmResolvable();
-            // 80 m frames stay inside the 100 m cut but exceed the clamp ceiling.
+            // 80 m frames exceed the clamp ceiling but sit between the two
+            // radii — collecting them needs the 100 m rollback radius
+            // (lifecycle plan Task 12: the tuned default 50 m would cut
+            // them before the clamp ever sees them).
             when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
                     DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(framesAt(80.0, 20));
             when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            adapter.writeAdminStaticSession(DEVICE_ID,
+            adapter(rollbackRadius100()).writeAdminStaticSession(DEVICE_ID,
                     BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
                     STARTED_AT, ENDED_AT);
 
@@ -302,7 +320,8 @@ class CalibrationWritebackAdapterTest {
         @Test
         void framesBeyondRadius_excludedFromCountAndSpread() {
             givenFarmResolvable();
-            // 19 inside + 5 far outside the 100 m cut → only 19 usable → skip.
+            // 19 inside + 5 far outside even the 100 m rollback radius →
+            // only 19 usable → skip.
             List<GpsLog> frames = new ArrayList<>(framesAt(10.0, 19));
             frames.addAll(framesAt(200.0, 5));
             when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
@@ -349,6 +368,75 @@ class CalibrationWritebackAdapterTest {
 
             assertThat(savedSession().getFrameCount()).isEqualTo(20);
         }
+    }
+
+    // ── Task 12 · writeback radius reads the configured value (spec §2.5) ──
+
+    /**
+     * Acceptance 10 (admin-writeback leg, review P-j), the radius variable
+     * isolated: a FIXED check window — same frames, same timestamps, 12 at
+     * ~34.43 m (the grazing contamination distance from the field report)
+     * and 12 at ~60 m, between the two radii. The 100 m rollback radius
+     * collects all 24 frames into the spread.
+     */
+    @Test
+    void rollbackRadius100CollectsEveryWindowFrame() {
+        givenFarmResolvable();
+        when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
+                DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(mixedRadiusFixture());
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        adapter(rollbackRadius100()).writeAdminStaticSession(DEVICE_ID,
+                BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
+                STARTED_AT, ENDED_AT);
+
+        assertThat(savedSession().getFrameCount()).isEqualTo(24);
+        verify(recomputeService).recompute(DEVICE_ID);
+    }
+
+    /** The identical window at the tuned default 50 m: the 60 m frames
+     *  leave the near-point set — 12 &lt; 20 → the writeback skips. */
+    @Test
+    void defaultRadius50DropsTheBetweenRadiusFrames() {
+        givenFarmResolvable();
+        when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
+                DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(mixedRadiusFixture());
+
+        adapter.writeAdminStaticSession(DEVICE_ID,
+                BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
+                STARTED_AT, ENDED_AT);
+
+        verify(sessionRepository, never()).save(any());
+        verify(recomputeService, never()).recompute(any());
+    }
+
+    /** The frozen radius-isolation window: 12 × ~34.43 m + 12 × ~60 m. */
+    private static List<GpsLog> mixedRadiusFixture() {
+        List<GpsLog> frames = new ArrayList<>(framesAt(34.43, 12));
+        frames.addAll(framesAt(60.0, 12));
+        return frames;
+    }
+
+    /**
+     * The 34.43 m contamination point sits INSIDE the tuned 50 m radius —
+     * the radius cut alone cannot remove it (plan acceptance-10 note). 20
+     * such frames still write back at the default radius; weeding them out
+     * is the sliding-window/time-window business (Task 9), out of scope
+     * here.
+     */
+    @Test
+    void contaminationInsideTheDefaultRadiusStillWritesBack() {
+        givenFarmResolvable();
+        when(gpsLogRepository.findByDeviceIdAndRecordedAtBetween(
+                DEVICE_ID, STARTED_AT, ENDED_AT)).thenReturn(framesAt(34.43, 20));
+        when(sessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        adapter.writeAdminStaticSession(DEVICE_ID,
+                BigDecimal.valueOf(RTK_LAT), BigDecimal.valueOf(RTK_LNG),
+                STARTED_AT, ENDED_AT);
+
+        assertThat(savedSession().getFrameCount()).isEqualTo(20);
+        verify(recomputeService).recompute(DEVICE_ID);
     }
 
     // ── skips ─────────────────────────────────────────────────────────────
