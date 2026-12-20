@@ -1,0 +1,2 @@
+{"code":"OK","message":"success","requestId":"b048d542-6bc3-4d47-8602-185be83fa9b3","data":{"deviceId":306,"effectiveSince":"2026-12-20T00:00:00Z"}}
+http=200

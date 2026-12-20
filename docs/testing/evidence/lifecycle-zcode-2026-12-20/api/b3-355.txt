@@ -1,0 +1,2 @@
+{"code":"OK","message":"success","requestId":"f069772d-2be9-4fb1-9547-a8c6f47f6316","data":{"deviceId":355,"eP50M":null,"eP95M":null,"deviceQualityConfidence":"UNCALIBRATED","source":"DEFAULT","sampleCount":0,"restSampleCount":0,"snrMedian":null,"windowStart":null,"windowEnd":null,"updatedAt":"2026-12-20T13:16:39.831632Z"}}
+http=200

@@ -224,4 +224,112 @@ void main() {
     expect(calibrationRepo.loadCallCount, 0);
     sub.close();
   });
+
+  test('multi-page farm: the overview walks every page and the M0 badge '
+      'matches the full row set (DL-1/DL-2)', () async {
+    // 217 trackers → 3 fake pages (100 + 100 + 17). The three MISSING
+    // devices sit on pages 2 and 3 — the old badge (first page only) could
+    // never see all of them; the VALID row on page 3 mirrors the test farm's
+    // verification devices that page-1-only loading hid (DL-1).
+    String eui(String id) => '009569060000$id';
+    final missingOnPage2 = makeTracker(
+      'd150',
+      eui('d150'),
+      calibrationStatus: 'MISSING',
+      eStaticSource: 'MODEL_DEFAULT',
+    );
+    final missingOnPage3 = makeTracker(
+      'd205',
+      eui('d205'),
+      calibrationStatus: 'MISSING',
+      eStaticSource: 'MODEL_DEFAULT',
+    );
+    final missingOnLastPage = makeTracker(
+      'd217',
+      eui('d217'),
+      calibrationStatus: 'MISSING',
+      eStaticSource: 'MODEL_DEFAULT',
+    );
+    final validOnPage3 = makeTracker(
+      'd216',
+      eui('d216'),
+      calibrationStatus: 'VALID',
+      lastSessionAt: '2026-12-18T20:12:00Z',
+      eStaticSource: 'CALIBRATION_SESSION',
+    );
+    final trackers = <DeviceItem>[
+      for (var i = 1; i <= 217; i++)
+        switch ('d$i') {
+          'd150' => missingOnPage2,
+          'd205' => missingOnPage3,
+          'd216' => validOnPage3,
+          'd217' => missingOnLastPage,
+          final id => makeTracker(id, eui(id)),
+        },
+    ];
+    devicesRepo.devices = trackers;
+
+    final container = setupContainer();
+    addTearDown(container.dispose);
+    final sub =
+        container.listen(calibrationOverviewControllerProvider, (_, __) {});
+
+    final state =
+        await container.read(calibrationOverviewControllerProvider.future);
+
+    // Exactly pages 1-3 requested — the walk stops once the reported total
+    // is covered (no phantom page 4).
+    expect(devicesRepo.requestedPages, [1, 2, 3]);
+
+    // Every tracker reached a row, not just the first 100 (DL-1).
+    expect(state.rows, hasLength(217));
+    expect(
+      state.rows.any((r) => r.device.id == validOnPage3.id),
+      isTrue,
+    );
+    expect(
+      state.rows.any((r) => r.device.id == missingOnLastPage.id),
+      isTrue,
+    );
+
+    // Badge = pending rows across the whole farm (DL-2: 1st-page basis used
+    // to undercount at 1; full-farm basis gives the same figure as the M1
+    // list). Rows without an A3 triple never inflate it.
+    expect(state.pendingCount, 3);
+
+    // Pending-first order still holds over the full set.
+    expect(
+      state.rows.take(3).map((r) => r.device.id).toSet(),
+      {'d150', 'd205', 'd217'},
+    );
+    expect(
+      state.rows.skip(3).every((r) => !r.needsCalibration),
+      isTrue,
+    );
+    sub.close();
+  });
+
+  test('page walk stops at the 20-page guard rail (2000-device cap)',
+      () async {
+    // 2050 trackers would need 21 pages; the guard rail cuts the walk at
+    // 20 pages / 2000 rows instead of looping forever.
+    devicesRepo.devices = [
+      for (var i = 1; i <= 2050; i++)
+        makeTracker('x$i', '0095690600x${i.toString().padLeft(4, '0')}'),
+    ];
+
+    final container = setupContainer();
+    addTearDown(container.dispose);
+    final sub =
+        container.listen(calibrationOverviewControllerProvider, (_, __) {});
+
+    final state =
+        await container.read(calibrationOverviewControllerProvider.future);
+
+    expect(devicesRepo.loadCallCount, 20);
+    expect(devicesRepo.requestedPages,
+        [for (var p = 1; p <= 20; p++) p]);
+    expect(state.rows, hasLength(2000));
+    sub.close();
+  });
 }

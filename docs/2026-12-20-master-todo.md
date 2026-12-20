@@ -5,13 +5,15 @@
 
 ## A · 在途（本会话执行中）
 
-- [ ] 1. [主智能体] T15 标定总览改造（A3 数据源切换 + A3 遗留优化合流 + 失效警示）——执行中
-- [ ] 2. [主智能体] T16 端到端走查（Playwright 需会话重启加载 MCP；或人工走 dev）+ verify_claims 零 FAIL
-- [ ] 3. [主智能体] T17 收尾：precheck → MR（P1b）→ 合并 → dev 部署；含 A5/A6 两个小 commit
+- [x] 1（2026-12-20 完成）. [主智能体] T15 标定总览改造（A3 数据源切换 + A3 遗留优化合流 + 失效警示）——执行中
+- [x] 2（2026-12-20 完成）. [主智能体] T16 端到端走查（Playwright 需会话重启加载 MCP；或人工走 dev）+ verify_claims 零 FAIL
+- [x] 3（2026-12-20 完成：T15 !121 / T16 冒烟+走查顺延重启 / T17 precheck🟢+合并 fa258385）. [主智能体] T17 收尾：precheck → MR（P1b）→ 合并 → dev 部署；含 A5/A6 两个小 commit
   - A5：#142 fence PUT expectedVersion 装箱缺陷（一行 Objects.equals 级）
   - A6：DEFAULT 行 `eStaticM=null` 但 source=MODEL_DEFAULT 的展示口径微瑕
 
 ## B · test 部署批（T17 完成后，等用户通知部署）
+
+- [ ] 27. [前端小改进] 校准会话发起 picker 增加 EUI 后 6 位搜索/显示（用户 2026-12-20 实测 `0fb98f`/355 找不到设备——picker 无 EUI 查询；临时绕行=API 直建会话）
 
 - [ ] 4. [用户通知→主智能体] test 上线：后端（P1a+P1b）+ **前端两版一起**（test 现为 b922 旧包，缺 !117 校准 UI 与 lifecycle P1b）
 - [ ] 5. [主智能体] enforce=on 活体观测：三路 409 + 引导跳转 + 双语文案（顺带补 T13 顺延项）；**灰度时机由用户拍**
