@@ -11240,6 +11240,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String thresholdOverrideEffectiveHint(String value) {
+    return 'Currently effective: $value m. Higher means fewer false alerts but later detection; lower detects sooner but may over-alert. Revert any time within 30 days.';
+  }
+
+  @override
   String get thresholdOverridePreviewTitle => 'Sensitivity preview';
 
   @override

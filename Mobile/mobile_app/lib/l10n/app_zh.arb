@@ -9140,6 +9140,14 @@
       }
     }
   },
+  "thresholdOverrideEffectiveHint": "当前生效 {value} m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。",
+  "@thresholdOverrideEffectiveHint": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "thresholdOverridePreviewTitle": "灵敏度预览",
   "@thresholdOverridePreviewTitle": {},
   "thresholdOverrideRulerHold": "暂不告警",

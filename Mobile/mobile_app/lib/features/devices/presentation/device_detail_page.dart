@@ -123,23 +123,29 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
       // Quality is supplementary; the device detail remains usable.
     }
 
-    // A3 calibration status (lifecycle plan Task 15, spec §1.5.4): the
-    // four-state status only ships on the farm device list, so the warning
-    // banner sources it through one wide-page list lookup — the same page
-    // bound the M1 overview accepts (100; on bigger fleets the device may
-    // sit beyond page 1 and the banner degrades to hidden). Never blocks
-    // the page: any failure just leaves the banner off.
-    DeviceCalibrationStatus? calibrationStatus;
-    try {
-      final devicesPage = widget.loadDevicesOverride != null
-          ? await widget.loadDevicesOverride!(page: 1, pageSize: 100)
-          : await repository.loadDevices(page: 1, pageSize: 100);
-      final match = devicesPage.items
-          .where((item) => item.id == widget.deviceId)
-          .firstOrNull;
-      calibrationStatus = match?.calibrationLifecycle;
-    } catch (_) {
-      // Status is supplementary; the device detail remains usable.
+    // A3 calibration status (lifecycle plan Task 15, spec §1.5.4).
+    // R1.5-D1 (walkthrough 2026-12-21): the detail payload now carries the
+    // same four-state triple as the farm device list (backend detail endpoint
+    // fills it through the same CalibrationQueryPort derivation), so the
+    // banner works no matter where the device sits in a large fleet — on a
+    // 466-device farm the wide first-page lookup never saw device ~#450 and
+    // the strip stayed hidden forever. The wide lookup survives only as the
+    // fallback for an older backend whose detail still answers null (beyond
+    // page 1 it degrades to hidden, as before). Never blocks the page: any
+    // failure just leaves the banner off.
+    DeviceCalibrationStatus? calibrationStatus = device.calibrationLifecycle;
+    if (calibrationStatus == null) {
+      try {
+        final devicesPage = widget.loadDevicesOverride != null
+            ? await widget.loadDevicesOverride!(page: 1, pageSize: 100)
+            : await repository.loadDevices(page: 1, pageSize: 100);
+        final match = devicesPage.items
+            .where((item) => item.id == widget.deviceId)
+            .firstOrNull;
+        calibrationStatus = match?.calibrationLifecycle;
+      } catch (_) {
+        // Status is supplementary; the device detail remains usable.
+      }
     }
 
     return _DeviceDetailData(

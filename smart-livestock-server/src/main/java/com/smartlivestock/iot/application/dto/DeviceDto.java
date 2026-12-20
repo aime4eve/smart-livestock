@@ -37,10 +37,11 @@ public record DeviceDto(
         String workMode,
         Instant lastTelemetrySyncedAt,
         // A3 (lifecycle plan 2026-12-19 Task 7, spec §3.2 A3): four-state
-        // calibration status + observability pair, filled ONLY by the device
-        // list endpoint via {@link #withCalibration}; every other construction
-        // path leaves them null (binding pickers and the calibration overview
-        // render them, Task 14/15).
+        // calibration status + observability pair, filled by the device list
+        // endpoint AND (R1.5-D1, walkthrough 2026-12-21) the single-device
+        // detail endpoint via {@link #withCalibration}; every other
+        // construction path leaves them null (binding pickers and the
+        // calibration overview render them, Task 14/15).
         String calibrationStatus,
         Instant lastSessionAt,
         String eStaticSource

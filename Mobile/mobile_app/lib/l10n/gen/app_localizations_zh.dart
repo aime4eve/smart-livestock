@@ -10894,6 +10894,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String thresholdOverrideEffectiveHint(String value) {
+    return '当前生效 $value m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。';
+  }
+
+  @override
   String get thresholdOverridePreviewTitle => '灵敏度预览';
 
   @override

@@ -131,6 +131,46 @@ void main() {
     );
   });
 
+  testWidgets('P3: an active override names the currently effective value, '
+      'not the "default"', (tester) async {
+    // Walkthrough 2026-12-21: with override=12.4 valid over baseline 9.9 the
+    // old hint read "默认 9.9 m" off the folded baseline — misleading, since
+    // 9.9 is neither the default nor the effective value. The override-active
+    // path must speak of the currently effective value (the override).
+    final repo = FakeCalibrationRepository(
+      qualityByDevice: {'1': _validOverrideJson()},
+    );
+    final container = await _pumpDetail(tester, repo);
+    addTearDown(container.dispose);
+
+    expect(
+      find.text('当前生效 12.4 m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('默认 9.9 m'), findsNothing);
+  });
+
+  testWidgets('P3: without an override the hint keeps the default wording',
+      (tester) async {
+    // Pure baseline (no threshold object): "默认 {baseline} m" stays exact.
+    final repo = FakeCalibrationRepository(
+      qualityByDevice: {'1': _qualityJson(currentBaselineM: 9.9)},
+    );
+    final container = await _pumpDetail(tester, repo);
+    addTearDown(container.dispose);
+
+    expect(
+      find.text('默认 9.9 m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。'),
+      findsOneWidget,
+    );
+    // Exact effective-wording text must stay off this path ("当前生效阈值"
+    // is the always-present card title, so a substring probe would false-hit).
+    expect(
+      find.text('当前生效 9.9 m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。'),
+      findsNothing,
+    );
+  });
+
   testWidgets('dragging the slider updates the draft and the preview ruler',
       (tester) async {
     final repo = FakeCalibrationRepository(

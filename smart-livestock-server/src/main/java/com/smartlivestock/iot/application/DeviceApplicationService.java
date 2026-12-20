@@ -665,7 +665,15 @@ public class DeviceApplicationService {
         Device device = deviceRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "error.deviceNotFound", new Object[]{id}));
-        return DeviceDto.from(device);
+        // R1.5-D1 (lifecycle walkthrough 2026-12-21): the single-device detail
+        // response carries the same A3 calibration triple as the list rows,
+        // derived through the SAME {@link CalibrationQueryPort} port call —
+        // the detail page warning banner sources from this payload, so a
+        // device sitting beyond the wide-list first page still reports its
+        // four-state status (previously null here while the list endpoint
+        // answered INVALIDATED for the same device).
+        return DeviceDto.from(device)
+                .withCalibration(calibrationQueryPort.calibrationStatus(id));
     }
 
     @Transactional(readOnly = true)
