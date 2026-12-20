@@ -702,6 +702,248 @@ class HistoricalRestQualityProviderTest {
         assertThat(estimate.restSampleCount()).isEqualTo(6);
     }
 
+    // ── lifecycle Task 10: changepoint rule (spec §2.3) ───────────────────
+
+    /**
+     * Acceptance-7 (fires): recent (the K=3 newest tight windows) median is
+     * below ratio × trailing (the 7-window wide-majority median) → the
+     * estimate ADOPTS the recent regime. Every statistic shrinks with the
+     * adopted set ("只用最近 K 窗计算"): E = recent median, frame counts =
+     * the K windows' frames, and the window-set bound moves to the ADOPTED
+     * set's oldest window (k=3), not the full set's (k=7).
+     */
+    @Test
+    void changepointAdoptsTheRecentRegimeWhenItImproves_acceptance7() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(regimeShiftFrames(anchor));
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(5.0);
+        assertThat(estimate.sampleCount()).isEqualTo(18);
+        assertThat(estimate.restSampleCount()).isEqualTo(18);
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 3) * 7200L));
+    }
+
+    /**
+     * Acceptance-7 (ratio not met): with ratio=0.001 the recent median is
+     * NOT below ratio × trailing — the full 7-window set stands (wide-scale
+     * median E, all 42 frames, full-set window bound k=2). Doubles as the
+     * proof that ratio is consumed from the Task-1 config knob, not a
+     * hardcoded constant (the default ratio fires on the same fixture).
+     */
+    @Test
+    void changepointKeepsTheFullSetWhenTheRatioIsNotMet_acceptance7() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(regimeShiftFrames(anchor));
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        props.getStaticWindow().setChangepointRatio(0.001);
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eMeters().doubleValue()).isGreaterThan(20.0);
+        assertThat(estimate.sampleCount()).isEqualTo(42);
+        assertThat(estimate.restSampleCount()).isEqualTo(42);
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 7) * 7200L));
+    }
+
+    /**
+     * K comes from the Task-1 config too: K=5 adopts the recent FIVE
+     * windows (still tight-majority → still fires) — 30 frames, bound at
+     * k=5. A hardcoded K=3 would have kept 18 frames at k=3.
+     */
+    @Test
+    void changepointReadsKFromTheConfiguredKnob() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(regimeShiftFrames(anchor));
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        props.getStaticWindow().setChangepointK(5);
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(5.0);
+        assertThat(estimate.sampleCount()).isEqualTo(30);
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 5) * 7200L));
+    }
+
+    /**
+     * S3 guard (review S3): with at most K qualified windows the recent and
+     * trailing sets coincide — the ratio comparison is meaningless, no
+     * decision, the FULL-set median stands. Also proves a K larger than the
+     * set never throws (a naive subList(0, K) would IndexOutOfBounds).
+     */
+    @Test
+    void changepointGuardKeepsTheFullSetWhenWindowsAtMostK_s3() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(twoWideAndOneTightWindows(anchor));
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        QualityEstimate defaultK = provider(props).estimate(7L);
+
+        assertThat(defaultK).isNotNull();
+        // Full 3-window set: 2 wide + 1 tight → wide-scale nearest-rank
+        // median, all 18 frames, bound at the oldest window (k=3).
+        assertThat(defaultK.eMeters().doubleValue()).isGreaterThan(20.0);
+        assertThat(defaultK.sampleCount()).isEqualTo(18);
+        assertThat(defaultK.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 3) * 7200L));
+
+        // K beyond the set size: same behaviour, no exception.
+        GpsQualityProperties bigK = new GpsQualityProperties();
+        bigK.setEWindowSemantics("sliding");
+        bigK.getStaticWindow().setChangepointK(10);
+        QualityEstimate estimate = provider(bigK).estimate(7L);
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(18);
+        assertThat(estimate.eMeters().doubleValue()).isGreaterThan(20.0);
+    }
+
+    /**
+     * OQ5 one-sidedness: the WORSENING shift (recent 3 wide windows,
+     * trailing tight-majority) never flips — the full 8-window set stands
+     * (48 frames), E stays the full-set tight-scale median instead of the
+     * recent wide value. No automatic E lowering / raising on the worsening
+     * side anywhere: recalibration + alerting own that case.
+     */
+    @Test
+    void changepointNeverFlipsOnTheWorseningSide_oq5() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(worseningShiftFrames(anchor));
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        // Full-set median (5 tight vs 3 wide) stays tight-scale — the rule
+        // did NOT switch to the recent wide regime.
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(5.0);
+        assertThat(estimate.sampleCount()).isEqualTo(48);
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 8) * 7200L));
+    }
+
+    /**
+     * Sliding-only by construction: the SAME fixture that fires under
+     * sliding keeps the pre-Task-10 rolling behaviour — full-set median E,
+     * all frames, no window-set bound (rolling never enters the sliding
+     * branch, so no changepoint decision can exist there).
+     */
+    @Test
+    void rollingModeNeverAppliesTheChangepoint() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(regimeShiftFrames(anchor));
+
+        QualityEstimate rolling = provider(new GpsQualityProperties()).estimate(7L);
+
+        assertThat(rolling).isNotNull();
+        assertThat(rolling.eMeters().doubleValue()).isGreaterThan(20.0);
+        assertThat(rolling.sampleCount()).isEqualTo(42);
+        assertThat(rolling.estimationWindowFrom()).isNull();
+
+        // Contrast on the identical fixture: sliding fires and shrinks.
+        GpsQualityProperties slidingProps = new GpsQualityProperties();
+        slidingProps.setEWindowSemantics("sliding");
+        QualityEstimate sliding = provider(slidingProps).estimate(7L);
+        assertThat(sliding).isNotNull();
+        assertThat(sliding.eMeters().doubleValue()).isLessThan(5.0);
+        assertThat(sliding.sampleCount()).isEqualTo(18);
+    }
+
+    /**
+     * 先剪除后变点 (spec §2.3): the trust-start cut runs FIRST. Cutting at
+     * (anchor−5) removes the two OLDEST wide windows (k=6,7 — bucket
+     * anchor−k: larger k = older), leaving 3 recent tight + 2 wide — the
+     * changepoint then re-judges on the ALREADY-cut set and the outcome
+     * FLIPS versus acceptance-7: 5 > K so the rule runs, but the trailing
+     * median collapsed to tight scale (2 wide are no longer a majority) →
+     * the ratio is never satisfied → the full remaining set stands (30
+     * frames, tight-scale E, bound k=5). Without the cut the same fixture
+     * fires (18 tight frames, bound k=3) — acceptance-7.
+     */
+    @Test
+    void trustStartCutRunsBeforeTheChangepointDecision() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        Instant trustStart = Instant.ofEpochSecond((anchor - 5) * 7200L);
+        List<DeviceSignalPort.RestFrame> allFrames = regimeShiftFrames(anchor);
+        when(qualityRepository.findById(7L))
+                .thenReturn(Optional.of(qualityRow(7L, trustStart)));
+        // Emulate the repository contract (reportTime >= :from AND < :to).
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    Instant from = invocation.getArgument(1, Instant.class);
+                    Instant to = invocation.getArgument(2, Instant.class);
+                    return allFrames.stream()
+                            .filter(f -> !f.reportTime().isBefore(from)
+                                    && f.reportTime().isBefore(to))
+                            .toList();
+                });
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(5.0);
+        assertThat(estimate.sampleCount()).isEqualTo(30);
+        assertThat(estimate.restSampleCount()).isEqualTo(30);
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 5) * 7200L));
+    }
+
+    /**
+     * Adoption shrinks the frames handed to the static resolver too: the
+     * near-point frames live ONLY in the stale wide windows — under the
+     * fired changepoint the recent tight windows carry none, so
+     * CALIBRATION_POINT goes dark (MODEL_DEFAULT). With the rule disabled
+     * (ratio=0.001, full set) the 18 stale near-point frames light it.
+     */
+    @Test
+    void changepointAdoptionShrinksTheFramesHandedToTheResolver() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        GpsQualityProperties.StaticCalibrationPoint point =
+                new GpsQualityProperties.StaticCalibrationPoint();
+        point.setLat(28.2466);
+        point.setLng(112.8512);
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(nearPointRegimeShiftFrames(anchor));
+
+        GpsQualityProperties fired = new GpsQualityProperties();
+        fired.setEWindowSemantics("sliding");
+        fired.setStaticMinFrames(5);
+        fired.getStaticCalibrationPoints().add(point);
+        QualityEstimate adopted = provider(fired).estimate(7L);
+
+        GpsQualityProperties suppressed = new GpsQualityProperties();
+        suppressed.setEWindowSemantics("sliding");
+        suppressed.getStaticWindow().setChangepointRatio(0.001);
+        suppressed.setStaticMinFrames(5);
+        suppressed.getStaticCalibrationPoints().add(point);
+        QualityEstimate fullSet = provider(suppressed).estimate(7L);
+
+        assertThat(adopted).isNotNull();
+        assertThat(adopted.staticSource()).isEqualTo("MODEL_DEFAULT");
+        assertThat(fullSet).isNotNull();
+        assertThat(fullSet.staticSource()).isEqualTo("CALIBRATION_POINT");
+    }
+
     /** Three ≈20-day-old wide (but qualified) windows + two recent tight ones. */
     private static List<DeviceSignalPort.RestFrame> staleWideAndRecentTightFrames(long anchor) {
         List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
@@ -715,6 +957,84 @@ class HistoricalRestQualityProviderTest {
         for (int k = 2; k >= 1; k--) {
             frames.addAll(stationaryFramesAt(anchor - k, 6, 100));
         }
+        return frames;
+    }
+
+    /**
+     * Acceptance-7 regime shift, all buckets inside the 7-day maxAge
+     * (bucket anchor−k: LARGER k = OLDER): recent 3 tight windows
+     * (k=1,2,3) + stale 4 wide (k=4..7). The wide majority makes the
+     * 7-window trailing median wide-scale while the K=3 recent median is
+     * tight-scale — the rule fires under defaults.
+     */
+    private static List<DeviceSignalPort.RestFrame> regimeShiftFrames(long anchor) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        for (int k = 1; k <= 3; k++) {
+            frames.addAll(stationaryFramesAt(anchor - k, 6, 100));
+        }
+        double[] wide = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        for (int k = 4; k <= 7; k++) {
+            for (int i = 0; i < wide.length; i++) {
+                frames.add(frame(Instant.ofEpochSecond((anchor - k) * 7200L + i * 300L),
+                        28.2400 + wide[i], 112.8400, 100));
+            }
+        }
+        return frames;
+    }
+
+    /**
+     * The worsening counterpart (OQ5): recent 3 wide windows (k=1,2,3) +
+     * stale 5 tight (k=4..8) — the recent median is ABOVE the
+     * tight-majority trailing, the rule must never flip on this side.
+     */
+    private static List<DeviceSignalPort.RestFrame> worseningShiftFrames(long anchor) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        double[] wide = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        for (int k = 1; k <= 3; k++) {
+            for (int i = 0; i < wide.length; i++) {
+                frames.add(frame(Instant.ofEpochSecond((anchor - k) * 7200L + i * 300L),
+                        28.2400 + wide[i], 112.8400, 100));
+            }
+        }
+        for (int k = 4; k <= 8; k++) {
+            frames.addAll(stationaryFramesAt(anchor - k, 6, 100));
+        }
+        return frames;
+    }
+
+    /**
+     * Regime shift with the near-point frames on the STALE side: four wide
+     * windows whose frames sit ±55 m around the RTK truth point (spread
+     * ~55 m still qualifies under the 100 m ceiling, every frame counts as
+     * near; k=4..7) + three recent tight far windows (k=1,2,3). Fires under
+     * defaults (wide 4/7 majority trailing).
+     */
+    private static List<DeviceSignalPort.RestFrame> nearPointRegimeShiftFrames(long anchor) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        double[] wide = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        for (int k = 4; k <= 7; k++) {
+            for (int i = 0; i < wide.length; i++) {
+                frames.add(frame(Instant.ofEpochSecond((anchor - k) * 7200L + i * 300L),
+                        28.2466 + wide[i], 112.8512, 100));
+            }
+        }
+        for (int k = 1; k <= 3; k++) {
+            frames.addAll(stationaryFramesAt(anchor - k, 6, 100));
+        }
+        return frames;
+    }
+
+    /** Exactly three qualified windows — two wide newest + one tight oldest. */
+    private static List<DeviceSignalPort.RestFrame> twoWideAndOneTightWindows(long anchor) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        double[] wide = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        for (int k = 2; k >= 1; k--) {
+            for (int i = 0; i < wide.length; i++) {
+                frames.add(frame(Instant.ofEpochSecond((anchor - k) * 7200L + i * 300L),
+                        28.2400 + wide[i], 112.8400, 100));
+            }
+        }
+        frames.addAll(stationaryFramesAt(anchor - 3, 6, 100));
         return frames;
     }
 

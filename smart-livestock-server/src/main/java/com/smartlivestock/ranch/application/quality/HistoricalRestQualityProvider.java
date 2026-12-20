@@ -68,6 +68,18 @@ import java.util.Objects;
  * so the CALIBRATION_POINT near-point count lives inside the sliding set
  * (risk R4). A window set without a single qualified window returns empty —
  * the qualification bars are never loosened to make up numbers.</p>
+ *
+ * <p>Lifecycle spec §2.3 (plan Task 10, sliding mode only): on top of the
+ * sliding set the regime-change rule compares the most recent K qualified
+ * windows against the whole set — {@code recent < ratio × trailing}
+ * (K/ratio from {@code static-window.changepoint-*}) ADOPTS the recent
+ * regime: the window set shrinks to those K windows so every statistic is
+ * computed from the recent set only ("只用最近 K 窗计算"). One-sided,
+ * improvement direction only (OQ5 — a worsening shift is left to
+ * recalibration + alerting); at most K windows no decision is made and the
+ * full-set median stands (review S3); the trust-start hard cut runs first,
+ * the changepoint second — hard cut and changepoint never substitute for
+ * each other.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -142,6 +154,14 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
             if (windowSet.isEmpty()) {
                 return null;
             }
+            // Lifecycle spec §2.3 (plan Task 10): the regime change runs on
+            // the ALREADY-cut sliding set — trust-start hard cut first (the
+            // query bound above), changepoint second; the two never
+            // substitute for each other. rolling never reaches this branch,
+            // so the changepoint is sliding-only by construction.
+            windowSet = applyChangepoint(windowSet,
+                    properties.getStaticWindow().getChangepointK(),
+                    properties.getStaticWindow().getChangepointRatio());
             estimateFrames = framesOf(windowSet);
             estimationWindowFrom = windowSet.get(windowSet.size() - 1).start();
         }
@@ -364,6 +384,65 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
             frames.addAll(window.frames());
         }
         return frames;
+    }
+
+    // ── changepoint rule (lifecycle spec §2.3, plan Task 10) ─────────────
+
+    /**
+     * Regime-change rule (spec §2.3, plan Task 10 — sliding mode only, the
+     * caller decides): recent = nearest-rank median of the window-spread
+     * P90s of the MOST RECENT K qualified windows, trailing = median of the
+     * whole sliding set. When {@code recent < ratio × trailing} the estimate
+     * ADOPTS the recent regime — the returned set shrinks to those K
+     * windows, so every downstream statistic (cross-window median, p50,
+     * frame counts, the frames handed to the resolver, estimationWindowFrom)
+     * is computed from the recent set only ("只用最近 K 窗计算").
+     *
+     * <p>One-sided, improvement direction only (OQ5): a worsening shift
+     * never switches — recent ≥ ratio × trailing keeps the full set, and no
+     * automatic E lowering exists anywhere (recalibration + alerting own the
+     * worsening case).</p>
+     *
+     * <p>S3 guard (review S3): at most K qualified windows the recent and
+     * trailing sets coincide, so the ratio comparison is meaningless — no
+     * decision, the full-set median stands. {@code changepointK <= 0} is
+     * treated the same way (no meaningful comparison window). Both knobs
+     * come from {@code smartlivestock.gps-quality.static-window.changepoint-*}
+     * (Task 1); a non-positive K or a ratio ≤ 0 simply never fires.</p>
+     *
+     * <p>The input set may be in any order — the rule sorts by bucket
+     * descending itself and returns the adopted windows newest-first (the
+     * caller relies on the last element being the oldest for
+     * {@code estimationWindowFrom}).</p>
+     */
+    static List<QualifiedWindow> applyChangepoint(List<QualifiedWindow> windowSet,
+                                                  int changepointK, double changepointRatio) {
+        // S3: with ≤ K windows recent and trailing are the same set — keep
+        // the full set. Also the conservative path for a non-positive K.
+        if (changepointK <= 0 || windowSet.size() <= changepointK) {
+            return windowSet;
+        }
+        List<QualifiedWindow> sorted = new ArrayList<>(windowSet);
+        sorted.sort(java.util.Comparator.comparingLong(QualifiedWindow::bucket).reversed());
+        List<QualifiedWindow> recent = new ArrayList<>(sorted.subList(0, changepointK));
+        // Same aggregation the estimate itself uses for E (nearest-rank
+        // median of per-window P90 spreads, #141 D1/D2).
+        double trailing = percentile(windowSpreadP90s(windowSet), 0.5);
+        double recentMedian = percentile(windowSpreadP90s(recent), 0.5);
+        // Strictly improvement-side: equal or worse never switches (OQ5).
+        if (recentMedian < changepointRatio * trailing) {
+            return recent;
+        }
+        return windowSet;
+    }
+
+    /** Window-spread P90s of a window set, in the set's own order. */
+    private static List<Double> windowSpreadP90s(List<QualifiedWindow> windows) {
+        List<Double> spreads = new ArrayList<>(windows.size());
+        for (QualifiedWindow window : windows) {
+            spreads.add(window.spread().p90());
+        }
+        return spreads;
     }
 
     /**
