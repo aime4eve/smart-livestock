@@ -9569,6 +9569,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceQualityEP50 => '定位误差 E（p50）';
 
   @override
+  String get deviceQualityEStatic => '静态误差';
+
+  @override
   String get deviceQualityConfidence => '设备置信';
 
   @override

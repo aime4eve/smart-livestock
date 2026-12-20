@@ -46,8 +46,14 @@ class DevicesApiRepository implements DevicesRepository {
   @override
   Future<DeviceGpsQuality?> loadGpsQuality(String id) async {
     try {
-      final data =
-          await ApiClient.instance.farmGet('/devices/$id/gps-quality');
+      // Device-scoped on purpose (D-W1 fix 2026-12-21): the backend
+      // A7 endpoint lives at /api/v1/devices/{id}/gps-quality — the
+      // previous farmGet produced /farms/{farmId}/devices/... which never
+      // matched any mapping, so the quality card always rendered its empty
+      // state. Tenant/farm ownership is enforced server-side (install
+      // filter + farm ownership for bound devices, tenant guard + ACTIVE /
+      // locating gate for unbound ones).
+      final data = await ApiClient.instance.get('/devices/$id/gps-quality');
       return DeviceGpsQuality.fromJson(data);
     } on NotFoundException {
       return null;

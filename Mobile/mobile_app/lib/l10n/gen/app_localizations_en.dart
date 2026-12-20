@@ -9870,6 +9870,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceQualityEP50 => 'Position error E (p50)';
 
   @override
+  String get deviceQualityEStatic => 'Static error';
+
+  @override
   String get deviceQualityConfidence => 'Device confidence';
 
   @override

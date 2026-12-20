@@ -15,6 +15,8 @@ import 'package:hkt_livestock_agentic/features/devices/presentation/stationary_c
 import 'package:hkt_livestock_agentic/features/livestock/presentation/livestock_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
+import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_source_badge.dart';
 
 class DeviceDetailPage extends ConsumerStatefulWidget {
   const DeviceDetailPage({
@@ -254,6 +256,18 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
+              // Quality card (D-W1 fix 2026-12-21): the card reads the
+              // device-scoped A7 endpoint, which now carries the static
+              // layer — the "静态误差" row renders E_static with its source
+              // badge (CalibrationSourceBadge, #141 Task 13 palette).
+              //
+              // DL-2 caliber note (lifecycle walkthrough 2026-12-20, no code
+              // change): the M0 "91 台待标定" badge counts MISSING devices of
+              // locating types (TRACKER whitelist) only, while the platform
+              // quality statistics cover every device type incl. rumen
+              // capsules (463). The narrower badge base is by design —
+              // calibration applies to locating devices — so the badge and
+              // the platform number are different calibers, not a bug.
               _Card(
                 key: const Key('device-quality-card'),
                 title: l10n.deviceQualityTitle,
@@ -283,6 +297,21 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
                       child: Text(l10n.stationaryCandidatesTitle),
                     ),
                   ] else ...[
+                    // Engine's effective static layer first (#141): the row
+                    // stays hidden until E_static is resolved (legacy rows /
+                    // fresh devices), then shows value + provenance badge.
+                    if (data.quality!.eStaticM != null)
+                      _Row(
+                        key: const Key('device-quality-estatic-row'),
+                        label: l10n.deviceQualityEStatic,
+                        value: l10n.deviceQualityMeters(
+                            data.quality!.eStaticM!.toStringAsFixed(1)),
+                        trailing: CalibrationSourceBadge(
+                          key: const Key('device-quality-estatic-badge'),
+                          source: CalibrationSource.fromName(
+                              data.quality!.eStaticSource),
+                        ),
+                      ),
                     _Row(
                       label: l10n.deviceQualityE,
                       value: data.quality!.eP95M == null
@@ -500,11 +529,21 @@ class _Card extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.fallback});
+  const _Row({
+    super.key,
+    required this.label,
+    required this.value,
+    this.fallback,
+    this.trailing,
+  });
 
   final String label;
   final String? value;
   final String? fallback;
+
+  /// Optional widget rendered inline after the value text (the D-W1 static
+  /// error row hangs the source badge here); null = text-only row.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -527,10 +566,25 @@ class _Row extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              effectiveValue,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
-            ),
+            child: trailing == null
+                ? Text(
+                    effectiveValue,
+                    style: const TextStyle(
+                        fontSize: 10, fontWeight: FontWeight.w700),
+                  )
+                : Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: [
+                      Text(
+                        effectiveValue,
+                        style: const TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.w700),
+                      ),
+                      trailing!,
+                    ],
+                  ),
           ),
         ],
       ),
