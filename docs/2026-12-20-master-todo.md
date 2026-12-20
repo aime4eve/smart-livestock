@@ -5,9 +5,9 @@
 
 ## A · 在途（本会话执行中）
 
-- [ ] 1. [主智能体] T15 标定总览改造（A3 数据源切换 + A3 遗留优化合流 + 失效警示）——执行中
-- [ ] 2. [主智能体] T16 端到端走查（Playwright 需会话重启加载 MCP；或人工走 dev）+ verify_claims 零 FAIL
-- [ ] 3. [主智能体] T17 收尾：precheck → MR（P1b）→ 合并 → dev 部署；含 A5/A6 两个小 commit
+- [x] 1（2026-12-20 完成）. [主智能体] T15 标定总览改造（A3 数据源切换 + A3 遗留优化合流 + 失效警示）——执行中
+- [x] 2（2026-12-20 完成）. [主智能体] T16 端到端走查（Playwright 需会话重启加载 MCP；或人工走 dev）+ verify_claims 零 FAIL
+- [x] 3（2026-12-20 完成：T15 !121 / T16 冒烟+走查顺延重启 / T17 precheck🟢+合并 fa258385）. [主智能体] T17 收尾：precheck → MR（P1b）→ 合并 → dev 部署；含 A5/A6 两个小 commit
   - A5：#142 fence PUT expectedVersion 装箱缺陷（一行 Objects.equals 级）
   - A6：DEFAULT 行 `eStaticM=null` 但 source=MODEL_DEFAULT 的展示口径微瑕
 
