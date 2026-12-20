@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
@@ -181,6 +183,10 @@ class FakeDevicesRepository implements DevicesRepository {
   bool throwOnLoad;
   int loadCallCount = 0;
 
+  /// Page numbers requested so far, in order — lets tests assert the
+  /// overview walks exactly the pages it needs (DL-1 fix coverage).
+  final List<int> requestedPages = [];
+
   @override
   Future<DevicesListData> loadDevices({
     int page = 1,
@@ -189,9 +195,16 @@ class FakeDevicesRepository implements DevicesRepository {
     bool? unboundOnly,
   }) async {
     loadCallCount++;
+    requestedPages.add(page);
     if (throwOnLoad) throw Exception('devices load failed');
+    // Slice like the real server: page 1 = first `pageSize` rows, an
+    // out-of-range page yields an empty list, `total` stays the full count.
+    final start = (page - 1) * pageSize;
+    final paged = (start < 0 || start >= devices.length)
+        ? const <DeviceItem>[]
+        : devices.sublist(start, math.min(start + pageSize, devices.length));
     return DevicesListData(
-      items: devices,
+      items: paged,
       total: devices.length,
       page: page,
       pageSize: pageSize,
