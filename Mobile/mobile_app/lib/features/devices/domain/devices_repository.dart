@@ -58,6 +58,10 @@ class DeviceGpsQuality {
     this.windowStart,
     this.windowEnd,
     this.updatedAt,
+    this.eStaticM,
+    this.eStaticSource,
+    this.thresholdOverrideM,
+    this.thresholdOverrideValid,
   });
 
   final String deviceId;
@@ -72,6 +76,22 @@ class DeviceGpsQuality {
   final String? windowEnd;
   final String? updatedAt;
 
+  /// Engine's effective static layer (#141, D-W1 fix 2026-12-21); null while
+  /// the row predates the static resolver or E_static is unresolved.
+  final double? eStaticM;
+
+  /// Provenance of [eStaticM] (CALIBRATION_SESSION / CALIBRATION_POINT /
+  /// REPORTED_ACCURACY / MODEL_DEFAULT); null on legacy rows.
+  final String? eStaticSource;
+
+  /// Rancher's in-guardrail threshold adjustment in meters; null = none.
+  final double? thresholdOverrideM;
+
+  /// Minimal read caliber: override inside [0.5 × E_static, 2 × E_static].
+  /// Full-predicate status stays on the tuning endpoint (backend
+  /// ThresholdOverrideService.status).
+  final bool? thresholdOverrideValid;
+
   factory DeviceGpsQuality.fromJson(Map<String, dynamic> m) {
     return DeviceGpsQuality(
       deviceId: (m['deviceId'] ?? '').toString(),
@@ -85,6 +105,10 @@ class DeviceGpsQuality {
       windowStart: m['windowStart'] as String?,
       windowEnd: m['windowEnd'] as String?,
       updatedAt: m['updatedAt'] as String?,
+      eStaticM: (m['eStaticM'] as num?)?.toDouble(),
+      eStaticSource: m['eStaticSource'] as String?,
+      thresholdOverrideM: (m['thresholdOverrideM'] as num?)?.toDouble(),
+      thresholdOverrideValid: m['thresholdOverrideValid'] as bool?,
     );
   }
 }

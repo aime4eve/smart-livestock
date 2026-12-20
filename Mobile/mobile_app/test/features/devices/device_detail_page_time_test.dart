@@ -43,6 +43,11 @@ void main() {
             ),
             loadInstallationsOverride: ({pageSize}) async =>
                 const <Installation>[],
+            // D-W1 fix: the quality read is device-scoped HTTP now, so seam
+            // it too — real sockets never settle inside fake-async (the
+            // pre-fix farmGet used to fail fast on the missing active farm,
+            // which these pumps silently relied on).
+            loadQualityOverride: (id) async => null,
             // A3 status lookup (Task 15): seam the list fetch so the test
             // never reaches the real API client.
             loadDevicesOverride: ({page, pageSize}) async => DevicesListData(

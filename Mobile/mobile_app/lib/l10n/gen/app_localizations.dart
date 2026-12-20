@@ -17509,6 +17509,12 @@ abstract class AppLocalizations {
   /// **'定位误差 E（p50）'**
   String get deviceQualityEP50;
 
+  /// No description provided for @deviceQualityEStatic.
+  ///
+  /// In zh, this message translates to:
+  /// **'静态误差'**
+  String get deviceQualityEStatic;
+
   /// No description provided for @deviceQualityConfidence.
   ///
   /// In zh, this message translates to:

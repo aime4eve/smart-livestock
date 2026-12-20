@@ -42,6 +42,13 @@ import java.util.stream.Collectors;
  * stays installed-only, and the nightly {@code recomputeAll()} keeps
  * covering installed devices only — unbound rows are written by the session
  * finish recompute and the admin A5/A6 paths.</p>
+ *
+ * <p>D-W1 (lifecycle walkthrough 2026-12-20): {@link DeviceQualityDto} now
+ * also carries the static layer ({@code eStaticM}/{@code eStaticSource})
+ * plus the minimal threshold-override caliber, so the device-detail quality
+ * card renders the effective static error and its provenance badge. Both
+ * release branches serve the same row, so both paths answer the new fields
+ * unchanged.</p>
  */
 @RestController
 @RequestMapping("/api/v1")

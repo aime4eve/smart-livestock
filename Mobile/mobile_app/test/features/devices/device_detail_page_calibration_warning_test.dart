@@ -31,6 +31,10 @@ void main() {
           eStaticSource: 'MODEL_DEFAULT',
         ),
         loadInstallationsOverride: ({pageSize}) async => const <Installation>[],
+        // D-W1 fix: withQuality=false must seam an explicit null quality —
+        // leaving the override null would fall through to the real API
+        // client, whose device-scoped HTTP never settles in fake-async (the
+        // pre-fix farmGet failed fast on the missing active farm instead).
         loadQualityOverride: withQuality
             ? (id) async => const DeviceGpsQuality(
                   deviceId: '153',
@@ -40,7 +44,7 @@ void main() {
                   sampleCount: 80,
                   restSampleCount: 40,
                 )
-            : null,
+            : (id) async => null,
         loadDevicesOverride: ({page, pageSize}) async => DevicesListData(
           items: [
             DeviceItem(
@@ -157,6 +161,9 @@ void main() {
             ),
             loadInstallationsOverride: ({pageSize}) async =>
                 const <Installation>[],
+            // D-W1 fix: seam the quality read like every other fetch —
+            // real sockets never settle inside the fake-async zone.
+            loadQualityOverride: (id) async => null,
             // Empty list: the device sits beyond the fetched page (large
             // fleet bound) — the banner stays hidden, the page stays usable.
             loadDevicesOverride: ({page, pageSize}) async => DevicesListData(

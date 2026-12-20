@@ -7865,6 +7865,8 @@
   "@deviceQualityE": {},
   "deviceQualityEP50": "定位误差 E（p50）",
   "@deviceQualityEP50": {},
+  "deviceQualityEStatic": "静态误差",
+  "@deviceQualityEStatic": {},
   "deviceQualityConfidence": "设备置信",
   "@deviceQualityConfidence": {},
   "deviceQualitySource": "数据来源",

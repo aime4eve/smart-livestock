@@ -7736,6 +7736,8 @@
   "@deviceQualityE": {},
   "deviceQualityEP50": "Position error E (p50)",
   "@deviceQualityEP50": {},
+  "deviceQualityEStatic": "Static error",
+  "@deviceQualityEStatic": {},
   "deviceQualityConfidence": "Device confidence",
   "@deviceQualityConfidence": {},
   "deviceQualitySource": "Source",
