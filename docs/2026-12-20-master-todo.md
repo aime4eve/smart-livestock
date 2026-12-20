@@ -1,0 +1,55 @@
+# 主 TODO 清单（2026-12-20 起）
+
+> 唯一权威清单；完成即勾销并注明日期。格式：`# [归属/触发] 事项 —— 备注`。
+> 生成背景：#141 产品化 + 标定生命周期 P1a/P1b 收口期。
+
+## A · 在途（本会话执行中）
+
+- [ ] 1. [主智能体] T15 标定总览改造（A3 数据源切换 + A3 遗留优化合流 + 失效警示）——执行中
+- [ ] 2. [主智能体] T16 端到端走查（Playwright 需会话重启加载 MCP；或人工走 dev）+ verify_claims 零 FAIL
+- [ ] 3. [主智能体] T17 收尾：precheck → MR（P1b）→ 合并 → dev 部署；含 A5/A6 两个小 commit
+  - A5：#142 fence PUT expectedVersion 装箱缺陷（一行 Objects.equals 级）
+  - A6：DEFAULT 行 `eStaticM=null` 但 source=MODEL_DEFAULT 的展示口径微瑕
+
+## B · test 部署批（T17 完成后，等用户通知部署）
+
+- [ ] 4. [用户通知→主智能体] test 上线：后端（P1a+P1b）+ **前端两版一起**（test 现为 b922 旧包，缺 !117 校准 UI 与 lifecycle P1b）
+- [ ] 5. [主智能体] enforce=on 活体观测：三路 409 + 引导跳转 + 双语文案（顺带补 T13 顺延项）；**灰度时机由用户拍**
+- [ ] 6. [主智能体] 存量 grandfather 抽验：enforce=on 后既有绑定不受影响（spec §4.1）抽一条
+- [ ] 7. [可构造后] R1.5 失效态回归复测：用 T6 的 A5 失效登记端点构造 INVALIDATED 设备 → M4 失效态 UI（清除失效调节+琥珀提示）
+- [ ] 8. [人工/ZCode] A-M2 会话流人工走查：dev/test 上 开始会话→允许定位→M2→放弃；补 INSUFFICIENT 态各一次
+- [ ] 9. [主智能体] ZCode lifecycle P1b 集成测试：P1b 上 dev 后出提示词（四态徽标/引导条/失效警示/绑前会话）
+- [ ] 10. [观察] P6 现场证明：gnss-only 开 on 后观察是否有设备自然落 rank 3（LBS 帧被滤 → CALIBRATION_POINT 难点亮）——可能无需专门找设备
+
+## C · 外部依赖批（等用户/现场/硬件团队）
+
+- [ ] 11. [用户] **B5 SLA 数字拍板**（建议 P95≤5min）——定了才有优化验收标准；拍板后解锁 #12、#13、#19 优先级
+- [ ] 12. [主智能体] #75 承诺表回填（SLA 拍板后，把实测结果回填议题 #75）
+- [ ] 13. [用户排期] C5 杠杆 B 设计文档：入库推送化（现 5 分钟批量拉取）——SLA 拍板后
+- [ ] 14. [现场] B1：512（`0fb98e`）停报检查（12-18 08:47 起零帧）
+- [ ] 15. [用户转达→硬件团队] B2：新硬件静态误差重尾（P90 134–182 m、HDOP 失真 0.92/位置飘 283 m、512 TB 载荷缺 hdop 键）——数据在 `docs/testing/2026-12-19-p1a-verification-report.md` §1
+- [ ] 16. [设备团队] B6：上行黑窗固件问题（fb98e 两次出栏 30–40 min 零帧，SLA 第一阻断项）
+- [ ] 17. [用户指令] C4：86/223 生产发布（#141 全部 + lifecycle）——**建议等 #15 有结论**（否则新硬件 50 m 钳顶常态化上线）
+
+## D · 排期批（P2 与后续）
+
+- [ ] 18. [语料积累后] C1：Web W1/W2（校准总览/详情桌面端）
+- [ ] 19. [语料积累后] C2：HDOP 分档标定（E 按 HDOP 档实测，替代 1.0/1.5/3.0 系数表）
+- [ ] 20. [评估后] C3：P6 灰度全量评估（现仅 test 单环境 on）
+- [ ] 21. [方向已同意待批编码] C6：三层轨迹架构（raw→assessment→result + 驻留段）——`docs/superpowers/specs/2026-12-16-gps-track-three-layer-design.md`
+- [ ] 22. [另立工单] DeviceLicenseJpaTest 夹具债（硬编码 tenant_id=7 无种子，testbed 持久库跑必挂——改用 tenant 1 或测试内自建）
+
+## E · 维护批（随手/收口时）
+
+- [ ] 23. [主智能体] lessons-learned.md 沉淀本轮新经验：①共享 testbed DB 跨 run 持久（新集成测试自建设备高位 id）②JPA 一级缓存 vs @Modifying 需 flushAutomatically+clearAutomatically ③多构造器必须 @Autowired（!115 事故）④CREATE OR REPLACE VIEW 只能尾加列（canonical 视图事故）⑤git add 路径圈定防漏（T3/T4 两次）⑥文字回填必须锚点 assert + grep 双验（P-j 事故）
+- [ ] 24. [用户裁决] AGENTS.md / build.number 脏文件处置（会话前即存在，一路 stash/pop）——commit / 丢弃 / 拆分
+- [ ] 25. [主智能体] workstream 记忆瘦身重组（`gps-exit-sla-workstream.md` 超长且 description 过时）
+- [ ] 26. [低优先挂账] D1 #132 回栏 APPROACHING 残留｜D2 #140 7 天关联过久｜D3 fence 22 重画｜D4 型号常数样本扩充（随新设备入网）｜D5 #131/#126 可视化走查（随 #2 一起）
+
+## 已关闭（防重复）
+
+- ✅ B4 运营约定——被生命周期 spec ① 制度化取代（绑定前强制标定）
+- ✅ 11 楼 RTK 点 96/97/103/104 无需加 yml——半径 50 m 内 34/35 已覆盖全簇（各点相距 ~15 m）
+- ✅ A3 拉取侧 404 优化——T15 合流解决
+- ✅ 无牛 provision 可发现性——T14 侦查确认默认选中「暂不安装」+ 引导指路，死锁风险降级
+- ✅ O2' 拉取侧冗余——随 A3 数据源切换消除
