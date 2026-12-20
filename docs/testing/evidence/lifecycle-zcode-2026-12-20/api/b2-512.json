@@ -1,0 +1,1 @@
+{"code":"OK","message":"success","requestId":"17dcfc06-fdbc-4524-bb87-d5f5a4cdd6fd","data":{"deviceId":512,"eP50M":30.00,"eP95M":30.00,"deviceQualityConfidence":"UNCALIBRATED","source":"DEFAULT","sampleCount":0,"restSampleCount":0,"snrMedian":null,"windowStart":"2026-12-20T13:14:26.107850Z","windowEnd":"2026-12-20T13:14:26.116116Z","updatedAt":"2026-12-20T13:14:26.154770Z"}}

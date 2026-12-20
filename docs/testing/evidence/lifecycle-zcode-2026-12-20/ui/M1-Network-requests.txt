@@ -1,0 +1,4 @@
+1. /api/v1/farms/1/alerts/summary?_t=1797774629860
+2. /api/v1/farms?_t=1797774629876
+3. /api/v1/subscription?_t=1797774629931
+4. /api/v1/farms/1/devices?page=1&pageSize=100&_t=1797774630036
