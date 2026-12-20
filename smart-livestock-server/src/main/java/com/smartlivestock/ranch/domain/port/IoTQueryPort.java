@@ -134,6 +134,18 @@ public interface IoTQueryPort {
     Optional<Long> findDeviceTenantId(Long deviceId);
 
     /**
+     * Lifecycle status + device type name of one device in a single lookup
+     * (lifecycle plan 2026-12-19 Task 7, spec §3.2 A7): the unbound read
+     * release on {@code GET /devices/{deviceId}/gps-quality} must confirm
+     * the device is ACTIVE and of a locating-whitelist type before its
+     * quality row may be served. Empty when the device does not exist.
+     */
+    Optional<DeviceLifecycleInfo> findDeviceLifecycleInfo(Long deviceId);
+
+    /** One-device lifecycle snapshot: status name + device type name. */
+    record DeviceLifecycleInfo(String status, String deviceType) {}
+
+    /**
      * Raw gps_logs points of one device inside [from, to] — the calibration
      * session live statistics read the window directly instead of keeping a
      * per-frame session table (#141 Task 7, consumer untouched). Frames with

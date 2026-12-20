@@ -236,6 +236,34 @@ class TbDeviceProvisioningServiceTest {
         assertThat(result.typePriorWarning()).isEqualTo("family-prior:TRACKER");
         // Advisory only: the PENDING_* status machine must be untouched.
         assertThat(result.status()).isEqualTo("PENDING_TELEMETRY");
+        // P1-2 triage (spec §1.6): no local device row → nothing ingested,
+        // calibration status has nothing to derive from (both null/false).
+        assertThat(result.localDeviceIngested()).isFalse();
+        assertThat(result.calibrationStatus()).isNull();
+    }
+
+    @Test
+    void preflightCarriesCalibrationStatusAndIngestionFlag() {
+        // A4 (lifecycle plan 2026-12-19 Task 7): an ingested device carries
+        // its four-state status derived through the port; the wizard guides
+        // "calibrate first" from this field before the livestock pick.
+        stubTbInventoryMappedTo(DeviceType.CAPSULE);
+        when(tbClient.fetchLatestTelemetryTs("tb-1")).thenReturn(LATEST);
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of());
+        Device existing = device(100L, DeviceStatus.ACTIVE);
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, 1L))
+                .thenReturn(List.of(existing));
+        when(calibrationQueryPort.calibrationStatus(100L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        100L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.EXPIRED,
+                        Instant.now(), "MODEL_DEFAULT"));
+
+        var result = service.preflight(EUI, 1L);
+
+        assertThat(result.localDeviceIngested()).isTrue();
+        assertThat(result.localDeviceId()).isEqualTo(100L);
+        assertThat(result.calibrationStatus()).isEqualTo("EXPIRED");
     }
 
     @Test
@@ -255,6 +283,13 @@ class TbDeviceProvisioningServiceTest {
         when(bindingRepository.save(any(TbDeviceBinding.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(installationRepository.findActiveByDeviceId(100L)).thenReturn(Optional.empty());
+        // A4: preflight now derives the calibration status through the port
+        // for any locally ingested device.
+        when(calibrationQueryPort.calibrationStatus(100L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        100L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.MISSING,
+                        null, "MODEL_DEFAULT"));
 
         var preflightResult = service.preflight(EUI, 1L);
         var provisionResult = service.provision(

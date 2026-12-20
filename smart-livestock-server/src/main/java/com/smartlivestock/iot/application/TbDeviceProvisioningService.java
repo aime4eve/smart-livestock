@@ -185,7 +185,23 @@ public class TbDeviceProvisioningService {
                 local.binding() == null ? null : local.binding().getStatus().name(),
                 local.installation() != null,
                 local.installation() == null ? null : local.installation().getLivestockId(),
-                typePriorWarning);
+                typePriorWarning,
+                calibrationStatusOf(local),
+                local.device() != null && !local.softDeleted());
+    }
+
+    /**
+     * A4 (lifecycle plan Task 7, spec §3.2 A4): the preflight calibration
+     * status derives through the {@link CalibrationQueryPort} — never a
+     * local guess — and stays {@code null} before the device row exists
+     * (the P1-2 triage flag covers that case, see {@code localDeviceIngested}).
+     */
+    private String calibrationStatusOf(LocalInventory local) {
+        if (local.device() == null) {
+            return null;
+        }
+        return calibrationQueryPort.calibrationStatus(local.device().getId())
+                .status().name();
     }
 
     @Transactional
@@ -562,7 +578,26 @@ public class TbDeviceProvisioningService {
             String bindingStatus, boolean activeInstallation,
             Long activeInstallationLivestockId,
             /** Issue #130 family-prior advisory, e.g. "family-prior:TRACKER"; null = no conflict. */
-            String typePriorWarning) {}
+            String typePriorWarning,
+            /**
+             * Four-state calibration status name of the local device
+             * (VALID / EXPIRED / INVALIDATED / MISSING, lifecycle plan
+             * 2026-12-19 Task 7 / spec §3.2 A4) so the TB wizard can guide
+             * "calibrate first" BEFORE the livestock pick (UI wiring is
+             * Task 14). {@code null} when the EUI has no local device row
+             * yet — nothing to derive from.
+             */
+            String calibrationStatus,
+            /**
+             * P1-2 unbound-device triage (review, spec §1.6): {@code false}
+             * means the EUI is NOT yet ingested locally — the wizard must
+             * route through the livestock-less provision/import first,
+             * because with {@code enforce-before-install=on} a gate 409
+             * would roll back the transaction-local device row (deadlock:
+             * a device that does not exist cannot be calibrated). Field
+             * level only; UI wiring is Task 14.
+             */
+            boolean localDeviceIngested) {}
 
     public record ProvisionResult(
             String eui, Long localDeviceId, String deviceCode, String deviceStatus,

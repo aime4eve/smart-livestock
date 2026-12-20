@@ -47,6 +47,9 @@ class DeviceApplicationServiceTest {
     @Mock
     private com.smartlivestock.identity.application.TenantZoneResolver tenantZoneResolver;
 
+    @Mock
+    private com.smartlivestock.iot.domain.port.CalibrationQueryPort calibrationQueryPort;
+
     @InjectMocks
     private DeviceApplicationService service;
 
@@ -251,5 +254,61 @@ class DeviceApplicationServiceTest {
                     ApiException apiEx = (ApiException) ex;
                     assertThat(apiEx.getCode()).isEqualTo(ErrorCode.DUPLICATE_RESOURCE);
                 });
+    }
+
+    // ── A3 list calibrationStatus (lifecycle plan 2026-12-19 Task 7) ──────
+
+    @Test
+    void listByTenantFillsTheCalibrationTripleOnEveryRow() {
+        Device valid = new Device(1L, "DEV-001", DeviceType.TRACKER, null);
+        valid.setId(101L);
+        valid.setStatus(DeviceStatus.ACTIVE);
+        Device missing = new Device(2L, "DEV-002", DeviceType.TRACKER, null);
+        missing.setId(102L);
+        missing.setStatus(DeviceStatus.ACTIVE);
+        Device expired = new Device(3L, "DEV-003", DeviceType.TRACKER, null);
+        expired.setId(103L);
+        expired.setStatus(DeviceStatus.ACTIVE);
+        Device invalidated = new Device(4L, "DEV-004", DeviceType.TRACKER, null);
+        invalidated.setId(104L);
+        invalidated.setStatus(DeviceStatus.ACTIVE);
+        when(deviceRepository.findByTenantIdPaged(42L, 0, 20))
+                .thenReturn(java.util.List.of(valid, missing, expired, invalidated));
+        when(deviceRepository.countByTenantIdPaged(42L)).thenReturn(4L);
+        java.time.Instant lastSession = java.time.Instant.now();
+        when(calibrationQueryPort.calibrationStatus(101L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        101L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.VALID,
+                        lastSession, "CALIBRATION_SESSION"));
+        when(calibrationQueryPort.calibrationStatus(102L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        102L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.MISSING,
+                        null, "MODEL_DEFAULT"));
+        when(calibrationQueryPort.calibrationStatus(103L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        103L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.EXPIRED,
+                        lastSession, "CALIBRATION_POINT"));
+        when(calibrationQueryPort.calibrationStatus(104L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        104L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.INVALIDATED,
+                        lastSession, "MODEL_DEFAULT"));
+
+        var page = service.listByTenant(42L, null, false, 1, 20);
+
+        assertThat(page.items()).hasSize(4);
+        assertThat(page.items().get(0).calibrationStatus()).isEqualTo("VALID");
+        assertThat(page.items().get(0).lastSessionAt()).isEqualTo(lastSession);
+        assertThat(page.items().get(0).eStaticSource()).isEqualTo("CALIBRATION_SESSION");
+        // Unbound device rows derive the same way — session-table based, no
+        // installation requirement (spec §3.2 A3 coverage guarantee).
+        assertThat(page.items().get(1).calibrationStatus()).isEqualTo("MISSING");
+        assertThat(page.items().get(1).lastSessionAt()).isNull();
+        assertThat(page.items().get(1).eStaticSource()).isEqualTo("MODEL_DEFAULT");
+        assertThat(page.items().get(2).calibrationStatus()).isEqualTo("EXPIRED");
+        assertThat(page.items().get(3).calibrationStatus()).isEqualTo("INVALIDATED");
     }
 }

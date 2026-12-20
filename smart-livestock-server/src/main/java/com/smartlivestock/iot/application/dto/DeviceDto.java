@@ -3,6 +3,7 @@ package com.smartlivestock.iot.application.dto;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.smartlivestock.iot.domain.model.Device;
+import com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,8 +35,34 @@ public record DeviceDto(
         String softwareVersion,
         String hardwareVersion,
         String workMode,
-        Instant lastTelemetrySyncedAt
+        Instant lastTelemetrySyncedAt,
+        // A3 (lifecycle plan 2026-12-19 Task 7, spec §3.2 A3): four-state
+        // calibration status + observability pair, filled ONLY by the device
+        // list endpoint via {@link #withCalibration}; every other construction
+        // path leaves them null (binding pickers and the calibration overview
+        // render them, Task 14/15).
+        String calibrationStatus,
+        Instant lastSessionAt,
+        String eStaticSource
 ) {
+    /**
+     * A3 list filler (lifecycle plan Task 7): returns this row with the
+     * calibration triple from the ranch-side derivation
+     * ({@link CalibrationStatusInfo} — session-table based, so it covers
+     * unbound devices naturally). Null argument keeps the null triple.
+     */
+    public DeviceDto withCalibration(CalibrationStatusInfo calibration) {
+        return new DeviceDto(
+                id, tenantId, deviceCode, serialNo, deviceType, status,
+                runtimeStatus, batteryLevel, firmwareVersion, devEui,
+                lastOnlineAt, platformDeviceId, platformRegistered, rssi, snr,
+                lastGateway, antiDisassemblyStatus, softwareVersion,
+                hardwareVersion, workMode, lastTelemetrySyncedAt,
+                calibration == null ? null : calibration.status().name(),
+                calibration == null ? null : calibration.lastSessionAt(),
+                calibration == null ? null : calibration.eStaticSource());
+    }
+
     public static DeviceDto from(Device device) {
         String runtimeStatus = device.getRuntimeStatus();
         if (runtimeStatus == null) {
@@ -67,7 +94,10 @@ public record DeviceDto(
                 device.getSoftwareVersion(),
                 device.getHardwareVersion(),
                 device.getWorkMode(),
-                device.getLastTelemetrySyncedAt()
+                device.getLastTelemetrySyncedAt(),
+                null,
+                null,
+                null
         );
     }
 }

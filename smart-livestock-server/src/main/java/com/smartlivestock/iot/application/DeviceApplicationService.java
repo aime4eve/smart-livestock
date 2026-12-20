@@ -21,6 +21,7 @@ import com.smartlivestock.iot.domain.model.Device;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.model.DeviceStatus;
 import com.smartlivestock.iot.domain.model.TbDeviceBinding;
+import com.smartlivestock.iot.domain.port.CalibrationQueryPort;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
 import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
@@ -55,6 +56,7 @@ public class DeviceApplicationService {
     private final AuditLogRepository auditLogRepository;
     private final TbDeviceBindingRepository tbDeviceBindingRepository;
     private final DeviceAlertLifecycleService deviceAlertLifecycleService;
+    private final CalibrationQueryPort calibrationQueryPort;
 
     /** Platform device type code mapping (local DeviceType → platform code). */
     private static final Map<DeviceType, String> PLATFORM_TYPE_CODES = Map.of(
@@ -678,6 +680,14 @@ public class DeviceApplicationService {
      * set, devices holding an active installation are excluded server-side so
      * bind pickers can page through large inventories without client-side
      * filtering.
+     *
+     * <p>A3 (lifecycle plan 2026-12-19 Task 7, spec §3.2 A3): every row
+     * carries its four-state calibration status derived through the
+     * {@link CalibrationQueryPort} — session-table based, so unbound devices
+     * are covered naturally. Performance caliber is the plan's per-row port
+     * call (page-bounded N+1): rows are already trimmed to one page
+     * (default 20), so the extra per-device session lookups stay O(pageSize)
+     * and no batch port method is added this task.</p>
      */
     @Transactional(readOnly = true)
     public DevicePage listByTenant(Long tenantId, String keyword, boolean unboundOnly, int page, int pageSize) {
@@ -703,6 +713,9 @@ public class DeviceApplicationService {
                     .stream().map(DeviceDto::from).toList();
             total = deviceRepository.countByTenantIdPaged(tenantId);
         }
+        items = items.stream()
+                .map(dto -> dto.withCalibration(calibrationQueryPort.calibrationStatus(dto.id())))
+                .toList();
         return new DevicePage(items, page, pageSize, total);
     }
 

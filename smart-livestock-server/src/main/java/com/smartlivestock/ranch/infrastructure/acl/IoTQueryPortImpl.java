@@ -344,6 +344,16 @@ public class IoTQueryPortImpl implements IoTQueryPort {
     }
 
     @Override
+    public Optional<DeviceLifecycleInfo> findDeviceLifecycleInfo(Long deviceId) {
+        if (deviceId == null) {
+            return Optional.empty();
+        }
+        return deviceRepository.findById(deviceId).map(device -> new DeviceLifecycleInfo(
+                device.getStatus() != null ? device.getStatus().name() : null,
+                device.getDeviceType() != null ? device.getDeviceType().name() : null));
+    }
+
+    @Override
     public List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to) {
         if (deviceId == null || from == null || to == null) {
             return List.of();

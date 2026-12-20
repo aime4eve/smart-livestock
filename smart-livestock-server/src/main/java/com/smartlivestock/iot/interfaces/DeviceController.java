@@ -34,6 +34,13 @@ public class DeviceController {
     /**
      * GET /api/v1/farms/{farmId}/devices
      * List devices for a farm (currently by tenant, farm filtering TBD).
+     *
+     * <p>A3 (lifecycle plan 2026-12-19 Task 7, spec §3.2 A3): rows carry the
+     * four-state {@code calibrationStatus} (+ {@code lastSessionAt},
+     * {@code eStaticSource}) derived through the calibration query port —
+     * the derivation reads the session table, so unbound pickers see the
+     * badge too. The filling happens in
+     * {@code DeviceApplicationService#listByTenant}.</p>
      */
     @GetMapping
     public ResponseEntity<ApiResponse<Map<String, Object>>> listDevices(
