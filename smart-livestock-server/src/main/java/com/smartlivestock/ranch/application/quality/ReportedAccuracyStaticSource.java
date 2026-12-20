@@ -1,6 +1,8 @@
 package com.smartlivestock.ranch.application.quality;
 
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +27,10 @@ import java.util.Optional;
  * memory — bounded by the 7-day window (at most a few thousand fixes per
  * device), so no dedicated count/percentile query is needed; the existing
  * {@code GpsLogRepository.findAccuraciesByDeviceIds} read is reused.</p>
+ *
+ * <p>Lifecycle spec §2.1 (plan Task 8): the 7-day sample window intersects
+ * the per-device trust start — {@code max(now − 7d, effective_since)} —
+ * so pre-trust claimed accuracies cannot lower-bound the P90 estimate.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -38,6 +44,7 @@ public class ReportedAccuracyStaticSource {
     static final double P90 = 0.90;
 
     private final GpsLogRepository gpsLogRepository;
+    private final DeviceGpsQualityRepository qualityRepository;
 
     /** Empty when fewer than {@link #MIN_FRAMES} accuracy fixes exist in the window. */
     public Optional<BigDecimal> estimate(Long deviceId) {
@@ -45,12 +52,22 @@ public class ReportedAccuracyStaticSource {
             return Optional.empty();
         }
         Instant now = Instant.now();
+        // Lifecycle spec §2.1 (plan Task 8): 7d ∩ effective_since.
+        Instant from = TrustStartPolicy.sampleWindowFrom(
+                now.minus(LOOKBACK), trustStart(deviceId));
         List<BigDecimal> accuracies = gpsLogRepository.findAccuraciesByDeviceIds(
-                List.of(deviceId), now.minus(LOOKBACK), now);
+                List.of(deviceId), from, now);
         if (accuracies == null || accuracies.size() < MIN_FRAMES) {
             return Optional.empty();
         }
         return Optional.of(GpsQualityProperties.clampStatic(percentile(accuracies, P90)));
+    }
+
+    /** The stored trust start for the device; null when unset or no row yet. */
+    private Instant trustStart(Long deviceId) {
+        return qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getEffectiveSince)
+                .orElse(null);
     }
 
     /** Nearest-rank percentile, same semantics as the provider's helper. */

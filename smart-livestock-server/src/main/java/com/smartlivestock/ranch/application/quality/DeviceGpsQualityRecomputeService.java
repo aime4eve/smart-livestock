@@ -80,7 +80,17 @@ public class DeviceGpsQualityRecomputeService {
         quality.setSampleCount(estimate.sampleCount() == null ? 0 : estimate.sampleCount());
         quality.setRestSampleCount(
                 estimate.restSampleCount() == null ? 0 : estimate.restSampleCount());
-        quality.setWindowStart(now.minus(LOOKBACK));
+        // Lifecycle spec §2.1 / plan Task 8 (review ISS-02): window_start stops
+        // being a decorative now−30d stamp and records the REAL estimation
+        // window lower bound. Task-8 scope is the effective_since component
+        // (the window-set component — oldest qualified window of the sliding
+        // set — arrives with plan Task 9, whose checklist re-verifies both
+        // components): realStart = max(effective_since, calendar lower bound).
+        Instant effectiveSince = qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getEffectiveSince)
+                .orElse(null);
+        quality.setWindowStart(
+                TrustStartPolicy.sampleWindowFrom(now.minus(LOOKBACK), effectiveSince));
         quality.setWindowEnd(now);
         quality.setDetails("{\"lookbackDays\":30,\"windowHours\":2}");
         quality.setUpdatedAt(now);

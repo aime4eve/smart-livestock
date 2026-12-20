@@ -35,4 +35,22 @@ public final class TrustStartPolicy {
         Instant upper = requested.isAfter(Instant.now()) ? Instant.now() : requested;
         return upper.isBefore(TRUST_START_LOWER_BOUND) ? TRUST_START_LOWER_BOUND : upper;
     }
+
+    /**
+     * Sample-query lower bound for every E source (lifecycle spec §2.1, plan
+     * Task 8): {@code max(calendarLowerBound, effectiveSince)} — frames from
+     * before the trust start never enter an estimate, so a historical
+     * high-error period is cut as a whole. {@code null} (no trust start /
+     * no quality row yet) keeps the plain calendar bound — byte-for-byte
+     * current behaviour. The cut is INDEPENDENT of the
+     * {@code e-window-semantics} switch (review ISS-04): rolling and sliding
+     * alike query from this bound.
+     */
+    public static Instant sampleWindowFrom(Instant calendarLowerBound,
+                                           Instant effectiveSince) {
+        if (effectiveSince == null || effectiveSince.isBefore(calendarLowerBound)) {
+            return calendarLowerBound;
+        }
+        return effectiveSince;
+    }
 }

@@ -108,9 +108,12 @@ public class CalibrationLifecycleAdminService {
      * clears the column" precedent). A future value is rejected 400 BEFORE
      * any write (review S4: an over-eager start would silently cut off every
      * frame and drop E to MODEL_DEFAULT — must not be silently clamped); a
-     * pre-hdop value is clamped down to the floor instead. No recompute: the
-     * pruning consumes the value at the next recompute once Task 8 wires the
-     * sample-window lower bounds (until then the column is storage-only).
+     * pre-hdop value is clamped down to the floor instead. No synchronous
+     * recompute: since Task 8 the live estimate path reads the trust start
+     * directly (every E source queries from
+     * {@code max(now − window, effective_since)}), so the cut applies on the
+     * next estimate anyway; the persisted row layers (window_start / E)
+     * refresh at the next scheduled or session-finish recompute.
      */
     @Transactional
     public TrustStartResult setTrustStart(Long deviceId, Instant since, String operator,

@@ -4,6 +4,7 @@ import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -40,6 +41,10 @@ class StaticErrorResolverTest {
     private DeviceSignalPort deviceSignalPort;
     @Mock
     private GpsLogRepository gpsLogRepository;
+    /** Trust-start read of the Task-8 wired sources; unstubbed → no row →
+     * the pre-Task-8 calendar-window behaviour (Mockito default empty). */
+    @Mock
+    private DeviceGpsQualityRepository qualityRepository;
 
     // ── helpers ──────────────────────────────────────────────────────────
 
@@ -56,7 +61,7 @@ class StaticErrorResolverTest {
                                          ReportedAccuracyStaticSource p6,
                                          CalibrationProperties calibrationProperties) {
         return new StaticErrorResolver(sessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties),
+                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository),
                 p6, properties, calibrationProperties);
     }
 
@@ -138,7 +143,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(60);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("CALIBRATION_SESSION");
@@ -167,7 +172,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(60);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("CALIBRATION_POINT");
@@ -228,7 +233,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(49);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("MODEL_DEFAULT");
@@ -244,7 +249,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -259,7 +264,7 @@ class StaticErrorResolverTest {
         givenAccuracyValue(3.0, 50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -274,7 +279,7 @@ class StaticErrorResolverTest {
         givenAccuracyValue(80.0, 50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");

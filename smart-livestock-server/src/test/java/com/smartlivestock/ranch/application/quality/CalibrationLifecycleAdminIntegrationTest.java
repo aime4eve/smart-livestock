@@ -275,9 +275,9 @@ class CalibrationLifecycleAdminIntegrationTest {
         GpsQualityProperties properties = new GpsQualityProperties();
         when(deviceSignalPort.findRestFrames(any(), any(), any(), any())).thenReturn(List.of());
         return new StaticErrorResolver(sessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties),
+                new CalibrationPointStaticSource(deviceSignalPort, properties, qualityRepository),
                 // P6 is off by default → the resolver never reaches its repo.
-                new ReportedAccuracyStaticSource(null),
+                new ReportedAccuracyStaticSource(null, qualityRepository),
                 properties, new CalibrationProperties());
     }
 

@@ -1,6 +1,8 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.domain.MovementPhysics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -38,7 +40,20 @@ import java.util.Objects;
  * {@link StaticErrorResolver} (single authority, spec §5.6) — the already
  * loaded rest frames are handed over so the CALIBRATION_POINT source does
  * not re-query them. {@link #candidates()} keeps the legacy P95 semantics
- * for the stationary-confirmation consumer (review B1).</p>
+ * for the stationary-confirmation consumer (review B1) — and is DELIBERATELY
+ * exempt from the trust-start cut (lifecycle review P2-2: the
+ * stationary-confirmation path is not an E source; its query stays on the
+ * plain calendar window, field-for-field identical output).</p>
+ *
+ * <p>Lifecycle spec §2.1 (plan Task 8): {@link #estimate(Long)} reads the
+ * per-device trust start ({@code device_gps_quality.effective_since}) and
+ * hard-cuts its rest-frame query at
+ * {@code max(now − LOOKBACK, effective_since)} — independent of the
+ * {@code e-window-semantics} switch (review ISS-04). A plain primary-key
+ * read per estimate, no cache: the estimate already runs a 30-day range
+ * scan, so the marginal cost is negligible, and no cache means an A6
+ * correction (the §4.3 rollback hatch) takes effect on the very next
+ * estimate with zero staleness window.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -61,6 +76,7 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
 
     private final DeviceSignalPort deviceSignalPort;
     private final StaticErrorResolver staticErrorResolver;
+    private final DeviceGpsQualityRepository qualityRepository;
 
     @Override
     public String source() {
@@ -73,8 +89,13 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
             return null;
         }
         Instant now = Instant.now();
+        // Lifecycle spec §2.1 (plan Task 8): the trust start hard-cuts the
+        // rest-frame window — pre-start frames never reach the estimate.
+        // candidates() below is exempt (review P2-2).
+        Instant from = TrustStartPolicy.sampleWindowFrom(
+                now.minus(LOOKBACK), trustStart(deviceId));
         List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
-                deviceId, now.minus(LOOKBACK), now, BigDecimal.valueOf(MAX_MOTION_G));
+                deviceId, from, now, BigDecimal.valueOf(MAX_MOTION_G));
         if (frames.isEmpty()) {
             return null;
         }
@@ -124,6 +145,13 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
                 qualifyingFrames,
                 staticEstimation.eStaticM(),
                 staticEstimation.source());
+    }
+
+    /** The stored trust start for the device; null when unset or no row yet. */
+    private Instant trustStart(Long deviceId) {
+        return qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getEffectiveSince)
+                .orElse(null);
     }
 
     /** Backend-generated windows eligible for stationary confirmation (P5-T2). */

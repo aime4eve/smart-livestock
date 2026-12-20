@@ -9,10 +9,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -114,5 +118,69 @@ class DeviceGpsQualityRecomputeServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThat(service().recomputeAll()).isEqualTo(2);
+    }
+
+    // ── lifecycle Task 8: window_start = real estimation-window bound ────
+
+    /**
+     * Spec acceptance 6, Task-8 scope (effective_since component; the
+     * window-set component re-verifies in Task 9): a stored trust start
+     * inside the 30-day calendar window moves window_start up to itself.
+     */
+    @Test
+    void windowStartFallsToTheTrustStartLowerBound() {
+        Instant trustStart = Instant.now().minusSeconds(3600);
+        when(qualityRepository.findById(7L))
+                .thenReturn(Optional.of(qualityRow(7L, trustStart)));
+        when(historicalProvider.estimate(7L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(12.5), "MEDIUM", "HISTORICAL_REST", 80, Instant.now(),
+                BigDecimal.valueOf(8.0), 40, BigDecimal.valueOf(9.9), "CALIBRATION_POINT"));
+        when(qualityRepository.save(any(DeviceGpsQuality.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DeviceGpsQuality quality = service().recompute(7L);
+
+        assertThat(quality.getWindowStart()).isEqualTo(trustStart);
+        assertThat(quality.getWindowEnd()).isCloseTo(
+                Instant.now(), within(10, ChronoUnit.SECONDS));
+    }
+
+    /** No trust start → window_start stays on the 30-day calendar window. */
+    @Test
+    void windowStartKeepsTheCalendarWindowWithoutATrustStart() {
+        when(historicalProvider.estimate(7L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(12.5), "MEDIUM", "HISTORICAL_REST", 80, Instant.now(),
+                BigDecimal.valueOf(8.0), 40, BigDecimal.valueOf(9.9), "CALIBRATION_POINT"));
+        lenient().when(qualityRepository.save(any(DeviceGpsQuality.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DeviceGpsQuality quality = service().recompute(7L);
+
+        assertThat(quality.getWindowStart()).isCloseTo(
+                Instant.now().minus(Duration.ofDays(30)), within(10, ChronoUnit.SECONDS));
+    }
+
+    /** A trust start older than the calendar window cannot move it back — max() wins. */
+    @Test
+    void windowStartCannotExtendPastTheCalendarWindow() {
+        when(qualityRepository.findById(7L)).thenReturn(Optional.of(qualityRow(
+                7L, Instant.now().minus(Duration.ofDays(40)))));
+        when(historicalProvider.estimate(7L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(12.5), "MEDIUM", "HISTORICAL_REST", 80, Instant.now(),
+                BigDecimal.valueOf(8.0), 40, BigDecimal.valueOf(9.9), "CALIBRATION_POINT"));
+        lenient().when(qualityRepository.save(any(DeviceGpsQuality.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DeviceGpsQuality quality = service().recompute(7L);
+
+        assertThat(quality.getWindowStart()).isCloseTo(
+                Instant.now().minus(Duration.ofDays(30)), within(10, ChronoUnit.SECONDS));
+    }
+
+    private static DeviceGpsQuality qualityRow(Long deviceId, Instant effectiveSince) {
+        DeviceGpsQuality row = new DeviceGpsQuality();
+        row.setDeviceId(deviceId);
+        row.setEffectiveSince(effectiveSince);
+        return row;
     }
 }

@@ -1,8 +1,10 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.identity.domain.repository.AuditLogRepository;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.JpaDeviceCalibrationSessionRepositoryImpl;
 import com.smartlivestock.ranch.infrastructure.persistence.JpaDeviceGpsQualityRepositoryImpl;
@@ -17,10 +19,14 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.when;
 
 /**
@@ -49,6 +55,7 @@ import static org.mockito.Mockito.when;
         StaticErrorResolver.class,
         CalibrationPointStaticSource.class,
         ReportedAccuracyStaticSource.class,
+        CalibrationLifecycleAdminService.class,
         JpaDeviceGpsQualityRepositoryImpl.class,
         JpaDeviceCalibrationSessionRepositoryImpl.class,
         GpsQualityProperties.class,
@@ -58,6 +65,7 @@ class EffectiveSinceWriteProtectionPersistenceIntegrationTest {
     /** V10 seed devices — the FK to devices must resolve off the chain. */
     private static final Long DEVICE_1 = 1L;
     private static final Long DEVICE_2 = 2L;
+    private static final Long OPERATOR_USER_ID = 2L;
 
     private static final Instant TRUST_START = Instant.parse("2026-12-20T03:00:00Z");
 
@@ -70,6 +78,10 @@ class EffectiveSinceWriteProtectionPersistenceIntegrationTest {
     @Autowired
     private SpringDataDeviceGpsQualityRepository springDataRepo;
 
+    /** The A6 writer under joint test (plan Task 8: 设值→recompute→窗下界移动). */
+    @Autowired
+    private CalibrationLifecycleAdminService adminService;
+
     /** No signals and no rest frames: recompute takes the DEFAULT path. */
     @MockBean
     private DeviceSignalPort deviceSignalPort;
@@ -77,6 +89,13 @@ class EffectiveSinceWriteProtectionPersistenceIntegrationTest {
     /** P6's dependency; the source itself stays default-off (p6Enabled=false). */
     @MockBean
     private GpsLogRepository gpsLogRepository;
+
+    /** The A6 existence check + the audit sink; neither is under test here. */
+    @MockBean
+    private IoTQueryPort iotQueryPort;
+
+    @MockBean
+    private AuditLogRepository auditLogRepository;
 
     private void stubFleet(List<Long> installedDeviceIds) {
         // findRestFrames stays unstubbed: Mockito answers List-returning
@@ -163,5 +182,47 @@ class EffectiveSinceWriteProtectionPersistenceIntegrationTest {
         DeviceGpsQuality row = qualityRepository.findById(DEVICE_1).orElseThrow();
         assertThat(row.getEffectiveSince()).isEqualTo(TRUST_START);
         assertThat(row.getConfidence()).isEqualTo("UNCALIBRATED");
+    }
+
+    // ── Task 8 joint test (T6 leftover): A6 → recompute → window moves ──
+
+    /**
+     * Plan Task 8 joint test (T6 leftover "A6 设值后下界变化联测"): the A6
+     * writer sets the trust start, one recompute later window_start records
+     * the REAL estimation-window cut instead of the decorative now−30d, and
+     * the trust start itself survives the full-row save (write protection,
+     * now wired into the estimate chain).
+     */
+    @Test
+    void a6TrustStartMovesTheRecomputeWindowLowerBound() {
+        when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_1))
+                .thenReturn(Optional.of("ACTIVE"));
+        // Inside [hdop floor, now] → the clamp is a no-op, the stored value
+        // is exactly the requested one.
+        Instant requested = Instant.now().minusSeconds(3600);
+
+        adminService.setTrustStart(DEVICE_1, requested, "ops@platform", OPERATOR_USER_ID);
+
+        recomputeService.recompute(DEVICE_1);
+
+        DeviceGpsQuality row = qualityRepository.findById(DEVICE_1).orElseThrow();
+        assertThat(row.getEffectiveSince())
+                .isCloseTo(requested, within(1, ChronoUnit.MILLIS));
+        assertThat(row.getWindowStart())
+                .isCloseTo(requested, within(1, ChronoUnit.MILLIS));
+        // Decisively off the decorative 30-day calendar stamp.
+        assertThat(row.getWindowStart())
+                .isAfter(Instant.now().minus(Duration.ofDays(29)));
+    }
+
+    /** Degraded state: no trust start → window_start stays on the calendar window. */
+    @Test
+    void recomputeWindowStartStaysOnTheCalendarWindowWithoutATrustStart() {
+        recomputeService.recompute(DEVICE_1);
+
+        DeviceGpsQuality row = qualityRepository.findById(DEVICE_1).orElseThrow();
+        assertThat(row.getEffectiveSince()).isNull();
+        assertThat(row.getWindowStart()).isCloseTo(
+                Instant.now().minus(Duration.ofDays(30)), within(60, ChronoUnit.SECONDS));
     }
 }

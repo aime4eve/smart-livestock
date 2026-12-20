@@ -1,6 +1,8 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.domain.MovementPhysics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,6 +29,12 @@ import java.util.Optional;
  *
  * <p>Returns empty when no point qualifies — deciding on MODEL_DEFAULT is
  * the resolver's job, not this source's.</p>
+ *
+ * <p>Lifecycle spec §2.1 (plan Task 8): the standalone query honors the
+ * per-device trust start —
+ * {@code max(now − LOOKBACK, effective_since)} — so pre-trust frames cannot
+ * feed the near-point count. The provider-path overload needs no bound of
+ * its own: it consumes the frames the provider already cut.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -34,20 +42,31 @@ class CalibrationPointStaticSource {
 
     private final DeviceSignalPort deviceSignalPort;
     private final GpsQualityProperties properties;
+    private final DeviceGpsQualityRepository qualityRepository;
 
     /**
      * Standalone resolver path (no provider frames available): fetches the
-     * same 30-day rest frames the provider would use.
+     * same 30-day rest frames the provider would use, cut at the trust
+     * start (lifecycle spec §2.1, plan Task 8).
      */
     Optional<BigDecimal> estimate(Long deviceId) {
         if (deviceId == null) {
             return Optional.empty();
         }
         Instant now = Instant.now();
+        Instant from = TrustStartPolicy.sampleWindowFrom(
+                now.minus(HistoricalRestQualityProvider.LOOKBACK), trustStart(deviceId));
         List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
-                deviceId, now.minus(HistoricalRestQualityProvider.LOOKBACK), now,
+                deviceId, from, now,
                 BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G));
         return estimate(frames);
+    }
+
+    /** The stored trust start for the device; null when unset or no row yet. */
+    private Instant trustStart(Long deviceId) {
+        return qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getEffectiveSince)
+                .orElse(null);
     }
 
     /**
