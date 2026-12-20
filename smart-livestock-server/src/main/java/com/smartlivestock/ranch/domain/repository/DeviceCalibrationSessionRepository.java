@@ -2,6 +2,7 @@ package com.smartlivestock.ranch.domain.repository;
 
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -55,4 +56,14 @@ public interface DeviceCalibrationSessionRepository {
      * calibrated at all (Task 3 calibrationStatus four-state matrix).
      */
     boolean existsByDeviceIdAndInvalidatedAtIsNotNull(Long deviceId);
+
+    /**
+     * A5 admin invalidation carrier (lifecycle spec §3.2 A5, review S2,
+     * plan Task 6): invalidates EVERY COMPLETED session of the device that
+     * is not already invalidated and returns the number of rows touched —
+     * the "all sessions, not just the newest" scope is the repository's
+     * job, so no caller can reinstate the resurrect-by-fallthrough bug.
+     * Invalidation is not deletion: rows stay for audit (spec §1.5).
+     */
+    int invalidateCompletedSessions(Long deviceId, Instant invalidatedAt, String reason);
 }

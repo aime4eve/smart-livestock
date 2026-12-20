@@ -38,6 +38,24 @@ public class InstallationApplicationService {
 
     @Transactional
     public InstallationDto install(InstallDeviceCommand command) {
+        return install(command, false);
+    }
+
+    /**
+     * Install with an explicit calibration-gate bypass switch (lifecycle plan
+     * 2026-12-19 Task 6, OQ8 force channel, spec §1.7): the admin force-bind
+     * endpoint calls this with {@code skipCalibrationGate=true} and the ONLY
+     * difference from {@link #install(InstallDeviceCommand)} is that the
+     * gate call is skipped — device existence, ACTIVE state, no active
+     * installation and the same-type conflict checks all still run (spec
+     * §1.7 "仅豁免标定项，其余校验保留"; review round on T2 pinned this
+     * reading). Forcing a bind does NOT fabricate a valid calibration: the
+     * device's calibrationStatus stays MISSING/EXPIRED afterwards, and the
+     * trust start (writer 1, spec §2.1) still lands because "bind success"
+     * semantics are calibration-independent.
+     */
+    @Transactional
+    public InstallationDto install(InstallDeviceCommand command, boolean skipCalibrationGate) {
         Device device = deviceRepository.findById(command.deviceId())
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "error.deviceNotFound", new Object[]{command.deviceId()}));
@@ -59,8 +77,11 @@ public class InstallationApplicationService {
         // two existing conflict checks so their error precedence is preserved
         // (an already-installed device answers deviceAlreadyInstalled, not a
         // calibration demand). With enforce-before-install=off this call is a
-        // no-op pass — byte-identical legacy behaviour.
-        calibrationGateService.ensureInstallAllowed(command.deviceId(), device.getDeviceType());
+        // no-op pass — byte-identical legacy behaviour. The OQ8 force channel
+        // skips exactly this call and nothing else (see overload javadoc).
+        if (!skipCalibrationGate) {
+            calibrationGateService.ensureInstallAllowed(command.deviceId(), device.getDeviceType());
+        }
         Installation installation = new Installation(command.deviceId(), command.livestockId(), command.operatorId());
         Installation saved = installationRepository.save(installation);
         // Trust start writer 1 (spec §2.1, review ISS-03): same transaction as

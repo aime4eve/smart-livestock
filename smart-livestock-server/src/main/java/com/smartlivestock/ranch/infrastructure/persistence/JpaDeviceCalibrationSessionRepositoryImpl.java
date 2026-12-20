@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,5 +72,10 @@ public class JpaDeviceCalibrationSessionRepositoryImpl implements DeviceCalibrat
     @Override
     public boolean existsByDeviceIdAndInvalidatedAtIsNotNull(Long deviceId) {
         return springDataRepo.existsByDeviceIdAndInvalidatedAtIsNotNull(deviceId);
+    }
+
+    @Override
+    public int invalidateCompletedSessions(Long deviceId, Instant invalidatedAt, String reason) {
+        return springDataRepo.invalidateCompletedSessions(deviceId, invalidatedAt, reason);
     }
 }

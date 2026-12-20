@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.infrastructure.acl;
 import com.smartlivestock.iot.domain.port.CalibrationQueryPort;
 import com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo;
 import com.smartlivestock.ranch.application.quality.CalibrationProperties;
+import com.smartlivestock.ranch.application.quality.TrustStartPolicy;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
@@ -44,12 +45,13 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
      * Hard floor for every trust start (spec §2.1 lower clamp): the moment
      * {@code V20261219100000__gps_hdop_satellites.sql} took effect — before
      * it hdop presence is indistinguishable (four NULL causes mixed), so no
-     * trust start may reach earlier history. {@code public} so the Task 6
-     * admin writers (A5 invalidation / A6 manual trust start) clamp through
-     * the same constant instead of restating the timestamp.
+     * trust start may reach earlier history. Task 6 moved the single source
+     * to {@link TrustStartPolicy} (application side — infrastructure may
+     * import it, application must not import this package); this constant
+     * stays as a delegate so the T3 public surface is unchanged.
      */
     public static final Instant TRUST_START_LOWER_BOUND =
-            Instant.parse("2026-12-18T12:00:00Z");
+            TrustStartPolicy.TRUST_START_LOWER_BOUND;
 
     /** Only COMPLETED sessions carry a usable e_p90 — resolver's same authority. */
     private static final String STATUS_COMPLETED = "COMPLETED";
@@ -117,7 +119,7 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
                     deviceId);
             return;
         }
-        Instant clamped = clamp(trustStart);
+        Instant clamped = clampTrustStart(trustStart);
         // Rebind must not reset (review ISS-05): an existing trust start means
         // no invalidation happened since the last bind, so the environment
         // trust is unchanged and the E sample window must be preserved.
@@ -137,15 +139,12 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
     }
 
     /**
-     * Bidirectional clamp (spec §2.1, review S4): never in the future — a
-     * future start would cut off every frame and silently drop E to
-     * MODEL_DEFAULT; never before the hdop-column moment — earlier history
-     * cannot be classified. Clamp order is irrelevant (the bounds cannot
-     * both bite unless the host clock is before the migration moment).
+     * Bidirectional clamp (spec §2.1, review S4) — the rule itself lives in
+     * {@link TrustStartPolicy#clamp} (single authority for the bind-time
+     * writer 1 and the Task 6 admin writers 2/3 alike).
      */
-    private Instant clamp(Instant requested) {
-        Instant upper = requested.isAfter(Instant.now()) ? Instant.now() : requested;
-        return upper.isBefore(TRUST_START_LOWER_BOUND) ? TRUST_START_LOWER_BOUND : upper;
+    public static Instant clampTrustStart(Instant requested) {
+        return TrustStartPolicy.clamp(requested);
     }
 
     /** Validity + usability of a COMPLETED session: fresh and e_p90 non-null. */
