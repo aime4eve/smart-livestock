@@ -10,12 +10,15 @@ import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 // Lifecycle plan 2026-12-19 Task 15 (spec §1.5.4, review ISS-07): the device
 // detail quality card shows the invalidated/expired calibration warning
 // banner (the "质量页警示" the spec reserves for the front end) with the
-// "去标定" jump. The banner status comes from the A3 device-list triple via
-// the loadDevicesOverride seam — the single-device quality/detail endpoints
-// carry no four-state status.
+// "去标定" jump. R1.5-D1 (walkthrough 2026-12-21): the banner prefers the
+// detail payload's own calibrationStatus (backend detail endpoint now fills
+// the A3 triple); the wide first-page list lookup stays as the fallback for
+// an older backend whose detail answers null.
 void main() {
   DeviceDetailPage buildPage({
-    required String calibrationStatus,
+    String? detailStatus,
+    String? listStatus,
+    bool listHasDevice = true,
     bool withQuality = false,
   }) =>
       DeviceDetailPage(
@@ -26,9 +29,10 @@ void main() {
           type: DeviceType.gps,
           status: DeviceStatus.online,
           boundLivestockCode: '',
-          calibrationStatus: calibrationStatus,
-          lastSessionAt: '2026-12-01T08:00:00Z',
-          eStaticSource: 'MODEL_DEFAULT',
+          calibrationStatus: detailStatus,
+          lastSessionAt:
+              detailStatus == null ? null : '2026-12-01T08:00:00Z',
+          eStaticSource: detailStatus == null ? null : 'MODEL_DEFAULT',
         ),
         loadInstallationsOverride: ({pageSize}) async => const <Installation>[],
         // D-W1 fix: withQuality=false must seam an explicit null quality —
@@ -47,18 +51,20 @@ void main() {
             : (id) async => null,
         loadDevicesOverride: ({page, pageSize}) async => DevicesListData(
           items: [
-            DeviceItem(
-              id: '153',
-              name: 'TB-89',
-              type: DeviceType.gps,
-              status: DeviceStatus.online,
-              boundLivestockCode: '',
-              calibrationStatus: calibrationStatus,
-              lastSessionAt: '2026-12-01T08:00:00Z',
-              eStaticSource: 'MODEL_DEFAULT',
-            ),
+            if (listHasDevice)
+              DeviceItem(
+                id: '153',
+                name: 'TB-89',
+                type: DeviceType.gps,
+                status: DeviceStatus.online,
+                boundLivestockCode: '',
+                calibrationStatus: listStatus,
+                lastSessionAt:
+                    listStatus == null ? null : '2026-12-01T08:00:00Z',
+                eStaticSource: listStatus == null ? null : 'MODEL_DEFAULT',
+              ),
           ],
-          total: 1,
+          total: listHasDevice ? 1 : 0,
           page: page ?? 1,
           pageSize: pageSize ?? 20,
         ),
@@ -66,7 +72,9 @@ void main() {
 
   Future<void> pumpDetail(
     WidgetTester tester, {
-    required String calibrationStatus,
+    String? detailStatus,
+    String? listStatus,
+    bool listHasDevice = true,
     bool withQuality = false,
   }) async {
     // The detail page mounts on the '/' route so the "去标定" action can
@@ -78,7 +86,9 @@ void main() {
           path: '/',
           builder: (_, __) => Scaffold(
             body: buildPage(
-              calibrationStatus: calibrationStatus,
+              detailStatus: detailStatus,
+              listStatus: listStatus,
+              listHasDevice: listHasDevice,
               withQuality: withQuality,
             ),
           ),
@@ -106,7 +116,8 @@ void main() {
 
   testWidgets('an invalidated calibration warns on the quality card and '
       'the 去标定 action jumps to the calibration route', (tester) async {
-    await pumpDetail(tester, calibrationStatus: 'INVALIDATED');
+    await pumpDetail(tester,
+        detailStatus: 'INVALIDATED', listStatus: 'INVALIDATED');
 
     expect(find.byKey(const Key('device-quality-card')), findsOneWidget);
     expect(find.byKey(const Key('calibration-guide-banner')), findsOneWidget);
@@ -123,7 +134,8 @@ void main() {
 
   testWidgets('an expired calibration warns with the expired wording',
       (tester) async {
-    await pumpDetail(tester, calibrationStatus: 'EXPIRED', withQuality: true);
+    await pumpDetail(tester,
+        detailStatus: 'EXPIRED', listStatus: 'EXPIRED', withQuality: true);
 
     expect(find.byKey(const Key('device-quality-card')), findsOneWidget);
     // Bound device with quality rows: the warning sits above the deep
@@ -135,11 +147,38 @@ void main() {
   });
 
   testWidgets('a valid calibration shows no warning banner', (tester) async {
-    await pumpDetail(tester, calibrationStatus: 'VALID');
+    await pumpDetail(tester, detailStatus: 'VALID', listStatus: 'VALID');
 
     expect(find.byKey(const Key('device-quality-card')), findsOneWidget);
     expect(find.byKey(const Key('calibration-guide-banner')), findsNothing);
     expect(find.byKey(const Key('calibration-guide-go')), findsNothing);
+  });
+
+  testWidgets('R1.5-D1: the detail payload alone raises the banner even '
+      'when the wide list lookup finds nothing', (tester) async {
+    // The regression from the walkthrough: on a 466-device farm the device
+    // sits beyond the fetched first page (list empty here), so the old
+    // list-only sourcing hid the strip forever. The detail payload now
+    // carries the INVALIDATED triple and the banner must render.
+    await pumpDetail(tester, detailStatus: 'INVALIDATED', listHasDevice: false);
+
+    expect(find.byKey(const Key('device-quality-card')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-guide-banner')), findsOneWidget);
+    expect(find.text('该设备标定已失效（更换硬件或固件升级后登记），历史标定不再参与定位误差估算，建议尽快重新标定。'),
+        findsOneWidget);
+  });
+
+  testWidgets('R1.5-D1 fallback: a null detail status still warns through '
+      'the wide list lookup', (tester) async {
+    // Older backend compatibility: the detail endpoint answers null, the
+    // first-page wide query still carries the device — the degraded
+    // sourcing must keep working.
+    await pumpDetail(tester, detailStatus: null, listStatus: 'INVALIDATED');
+
+    expect(find.byKey(const Key('device-quality-card')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-guide-banner')), findsOneWidget);
+    expect(find.text('该设备标定已失效（更换硬件或固件升级后登记），历史标定不再参与定位误差估算，建议尽快重新标定。'),
+        findsOneWidget);
   });
 
   testWidgets('a device missing from the A3 list lookup degrades to no banner',

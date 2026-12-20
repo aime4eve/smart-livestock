@@ -140,6 +140,8 @@ class ThresholdTuningSection extends ConsumerWidget {
           ref,
           state: state,
           staleOverride: staleOverride,
+          activeOverride: activeOverride,
+          overrideM: overrideM,
           sliderValue: sliderValue,
           range: range,
           baseline: baseline,
@@ -236,6 +238,8 @@ class ThresholdTuningSection extends ConsumerWidget {
     WidgetRef ref, {
     required CalibrationDeviceQualityState state,
     required bool staleOverride,
+    required bool activeOverride,
+    required double? overrideM,
     required double sliderValue,
     required ({double minM, double maxM}) range,
     required double baseline,
@@ -310,7 +314,15 @@ class ThresholdTuningSection extends ConsumerWidget {
             Container(height: 1, color: AppColors.calibrationOutline),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              l10n.thresholdOverrideHint(formatCalibrationM(baseline)),
+              // P3 (walkthrough 2026-12-21): an active override must not be
+              // presented as the "default" — currentBaselineM folds the
+              // override in, so the wording below names the currently
+              // effective value (the override itself); the plain "default"
+              // hint stays for the override-free baseline path.
+              activeOverride
+                  ? l10n.thresholdOverrideEffectiveHint(
+                      formatCalibrationM(overrideM ?? baseline))
+                  : l10n.thresholdOverrideHint(formatCalibrationM(baseline)),
               style: const TextStyle(
                 fontSize: 12,
                 height: 1.5,

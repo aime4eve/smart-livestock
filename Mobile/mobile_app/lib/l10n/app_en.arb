@@ -9011,6 +9011,14 @@
       }
     }
   },
+  "thresholdOverrideEffectiveHint": "Currently effective: {value} m. Higher means fewer false alerts but later detection; lower detects sooner but may over-alert. Revert any time within 30 days.",
+  "@thresholdOverrideEffectiveHint": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "thresholdOverridePreviewTitle": "Sensitivity preview",
   "@thresholdOverridePreviewTitle": {},
   "thresholdOverrideRulerHold": "No alert yet",

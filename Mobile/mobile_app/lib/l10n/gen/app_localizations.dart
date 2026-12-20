@@ -19844,6 +19844,12 @@ abstract class AppLocalizations {
   /// **'默认 {defaultValue} m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。'**
   String thresholdOverrideHint(String defaultValue);
 
+  /// No description provided for @thresholdOverrideEffectiveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前生效 {value} m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。'**
+  String thresholdOverrideEffectiveHint(String value);
+
   /// No description provided for @thresholdOverridePreviewTitle.
   ///
   /// In zh, this message translates to:
