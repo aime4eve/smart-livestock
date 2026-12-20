@@ -46,6 +46,16 @@ public class DeviceCalibrationSession {
     private String abortReason;
     /** Session origin: RANCHER_SESSION / ADMIN_SESSION (see orthogonality note above). */
     private String source = "RANCHER_SESSION";
+    /**
+     * Event-level invalidation (lifecycle spec §1.5): set on a hardware swap /
+     * firmware upgrade / location parameter change / manual ruling. A session
+     * with a non-null {@code invalidatedAt} is dead for every consumer — the
+     * repository's top-session query excludes it outright, so the resolver
+     * falls through to CALIBRATION_POINT / P6 / MODEL_DEFAULT.
+     */
+    private Instant invalidatedAt;
+    /** HARDWARE_SWAP / FIRMWARE_UPGRADE / LOCATION_PARAM_CHANGE / MANUAL. */
+    private String invalidationReason;
     private Long createdBy;
     private Instant createdAt;
 
@@ -90,6 +100,16 @@ public class DeviceCalibrationSession {
 
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
+
+    public Instant getInvalidatedAt() { return invalidatedAt; }
+    public void setInvalidatedAt(Instant invalidatedAt) {
+        this.invalidatedAt = invalidatedAt;
+    }
+
+    public String getInvalidationReason() { return invalidationReason; }
+    public void setInvalidationReason(String invalidationReason) {
+        this.invalidationReason = invalidationReason;
+    }
 
     public Long getCreatedBy() { return createdBy; }
     public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }

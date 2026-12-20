@@ -71,7 +71,7 @@ class QualityLayersServiceTest {
     }
 
     private void stubNoSession() {
-        lenient().when(sessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+        lenient().when(sessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                         DEVICE_ID, CalibrationSessionService.STATUS_COMPLETED))
                 .thenReturn(Optional.empty());
     }
@@ -193,7 +193,7 @@ class QualityLayersServiceTest {
 
         assertThat(dto.lastSession()).isNull();
         // Only COMPLETED rows are looked up — the query itself proves it.
-        verify(sessionRepository).findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+        verify(sessionRepository).findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                 DEVICE_ID, "COMPLETED");
     }
 
@@ -209,7 +209,7 @@ class QualityLayersServiceTest {
         session.setEndedAt(Instant.parse("2026-12-18T06:00:00Z"));
         session.setFrameCount(52);
         session.setEP90M(BigDecimal.valueOf(9.90));
-        when(sessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+        when(sessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                 DEVICE_ID, "COMPLETED")).thenReturn(Optional.of(session));
 
         QualityLayersDto dto = service.get(FARM_ID, DEVICE_ID);

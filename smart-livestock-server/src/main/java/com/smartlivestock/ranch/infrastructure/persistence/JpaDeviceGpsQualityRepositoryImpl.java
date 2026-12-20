@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -46,5 +47,24 @@ public class JpaDeviceGpsQualityRepositoryImpl implements DeviceGpsQualityReposi
     @Override
     public void updateThresholdOverride(Long deviceId, BigDecimal overrideM) {
         springDataRepo.updateThresholdOverride(deviceId, overrideM);
+    }
+
+    /**
+     * Existence is decided by SELECT, never by the affected-row count
+     * (review P2-1): a 0-row UPDATE result cannot distinguish "row absent"
+     * from "row present, value already equal", so counting rows would
+     * misclassify the normal idempotent case as "missing" and take the
+     * insert branch. Row-absent callers go to the minimal-row INSERT whose
+     * {@code ON CONFLICT (device_id) DO NOTHING} absorbs the race against
+     * the nightly recomputeAll batch transaction (review P3-1) — a lost
+     * race is a no-op here, not a unique-violation rollback of the batch.
+     */
+    @Override
+    public void updateEffectiveSince(Long deviceId, Instant effectiveSince) {
+        if (springDataRepo.existsById(deviceId)) {
+            springDataRepo.updateEffectiveSince(deviceId, effectiveSince);
+        } else {
+            springDataRepo.insertMinimalRowWithEffectiveSince(deviceId, effectiveSince);
+        }
     }
 }

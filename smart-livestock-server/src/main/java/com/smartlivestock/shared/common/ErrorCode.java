@@ -16,6 +16,9 @@ public enum ErrorCode {
     STATE_CONFLICT,
     DUPLICATE_RESOURCE,
     DEVICE_NOT_ACTIVE,
+    // Calibration lifecycle (spec 2026-12-19 §1.3): installing a gated device
+    // without a valid calibration — 409, STATE_CONFLICT family
+    DEVICE_CALIBRATION_REQUIRED,
     RESOURCE_DELETED,
     FARM_SCOPE_CONFLICT,
     RATE_LIMIT_EXCEEDED,

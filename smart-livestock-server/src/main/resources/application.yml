@@ -185,7 +185,9 @@ smartlivestock:
     # Minimum near-point rest frames before a calibration-point E is trusted.
     static-min-frames: ${GPS_QUALITY_STATIC_MIN_FRAMES:20}
     # RTK-surveyed parking spots (11F points 34/35, 2026-12-17 campaign).
-    # Devices parked/charged within 100 m of one self-calibrate (#141).
+    # A device parked within the calibration radius of one self-calibrates
+    # (#141). The hardware has no charging mode — parking at the point is
+    # the whole ritual (user ruling ①, lifecycle plan Task 12).
     static-calibration-points:
       - lat: ${GPS_QUALITY_CAL_POINT1_LAT:28.2465840}
         lng: ${GPS_QUALITY_CAL_POINT1_LNG:112.8512110}
@@ -193,6 +195,50 @@ smartlivestock:
         lng: ${GPS_QUALITY_CAL_POINT2_LNG:112.8512200}
     # Daily per-device quality roll (P3-T2); overridable for test/ops.
     recompute-cron: "${GPS_QUALITY_RECOMPUTE_CRON:0 20 3 * * *}"
+    # --- Calibration lifecycle & E time-semantics keys (plan 2026-12-19
+    # T1, full key list = spec §3.3). Keys only — no consumer is wired yet
+    # (later tasks read them), so every default below keeps current
+    # behaviour. Keys must stay inside THIS block: a wrong prefix level
+    # silently disables the switches (spec §3.3 warning).
+    # Near radius for the calibration-point sources, meters (spec §2.5).
+    # Tuned 100 → 50: since lifecycle plan Task 12 this single configured
+    # value governs the point-detector cut, the session collect radius and
+    # the admin writeback window (the compile-time 100 m constant is gone).
+    # Set 100 to restore the pre-Task-12 behaviour (rollback path).
+    calibration-radius-m: ${GPS_QUALITY_CALIBRATION_RADIUS_M:50}
+    static-window:
+      # Sliding window set: keep the most recent N qualified windows (§2.2).
+      max-windows: ${GPS_QUALITY_STATIC_WINDOW_MAX_WINDOWS:8}
+      # Qualified windows older than this stop being collected (§2.2).
+      max-age-days: ${GPS_QUALITY_STATIC_WINDOW_MAX_AGE_DAYS:7}
+      # Regime change: compare the most recent K windows vs the full set (§2.3).
+      changepoint-k: ${GPS_QUALITY_STATIC_WINDOW_CHANGEPOINT_K:3}
+      # Adopt recent median only when recent < ratio * trailing (§2.3).
+      changepoint-ratio: ${GPS_QUALITY_STATIC_WINDOW_CHANGEPOINT_RATIO:0.5}
+    # GNSS-tier upgrade threshold: observation-window frames with hdop
+    # present (presence semantics, review ISS-06); 0 frames = LEGACY tier.
+    gnss-tier-min-frames: ${GPS_QUALITY_GNSS_TIER_MIN_FRAMES:1}
+    # GNSS-only window filter (§2.4): off keeps the four window queries
+    # exactly as today; on filters GNSS-tier devices only (LEGACY never).
+    gnss-only-filter: ${GPS_QUALITY_GNSS_ONLY_FILTER:false}
+    # E window semantics master switch: rolling = current 30-day calendar
+    # windows (default, no change); sliding = most-recent-N qualified
+    # windows + changepoint rule (§2.2/§2.3). The effective_since hard
+    # cutoff is independent of this switch (§2.1).
+    e-window-semantics: ${GPS_QUALITY_E_WINDOW_SEMANTICS:rolling}
+  # Device calibration lifecycle (plan 2026-12-19 T1, spec §3.3). Keys only
+  # in this task — defaults keep current behaviour; consumers wire up later
+  # (binding gate T5, resolver freshness T3).
+  calibration:
+    # Binding gate master switch (§1.3): off = all three install paths
+    # behave exactly as today (grey rollout carrier).
+    enforce-before-install: ${SMARTLIVESTOCK_CALIBRATION_ENFORCE_BEFORE_INSTALL:false}
+    # Valid-calibration freshness in days (OQ7): a COMPLETED session ended
+    # within this window counts as valid (replaces the hardcoded lookback).
+    session-validity-days: ${SMARTLIVESTOCK_CALIBRATION_SESSION_VALIDITY_DAYS:30}
+    # Locating-type whitelist for the binding gate (§1.3 rule 1, ISS-08).
+    # Comma-separated env override; unknown values fail startup binding.
+    locating-device-types: ${SMARTLIVESTOCK_CALIBRATION_LOCATING_DEVICE_TYPES:TRACKER}
   gps:
     static-gate:
       # OFF / SHADOW / ENFORCE. SHADOW logs the decision but changes nothing.

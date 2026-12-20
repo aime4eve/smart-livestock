@@ -156,4 +156,45 @@ class DeviceCalibrationSessionMapperTest {
         assertThat(existing.getFrameCount()).isZero();
         assertThat(existing.getSource()).isEqualTo("RANCHER_SESSION");
     }
+
+    /**
+     * Lifecycle spec §1.5 (Task 2, M2): the invalidation columns round-trip
+     * in every mapping direction. Carrying them through the update direction
+     * is safe (unlike device_gps_quality) because every save of an existing
+     * session row goes load→mutate→save and the read direction restores the
+     * values — a fresh in-progress session simply has them null.
+     */
+    @Test
+    void invalidationColumnsRoundTripAllThreeDirections() {
+        DeviceCalibrationSession session = completedSession();
+        Instant invalidatedAt = Instant.parse("2026-12-20T08:00:00Z");
+        session.setInvalidatedAt(invalidatedAt);
+        session.setInvalidationReason("HARDWARE_SWAP");
+
+        // Insert direction carries both columns.
+        DeviceCalibrationSessionJpaEntity inserted =
+                DeviceCalibrationSessionMapper.toJpaEntity(session);
+        assertThat(inserted.getInvalidatedAt()).isEqualTo(invalidatedAt);
+        assertThat(inserted.getInvalidationReason()).isEqualTo("HARDWARE_SWAP");
+
+        // Read direction round-trips them (domain model exposes the state).
+        DeviceCalibrationSession read = DeviceCalibrationSessionMapper.toDomain(inserted);
+        assertThat(read.getInvalidatedAt()).isEqualTo(invalidatedAt);
+        assertThat(read.getInvalidationReason()).isEqualTo("HARDWARE_SWAP");
+
+        // Update direction preserves them on load→mutate→save cycles.
+        DeviceCalibrationSessionJpaEntity existing =
+                DeviceCalibrationSessionMapper.toJpaEntity(completedSession());
+        existing.setInvalidatedAt(invalidatedAt);
+        existing.setInvalidationReason("FIRMWARE_UPGRADE");
+        DeviceCalibrationSessionMapper.updateEntity(existing, read);
+        assertThat(existing.getInvalidatedAt()).isEqualTo(invalidatedAt);
+        assertThat(existing.getInvalidationReason()).isEqualTo("HARDWARE_SWAP");
+
+        // A fresh session keeps them null (grandfather semantics: NULL row
+        // = still valid, lifecycle spec §4.1).
+        DeviceCalibrationSession fresh = completedSession();
+        assertThat(fresh.getInvalidatedAt()).isNull();
+        assertThat(fresh.getInvalidationReason()).isNull();
+    }
 }

@@ -129,4 +129,38 @@ public interface SpringDataGpsLogRepository extends JpaRepository<GpsLogJpaEntit
             @Param("deviceIds") List<Long> deviceIds,
             @Param("from") Instant from,
             @Param("to") Instant to);
+
+    /**
+     * GNSS-only flavor of {@link #findAccuraciesByDeviceIds} (lifecycle spec
+     * §2.4, plan Task 11): hdop presence gate so a GNSS-tier device's P6
+     * sample cannot be polluted by old-link frames claiming accuracies they
+     * never deliver (512@{@code 0fb98e}: claimed 15–37 m, scattered 89–184 m).
+     * The accuracy projection carries no hdop, so the gate must live in the
+     * query — the unfiltered method stays byte-for-byte the pre-Task-11 one.
+     */
+    @Query("SELECT g.accuracy FROM GpsLogJpaEntity g "
+            + "WHERE g.deviceId IN :deviceIds "
+            + "AND g.recordedAt BETWEEN :from AND :to "
+            + "AND g.accuracy IS NOT NULL "
+            + "AND g.hdop IS NOT NULL")
+    List<BigDecimal> findAccuraciesByDeviceIdsGnssOnly(
+            @Param("deviceIds") List<Long> deviceIds,
+            @Param("from") Instant from,
+            @Param("to") Instant to);
+
+    /**
+     * Positive GNSS-link evidence counter (lifecycle spec §2.4, plan Task
+     * 11): gps_logs frames with hdop present inside the BETWEEN window —
+     * the exact window shape of {@code findByDeviceIdAndRecordedAtBetween}
+     * and the accuracy query above. Presence only; feeds the device-tier
+     * verdict ({@code GnssLinkTierService}), never a numeric HDOP gate.
+     */
+    @Query("SELECT COUNT(g) FROM GpsLogJpaEntity g "
+            + "WHERE g.deviceId = :deviceId "
+            + "AND g.recordedAt BETWEEN :from AND :to "
+            + "AND g.hdop IS NOT NULL")
+    long countHdopFrames(
+            @Param("deviceId") Long deviceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to);
 }

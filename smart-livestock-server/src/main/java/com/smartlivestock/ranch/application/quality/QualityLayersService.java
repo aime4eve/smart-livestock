@@ -66,8 +66,11 @@ public class QualityLayersService {
             row = recomputeService.recompute(deviceId);
         }
         ThresholdOverrideStatus override = thresholdOverrideService.status(farmId, deviceId);
+        // Same same-source top-session query as the resolver: invalidated
+        // sessions are excluded at the repository, so the layers view shows
+        // the newest still-valid calibration.
         DeviceCalibrationSession lastSession = sessionRepository
-                .findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+                .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                         deviceId, CalibrationSessionService.STATUS_COMPLETED)
                 .orElse(null);
         return QualityLayersDto.of(row, override, lastSession);

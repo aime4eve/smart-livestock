@@ -4,6 +4,7 @@ import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -40,6 +41,13 @@ class StaticErrorResolverTest {
     private DeviceSignalPort deviceSignalPort;
     @Mock
     private GpsLogRepository gpsLogRepository;
+    /** Trust-start read of the Task-8 wired sources; unstubbed → no row →
+     * the pre-Task-8 calendar-window behaviour (Mockito default empty). */
+    @Mock
+    private DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 11: GNSS tiering; Mockito default false = LEGACY. */
+    @Mock
+    private GnssLinkTierService gnssLinkTierService;
 
     // ── helpers ──────────────────────────────────────────────────────────
 
@@ -49,9 +57,16 @@ class StaticErrorResolverTest {
 
     private StaticErrorResolver resolver(GpsQualityProperties properties,
                                          ReportedAccuracyStaticSource p6) {
+        return resolver(properties, p6, new CalibrationProperties());
+    }
+
+    private StaticErrorResolver resolver(GpsQualityProperties properties,
+                                         ReportedAccuracyStaticSource p6,
+                                         CalibrationProperties calibrationProperties) {
         return new StaticErrorResolver(sessionRepository,
-                new CalibrationPointStaticSource(deviceSignalPort, properties),
-                p6, properties);
+                new CalibrationPointStaticSource(
+                        deviceSignalPort, properties, qualityRepository, gnssLinkTierService),
+                p6, properties, calibrationProperties);
     }
 
     /** Properties with one RTK point and a lowered near-frame threshold. */
@@ -76,7 +91,7 @@ class StaticErrorResolverTest {
     }
 
     private void givenSession(DeviceCalibrationSession session) {
-        when(sessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+        when(sessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                 DEVICE_ID, StaticErrorResolver.STATUS_COMPLETED))
                 .thenReturn(Optional.of(session));
     }
@@ -132,7 +147,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(60);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("CALIBRATION_SESSION");
@@ -161,7 +176,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(60);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("CALIBRATION_POINT");
@@ -222,7 +237,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(49);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("MODEL_DEFAULT");
@@ -238,7 +253,7 @@ class StaticErrorResolverTest {
         givenAccuracyFrames(50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -253,7 +268,7 @@ class StaticErrorResolverTest {
         givenAccuracyValue(3.0, 50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -268,7 +283,7 @@ class StaticErrorResolverTest {
         givenAccuracyValue(80.0, 50);
 
         StaticErrorResolver.StaticEstimation estimation =
-                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository))
+                resolver(properties, new ReportedAccuracyStaticSource(gpsLogRepository, qualityRepository, gnssLinkTierService))
                         .resolve(DEVICE_ID);
 
         assertThat(estimation.source()).isEqualTo("REPORTED_ACCURACY");
@@ -289,5 +304,42 @@ class StaticErrorResolverTest {
         assertThat(estimation.source()).isEqualTo("MODEL_DEFAULT");
         verify(deviceSignalPort, never()).findRestFrames(
                 any(), any(), any(), any());
+    }
+
+    // ── single freshness authority (lifecycle ISS-05, plan Task 3) ────────
+
+    @Test
+    void sessionValidityDaysConfigMovesTheFreshnessBoundaryOutwards() {
+        // 40 days old: outside the default 30-day window, inside a 45-day one.
+        givenSession(session("COMPLETED",
+                Instant.now().minus(Duration.ofDays(40)), "8.1"));
+        givenPointFrames();
+        CalibrationProperties calibrationProperties = new CalibrationProperties();
+        calibrationProperties.setSessionValidityDays(45);
+
+        StaticErrorResolver.StaticEstimation estimation =
+                resolver(pointProperties(), mock(ReportedAccuracyStaticSource.class),
+                        calibrationProperties)
+                        .resolve(DEVICE_ID);
+
+        assertThat(estimation.source()).isEqualTo("CALIBRATION_SESSION");
+        assertThat(estimation.eStaticM()).isEqualByComparingTo("8.10");
+    }
+
+    @Test
+    void sessionValidityDaysConfigMovesTheFreshnessBoundaryInwards() {
+        // 10 days old: inside the default 30-day window, outside a 7-day one.
+        givenSession(session("COMPLETED",
+                Instant.now().minus(Duration.ofDays(10)), "8.1"));
+        givenPointFrames();
+        CalibrationProperties calibrationProperties = new CalibrationProperties();
+        calibrationProperties.setSessionValidityDays(7);
+
+        StaticErrorResolver.StaticEstimation estimation =
+                resolver(pointProperties(), mock(ReportedAccuracyStaticSource.class),
+                        calibrationProperties)
+                        .resolve(DEVICE_ID);
+
+        assertThat(estimation.source()).isEqualTo("CALIBRATION_POINT");
     }
 }

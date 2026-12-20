@@ -1,6 +1,8 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.domain.MovementPhysics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,11 +24,18 @@ import java.util.Optional;
  * forming a provider/resolver dependency cycle; the !111 semantics are
  * untouched — 30-day rolling rest frames
  * ({@link HistoricalRestQualityProvider#LOOKBACK}), at least
- * {@code staticMinFrames} frames within {@code CALIBRATION_RADIUS_M} of a
- * point, median of the per-window P90 distance-to-truth, clamped [5, 50] m.
+ * {@code staticMinFrames} frames within the configured
+ * {@code calibration-radius-m} of a point, median of the per-window P90
+ * distance-to-truth, clamped [5, 50] m.
  *
  * <p>Returns empty when no point qualifies — deciding on MODEL_DEFAULT is
  * the resolver's job, not this source's.</p>
+ *
+ * <p>Lifecycle spec §2.1 (plan Task 8): the standalone query honors the
+ * per-device trust start —
+ * {@code max(now − LOOKBACK, effective_since)} — so pre-trust frames cannot
+ * feed the near-point count. The provider-path overload needs no bound of
+ * its own: it consumes the frames the provider already cut.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -34,20 +43,48 @@ class CalibrationPointStaticSource {
 
     private final DeviceSignalPort deviceSignalPort;
     private final GpsQualityProperties properties;
+    private final DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — runtime verdict per lookup. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     /**
      * Standalone resolver path (no provider frames available): fetches the
-     * same 30-day rest frames the provider would use.
+     * same 30-day rest frames the provider would use, cut at the trust
+     * start (lifecycle spec §2.1, plan Task 8). In sliding mode (plan Task
+     * 9, risk R4) the near-point count then lives inside the SAME window
+     * set the estimate uses — the provider path gets this for free because
+     * it consumes the frames the provider already cut. GNSS-tier devices
+     * (plan Task 11, spec §2.4) additionally read through the hdop presence
+     * gate over the same span; LEGACY devices and the switch-off state keep
+     * the unfiltered query.
      */
     Optional<BigDecimal> estimate(Long deviceId) {
         if (deviceId == null) {
             return Optional.empty();
         }
         Instant now = Instant.now();
-        List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
-                deviceId, now.minus(HistoricalRestQualityProvider.LOOKBACK), now,
-                BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G));
+        Instant from = TrustStartPolicy.sampleWindowFrom(
+                now.minus(HistoricalRestQualityProvider.LOOKBACK), trustStart(deviceId));
+        List<DeviceSignalPort.RestFrame> frames = gnssLinkTierService
+                .filterAppliesOverTelemetry(deviceId, from, now)
+                ? deviceSignalPort.findRestFramesGnssOnly(
+                        deviceId, from, now,
+                        BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G))
+                : deviceSignalPort.findRestFrames(
+                        deviceId, from, now,
+                        BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G));
+        if (properties.isSlidingWindow()) {
+            frames = HistoricalRestQualityProvider.slidingSetFrames(frames, now, properties);
+        }
         return estimate(frames);
+    }
+
+    /** The stored trust start for the device; null when unset or no row yet. */
+    private Instant trustStart(Long deviceId) {
+        return qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getEffectiveSince)
+                .orElse(null);
     }
 
     /**
@@ -70,7 +107,7 @@ class CalibrationPointStaticSource {
             if (point == null || MovementPhysics.haversineMeters(
                     frame.latitude().doubleValue(), frame.longitude().doubleValue(),
                     point.getLat(), point.getLng())
-                    > GpsQualityProperties.CALIBRATION_RADIUS_M) {
+                    > properties.getCalibrationRadiusM()) {
                 continue;
             }
             long bucket = frame.reportTime().getEpochSecond()

@@ -54,6 +54,8 @@ public final class DeviceCalibrationSessionMapper {
         jpa.setEP90M(session.getEP90M());
         jpa.setAbortReason(session.getAbortReason());
         jpa.setSource(sourceOr(session.getSource()));
+        jpa.setInvalidatedAt(session.getInvalidatedAt());
+        jpa.setInvalidationReason(session.getInvalidationReason());
         jpa.setCreatedBy(session.getCreatedBy());
         jpa.setCreatedAt(session.getCreatedAt());
     }
@@ -74,6 +76,8 @@ public final class DeviceCalibrationSessionMapper {
         session.setEP90M(jpa.getEP90M());
         session.setAbortReason(jpa.getAbortReason());
         session.setSource(jpa.getSource());
+        session.setInvalidatedAt(jpa.getInvalidatedAt());
+        session.setInvalidationReason(jpa.getInvalidationReason());
         session.setCreatedBy(jpa.getCreatedBy());
         session.setCreatedAt(jpa.getCreatedAt());
         return session;

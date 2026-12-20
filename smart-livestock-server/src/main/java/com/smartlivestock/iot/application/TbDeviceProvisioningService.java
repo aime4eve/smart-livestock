@@ -7,6 +7,7 @@ import com.smartlivestock.iot.domain.model.DeviceStatus;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.model.Installation;
 import com.smartlivestock.iot.domain.model.TbDeviceBinding;
+import com.smartlivestock.iot.domain.port.CalibrationQueryPort;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
@@ -44,6 +45,8 @@ public class TbDeviceProvisioningService {
     private final AuditLogRepository auditLogRepository;
     private final RanchQueryPort ranchQueryPort;
     private final FamilyPriorCheckService familyPriorCheckService;
+    private final CalibrationGateService calibrationGateService;
+    private final CalibrationQueryPort calibrationQueryPort;
 
     @Transactional(readOnly = true)
     public ReconciliationReport reconcile(Integer nsProjectId, Long tenantId) {
@@ -182,7 +185,23 @@ public class TbDeviceProvisioningService {
                 local.binding() == null ? null : local.binding().getStatus().name(),
                 local.installation() != null,
                 local.installation() == null ? null : local.installation().getLivestockId(),
-                typePriorWarning);
+                typePriorWarning,
+                calibrationStatusOf(local),
+                local.device() != null && !local.softDeleted());
+    }
+
+    /**
+     * A4 (lifecycle plan Task 7, spec §3.2 A4): the preflight calibration
+     * status derives through the {@link CalibrationQueryPort} — never a
+     * local guess — and stays {@code null} before the device row exists
+     * (the P1-2 triage flag covers that case, see {@code localDeviceIngested}).
+     */
+    private String calibrationStatusOf(LocalInventory local) {
+        if (local.device() == null) {
+            return null;
+        }
+        return calibrationQueryPort.calibrationStatus(local.device().getId())
+                .status().name();
     }
 
     @Transactional
@@ -306,10 +325,24 @@ public class TbDeviceProvisioningService {
         if (command.livestockId() != null) {
             Installation existing = installationRepository.findActiveByDeviceId(device.getId()).orElse(null);
             if (existing == null) {
+                // Binding gate (lifecycle plan 2026-12-19 Task 5, spec §1.3 W2):
+                // only when an installation row is actually about to be written.
+                // The no-livestockId provision above stays open ON PURPOSE — it
+                // is the P1-2 escape hatch (provision uncalibrated → calibrate
+                // → re-provision with livestock); gating it would deadlock every
+                // fresh device once enforce-before-install turns on. Inside the
+                // provision transaction a 409 here rolls the self-created device
+                // row back with it.
+                calibrationGateService.ensureInstallAllowed(device.getId(), device.getDeviceType());
                 Installation installation = new Installation(
                         device.getId(), command.livestockId(), operatorId);
                 installationRepository.save(installation);
                 installationCreated = true;
+                // Trust start writer 1 (spec §2.1): same transaction as the
+                // install; clamp + NULL-only rebind idempotence live in the
+                // adapter; fires on every successful bind, enforce switch only
+                // governs the gate above.
+                calibrationQueryPort.markTrustStart(device.getId(), Instant.now());
             } else if (!existing.getLivestockId().equals(command.livestockId())) {
                 throw new ApiException(ErrorCode.STATE_CONFLICT,
                         "error.deviceAlreadyInstalled", new Object[]{device.getId()});
@@ -545,7 +578,26 @@ public class TbDeviceProvisioningService {
             String bindingStatus, boolean activeInstallation,
             Long activeInstallationLivestockId,
             /** Issue #130 family-prior advisory, e.g. "family-prior:TRACKER"; null = no conflict. */
-            String typePriorWarning) {}
+            String typePriorWarning,
+            /**
+             * Four-state calibration status name of the local device
+             * (VALID / EXPIRED / INVALIDATED / MISSING, lifecycle plan
+             * 2026-12-19 Task 7 / spec §3.2 A4) so the TB wizard can guide
+             * "calibrate first" BEFORE the livestock pick (UI wiring is
+             * Task 14). {@code null} when the EUI has no local device row
+             * yet — nothing to derive from.
+             */
+            String calibrationStatus,
+            /**
+             * P1-2 unbound-device triage (review, spec §1.6): {@code false}
+             * means the EUI is NOT yet ingested locally — the wizard must
+             * route through the livestock-less provision/import first,
+             * because with {@code enforce-before-install=on} a gate 409
+             * would roll back the transaction-local device row (deadlock:
+             * a device that does not exist cannot be calibrated). Field
+             * level only; UI wiring is Task 14.
+             */
+            boolean localDeviceIngested) {}
 
     public record ProvisionResult(
             String eui, Long localDeviceId, String deviceCode, String deviceStatus,

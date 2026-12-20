@@ -1,0 +1,32 @@
+-- ============================================================
+-- Per-device trust-start column (M3, spec §2.1/§3.1, calibration
+-- lifecycle Task 2, 2026-12-20)
+--
+-- device_gps_quality.effective_since: the per-device trust start for
+-- every E source (sliding window / calibration point / P6 sample
+-- queries use lower bound max(effective_since, now - window)) —
+-- frames older than it never participate, so a historical high-error
+-- period can be cut away as a whole (user ruling 2026-12-19 ③).
+--
+-- Nullable: NULL = not set, current behaviour (grandfather, spec
+-- §4.1). The hard cut works in BOTH e-window-semantics modes
+-- (rolling / sliding) — it is independent of the grey-scale switch.
+--
+-- WRITE-PROTECTION CONTRACT (review ISS-02, threshold_override_m
+-- precedent): this column is NEVER written through the full-row save
+-- path (DeviceGpsQualityMapper.updateEntity keeps it out; the objects
+-- recompute builds do not carry it) — otherwise every nightly 03:20
+-- recompute / session-finish sync would silently wipe it back to NULL.
+-- The only writers are the targeted updateEffectiveSince query (+ a
+-- minimal-row INSERT when the row is absent, ON CONFLICT DO NOTHING
+-- against the recomputeAll batch race). Writers live in Task 3/5/6
+-- (bind / invalidation / manual API); all of them clamp the instant
+-- into [2026-12-18 12:00 UTC, now] BEFORE calling the carrier.
+--
+-- Additive only. Rollback: ALTER TABLE device_gps_quality
+--   DROP COLUMN effective_since (persisted values stay auditable in
+--   backups; spec §4.3).
+-- ============================================================
+
+ALTER TABLE device_gps_quality
+    ADD COLUMN IF NOT EXISTS effective_since TIMESTAMPTZ;

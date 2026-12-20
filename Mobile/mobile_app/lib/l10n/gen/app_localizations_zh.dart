@@ -10704,7 +10704,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get calibrationBadgeSession => '会话标定';
 
   @override
-  String get calibrationBaselineHint => '每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。';
+  String get calibrationBaselineHint => '每台设备独立校准后覆盖此基准。定期把设备停回标定点，误差自动刷新。';
 
   @override
   String get calibrationEmptyDevices => '当前牧场暂无定位设备';

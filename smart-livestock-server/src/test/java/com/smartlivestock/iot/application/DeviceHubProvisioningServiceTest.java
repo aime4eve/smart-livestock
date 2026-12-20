@@ -5,6 +5,7 @@ import com.smartlivestock.identity.domain.repository.AuditLogRepository;
 import com.smartlivestock.iot.domain.model.Device;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.model.TbDeviceBinding;
+import com.smartlivestock.iot.domain.port.CalibrationQueryPort;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
 import com.smartlivestock.iot.domain.port.dto.LivestockInfo;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
@@ -12,6 +13,7 @@ import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.iot.domain.repository.TbDeviceBindingRepository;
 import com.smartlivestock.iot.infrastructure.client.devicehub.DeviceHubClient;
 import com.smartlivestock.iot.infrastructure.client.devicehub.dto.RegisterDeviceResult;
+import com.smartlivestock.ranch.application.quality.CalibrationProperties;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ErrorCode;
 import feign.FeignException;
@@ -27,6 +29,7 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +37,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,8 +58,10 @@ class DeviceHubProvisioningServiceTest {
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private RanchQueryPort ranchQueryPort;
     @Mock private FamilyPriorCheckService familyPriorCheckService;
+    @Mock private CalibrationQueryPort calibrationQueryPort;
 
     private DeviceHubProvisioningService service;
+    private TransactionTemplate noopTx;
 
     @BeforeEach
     void setUp() {
@@ -65,10 +72,21 @@ class DeviceHubProvisioningServiceTest {
         org.mockito.Mockito.lenient()
                 .when(txManager.getTransaction(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new SimpleTransactionStatus());
-        service = new DeviceHubProvisioningService(deviceHubClient, deviceRepository,
+        noopTx = new TransactionTemplate(txManager);
+        service = serviceWith(new CalibrationProperties(), noopTx);
+    }
+
+    /**
+     * Builds the service around a REAL gate so the tests pin the W3 mounting;
+     * the gate matrix itself lives in CalibrationGateServiceTest.
+     */
+    private DeviceHubProvisioningService serviceWith(CalibrationProperties properties,
+                                                     TransactionTemplate transactionTemplate) {
+        CalibrationGateService gate = new CalibrationGateService(properties, calibrationQueryPort);
+        return new DeviceHubProvisioningService(deviceHubClient, deviceRepository,
                 bindingRepository, installationRepository, auditLogRepository,
-                ranchQueryPort, new ObjectMapper(), new TransactionTemplate(txManager),
-                familyPriorCheckService);
+                ranchQueryPort, new ObjectMapper(), transactionTemplate,
+                familyPriorCheckService, gate, calibrationQueryPort);
     }
 
     @Test
@@ -114,6 +132,150 @@ class DeviceHubProvisioningServiceTest {
         assertThat(result.installationCreated()).isTrue();
         assertThat(result.deviceType()).isEqualTo("CAPSULE");
         verify(auditLogRepository).save(any());
+    }
+
+    // ── W3 binding gate mounting (lifecycle plan 2026-12-19 Task 5) ───────
+
+    /** Stubs a clean fresh-device provision with livestock 9 in farm 1. */
+    private void stubFreshProvision(DeviceType commandType) {
+        when(deviceHubClient.register(any())).thenReturn(new RegisterDeviceResult(
+                7L, EUI, "LIVESTOCK", "tb-hub-1", "ACTIVE", "REGISTERED"));
+        when(ranchQueryPort.findAllByFarmId(FARM_ID)).thenReturn(List.of(
+                new LivestockInfo(9L, 1L, "ST-99", "MALE", null, null)));
+        when(familyPriorCheckService.check(eq(EUI), eq(commandType))).thenReturn(Optional.empty());
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, TENANT_ID))
+                .thenReturn(List.of());
+        when(deviceRepository.findByDeviceCode(anyString())).thenReturn(Optional.empty());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> {
+            Device device = invocation.getArgument(0);
+            device.setId(100L);
+            return device;
+        });
+        when(bindingRepository.findByProviderAndExternalDeviceId("THINGSBOARD", "tb-hub-1"))
+                .thenReturn(Optional.empty());
+        when(bindingRepository.findByDeviceIdAndProvider(100L, "THINGSBOARD"))
+                .thenReturn(Optional.empty());
+        when(bindingRepository.save(any(TbDeviceBinding.class))).thenAnswer(invocation -> {
+            TbDeviceBinding binding = invocation.getArgument(0);
+            if (binding.getId() == null) binding.setId(9L);
+            return binding;
+        });
+        when(installationRepository.findActiveByDeviceId(100L)).thenReturn(Optional.empty());
+    }
+
+    private CalibrationProperties enforceOn() {
+        CalibrationProperties properties = new CalibrationProperties();
+        properties.setEnforceBeforeInstall(true);
+        return properties;
+    }
+
+    @Test
+    void provisionWithLivestockOnUncalibratedTrackerRejected409WithoutInstallOrTrustStart() {
+        stubFreshProvision(DeviceType.TRACKER);
+        when(calibrationQueryPort.hasValidCalibration(100L)).thenReturn(false);
+
+        // The gate fires inside the TransactionTemplate callback: with a real
+        // DB the self-created device row rolls back with it (P1-2 rationale —
+        // the DB-backed proof lives in the enforce-on integration test).
+        assertThatThrownBy(() -> serviceWith(enforceOn(), noopTx).provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, null, DeviceType.TRACKER, 9L),
+                TENANT_ID, FARM_ID, OPERATOR_ID))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> {
+                    ApiException apiEx = (ApiException) ex;
+                    assertThat(apiEx.getCode())
+                            .isEqualTo(ErrorCode.DEVICE_CALIBRATION_REQUIRED);
+                    assertThat(apiEx.getMessage())
+                            .isEqualTo("error.deviceCalibrationRequired");
+                });
+
+        verify(installationRepository, never()).save(any());
+        verify(calibrationQueryPort, never()).markTrustStart(any(), any());
+    }
+
+    @Test
+    void provisionWithLivestockOnCalibratedTrackerInstallsAndMarksTrustStart() {
+        stubFreshProvision(DeviceType.TRACKER);
+        when(calibrationQueryPort.hasValidCalibration(100L)).thenReturn(true);
+
+        var result = serviceWith(enforceOn(), noopTx).provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, null, DeviceType.TRACKER, 9L),
+                TENANT_ID, FARM_ID, OPERATOR_ID);
+
+        assertThat(result.installationCreated()).isTrue();
+        assertThat(result.localDeviceId()).isEqualTo(100L);
+        verify(calibrationQueryPort).markTrustStart(eq(100L), any(Instant.class));
+    }
+
+    @Test
+    void provisionWithLivestockOnCapsuleOutsideWhitelistPassesWithoutCalibrationRead() {
+        stubFreshProvision(DeviceType.CAPSULE);
+
+        var result = serviceWith(enforceOn(), noopTx).provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, null, DeviceType.CAPSULE, 9L),
+                TENANT_ID, FARM_ID, OPERATOR_ID);
+
+        assertThat(result.installationCreated()).isTrue();
+        verify(calibrationQueryPort, never()).hasValidCalibration(any());
+        verify(calibrationQueryPort).markTrustStart(eq(100L), any(Instant.class));
+    }
+
+    @Test
+    void provisionWithoutLivestockNeverTouchesTheGateEvenWhenEnforced() {
+        when(deviceHubClient.register(any())).thenReturn(new RegisterDeviceResult(
+                7L, EUI, "LIVESTOCK", "tb-hub-1", "ACTIVE", "REGISTERED"));
+        when(familyPriorCheckService.check(eq(EUI), eq(DeviceType.TRACKER)))
+                .thenReturn(Optional.empty());
+        when(deviceRepository.findAllByDevEuiIncludeDeleted(EUI)).thenReturn(List.of());
+        when(deviceRepository.findAllByDevEuiAndTenantIdIncludeDeleted(EUI, TENANT_ID))
+                .thenReturn(List.of());
+        when(deviceRepository.findByDeviceCode(anyString())).thenReturn(Optional.empty());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> {
+            Device device = invocation.getArgument(0);
+            device.setId(100L);
+            return device;
+        });
+        when(bindingRepository.findByProviderAndExternalDeviceId("THINGSBOARD", "tb-hub-1"))
+                .thenReturn(Optional.empty());
+        when(bindingRepository.findByDeviceIdAndProvider(100L, "THINGSBOARD"))
+                .thenReturn(Optional.empty());
+        when(bindingRepository.save(any(TbDeviceBinding.class))).thenAnswer(invocation -> {
+            TbDeviceBinding binding = invocation.getArgument(0);
+            if (binding.getId() == null) binding.setId(9L);
+            return binding;
+        });
+
+        // P1-2 escape hatch: no-livestockId provision stays open under
+        // enforce=on — no gate read, no install, no trust start.
+        var result = serviceWith(enforceOn(), noopTx).provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, null, DeviceType.TRACKER, null),
+                TENANT_ID, FARM_ID, OPERATOR_ID);
+
+        assertThat(result.localDeviceId()).isEqualTo(100L);
+        assertThat(result.installationCreated()).isFalse();
+        verify(calibrationQueryPort, never()).hasValidCalibration(any());
+        verify(calibrationQueryPort, never()).markTrustStart(any(), any());
+    }
+
+    @Test
+    void provisionWithLivestockOffInstallsUncalibratedAndStillMarksTrustStart() {
+        stubFreshProvision(DeviceType.TRACKER);
+
+        // Legacy default (enforce off): uncalibrated TRACKER installs exactly
+        // as today; the trust-start write is bind semantics, switch-independent.
+        var result = service.provision(
+                new DeviceHubProvisioningService.ProvisionCommand(
+                        EUI, null, DeviceType.TRACKER, 9L),
+                TENANT_ID, FARM_ID, OPERATOR_ID);
+
+        assertThat(result.installationCreated()).isTrue();
+        verify(calibrationQueryPort, never()).hasValidCalibration(any());
+        verify(calibrationQueryPort).markTrustStart(eq(100L), any(Instant.class));
     }
 
     @Test

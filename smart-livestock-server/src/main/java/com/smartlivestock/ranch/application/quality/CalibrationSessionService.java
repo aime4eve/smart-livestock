@@ -2,7 +2,9 @@ package com.smartlivestock.ranch.application.quality;
 
 import com.smartlivestock.ranch.application.dto.CalibrationSessionDto;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
+import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
 import com.smartlivestock.ranch.domain.port.dto.TrackDraftPoint;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import com.smartlivestock.shared.common.ApiException;
@@ -45,10 +47,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CalibrationSessionService {
 
-    /** Frames within this radius of the anchor join the session cluster
-     * (same 100 m cut as the passive near-point estimator). */
-    private static final double COLLECT_RADIUS_M = GpsQualityProperties.CALIBRATION_RADIUS_M;
-    /** Cluster median beyond this distance from the anchor → auto ABANDONED. */
+    /** Cluster median beyond this distance from the anchor → auto ABANDONED.
+     *  Reachable only while the configured collect radius exceeds this gauge
+     *  (lifecycle plan Task 12: the collect radius itself moved to the
+     *  configurable {@code calibration-radius-m}, default 50 — with the
+     *  default the radius cut already keeps every collected frame inside the
+     *  gauge, and the abort fires only when an operator raises the radius,
+     *  e.g. back to the 100 m rollback value). */
     static final double LEFT_RADIUS_M = 50.0;
     /** Nearest-rank percentile of the frame-to-basis spread. */
     static final double SPREAD_PERCENTILE = 0.90;
@@ -67,20 +72,30 @@ public class CalibrationSessionService {
     private final IoTQueryPort iotQueryPort;
     private final GpsQualityProperties properties;
     private final DeviceGpsQualityRecomputeService recomputeService;
+    private final IdentityQueryPort identityQueryPort;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — session window observation. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     // ── API surface ───────────────────────────────────────────────────────
 
     /**
-     * Opens a session for one device. The device must be ACTIVE with an
-     * un-removed installation (a session on an uninstalled device would
-     * never see frames), and a device carries at most one IN_PROGRESS
-     * session at a time.
+     * Opens a session for one device. The device must be ACTIVE and belong
+     * to the path farm's tenant; an installation is <em>not</em> required
+     * any more — calibrating before binding is the intended flow since the
+     * lifecycle plan 2026-12-19 Task 4 (spec §1.2 OQ1 option A), and the
+     * session row carries the path farmId until a binding exists. A device
+     * carries at most one IN_PROGRESS session at a time. This service path
+     * is rancher-self-service only ({@code RANCHER_SESSION}); the admin
+     * writeback ({@code ADMIN_SESSION},
+     * {@code CalibrationWritebackAdapter}) never routes through here and
+     * keeps its own installation-based skip logic.
      */
     @Transactional
     public CalibrationSessionDto create(Long farmId, Long deviceId,
                                         BigDecimal anchorLat, BigDecimal anchorLng,
                                         Long createdBy) {
-        requireCalibratableDevice(deviceId);
+        requireCalibratableDevice(deviceId, farmId);
         sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
                         deviceId, STATUS_IN_PROGRESS)
                 .ifPresent(existing -> {
@@ -229,14 +244,27 @@ public class CalibrationSessionService {
     // ── statistics ────────────────────────────────────────────────────────
 
     /**
-     * Live statistics over [started_at, now]: gps_logs frames within
-     * {@value #COLLECT_RADIUS_M} m of the anchor, their component-wise
-     * median (the basis) and the nearest-rank P90 of the frame-to-basis
-     * distances. Null-coordinate frames never join the cluster.
+     * Live statistics over [started_at, now]: gps_logs frames within the
+     * configured {@code calibration-radius-m} of the anchor (lifecycle plan
+     * Task 12, spec §2.5 — the same single configured value the passive
+     * near-point estimator and the admin writeback cut with), their
+     * component-wise median (the basis) and the nearest-rank P90 of the
+     * frame-to-basis distances. Null-coordinate frames never join the
+     * cluster.
+     *
+     * <p>Lifecycle spec §2.4 (plan Task 11): the GNSS-only filter applies
+     * ONLY to GNSS-tier devices — tiered over the session window itself
+     * ([started_at, now], review ISS-06) with NO effective_since bound (the
+     * session is its own trust evidence, spec §2.6 note). A LEGACY device
+     * (old firmware: zero hdop frames in the window) passes
+     * {@code gnssOnlyFrames=false} and calibrates byte-for-byte as before —
+     * the session chain never depends on hdop being present.</p>
      */
     private CalibrationSessionDto.Stats liveStats(DeviceCalibrationSession session, Instant now) {
-        List<TrackDraftPoint> frames = iotQueryPort.findTrackPoints(
+        boolean gnssOnlyFrames = gnssLinkTierService.filterAppliesOverGpsLogs(
                 session.getDeviceId(), session.getStartedAt(), now);
+        List<TrackDraftPoint> frames = iotQueryPort.findTrackPoints(
+                session.getDeviceId(), session.getStartedAt(), now, gnssOnlyFrames);
         double anchorLat = session.getAnchorLat().doubleValue();
         double anchorLng = session.getAnchorLng().doubleValue();
         List<TrackDraftPoint> collected = new ArrayList<>(frames.size());
@@ -246,7 +274,7 @@ public class CalibrationSessionService {
             }
             double distance = MovementPhysics.haversineMeters(
                     frame.lat().doubleValue(), frame.lng().doubleValue(), anchorLat, anchorLng);
-            if (distance <= COLLECT_RADIUS_M) {
+            if (distance <= properties.getCalibrationRadiusM()) {
                 collected.add(frame);
             }
         }
@@ -324,12 +352,42 @@ public class CalibrationSessionService {
         return session;
     }
 
-    /** Device must be ACTIVE and carry an un-removed installation (§5). */
-    private void requireCalibratableDevice(Long deviceId) {
+    /**
+     * Session create gate (lifecycle plan 2026-12-19 Task 4, spec §1.2).
+     * Order matters and is deliberately conservative:
+     * <ol>
+     *   <li>unknown device → the same DEVICE_NOT_ACTIVE answer as before
+     *       (no change to the legacy rejection path);</li>
+     *   <li>tenant affinity (review ISS-08, OQ12 minimal caliber): a device
+     *       that provably belongs to another tenant — or carries no tenant —
+     *       answers 404 {@code error.deviceNotFound} like
+     *       {@code AppResourceOwnershipGuard.requireDeviceInTenant} (no
+     *       existence/state leak). Checked BEFORE the ACTIVE gate so a
+     *       foreign device never reveals whether it is active;</li>
+     *   <li>own non-ACTIVE device → DEVICE_NOT_ACTIVE (unchanged);</li>
+     *   <li>no installation requirement: bind-before-calibrate is the
+     *       released flow (OQ1 option A — session {@code farm_id} carries
+     *       the path value; the binding gate never compares the session
+     *       farm against the binding farm). The old "active installation
+     *       required" rule survives only on the admin writeback path,
+     *       which does not route through this service.</li>
+     * </ol>
+     */
+    private void requireCalibratableDevice(Long deviceId, Long farmId) {
         String status = iotQueryPort.findDeviceLifecycleStatus(deviceId).orElse(null);
-        boolean active = "ACTIVE".equals(status)
-                && iotQueryPort.findActiveInstallation(deviceId).isPresent();
-        if (!active) {
+        if (status == null) {
+            throw new ApiException(ErrorCode.DEVICE_NOT_ACTIVE,
+                    "error.calibrationDeviceInvalid");
+        }
+        Long deviceTenantId = iotQueryPort.findDeviceTenantId(deviceId).orElse(null);
+        Long farmTenantId = identityQueryPort.findFarmById(farmId)
+                .map(FarmInfo::tenantId)
+                .orElse(null);
+        if (deviceTenantId == null || !deviceTenantId.equals(farmTenantId)) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                    "error.deviceNotFound", new Object[]{deviceId});
+        }
+        if (!"ACTIVE".equals(status)) {
             throw new ApiException(ErrorCode.DEVICE_NOT_ACTIVE,
                     "error.calibrationDeviceInvalid");
         }

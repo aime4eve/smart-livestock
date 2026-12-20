@@ -21,6 +21,7 @@ public final class DeviceGpsQualityMapper {
         jpa.setEStaticM(quality.getEStaticM());
         jpa.setEStaticSource(staticSourceOr(quality.getEStaticSource()));
         jpa.setThresholdOverrideM(quality.getThresholdOverrideM());
+        jpa.setEffectiveSince(quality.getEffectiveSince());
         jpa.setConfidence(quality.getConfidence());
         jpa.setSource(quality.getSource());
         jpa.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -43,6 +44,12 @@ public final class DeviceGpsQualityMapper {
         // null, and overwriting would silently wipe the rancher's override
         // on every nightly recompute. It is written only through the
         // targeted updateThresholdOverride query (audit preservation).
+        // effective_since is exempt for the same reason (lifecycle spec
+        // §2.1, M3): recompute builds this domain object without the field,
+        // so a copy here would reset the trust start back to NULL on every
+        // 03:20 cron / session-finish recompute and hollow out the hard
+        // cut. Its only writers are the targeted updateEffectiveSince
+        // query + minimal-row INSERT in the repository implementation.
         existing.setConfidence(quality.getConfidence());
         existing.setSource(quality.getSource());
         existing.setSampleCount(quality.getSampleCount() == null ? 0 : quality.getSampleCount());
@@ -62,6 +69,7 @@ public final class DeviceGpsQualityMapper {
         quality.setEStaticM(jpa.getEStaticM());
         quality.setEStaticSource(jpa.getEStaticSource());
         quality.setThresholdOverrideM(jpa.getThresholdOverrideM());
+        quality.setEffectiveSince(jpa.getEffectiveSince());
         quality.setConfidence(jpa.getConfidence());
         quality.setSource(jpa.getSource());
         quality.setSampleCount(jpa.getSampleCount());

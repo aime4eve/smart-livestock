@@ -44,15 +44,22 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class StaticErrorResolver {
 
-    /** Rolling validity window of a COMPLETED calibration session (§5.6 R2). */
-    static final Duration SESSION_LOOKBACK = Duration.ofDays(30);
-    /** Only COMPLETED sessions carry a usable e_p90. */
+    /**
+     * Rolling validity window of a COMPLETED calibration session (§5.6 R2):
+     * the former {@code SESSION_LOOKBACK = 30d} constant is gone — freshness
+     * reads {@code smartlivestock.calibration.session-validity-days} via
+     * {@link CalibrationProperties} so the resolver and the binding check
+     * share ONE authority (lifecycle review ISS-05; a config change moves
+     * both boundaries together instead of splitting E-freshness from
+     * bind-gating).
+     */
     static final String STATUS_COMPLETED = "COMPLETED";
 
     private final DeviceCalibrationSessionRepository sessionRepository;
     private final CalibrationPointStaticSource calibrationPointSource;
     private final ReportedAccuracyStaticSource reportedAccuracySource;
     private final GpsQualityProperties properties;
+    private final CalibrationProperties calibrationProperties;
 
     /** E_static value plus its {@code e_static_source} provenance. */
     public record StaticEstimation(BigDecimal eStaticM, String source) {}
@@ -69,17 +76,23 @@ public class StaticErrorResolver {
      * Provider path: the caller has already loaded the device's 30-day rest
      * frames, so priority 2 reuses them instead of issuing the same query
      * twice per estimate (§5.6 R2 — the resolver consumes the provider's
-     * very frames, semantics unchanged).
+     * very frames, semantics unchanged). In sliding mode (lifecycle plan
+     * Task 9) the provider hands over its window-set frames only, so the
+     * near-point count stays inside the sliding set (risk R4).
      *
-     * @param restFrames rest frames within the provider LOOKBACK window;
-     *                   {@code null} on the standalone path
+     * @param restFrames rest frames within the provider LOOKBACK window
+     *                   (sliding: the window-set frames only); {@code null}
+     *                   on the standalone path
      */
     public StaticEstimation resolve(Long deviceId,
                                     List<DeviceSignalPort.RestFrame> restFrames) {
         // 1. CALIBRATION_SESSION: explicit calibration beats passive estimates.
+        // The repository query itself excludes invalidated sessions (lifecycle
+        // spec §1.5, S1) — an invalidated newest session falls through here
+        // without any resolver-side filtering.
         Optional<DeviceCalibrationSession> session = deviceId == null
                 ? Optional.empty()
-                : sessionRepository.findTopByDeviceIdAndStatusOrderByEndedAtDesc(
+                : sessionRepository.findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                         deviceId, STATUS_COMPLETED);
         if (session.isPresent() && isFresh(session.get())
                 && session.get().getEP90M() != null) {
@@ -107,9 +120,10 @@ public class StaticErrorResolver {
                 "MODEL_DEFAULT");
     }
 
-    /** A session is valid only while its ended_at sits in the rolling 30 days. */
-    private static boolean isFresh(DeviceCalibrationSession session) {
+    /** A session is valid only while its ended_at sits inside the configured rolling validity window. */
+    private boolean isFresh(DeviceCalibrationSession session) {
+        Duration validity = Duration.ofDays(calibrationProperties.getSessionValidityDays());
         return session.getEndedAt() != null
-                && session.getEndedAt().isAfter(Instant.now().minus(SESSION_LOOKBACK));
+                && session.getEndedAt().isAfter(Instant.now().minus(validity));
     }
 }

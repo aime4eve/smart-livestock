@@ -124,10 +124,46 @@ public interface IoTQueryPort {
     Optional<String> findDeviceLifecycleStatus(Long deviceId);
 
     /**
+     * Owning tenant id of one device (lifecycle plan 2026-12-19 Task 4,
+     * review ISS-08): the session-side tenant-affinity check compares this
+     * against the path farm's tenant before a session row can be written
+     * under that farm. Empty when the device does not exist or carries no
+     * tenant — the caller must treat empty like a foreign device (404, no
+     * existence leak).
+     */
+    Optional<Long> findDeviceTenantId(Long deviceId);
+
+    /**
+     * Lifecycle status + device type name of one device in a single lookup
+     * (lifecycle plan 2026-12-19 Task 7, spec §3.2 A7): the unbound read
+     * release on {@code GET /devices/{deviceId}/gps-quality} must confirm
+     * the device is ACTIVE and of a locating-whitelist type before its
+     * quality row may be served. Empty when the device does not exist.
+     */
+    Optional<DeviceLifecycleInfo> findDeviceLifecycleInfo(Long deviceId);
+
+    /** One-device lifecycle snapshot: status name + device type name. */
+    record DeviceLifecycleInfo(String status, String deviceType) {}
+
+    /**
      * Raw gps_logs points of one device inside [from, to] — the calibration
      * session live statistics read the window directly instead of keeping a
      * per-frame session table (#141 Task 7, consumer untouched). Frames with
      * null coordinates are returned as-is; the caller filters them.
      */
     List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to);
+
+    /**
+     * GNSS-only overload (lifecycle spec §2.4, plan Task 11): when
+     * {@code gnssOnlyFrames} is true, frames without hdop are dropped at
+     * this ACL boundary so a GNSS-tier device's session statistics cannot
+     * mix old-link fixes (P50 33–73 m) into its GNSS-quality cluster (P50
+     * 3 m). Presence gate only — no numeric HDOP cut. The caller derives
+     * the flag from the session-window tier verdict
+     * ({@code GnssLinkTierService}); LEGACY sessions and the switch-off
+     * state pass false and get the unfiltered read, which keeps old-firmware
+     * calibration byte-for-byte intact.
+     */
+    List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to,
+                                          boolean gnssOnlyFrames);
 }

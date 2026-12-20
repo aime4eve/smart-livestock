@@ -36,4 +36,20 @@ public interface GpsLogRepository {
      */
     List<java.math.BigDecimal> findAccuraciesByDeviceIds(
             List<Long> deviceIds, Instant from, Instant to);
+
+    /**
+     * GNSS-only flavor of {@link #findAccuraciesByDeviceIds} (lifecycle spec
+     * §2.4, plan Task 11): hdop presence gate — the P6 static source keeps
+     * old-link claimed accuracies out of a GNSS-tier device's sample. The
+     * accuracy projection carries no hdop, hence the dedicated query.
+     */
+    List<java.math.BigDecimal> findAccuraciesByDeviceIdsGnssOnly(
+            List<Long> deviceIds, Instant from, Instant to);
+
+    /**
+     * gps_logs frames with hdop present inside the BETWEEN window — the
+     * positive GNSS-link evidence count behind the device-tier verdict
+     * (lifecycle spec §2.4, plan Task 11). Presence only, no numeric gate.
+     */
+    long countHdopFrames(Long deviceId, Instant from, Instant to);
 }

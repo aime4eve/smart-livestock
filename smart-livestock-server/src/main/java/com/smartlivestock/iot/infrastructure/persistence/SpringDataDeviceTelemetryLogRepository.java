@@ -96,6 +96,48 @@ public interface SpringDataDeviceTelemetryLogRepository extends JpaRepository<De
             @Param("to") Instant to,
             @Param("maxMotion") java.math.BigDecimal maxMotion);
 
+    /**
+     * GNSS-only flavor of {@link #findRestFrames} (lifecycle spec §2.4, plan
+     * Task 11): identical bars plus the hdop presence gate — GNSS-tier
+     * devices only. The unfiltered method stays byte-for-byte the pre-Task-11
+     * query; callers switch by device tier via {@code GnssLinkTierService},
+     * so filter-off (and LEGACY-tier) behaviour is literally the old query.
+     */
+    @Query("""
+            SELECT t FROM DeviceTelemetryLogJpaEntity t
+            WHERE t.deviceId = :deviceId
+              AND t.reportTime >= :from AND t.reportTime < :to
+              AND t.activityClass = 'rest'
+              AND t.motionIntensity IS NOT NULL AND t.motionIntensity <= :maxMotion
+              AND t.latitude IS NOT NULL AND t.longitude IS NOT NULL
+              AND t.latitude <> 0 AND t.longitude <> 0
+              AND t.hdop IS NOT NULL
+            ORDER BY t.reportTime ASC
+            """)
+    List<DeviceTelemetryLogJpaEntity> findRestFramesGnssOnly(
+            @Param("deviceId") Long deviceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("maxMotion") java.math.BigDecimal maxMotion);
+
+    /**
+     * Positive GNSS-link evidence counter (lifecycle spec §2.4, plan Task
+     * 11): frames with hdop present inside {@code [from, to)} — the exact
+     * window shape of {@link #findRestFrames}. Presence only; the count
+     * feeds the device-tier verdict ({@code GnssLinkTierService}), it never
+     * gates frames by a numeric HDOP value.
+     */
+    @Query("""
+            SELECT COUNT(t) FROM DeviceTelemetryLogJpaEntity t
+            WHERE t.deviceId = :deviceId
+              AND t.reportTime >= :from AND t.reportTime < :to
+              AND t.hdop IS NOT NULL
+            """)
+    long countHdopFrames(
+            @Param("deviceId") Long deviceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to);
+
     @Query("SELECT t.reportTime FROM DeviceTelemetryLogJpaEntity t WHERE t.deviceId = :deviceId AND t.reportTime BETWEEN :startTime AND :endTime")
     List<Instant> findReportTimesByDeviceIdAndReportTimeBetween(@Param("deviceId") Long deviceId,
                                                                 @Param("startTime") Instant startTime,

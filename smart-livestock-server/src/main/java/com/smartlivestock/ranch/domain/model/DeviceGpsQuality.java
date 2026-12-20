@@ -29,6 +29,14 @@ public class DeviceGpsQuality {
     private String eStaticSource = "MODEL_DEFAULT";
     /** Rancher's in-guardrail threshold adjustment in meters (#141 B4); null = none. */
     private BigDecimal thresholdOverrideM;
+    /**
+     * Per-device trust start for every E source (lifecycle spec §2.1); null =
+     * not set. Orthogonal user/admin state like {@code thresholdOverrideM} —
+     * recomputes never touch it: this object is built by recompute WITHOUT it
+     * and the mapper's full-row update path keeps the column out, so only the
+     * targeted repository write can change it.
+     */
+    private Instant effectiveSince;
     private String confidence;
     private String source;
     private Integer sampleCount = 0;
@@ -57,6 +65,11 @@ public class DeviceGpsQuality {
     public BigDecimal getThresholdOverrideM() { return thresholdOverrideM; }
     public void setThresholdOverrideM(BigDecimal thresholdOverrideM) {
         this.thresholdOverrideM = thresholdOverrideM;
+    }
+
+    public Instant getEffectiveSince() { return effectiveSince; }
+    public void setEffectiveSince(Instant effectiveSince) {
+        this.effectiveSince = effectiveSince;
     }
 
     public String getConfidence() { return confidence; }

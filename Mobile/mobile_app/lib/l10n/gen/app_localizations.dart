@@ -19535,7 +19535,7 @@ abstract class AppLocalizations {
   /// No description provided for @calibrationBaselineHint.
   ///
   /// In zh, this message translates to:
-  /// **'每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。'**
+  /// **'每台设备独立校准后覆盖此基准。定期把设备停回标定点，误差自动刷新。'**
   String get calibrationBaselineHint;
 
   /// No description provided for @calibrationEmptyDevices.

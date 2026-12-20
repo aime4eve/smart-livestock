@@ -1,6 +1,8 @@
 package com.smartlivestock.ranch.application.quality;
 
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.domain.MovementPhysics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -38,7 +40,46 @@ import java.util.Objects;
  * {@link StaticErrorResolver} (single authority, spec §5.6) — the already
  * loaded rest frames are handed over so the CALIBRATION_POINT source does
  * not re-query them. {@link #candidates()} keeps the legacy P95 semantics
- * for the stationary-confirmation consumer (review B1).</p>
+ * for the stationary-confirmation consumer (review B1) — and is DELIBERATELY
+ * exempt from the trust-start cut (lifecycle review P2-2: the
+ * stationary-confirmation path is not an E source; its query stays on the
+ * plain calendar window, field-for-field identical output).</p>
+ *
+ * <p>Lifecycle spec §2.1 (plan Task 8): {@link #estimate(Long)} reads the
+ * per-device trust start ({@code device_gps_quality.effective_since}) and
+ * hard-cuts its rest-frame query at
+ * {@code max(now − LOOKBACK, effective_since)} — independent of the
+ * {@code e-window-semantics} switch (review ISS-04). A plain primary-key
+ * read per estimate, no cache: the estimate already runs a 30-day range
+ * scan, so the marginal cost is negligible, and no cache means an A6
+ * correction (the §4.3 rollback hatch) takes effect on the very next
+ * estimate with zero staleness window.</p>
+ *
+ * <p>Lifecycle spec §2.2 (plan Task 9, {@code e-window-semantics} switch):
+ * "rolling" (default) keeps the plain 30-day calendar window set — every
+ * qualified 2 h window enters the cross-window median, byte-for-byte the
+ * pre-Task-9 behaviour. "sliding" keeps only the most recent N qualified
+ * windows within maxAge days (N/maxAge from
+ * {@code smartlivestock.gps-quality.static-window.*}); the estimate then
+ * carries {@code estimationWindowFrom} (the oldest kept window's start) so
+ * the persisted {@code window_start} becomes the real dual-component bound
+ * {@code max(effective_since, window-set start)} (review ISS-02), and the
+ * frames handed to the {@link StaticErrorResolver} shrink to the window set
+ * so the CALIBRATION_POINT near-point count lives inside the sliding set
+ * (risk R4). A window set without a single qualified window returns empty —
+ * the qualification bars are never loosened to make up numbers.</p>
+ *
+ * <p>Lifecycle spec §2.3 (plan Task 10, sliding mode only): on top of the
+ * sliding set the regime-change rule compares the most recent K qualified
+ * windows against the whole set — {@code recent < ratio × trailing}
+ * (K/ratio from {@code static-window.changepoint-*}) ADOPTS the recent
+ * regime: the window set shrinks to those K windows so every statistic is
+ * computed from the recent set only ("只用最近 K 窗计算"). One-sided,
+ * improvement direction only (OQ5 — a worsening shift is left to
+ * recalibration + alerting); at most K windows no decision is made and the
+ * full-set median stands (review S3); the trust-start hard cut runs first,
+ * the changepoint second — hard cut and changepoint never substitute for
+ * each other.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -61,6 +102,13 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
 
     private final DeviceSignalPort deviceSignalPort;
     private final StaticErrorResolver staticErrorResolver;
+    private final DeviceGpsQualityRepository qualityRepository;
+    /** Plan Task 9: e-window-semantics switch + sliding N/maxAge knobs
+     *  (instance reads replace the former static-only shape). */
+    private final GpsQualityProperties properties;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — runtime verdict per estimate. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     @Override
     public String source() {
@@ -73,57 +121,104 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
             return null;
         }
         Instant now = Instant.now();
-        List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
-                deviceId, now.minus(LOOKBACK), now, BigDecimal.valueOf(MAX_MOTION_G));
+        // Lifecycle spec §2.1 (plan Task 8): the trust start hard-cuts the
+        // rest-frame window — pre-start frames never reach the estimate.
+        // This query-level cut IS the half-open bucket (spec §2.2, OQ6): a
+        // start falling inside a 2 h bucket leaves that bucket's pre-start
+        // frames out while its remaining frames still take part in the
+        // ≥5-frame qualification below. candidates() below is exempt
+        // (review P2-2).
+        Instant from = TrustStartPolicy.sampleWindowFrom(
+                now.minus(LOOKBACK), trustStart(deviceId));
+        // Lifecycle spec §2.4 (plan Task 11): GNSS-tier devices query through
+        // the hdop presence gate so old-link frames (P50 33–73 m) cannot feed
+        // the window qualification of a new-link device (P50 3 m). LEGACY
+        // devices and the switch-off state keep the unfiltered query — the
+        // observation window is this fetch span [from, now), which in sliding
+        // mode fully contains the §2.2 window set.
+        List<DeviceSignalPort.RestFrame> frames = gnssLinkTierService
+                .filterAppliesOverTelemetry(deviceId, from, now)
+                ? deviceSignalPort.findRestFramesGnssOnly(
+                        deviceId, from, now, BigDecimal.valueOf(MAX_MOTION_G))
+                : deviceSignalPort.findRestFrames(
+                        deviceId, from, now, BigDecimal.valueOf(MAX_MOTION_G));
         if (frames.isEmpty()) {
             return null;
         }
 
-        Map<Long, List<DeviceSignalPort.RestFrame>> windows = new HashMap<>();
-        for (DeviceSignalPort.RestFrame frame : frames) {
-            long bucket = frame.reportTime().getEpochSecond() / WINDOW.getSeconds();
-            windows.computeIfAbsent(bucket, key -> new ArrayList<>()).add(frame);
+        List<QualifiedWindow> qualified = qualifyWindows(bucketByWindow(frames));
+        if (qualified.isEmpty()) {
+            return null;
+        }
+
+        // Lifecycle spec §2.2 (plan Task 9): rolling keeps the plain 30-day
+        // calendar window set (byte-for-byte current behaviour); sliding
+        // keeps only the most recent N qualified windows within maxAge.
+        List<QualifiedWindow> windowSet = qualified;
+        List<DeviceSignalPort.RestFrame> estimateFrames = frames;
+        Instant estimationWindowFrom = null;
+        if (properties.isSlidingWindow()) {
+            windowSet = selectSlidingSet(qualified, now,
+                    properties.getStaticWindow().getMaxWindows(),
+                    Duration.ofDays(properties.getStaticWindow().getMaxAgeDays()));
+            // Degenerate (no qualified window inside the sliding set): this
+            // source returns empty so the resolver chain falls through —
+            // the qualification bar is NEVER loosened to make up numbers.
+            if (windowSet.isEmpty()) {
+                return null;
+            }
+            // Lifecycle spec §2.3 (plan Task 10): the regime change runs on
+            // the ALREADY-cut sliding set — trust-start hard cut first (the
+            // query bound above), changepoint second; the two never
+            // substitute for each other. rolling never reaches this branch,
+            // so the changepoint is sliding-only by construction.
+            windowSet = applyChangepoint(windowSet,
+                    properties.getStaticWindow().getChangepointK(),
+                    properties.getStaticWindow().getChangepointRatio());
+            estimateFrames = framesOf(windowSet);
+            estimationWindowFrom = windowSet.get(windowSet.size() - 1).start();
         }
 
         List<Double> windowSpreads = new ArrayList<>();
         List<Double> windowP50s = new ArrayList<>();
         int qualifyingFrames = 0;
-        for (List<DeviceSignalPort.RestFrame> window : windows.values()) {
-            if (window.size() < MIN_FRAMES_PER_WINDOW || !stepUnchanged(window)) {
-                continue;
-            }
-            WindowSpread spread = estimateWindowSpread(window);
-            if (spread == null || spread.p90() > MAX_WINDOW_SPREAD_M) {
-                continue;
-            }
-            windowSpreads.add(spread.p90());
-            windowP50s.add(spread.p50());
-            qualifyingFrames += window.size();
-        }
-        if (windowSpreads.isEmpty()) {
-            return null;
+        for (QualifiedWindow window : windowSet) {
+            windowSpreads.add(window.spread().p90());
+            windowP50s.add(window.spread().p50());
+            qualifyingFrames += window.frames().size();
         }
 
         // D1 (#141): median across windows instead of P95-of-P95s — the old
         // aggregation let the worst movement-contaminated window define E.
         double eP95 = percentile(windowSpreads, 0.5);
         double eP50 = percentile(windowP50s, 0.5);
-        String confidence = confidence(frames.size(), qualifyingFrames);
+        String confidence = confidence(estimateFrames.size(), qualifyingFrames);
         // #141 Task 5: the static layer comes from the single-authority
         // resolver chain (SESSION > POINT > P6 > MODEL), so a COMPLETED
         // calibration session beats this provider's own near-point estimate.
+        // Sliding hands over the window-set frames only (plan Task 9, R4):
+        // near-point counting then stays inside the sliding set instead of
+        // a rolling 30-day accumulation.
         StaticErrorResolver.StaticEstimation staticEstimation =
-                staticErrorResolver.resolve(deviceId, frames);
+                staticErrorResolver.resolve(deviceId, estimateFrames);
         return new QualityEstimate(
                 BigDecimal.valueOf(eP95).setScale(2, RoundingMode.HALF_UP),
                 confidence,
                 SOURCE,
-                frames.size(),
+                estimateFrames.size(),
                 now,
                 BigDecimal.valueOf(eP50).setScale(2, RoundingMode.HALF_UP),
                 qualifyingFrames,
                 staticEstimation.eStaticM(),
-                staticEstimation.source());
+                staticEstimation.source(),
+                estimationWindowFrom);
+    }
+
+    /** The stored trust start for the device; null when unset or no row yet. */
+    private Instant trustStart(Long deviceId) {
+        return qualityRepository.findById(deviceId)
+                .map(DeviceGpsQuality::getEffectiveSince)
+                .orElse(null);
     }
 
     /** Backend-generated windows eligible for stationary confirmation (P5-T2). */
@@ -218,6 +313,165 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         return new WindowSpread(
                 percentile(distances, ESTIMATE_WINDOW_PERCENTILE),
                 percentile(distances, 0.5));
+    }
+
+    // ── sliding window set (lifecycle spec §2.2, plan Task 9) ────────────
+
+    /** One window that passed every qualification bar, with its spread. */
+    record QualifiedWindow(long bucket, List<DeviceSignalPort.RestFrame> frames,
+                           WindowSpread spread) {
+        /** UTC-epoch-aligned start of the 2 h bucket. */
+        Instant start() {
+            return Instant.ofEpochSecond(bucket * WINDOW.getSeconds());
+        }
+    }
+
+    /** Groups frames into the UTC-epoch-aligned 2 h buckets (unchanged math). */
+    static Map<Long, List<DeviceSignalPort.RestFrame>> bucketByWindow(
+            List<DeviceSignalPort.RestFrame> frames) {
+        Map<Long, List<DeviceSignalPort.RestFrame>> windows = new HashMap<>();
+        for (DeviceSignalPort.RestFrame frame : frames) {
+            long bucket = frame.reportTime().getEpochSecond() / WINDOW.getSeconds();
+            windows.computeIfAbsent(bucket, key -> new ArrayList<>()).add(frame);
+        }
+        return windows;
+    }
+
+    /**
+     * The qualification bars, unchanged from the pre-Task-9 inline loop:
+     * ≥5 frames + step counter unchanged + window spread P90 ≤ 100 m
+     * (motion ≤ 0.15 g is the query filter). NEVER loosened to make up
+     * numbers (spec §2.2 degradation rule).
+     */
+    static List<QualifiedWindow> qualifyWindows(
+            Map<Long, List<DeviceSignalPort.RestFrame>> windows) {
+        List<QualifiedWindow> qualified = new ArrayList<>();
+        for (Map.Entry<Long, List<DeviceSignalPort.RestFrame>> entry : windows.entrySet()) {
+            List<DeviceSignalPort.RestFrame> window = entry.getValue();
+            if (window.size() < MIN_FRAMES_PER_WINDOW || !stepUnchanged(window)) {
+                continue;
+            }
+            WindowSpread spread = estimateWindowSpread(window);
+            if (spread == null || spread.p90() > MAX_WINDOW_SPREAD_M) {
+                continue;
+            }
+            qualified.add(new QualifiedWindow(entry.getKey(), window, spread));
+        }
+        return qualified;
+    }
+
+    /**
+     * Sliding set selection (spec §2.2): scan newest → oldest, keep at most
+     * {@code maxWindows} qualified windows, and STOP at the first window
+     * starting before {@code now − maxAge} — everything older is out. The
+     * maxAge cut is window-level (a bucket straddling the cutoff drops
+     * whole); the half-open bucket is a trust-start precision rule only,
+     * applied at the query bound. {@code maxWindows <= 0} keeps nothing —
+     * the source then returns empty rather than loosening a bar.
+     */
+    static List<QualifiedWindow> selectSlidingSet(List<QualifiedWindow> qualified,
+                                                  Instant now, int maxWindows, Duration maxAge) {
+        if (maxWindows <= 0) {
+            return List.of();
+        }
+        List<QualifiedWindow> sorted = new ArrayList<>(qualified);
+        sorted.sort(java.util.Comparator.comparingLong(QualifiedWindow::bucket).reversed());
+        List<QualifiedWindow> kept = new ArrayList<>();
+        Instant oldestAllowed = now.minus(maxAge);
+        for (QualifiedWindow window : sorted) {
+            if (window.start().isBefore(oldestAllowed)) {
+                break;
+            }
+            kept.add(window);
+            if (kept.size() >= maxWindows) {
+                break;
+            }
+        }
+        return kept;
+    }
+
+    /** Flattened frames of a window set, newest window first. */
+    static List<DeviceSignalPort.RestFrame> framesOf(List<QualifiedWindow> windowSet) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        for (QualifiedWindow window : windowSet) {
+            frames.addAll(window.frames());
+        }
+        return frames;
+    }
+
+    // ── changepoint rule (lifecycle spec §2.3, plan Task 10) ─────────────
+
+    /**
+     * Regime-change rule (spec §2.3, plan Task 10 — sliding mode only, the
+     * caller decides): recent = nearest-rank median of the window-spread
+     * P90s of the MOST RECENT K qualified windows, trailing = median of the
+     * whole sliding set. When {@code recent < ratio × trailing} the estimate
+     * ADOPTS the recent regime — the returned set shrinks to those K
+     * windows, so every downstream statistic (cross-window median, p50,
+     * frame counts, the frames handed to the resolver, estimationWindowFrom)
+     * is computed from the recent set only ("只用最近 K 窗计算").
+     *
+     * <p>One-sided, improvement direction only (OQ5): a worsening shift
+     * never switches — recent ≥ ratio × trailing keeps the full set, and no
+     * automatic E lowering exists anywhere (recalibration + alerting own the
+     * worsening case).</p>
+     *
+     * <p>S3 guard (review S3): at most K qualified windows the recent and
+     * trailing sets coincide, so the ratio comparison is meaningless — no
+     * decision, the full-set median stands. {@code changepointK <= 0} is
+     * treated the same way (no meaningful comparison window). Both knobs
+     * come from {@code smartlivestock.gps-quality.static-window.changepoint-*}
+     * (Task 1); a non-positive K or a ratio ≤ 0 simply never fires.</p>
+     *
+     * <p>The input set may be in any order — the rule sorts by bucket
+     * descending itself and returns the adopted windows newest-first (the
+     * caller relies on the last element being the oldest for
+     * {@code estimationWindowFrom}).</p>
+     */
+    static List<QualifiedWindow> applyChangepoint(List<QualifiedWindow> windowSet,
+                                                  int changepointK, double changepointRatio) {
+        // S3: with ≤ K windows recent and trailing are the same set — keep
+        // the full set. Also the conservative path for a non-positive K.
+        if (changepointK <= 0 || windowSet.size() <= changepointK) {
+            return windowSet;
+        }
+        List<QualifiedWindow> sorted = new ArrayList<>(windowSet);
+        sorted.sort(java.util.Comparator.comparingLong(QualifiedWindow::bucket).reversed());
+        List<QualifiedWindow> recent = new ArrayList<>(sorted.subList(0, changepointK));
+        // Same aggregation the estimate itself uses for E (nearest-rank
+        // median of per-window P90 spreads, #141 D1/D2).
+        double trailing = percentile(windowSpreadP90s(windowSet), 0.5);
+        double recentMedian = percentile(windowSpreadP90s(recent), 0.5);
+        // Strictly improvement-side: equal or worse never switches (OQ5).
+        if (recentMedian < changepointRatio * trailing) {
+            return recent;
+        }
+        return windowSet;
+    }
+
+    /** Window-spread P90s of a window set, in the set's own order. */
+    private static List<Double> windowSpreadP90s(List<QualifiedWindow> windows) {
+        List<Double> spreads = new ArrayList<>(windows.size());
+        for (QualifiedWindow window : windows) {
+            spreads.add(window.spread().p90());
+        }
+        return spreads;
+    }
+
+    /**
+     * Sliding-set frames of a raw rest-frame list (plan Task 9, R4): the
+     * shared entry point for the CALIBRATION_POINT standalone path, which
+     * must count its near-point frames inside the SAME window set the
+     * estimate uses — never across the whole rolling 30 days.
+     */
+    static List<DeviceSignalPort.RestFrame> slidingSetFrames(
+            List<DeviceSignalPort.RestFrame> frames, Instant now,
+            GpsQualityProperties properties) {
+        List<QualifiedWindow> windowSet = selectSlidingSet(
+                qualifyWindows(bucketByWindow(frames)), now,
+                properties.getStaticWindow().getMaxWindows(),
+                Duration.ofDays(properties.getStaticWindow().getMaxAgeDays()));
+        return framesOf(windowSet);
     }
 
     // ── shared helpers ────────────────────────────────────────────────────

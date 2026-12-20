@@ -4,6 +4,7 @@ import com.smartlivestock.iot.domain.model.GpsLog;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.ranch.application.quality.DeviceGpsQualityRecomputeService;
+import com.smartlivestock.ranch.application.quality.GnssLinkTierService;
 import com.smartlivestock.ranch.application.quality.GpsQualityProperties;
 import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -31,8 +32,10 @@ import java.util.List;
  * <p>E caliber (N4/P2, unified with the Task 7 self-service path): frames are
  * read straight from gps_logs over the check window — no step/suspect
  * filtering, the same raw query the session live statistics use — and only
- * frames within {@code smartlivestock.gps-quality.calibration-radius-m}
- * (100 m) of the RTK point join the spread. Unlike the rancher session (whose
+ * frames within the configured {@code smartlivestock.gps-quality
+ * .calibration-radius-m} (default 50 m, lifecycle plan Task 12 — the same
+ * single value the point detector and the session collect radius read) of
+ * the RTK point join the spread. Unlike the rancher session (whose
  * ruler is the frame median, because the phone anchor carries its own
  * error), the admin ruler IS the surveyed RTK point, so anchor = basis = RTK
  * coordinates and the P90 measures frame→RTK distances directly.</p>
@@ -59,6 +62,9 @@ public class CalibrationWritebackAdapter implements CalibrationWritebackPort {
     private final DeviceCalibrationSessionRepository sessionRepository;
     private final DeviceGpsQualityRecomputeService recomputeService;
     private final GpsQualityProperties properties;
+    /** Plan Task 11: GNSS-link device tiering behind the GNSS-only window
+     *  filter (spec §2.4, review ISS-06) — admin check window observation. */
+    private final GnssLinkTierService gnssLinkTierService;
 
     @Override
     @Transactional
@@ -84,8 +90,20 @@ public class CalibrationWritebackAdapter implements CalibrationWritebackPort {
 
         // Same raw window query as the Task 7 live statistics (step-agnostic —
         // the E caliber must stay comparable across both session sources).
+        // Lifecycle spec §2.4 (plan Task 11): GNSS-tier devices keep hdop-
+        // bearing frames only — tiered over the check window itself, NO
+        // effective_since bound (the session is its own trust evidence, spec
+        // §2.6 note). A LEGACY device (old firmware) stays unfiltered, so the
+        // admin writeback for old-firmware hardware is byte-for-byte intact.
+        boolean gnssOnlyFrames = gnssLinkTierService.filterAppliesOverGpsLogs(
+                deviceId, startedAt, endedAt);
         List<GpsLog> windowFrames =
                 gpsLogRepository.findByDeviceIdAndRecordedAtBetween(deviceId, startedAt, endedAt);
+        if (gnssOnlyFrames) {
+            windowFrames = windowFrames.stream()
+                    .filter(frame -> frame.getHdop() != null)
+                    .toList();
+        }
         double anchorLatD = anchorLat.doubleValue();
         double anchorLngD = anchorLng.doubleValue();
         List<Double> spreads = new ArrayList<>(windowFrames.size());
@@ -96,14 +114,14 @@ public class CalibrationWritebackAdapter implements CalibrationWritebackPort {
             double distance = MovementPhysics.haversineMeters(
                     frame.getLatitude().doubleValue(), frame.getLongitude().doubleValue(),
                     anchorLatD, anchorLngD);
-            if (distance <= GpsQualityProperties.CALIBRATION_RADIUS_M) {
+            if (distance <= properties.getCalibrationRadiusM()) {
                 spreads.add(distance);
             }
         }
         if (spreads.size() < properties.getStaticMinFrames()) {
             log.info("Admin static writeback skipped: {} frame(s) within {} m of the "
                     + "RTK point, {} required (device [{}], window {}..{})",
-                    spreads.size(), (int) GpsQualityProperties.CALIBRATION_RADIUS_M,
+                    spreads.size(), (int) properties.getCalibrationRadiusM(),
                     properties.getStaticMinFrames(), deviceId, startedAt, endedAt);
             return;
         }

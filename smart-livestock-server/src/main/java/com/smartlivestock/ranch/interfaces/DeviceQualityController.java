@@ -1,9 +1,12 @@
 package com.smartlivestock.ranch.interfaces;
 
+import com.smartlivestock.iot.interfaces.support.AppResourceOwnershipGuard;
 import com.smartlivestock.ranch.application.dto.DeviceQualityDto;
+import com.smartlivestock.ranch.application.quality.CalibrationProperties;
 import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
+import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.common.ApiException;
 import com.smartlivestock.shared.common.ApiResponse;
@@ -27,6 +30,18 @@ import java.util.stream.Collectors;
  * Issue #78 P3-T4: read the persisted per-device GPS quality estimate. The
  * alert engine keeps computing live via {@code DeviceQualityProvider}; this
  * endpoint backs the quality page and feedback screens.
+ *
+ * <p>Lifecycle plan 2026-12-19 Task 7 (spec §3.2 A7): {@code
+ * /devices/{deviceId}/gps-quality} now also serves unbound devices, so a
+ * bind-before-calibrate flow can read its calibration outcome. The release
+ * is narrow: the device must pass the explicit tenant guard
+ * ({@link AppResourceOwnershipGuard#requireDeviceInTenant}, review S6/P1-1 —
+ * the install filter below WAS the only tenant check on this endpoint, so
+ * releasing it without a guard would expose cross-tenant reads), then prove
+ * itself ACTIVE and of a locating-whitelist type. The farm listing endpoint
+ * stays installed-only, and the nightly {@code recomputeAll()} keeps
+ * covering installed devices only — unbound rows are written by the session
+ * finish recompute and the admin A5/A6 paths.</p>
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -36,16 +51,28 @@ public class DeviceQualityController {
     private final DeviceGpsQualityRepository qualityRepository;
     private final DeviceSignalPort deviceSignalPort;
     private final IdentityQueryPort identityQueryPort;
+    private final AppResourceOwnershipGuard appResourceOwnershipGuard;
+    private final IoTQueryPort iotQueryPort;
+    private final CalibrationProperties calibrationProperties;
 
     @GetMapping("/devices/{deviceId}/gps-quality")
     public ResponseEntity<ApiResponse<DeviceQualityDto>> deviceQuality(
             @PathVariable Long deviceId) {
-        DeviceSignalPort.DeviceSignal signal = installedSignals().stream()
+        Optional<DeviceSignalPort.DeviceSignal> installed = installedSignals().stream()
                 .filter(candidate -> deviceId.equals(candidate.deviceId()))
-                .findFirst()
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-                        "设备未安装或不存在: " + deviceId));
-        verifyFarmOwnership(signal.farmId());
+                .findFirst();
+        if (installed.isPresent()) {
+            // Bound device: legacy caliber unchanged (install filter + farm
+            // ownership). The A7 release branch below never runs for these.
+            verifyFarmOwnership(installed.get().farmId());
+        } else {
+            // Unbound release branch (spec §3.2 A7). Tenant guard FIRST —
+            // foreign and unknown devices answer 404 exactly like "not
+            // installed" (no existence leak), platform admins (empty tenant
+            // context) are skipped by the guard by design.
+            appResourceOwnershipGuard.requireDeviceInTenant(deviceId);
+            requireUnboundLocatingDevice(deviceId);
+        }
         DeviceGpsQuality quality = qualityRepository.findById(deviceId)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
                         "设备暂无定位质量数据: " + deviceId));
@@ -73,6 +100,31 @@ public class DeviceQualityController {
 
     private List<DeviceSignalPort.DeviceSignal> installedSignals() {
         return deviceSignalPort.findInstalledDeviceSignals();
+    }
+
+    /**
+     * Unbound-release gate (spec §3.2 A7): the device must exist (already
+     * proven by the tenant guard for tenant-bound callers; re-checked here
+     * because platform admins skip that guard), be ACTIVE and belong to the
+     * locating whitelist — the same configurable list the binding gate reads
+     * ({@code smartlivestock.calibration.locating-device-types}). Anything
+     * else keeps the legacy "not installed or missing" answer, so the release
+     * never widens what INVENTORY / non-locating / unknown devices reveal.
+     */
+    private void requireUnboundLocatingDevice(Long deviceId) {
+        IoTQueryPort.DeviceLifecycleInfo info = iotQueryPort.findDeviceLifecycleInfo(deviceId)
+                .orElseThrow(() -> notInstalled(deviceId));
+        boolean active = "ACTIVE".equals(info.status());
+        boolean locating = calibrationProperties.getLocatingDeviceTypes().stream()
+                .anyMatch(type -> type.name().equals(info.deviceType()));
+        if (!active || !locating) {
+            throw notInstalled(deviceId);
+        }
+    }
+
+    private static ApiException notInstalled(Long deviceId) {
+        return new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                "设备未安装或不存在: " + deviceId);
     }
 
     private void verifyFarmOwnership(Long farmId) {

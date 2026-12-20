@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,9 +44,12 @@ public class JpaDeviceCalibrationSessionRepositoryImpl implements DeviceCalibrat
     }
 
     @Override
-    public Optional<DeviceCalibrationSession> findTopByDeviceIdAndStatusOrderByEndedAtDesc(
-            Long deviceId, String status) {
-        return springDataRepo.findTopByDeviceIdAndStatusOrderByEndedAtDesc(deviceId, status)
+    public Optional<DeviceCalibrationSession>
+            findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                    Long deviceId, String status) {
+        return springDataRepo
+                .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                        deviceId, status)
                 .map(DeviceCalibrationSessionMapper::toDomain);
     }
 
@@ -63,5 +67,15 @@ public class JpaDeviceCalibrationSessionRepositoryImpl implements DeviceCalibrat
         return springDataRepo.findByDeviceId(deviceId, pageable).getContent().stream()
                 .map(DeviceCalibrationSessionMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public boolean existsByDeviceIdAndInvalidatedAtIsNotNull(Long deviceId) {
+        return springDataRepo.existsByDeviceIdAndInvalidatedAtIsNotNull(deviceId);
+    }
+
+    @Override
+    public int invalidateCompletedSessions(Long deviceId, Instant invalidatedAt, String reason) {
+        return springDataRepo.invalidateCompletedSessions(deviceId, invalidatedAt, reason);
     }
 }

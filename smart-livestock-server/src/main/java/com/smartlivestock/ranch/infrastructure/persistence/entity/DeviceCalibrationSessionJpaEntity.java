@@ -71,6 +71,22 @@ public class DeviceCalibrationSessionJpaEntity {
     @Column(name = "source", nullable = false, length = 20)
     private String source = "RANCHER_SESSION";
 
+    /**
+     * Event-level invalidation stamp (lifecycle spec §1.5, M2): set when a
+     * hardware swap / firmware upgrade / location parameter change / manual
+     * ruling invalidates this COMPLETED session. NULL = still valid
+     * (grandfather: every pre-M2 row stays valid). Written by the admin
+     * invalidation registration (Task 6); the CHECK constraint
+     * chk_dcs_invalidation_reason on {@code invalidation_reason} lives in
+     * the DB migration, JPA only maps the columns.
+     */
+    @Column(name = "invalidated_at")
+    private Instant invalidatedAt;
+
+    /** HARDWARE_SWAP / FIRMWARE_UPGRADE / LOCATION_PARAM_CHANGE / MANUAL. */
+    @Column(name = "invalidation_reason", length = 30)
+    private String invalidationReason;
+
     @Column(name = "created_by")
     private Long createdBy;
 
@@ -125,6 +141,16 @@ public class DeviceCalibrationSessionJpaEntity {
 
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
+
+    public Instant getInvalidatedAt() { return invalidatedAt; }
+    public void setInvalidatedAt(Instant invalidatedAt) {
+        this.invalidatedAt = invalidatedAt;
+    }
+
+    public String getInvalidationReason() { return invalidationReason; }
+    public void setInvalidationReason(String invalidationReason) {
+        this.invalidationReason = invalidationReason;
+    }
 
     public Long getCreatedBy() { return createdBy; }
     public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }
