@@ -36,6 +36,53 @@ void main() {
       expect(device.lastGateway, 'gw-01');
       expect(device.antiDisassemblyStatus, 0);
       expect(device.hasTamperAlert, isFalse);
+      // A3 lifecycle triple is absent on this payload — stays null.
+      expect(device.calibrationStatus, isNull);
+      expect(device.calibrationLifecycle, isNull);
+    });
+
+    test('parses the A3 calibration triple and the A4 preflight fields', () {
+      final device = DevicesApiRepository.parseDeviceItemForTest({
+        'id': 'dev-9',
+        'deviceCode': 'GPS-009',
+        'deviceType': 'TRACKER',
+        'runtimeStatus': 'ONLINE',
+        'calibrationStatus': 'INVALIDATED',
+        'lastSessionAt': '2026-12-19T08:00:00Z',
+        'eStaticSource': 'MODEL_DEFAULT',
+      });
+      expect(device!.calibrationStatus, 'INVALIDATED');
+      expect(device.calibrationLifecycle, DeviceCalibrationStatus.invalidated);
+      expect(device.lastSessionAt, '2026-12-19T08:00:00Z');
+      expect(device.eStaticSource, 'MODEL_DEFAULT');
+
+      final preflight = DevicesApiRepository.parseTbPreflightForTest({
+        'eui': '00956906000fb9c4',
+        'status': 'PENDING_INSTALLATION',
+        'calibrationStatus': 'MISSING',
+        'localDeviceIngested': true,
+      });
+      expect(preflight.calibrationStatus, 'MISSING');
+      expect(preflight.calibrationLifecycle, DeviceCalibrationStatus.missing);
+      expect(preflight.localDeviceIngested, isTrue);
+
+      // Not-yet-ingested EUI (P1-2 triage): flag false, no status to derive.
+      final fresh = DevicesApiRepository.parseTbPreflightForTest({
+        'eui': '00956906000fb9c4',
+        'status': 'READY_TO_INGEST',
+        'localDeviceIngested': false,
+      });
+      expect(fresh.calibrationStatus, isNull);
+      expect(fresh.localDeviceIngested, isFalse);
+
+      // Older backend without the flag defaults to ingested so no guidance
+      // shows.
+      final legacy = DevicesApiRepository.parseTbPreflightForTest({
+        'eui': '00956906000fb9c4',
+        'status': 'ACTIVE',
+      });
+      expect(legacy.localDeviceIngested, isTrue);
+      expect(legacy.calibrationStatus, isNull);
     });
 
     test('rumen capsule with capsule alias', () {

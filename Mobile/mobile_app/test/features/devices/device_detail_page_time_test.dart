@@ -43,6 +43,14 @@ void main() {
             ),
             loadInstallationsOverride: ({pageSize}) async =>
                 const <Installation>[],
+            // A3 status lookup (Task 15): seam the list fetch so the test
+            // never reaches the real API client.
+            loadDevicesOverride: ({page, pageSize}) async => DevicesListData(
+              items: const [],
+              total: 0,
+              page: page ?? 1,
+              pageSize: pageSize ?? 20,
+            ),
           ),
         ),
       ),
@@ -80,6 +88,12 @@ void main() {
             ),
             loadInstallationsOverride: ({pageSize}) async =>
                 const <Installation>[],
+            loadDevicesOverride: ({page, pageSize}) async => DevicesListData(
+              items: const [],
+              total: 0,
+              page: page ?? 1,
+              pageSize: pageSize ?? 20,
+            ),
             loadQualityOverride: (id) async => const DeviceGpsQuality(
               deviceId: '153',
               eP95M: 12.5,

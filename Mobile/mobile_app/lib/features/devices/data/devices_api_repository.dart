@@ -209,6 +209,11 @@ class DevicesApiRepository implements DevicesRepository {
       deviceTypeName: m['deviceTypeName'] as String?,
       lifecycleStatus: m['status'] as String?,
       lastOnlineAt: m['lastOnlineAt'] as String?,
+      // A3 lifecycle triple (lifecycle plan Task 7); null on endpoints that
+      // do not fill it — the badge simply stays hidden.
+      calibrationStatus: m['calibrationStatus'] as String?,
+      lastSessionAt: m['lastSessionAt'] as String?,
+      eStaticSource: m['eStaticSource'] as String?,
     );
     } catch (_) {
       return null;
@@ -338,6 +343,12 @@ class DevicesApiRepository implements DevicesRepository {
       activeInstallation: data['activeInstallation'] == true,
       activeInstallationLivestockId:
           data['activeInstallationLivestockId']?.toString(),
+      // A4 (lifecycle plan Task 7): calibration guidance fields. A missing
+      // flag (older backend) defaults to ingested=true so no guidance shows.
+      calibrationStatus: data['calibrationStatus']?.toString(),
+      localDeviceIngested: data['localDeviceIngested'] is bool
+          ? data['localDeviceIngested'] as bool
+          : true,
     );
   }
 

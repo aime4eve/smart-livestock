@@ -13,11 +13,12 @@ class CalibrationApiRepository implements CalibrationRepository {
           await ApiClient.instance.farmGet('/devices/$deviceId/quality');
       return QualityLayers.fromJson(data);
     } on NotFoundException {
-      // 404 = the device is not on this farm (or not installed) — not a
-      // "no data yet" case. Rethrown as the domain signal so the overview
-      // drops the row, while a device that merely never recomputed still
-      // answers 200 via the backend's lazy recompute (ZCode finding O2).
-      throw DeviceNotCalibratableException(deviceId);
+      // 404 = "设备暂无定位质量数据" (no quality row yet). Under the A7
+      // release (lifecycle plan Task 7) unbound devices with a finished
+      // session answer 200, so this is genuinely a no-data case — rethrown
+      // as the domain signal and degraded to "no data" by the caller, never
+      // used to drop a device from a list (Task 15 retired that filter).
+      throw DeviceQualityUnavailableException(deviceId);
     }
     // Network/5xx failures propagate: callers degrade to the model baseline.
   }

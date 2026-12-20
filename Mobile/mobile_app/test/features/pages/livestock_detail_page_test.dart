@@ -571,6 +571,80 @@ void main() {
     },
   );
 
+  testWidgets('bind sheet shows the calibration badge on locating candidates', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // No bound device on this livestock, so the GPS candidate survives the
+    // client-side type-conflict filter and its lifecycle badge must render;
+    // the capsule sits outside the calibration gate and must not nag.
+    const tracker = DeviceItem(
+      id: '81',
+      name: 'TRK-ALPHA',
+      type: DeviceType.gps,
+      status: DeviceStatus.offline,
+      boundLivestockCode: '',
+      devEui: 'EUI-ALPHA-01',
+      calibrationStatus: 'INVALIDATED',
+    );
+    const capsule = DeviceItem(
+      id: '82',
+      name: 'CAP-BETA',
+      type: DeviceType.rumenCapsule,
+      status: DeviceStatus.offline,
+      boundLivestockCode: '',
+      devEui: 'EUI-BETA-02',
+      calibrationStatus: 'EXPIRED',
+    );
+    final devicesRepo = _FakeDevicesRepository(devices: const [tracker, capsule]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          livestockRepositoryProvider.overrideWithValue(
+            _FakeLivestockRepository(),
+          ),
+          devicesRepositoryProvider.overrideWithValue(devicesRepo),
+          subscriptionRepositoryProvider.overrideWithValue(
+            _FakeSubscriptionRepository(),
+          ),
+          feverRepositoryProvider.overrideWithValue(_FakeFeverRepository()),
+          digestiveRepositoryProvider.overrideWithValue(
+            _FakeDigestiveRepository(),
+          ),
+          estrusRepositoryProvider.overrideWithValue(_FakeEstrusRepository()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LivestockDetailPage(livestockId: '10'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('livestock-bind-device')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('bind-device-81')), findsOneWidget);
+    expect(
+      find.byKey(const Key('calibration-badge-invalidated')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('bind-device-82')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w.key?.toString().contains('calibration-badge') ?? false,
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('bind sheet loads more pages when scrolled to the bottom', (
     tester,
   ) async {

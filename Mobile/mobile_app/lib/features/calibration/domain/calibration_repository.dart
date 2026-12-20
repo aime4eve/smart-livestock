@@ -1,18 +1,19 @@
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 
-/// The quality API answered 404 RESOURCE_NOT_FOUND ("device not on this farm
-/// or not installed") — the device sits outside the quality-ownership scope
-/// and cannot be calibrated at all, as opposed to a transport/5xx failure
-/// where the overview keeps the row with the model-baseline fallback
-/// (ZCode #141 integration finding O2).
-class DeviceNotCalibratableException implements Exception {
-  const DeviceNotCalibratableException(this.deviceId);
+/// The quality API answered 404 RESOURCE_NOT_FOUND ("设备暂无定位质量数据").
+/// Lifecycle plan 2026-12-19 Task 15 (spec §3.2 A7): unbound devices with a
+/// finished session now answer 200, so a 404 genuinely means "no quality row
+/// yet" — callers degrade to a no-data state, they must not drop the device
+/// from any list. Transport/5xx failures propagate as-is so callers keep
+/// their error path.
+class DeviceQualityUnavailableException implements Exception {
+  const DeviceQualityUnavailableException(this.deviceId);
 
   final String deviceId;
 
   @override
   String toString() =>
-      'DeviceNotCalibratableException(device: $deviceId not on this farm)';
+      'DeviceQualityUnavailableException(device: $deviceId has no quality row)';
 }
 
 /// Access to the three-layer quality view (Task 10 API) and the self-service
@@ -23,11 +24,11 @@ class DeviceNotCalibratableException implements Exception {
 abstract class CalibrationRepository {
   /// Farm-scoped quality for one device.
   ///
-  /// Throws [DeviceNotCalibratableException] on 404 (device not on this farm
-  /// / not installed — the M1 overview drops the row entirely). Any other
-  /// failure (network, 5xx) propagates as-is so callers keep their degrade
-  /// path; the backend never answers 200-with-no-row — a device on the farm
-  /// without a quality row triggers a lazy recompute server-side.
+  /// Throws [DeviceQualityUnavailableException] on 404 ("no quality row yet"
+  /// — the device exists, is reachable through A7, but nothing has been
+  /// computed). Any other failure (network, 5xx) propagates as-is so callers
+  /// keep their degrade path; a reachable device without a row still answers
+  /// 200 via the backend's lazy recompute.
   Future<QualityLayers> loadDeviceQuality(String deviceId);
 
   /// Opens a session with the phone-GPS anchor. Returns the created session

@@ -1,9 +1,11 @@
 // Riverpod controller for the device-calibration overview (M1).
 //
 // Farm-scoped: `build()` starts with `watchActiveFarmId()` so switching farms
-// rebuilds and reloads (AGENTS.md §5). The device list reuses the existing
-// devices data source; the per-device quality layers come from the Task 10
-// three-layer API.
+// rebuilds and reloads (AGENTS.md §5). The list consumes only the A3 device
+// list triple (lifecycle plan 2026-12-19 Task 15, spec §3.2 A3) — one request
+// for the whole page, no per-device quality calls (legacy-item A3 N+1/404
+// redundancy retired). Deep quality layers stay on the detail pages, which
+// keep using the Task 10 three-layer API.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/api/farm_scoped_controller.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
@@ -22,33 +24,24 @@ class CalibrationOverviewState {
 
   final List<DeviceCalibrationRow> rows;
 
-  /// Devices still on the model baseline that never completed a session —
-  /// drives the M0 entry-tile pending badge (ruling: derived from the M1
-  /// list, no dedicated backend endpoint).
-  int get pendingCount => rows
-      .where((r) =>
-          r.source == CalibrationSource.modelDefault && !r.hasSession)
-      .length;
+  /// Devices needing (re-)calibration — MISSING + EXPIRED + INVALIDATED per
+  /// the A3 four-state — drives the M0 entry-tile pending badge (derived
+  /// from the M1 list; rows without a parseable A3 status never inflate it).
+  int get pendingCount => rows.where((r) => r.needsCalibration).length;
 
-  /// Model static baseline shown on the M1 baseline card: taken from the
-  /// first MODEL_DEFAULT row (the backend-configurable constant) with the
-  /// hardcoded 15 m spec fallback.
-  double get modelBaselineM {
-    for (final row in rows) {
-      if (row.source == CalibrationSource.modelDefault &&
-          row.quality?.eStaticM != null) {
-        return row.quality!.eStaticM!;
-      }
-    }
-    return kCalibrationModelBaselineM;
-  }
+  /// Model static baseline shown on the M1 baseline card. The A3 list triple
+  /// carries no numeric E value, so the card shows the 15 m spec constant —
+  /// the same figure as the backend default (`staticModelMeters=15.0`); if
+  /// ops re-configures that constant the card cannot follow it (known A3
+  /// limitation, deep quality pages still show the real value).
+  double get modelBaselineM => kCalibrationModelBaselineM;
 }
 
-/// Loads the farm's trackers (existing devices API) and joins each with its
-/// quality layers. A quality 404 (device not on this farm — quality scope
-/// mismatch, ZCode finding O2) drops the row entirely; any other per-device
-/// failure degrades that row to null quality instead of failing the whole
-/// overview.
+/// Loads the farm's trackers (existing devices API) and wraps each one in a
+/// row. The A3 triple rides on the same list response, so unbound devices
+/// waiting for their first calibration show up here and can start a session
+/// (spec §1.6 row 5 — the old per-device 404 drop filter is gone with the
+/// quality requests it guarded).
 class CalibrationOverviewController
     extends FarmScopedAsyncNotifier<CalibrationOverviewState> {
   /// Wide page so small/medium farms load their trackers in one call.
@@ -62,29 +55,14 @@ class CalibrationOverviewController
         .loadDevices(page: 1, pageSize: _pageSize);
     // Location calibration only applies to GPS trackers; capsules and ear
     // tags carry no positioning and would render meaningless E values.
+    // (OQ10: the locating-type whitelist is decided server-side; the front
+    // end keeps this GPS-only precedent until that ruling lands.)
     final trackers =
         devices.items.where((d) => d.type == DeviceType.gps).toList();
 
-    final rows = (await Future.wait(trackers.map((device) async {
-      try {
-        final quality = await ref
-            .read(calibrationRepositoryProvider)
-            .loadDeviceQuality(device.id);
-        return DeviceCalibrationRow(device: device, quality: quality);
-      } on DeviceNotCalibratableException {
-        // 404 "not on this farm / not installed": the device cannot be
-        // calibrated — drop it from the list instead of showing a
-        // meaningless model-baseline row (O2).
-        return null;
-      } catch (_) {
-        // Network/5xx: keep the row on the model-baseline fallback.
-        return DeviceCalibrationRow(device: device);
-      }
-    })))
-        .whereType<DeviceCalibrationRow>()
-        .toList();
-
-    sortByEffectiveE(rows);
+    final rows =
+        trackers.map((d) => DeviceCalibrationRow(device: d)).toList();
+    sortCalibrationRows(rows);
     return CalibrationOverviewState(rows: rows);
   }
 
@@ -102,15 +80,20 @@ final calibrationOverviewControllerProvider = AsyncNotifierProvider.autoDispose<
   CalibrationOverviewController.new,
 );
 
-/// Sort key helper shared by the M1 list: effective E ascending, rows with
-/// unknown E last (prototype "按误差从小到大").
-void sortByEffectiveE(List<DeviceCalibrationRow> rows) {
+/// Sort key helper shared by the M1 list: devices needing (re-)calibration
+/// first, then most-recently-calibrated first (rows without a parseable
+/// session time last). The old effective-E ascending order died with the
+/// per-device quality fetches — the A3 triple carries no E value.
+void sortCalibrationRows(List<DeviceCalibrationRow> rows) {
+  int rank(DeviceCalibrationRow r) => r.needsCalibration ? 0 : 1;
   rows.sort((a, b) {
-    final aE = a.effectiveEM;
-    final bE = b.effectiveEM;
-    if (aE == null && bE == null) return 0;
-    if (aE == null) return 1;
-    if (bE == null) return -1;
-    return aE.compareTo(bE);
+    final byPending = rank(a).compareTo(rank(b));
+    if (byPending != 0) return byPending;
+    final aT = a.lastEndedAt;
+    final bT = b.lastEndedAt;
+    if (aT == null && bT == null) return 0;
+    if (aT == null) return 1;
+    if (bT == null) return -1;
+    return bT.compareTo(aT);
   });
 }

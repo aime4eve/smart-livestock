@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
-import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_format.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_source_badge.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
-/// One M1 list row: device title + last-calibration subtitle on the left,
-/// effective E value (22px metric) + source badge on the right
-/// (prototype `.card` device row). Tapping opens the per-device calibration
-/// page (placeholder until Task 14).
+/// One M1 list row: device title + lifecycle subtitle on the left, the
+/// four-state calibration badge (Task 14 component) + E-source badge on the
+/// right. Lifecycle plan 2026-12-19 Task 15: the row is driven by the A3
+/// device-list triple, so the numeric E metric is gone from the list (no
+/// per-device quality calls; the deep values live on the detail page the row
+/// taps into). Expired/invalidated rows carry a "重新标定" hint (spec §1.5.4
+/// recalibration guidance).
 class DeviceCalibrationListRow extends StatelessWidget {
-  const DeviceCalibrationListRow({
-    super.key,
-    required this.row,
-    required this.fallbackBaselineM,
-    this.onTap,
-  });
+  const DeviceCalibrationListRow({super.key, required this.row, this.onTap});
 
   final DeviceCalibrationRow row;
-  final double fallbackBaselineM;
   final VoidCallback? onTap;
 
   /// `666 · GPS定位器 0fba16` — device code + type + EUI last-6 (field-label
@@ -36,14 +34,23 @@ class DeviceCalibrationListRow extends StatelessWidget {
 
   String _subtitle(AppLocalizations l10n) {
     final endedAt = row.lastEndedAt;
-    if (endedAt == null) return l10n.calibrationNeverCalibrated;
-    return l10n.calibrationDeviceLastCalibrated(formatDashMdhm(endedAt));
+    final lastCalibrated = endedAt == null
+        ? l10n.calibrationNeverCalibrated
+        : l10n.calibrationDeviceLastCalibrated(formatDashMdhm(endedAt));
+    // Recalibration guidance for the two degraded states (spec §1.5.4);
+    // MISSING already reads as "never calibrated · model baseline".
+    if (row.needsCalibration &&
+        (row.lifecycle == DeviceCalibrationStatus.expired ||
+            row.lifecycle == DeviceCalibrationStatus.invalidated)) {
+      return '$lastCalibrated · ${l10n.calibrationRecalibrateHint}';
+    }
+    return lastCalibrated;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final eValue = row.effectiveEM ?? fallbackBaselineM;
+    final status = row.device.calibrationStatus;
     return InkWell(
       key: Key('calibration-device-row-${row.device.id}'),
       onTap: onTap,
@@ -77,22 +84,9 @@ class DeviceCalibrationListRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatCalibrationM(eValue),
-                      // Prototype inlines 22px on `.metric` for list rows.
-                      style: CalibrationTypography.metric
-                          .copyWith(fontSize: 22),
-                    ),
-                    const SizedBox(width: 2),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 2),
-                      child: Text('m', style: CalibrationTypography.metricUnit),
-                    ),
-                  ],
-                ),
+                // Four-state lifecycle badge (T14 component); renders
+                // nothing when the backend did not fill the A3 status.
+                if (status != null) CalibrationStatusBadge(status: status),
                 const SizedBox(height: 2),
                 CalibrationSourceBadge(
                   key: Key('calibration-row-badge-${row.device.id}'),

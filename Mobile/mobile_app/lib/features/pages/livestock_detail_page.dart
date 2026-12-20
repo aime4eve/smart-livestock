@@ -19,6 +19,7 @@ import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
 import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:hkt_livestock_agentic/core/models/subscription_tier.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/features/estrus/presentation/estrus_controller.dart';
 import 'package:hkt_livestock_agentic/features/fever_warning/presentation/fever_controller.dart';
 import 'package:hkt_livestock_agentic/features/highfi/widgets/highfi_card.dart';
@@ -1099,6 +1100,11 @@ class _BindDeviceSheetState extends ConsumerState<_BindDeviceSheet> {
                       }),
                       title: Text(d.name),
                       subtitle: Text(d.type.localizedLabel(l10n)),
+                      // A3 lifecycle badge (lifecycle plan Task 14): locating
+                      // devices only; capsules sit outside the gate.
+                      trailing: d.type.supportsGps && d.calibrationStatus != null
+                          ? CalibrationStatusBadge(status: d.calibrationStatus!)
+                          : null,
                       onTap: () => _install(d),
                     );
                   },

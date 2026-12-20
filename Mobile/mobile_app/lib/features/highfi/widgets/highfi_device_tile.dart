@@ -4,6 +4,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/l10n/enum_labels.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 class HighfiDeviceTile extends StatelessWidget {
@@ -50,9 +51,26 @@ class HighfiDeviceTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  device.name,
-                  style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        device.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    // A3 lifecycle badge (lifecycle plan Task 14): only for
+                    // locating devices with a backend-derived status —
+                    // capsules are outside the calibration gate.
+                    if (device.type.supportsGps &&
+                        device.calibrationStatus != null)
+                      Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.sm),
+                        child: CalibrationStatusBadge(
+                          status: device.calibrationStatus!,
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(

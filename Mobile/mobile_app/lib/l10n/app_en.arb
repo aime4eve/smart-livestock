@@ -8790,8 +8790,8 @@
       }
     }
   },
-  "calibrationSortByError": "Sorted by error, smallest first",
-  "@calibrationSortByError": {},
+  "calibrationSortPendingFirst": "Pending calibration first",
+  "@calibrationSortPendingFirst": {},
   "calibrationDeviceLastCalibrated": "Last calibration: {summary}",
   "@calibrationDeviceLastCalibrated": {
     "placeholders": {
@@ -9285,5 +9285,33 @@
         "type": "String"
       }
     }
-  }
+  },
+  "calibrationStatusValid": "Calibrated",
+  "@calibrationStatusValid": {},
+  "calibrationStatusExpired": "Calibration expired",
+  "@calibrationStatusExpired": {},
+  "calibrationStatusInvalidated": "Calibration invalidated",
+  "@calibrationStatusInvalidated": {},
+  "calibrationStatusMissing": "Not calibrated",
+  "@calibrationStatusMissing": {},
+  "calibrationGuideStatusLabel": "Calibration status",
+  "@calibrationGuideStatusLabel": {},
+  "calibrationGuideNotIngested": "This device is not ingested yet and cannot be bound to a livestock directly. Pick \"{option}\" to ingest it first, complete a calibration, then run preflight again to bind.",
+  "@calibrationGuideNotIngested": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationGuideCalibrateFirst": "This device has no valid calibration record yet. Complete a calibration before binding it to a livestock.",
+  "@calibrationGuideCalibrateFirst": {},
+  "calibrationGuideGoCalibrate": "Go to calibration",
+  "@calibrationGuideGoCalibrate": {},
+  "calibrationQualityInvalidatedNotice": "This device's calibration has been invalidated (registered after a hardware swap or firmware upgrade). Past calibration no longer feeds the positioning error estimate — recalibrate as soon as possible.",
+  "@calibrationQualityInvalidatedNotice": {},
+  "calibrationQualityExpiredNotice": "This device's calibration has expired and no longer feeds the positioning error estimate. Recalibration is recommended.",
+  "@calibrationQualityExpiredNotice": {},
+  "calibrationRecalibrateHint": "Recalibration recommended",
+  "@calibrationRecalibrateHint": {}
 }

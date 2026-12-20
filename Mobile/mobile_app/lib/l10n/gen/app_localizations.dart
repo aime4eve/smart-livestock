@@ -19550,11 +19550,11 @@ abstract class AppLocalizations {
   /// **'我的设备（{count}）'**
   String calibrationMyDevicesTitle(int count);
 
-  /// No description provided for @calibrationSortByError.
+  /// No description provided for @calibrationSortPendingFirst.
   ///
   /// In zh, this message translates to:
-  /// **'按误差从小到大'**
-  String get calibrationSortByError;
+  /// **'待标定在前'**
+  String get calibrationSortPendingFirst;
 
   /// No description provided for @calibrationDeviceLastCalibrated.
   ///
@@ -20299,6 +20299,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'告警门槛 {meters} m 超出护栏范围（{min} – {max} m）'**
   String errorThresholdOutOfGuardrail(String meters, String min, String max);
+
+  /// No description provided for @calibrationStatusValid.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定有效'**
+  String get calibrationStatusValid;
+
+  /// No description provided for @calibrationStatusExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定已过期'**
+  String get calibrationStatusExpired;
+
+  /// No description provided for @calibrationStatusInvalidated.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定已失效'**
+  String get calibrationStatusInvalidated;
+
+  /// No description provided for @calibrationStatusMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未标定'**
+  String get calibrationStatusMissing;
+
+  /// No description provided for @calibrationGuideStatusLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定状态'**
+  String get calibrationGuideStatusLabel;
+
+  /// No description provided for @calibrationGuideNotIngested.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备尚未入库，无法直接绑定牲畜。请先选择「{option}」完成入库，完成标定后再重新预检并绑定。'**
+  String calibrationGuideNotIngested(String option);
+
+  /// No description provided for @calibrationGuideCalibrateFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备暂无有效标定记录。建议先完成设备校准，再绑定到牲畜。'**
+  String get calibrationGuideCalibrateFirst;
+
+  /// No description provided for @calibrationGuideGoCalibrate.
+  ///
+  /// In zh, this message translates to:
+  /// **'去标定'**
+  String get calibrationGuideGoCalibrate;
+
+  /// No description provided for @calibrationQualityInvalidatedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备标定已失效（更换硬件或固件升级后登记），历史标定不再参与定位误差估算，建议尽快重新标定。'**
+  String get calibrationQualityInvalidatedNotice;
+
+  /// No description provided for @calibrationQualityExpiredNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备标定已过有效期，历史标定不再参与定位误差估算，建议重新标定。'**
+  String get calibrationQualityExpiredNotice;
+
+  /// No description provided for @calibrationRecalibrateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议重新标定'**
+  String get calibrationRecalibrateHint;
 }
 
 class _AppLocalizationsDelegate

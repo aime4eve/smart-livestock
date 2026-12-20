@@ -166,6 +166,15 @@ class TbDevicePreflight {
     required this.bindingStatus,
     required this.activeInstallation,
     required this.activeInstallationLivestockId,
+    // A4 (lifecycle plan 2026-12-19 Task 7): four-state calibration status
+    // name (VALID/EXPIRED/INVALIDATED/MISSING); null before the device row
+    // exists locally.
+    this.calibrationStatus,
+    // P1-2 triage flag: false = the EUI is NOT ingested locally yet, so the
+    // wizard must guide the livestock-less provision first (an enforce=on
+    // gate 409 would roll back the transaction-local device row). Defaults
+    // to true so test doubles and older backends keep the previous shape.
+    this.localDeviceIngested = true,
   });
 
   final String eui;
@@ -179,6 +188,13 @@ class TbDevicePreflight {
   final String? bindingStatus;
   final bool activeInstallation;
   final String? activeInstallationLivestockId;
+  final String? calibrationStatus;
+  final bool localDeviceIngested;
+
+  /// Parsed lifecycle state for badge rendering; null when the backend did
+  /// not report a local device (or an unknown enum name arrived).
+  DeviceCalibrationStatus? get calibrationLifecycle =>
+      deviceCalibrationStatusFromApi(calibrationStatus);
 
   TbDeviceCandidate? get selectedCandidate =>
       candidates.length == 1 ? candidates.first : null;

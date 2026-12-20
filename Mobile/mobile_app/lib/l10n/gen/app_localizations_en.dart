@@ -11052,7 +11052,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calibrationSortByError => 'Sorted by error, smallest first';
+  String get calibrationSortPendingFirst => 'Pending calibration first';
 
   @override
   String calibrationDeviceLastCalibrated(String summary) {
@@ -11513,4 +11513,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String errorThresholdOutOfGuardrail(String meters, String min, String max) {
     return 'Threshold $meters m is outside the guardrail range ($min – $max m).';
   }
+
+  @override
+  String get calibrationStatusValid => 'Calibrated';
+
+  @override
+  String get calibrationStatusExpired => 'Calibration expired';
+
+  @override
+  String get calibrationStatusInvalidated => 'Calibration invalidated';
+
+  @override
+  String get calibrationStatusMissing => 'Not calibrated';
+
+  @override
+  String get calibrationGuideStatusLabel => 'Calibration status';
+
+  @override
+  String calibrationGuideNotIngested(String option) {
+    return 'This device is not ingested yet and cannot be bound to a livestock directly. Pick \"$option\" to ingest it first, complete a calibration, then run preflight again to bind.';
+  }
+
+  @override
+  String get calibrationGuideCalibrateFirst =>
+      'This device has no valid calibration record yet. Complete a calibration before binding it to a livestock.';
+
+  @override
+  String get calibrationGuideGoCalibrate => 'Go to calibration';
+
+  @override
+  String get calibrationQualityInvalidatedNotice =>
+      'This device\'s calibration has been invalidated (registered after a hardware swap or firmware upgrade). Past calibration no longer feeds the positioning error estimate — recalibrate as soon as possible.';
+
+  @override
+  String get calibrationQualityExpiredNotice =>
+      'This device\'s calibration has expired and no longer feeds the positioning error estimate. Recalibration is recommended.';
+
+  @override
+  String get calibrationRecalibrateHint => 'Recalibration recommended';
 }

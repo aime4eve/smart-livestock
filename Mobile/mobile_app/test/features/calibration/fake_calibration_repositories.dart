@@ -61,9 +61,10 @@ class FakeCalibrationRepository implements CalibrationRepository {
   final Map<String, Map<String, dynamic>> qualityByDevice;
 
   /// Device ids whose quality fetch throws a plain exception (network/5xx)
-  /// — exercises the per-row degrade; 404 semantics are modelled by a
-  /// device missing from [qualityByDevice] (throws
-  /// [DeviceNotCalibratableException], matching the real API repository).
+  /// — exercises the error degrade; 404 semantics ("no quality row yet",
+  /// Task 15 narrowing) are modelled by a device missing from
+  /// [qualityByDevice] (throws [DeviceQualityUnavailableException], matching
+  /// the real API repository).
   final Set<String> failFor;
   int loadCallCount = 0;
 
@@ -105,8 +106,8 @@ class FakeCalibrationRepository implements CalibrationRepository {
     loadCallCount++;
     if (failFor.contains(deviceId)) throw Exception('quality fetch failed');
     final raw = qualityByDevice[deviceId];
-    // Missing fixture = the quality API's 404 (device not on this farm).
-    if (raw == null) throw DeviceNotCalibratableException(deviceId);
+    // Missing fixture = the quality API's 404 (no quality row yet).
+    if (raw == null) throw DeviceQualityUnavailableException(deviceId);
     return QualityLayers.fromJson(raw);
   }
 
@@ -267,12 +268,24 @@ class FakeDevicesRepository implements DevicesRepository {
   }
 }
 
-/// GPS tracker with the given id/EUI tail for list fixtures.
-DeviceItem makeTracker(String id, String eui) => DeviceItem(
+/// GPS tracker with the given id/EUI tail for list fixtures. The optional
+/// A3 triple (calibrationStatus/lastSessionAt/eStaticSource) mirrors the
+/// farm device-list response the M1 overview consumes (lifecycle Task 15).
+DeviceItem makeTracker(
+  String id,
+  String eui, {
+  String? calibrationStatus,
+  String? lastSessionAt,
+  String? eStaticSource,
+}) =>
+    DeviceItem(
       id: id,
       name: 'DEV-$id',
       type: DeviceType.gps,
       status: DeviceStatus.online,
       boundLivestockCode: '',
       devEui: eui,
+      calibrationStatus: calibrationStatus,
+      lastSessionAt: lastSessionAt,
+      eStaticSource: eStaticSource,
     );
