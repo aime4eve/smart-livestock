@@ -47,7 +47,10 @@ class CalibrationPointStaticSource {
     /**
      * Standalone resolver path (no provider frames available): fetches the
      * same 30-day rest frames the provider would use, cut at the trust
-     * start (lifecycle spec §2.1, plan Task 8).
+     * start (lifecycle spec §2.1, plan Task 8). In sliding mode (plan Task
+     * 9, risk R4) the near-point count then lives inside the SAME window
+     * set the estimate uses — the provider path gets this for free because
+     * it consumes the frames the provider already cut.
      */
     Optional<BigDecimal> estimate(Long deviceId) {
         if (deviceId == null) {
@@ -59,6 +62,9 @@ class CalibrationPointStaticSource {
         List<DeviceSignalPort.RestFrame> frames = deviceSignalPort.findRestFrames(
                 deviceId, from, now,
                 BigDecimal.valueOf(HistoricalRestQualityProvider.MAX_MOTION_G));
+        if (properties.isSlidingWindow()) {
+            frames = HistoricalRestQualityProvider.slidingSetFrames(frames, now, properties);
+        }
         return estimate(frames);
     }
 

@@ -32,6 +32,9 @@ public class DeviceGpsQualityRecomputeService {
     private final DefaultQualityProvider defaultProvider;
     private final DeviceGpsQualityRepository qualityRepository;
     private final StaticErrorResolver staticResolver;
+    /** Plan Task 9: the e-window-semantics switch + sliding maxAge floor
+     *  for the dual-component window_start (review ISS-02). */
+    private final GpsQualityProperties properties;
 
     /** Recomputes every installed device; returns the number of rows written. */
     @Transactional
@@ -80,17 +83,30 @@ public class DeviceGpsQualityRecomputeService {
         quality.setSampleCount(estimate.sampleCount() == null ? 0 : estimate.sampleCount());
         quality.setRestSampleCount(
                 estimate.restSampleCount() == null ? 0 : estimate.restSampleCount());
-        // Lifecycle spec §2.1 / plan Task 8 (review ISS-02): window_start stops
-        // being a decorative now−30d stamp and records the REAL estimation
-        // window lower bound. Task-8 scope is the effective_since component
-        // (the window-set component — oldest qualified window of the sliding
-        // set — arrives with plan Task 9, whose checklist re-verifies both
-        // components): realStart = max(effective_since, calendar lower bound).
+        // Lifecycle spec §2.1/§2.2 / plan Task 8+9 (review ISS-02): window_start
+        // stops being a decorative now−30d stamp and records the REAL
+        // estimation-window lower bound. rolling keeps the Task-8 single
+        // component — max(effective_since, 30-day calendar bound) — and never
+        // reads the estimate's window-set bound (a rolling estimate never
+        // carries one). sliding completes the dual component: the estimate
+        // carries the oldest kept window's start, floored at now−maxAge when
+        // the window set is absent (DEFAULT fallback) — realStart =
+        // max(effective_since, window-set start, now−maxAge); with
+        // effective_since NULL only the window-set component speaks.
         Instant effectiveSince = qualityRepository.findById(deviceId)
                 .map(DeviceGpsQuality::getEffectiveSince)
                 .orElse(null);
-        quality.setWindowStart(
-                TrustStartPolicy.sampleWindowFrom(now.minus(LOOKBACK), effectiveSince));
+        Instant windowSetBound = null;
+        if (properties.isSlidingWindow()) {
+            Instant maxAgeFloor = now.minus(Duration.ofDays(
+                    properties.getStaticWindow().getMaxAgeDays()));
+            windowSetBound = estimate.estimationWindowFrom() != null
+                    ? estimate.estimationWindowFrom()
+                    : maxAgeFloor;
+        }
+        quality.setWindowStart(windowSetBound != null
+                ? TrustStartPolicy.sampleWindowFrom(windowSetBound, effectiveSince)
+                : TrustStartPolicy.sampleWindowFrom(now.minus(LOOKBACK), effectiveSince));
         quality.setWindowEnd(now);
         quality.setDetails("{\"lookbackDays\":30,\"windowHours\":2}");
         quality.setUpdatedAt(now);

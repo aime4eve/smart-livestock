@@ -123,6 +123,23 @@ public class GpsQualityProperties {
      */
     private String eWindowSemantics = "rolling";
 
+    /**
+     * Normalized {@link #eWindowSemantics} for consumers (plan Task 9,
+     * mirroring {@link #effectiveEngineUses()}): trim + lowercase, and any
+     * unknown value falls back to "rolling" — the conservative, byte-for-byte
+     * current behaviour. Only the exact value "sliding" enables the new
+     * window-set semantics (spec §4.2 grey carrier).
+     */
+    public String effectiveWindowSemantics() {
+        String value = eWindowSemantics == null ? "" : eWindowSemantics.trim().toLowerCase();
+        return "sliding".equals(value) ? "sliding" : "rolling";
+    }
+
+    /** True only when {@link #effectiveWindowSemantics()} is "sliding". */
+    public boolean isSlidingWindow() {
+        return "sliding".equals(effectiveWindowSemantics());
+    }
+
     /** Static calibrated values are clamped into [5, 50] m. */
     static final double STATIC_MIN_METERS = 5.0;
     static final double STATIC_MAX_METERS = 50.0;

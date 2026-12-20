@@ -62,7 +62,8 @@ class HistoricalRestQualityProviderTest {
                 reportedAccuracySource,
                 properties,
                 new CalibrationProperties());
-        return new HistoricalRestQualityProvider(deviceSignalPort, resolver, qualityRepository);
+        return new HistoricalRestQualityProvider(
+                deviceSignalPort, resolver, qualityRepository, properties);
     }
 
     @Test
@@ -435,6 +436,311 @@ class HistoricalRestQualityProviderTest {
         assertThat(windows.get(1).frameCount()).isEqualTo(6);
         assertThat(windows.get(1).spreadP95M()).isEqualTo(0.6075224384245832);
         verifyNoInteractions(qualityRepository);
+    }
+
+    // ── lifecycle Task 9: sliding window set (spec §2.2) ─────────────────
+
+    /**
+     * Acceptance-6 fixture: three big-error but QUALIFIED windows ≈20 days
+     * old plus two recent tight windows. Rolling lets the stale windows set
+     * the median; sliding (N=2) keeps only the recent ones. The frozen
+     * rolling literal below was produced by the unchanged legacy path.
+     */
+    @Test
+    void slidingTakesOnlyRecentQualifiedWindows_acceptance6() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        List<DeviceSignalPort.RestFrame> frames = staleWideAndRecentTightFrames(anchor);
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        QualityEstimate rolling = provider(new GpsQualityProperties()).estimate(7L);
+
+        GpsQualityProperties slidingProps = new GpsQualityProperties();
+        slidingProps.setEWindowSemantics("sliding");
+        slidingProps.getStaticWindow().setMaxWindows(2);
+        QualityEstimate sliding = provider(slidingProps).estimate(7L);
+
+        // rolling: the stale wide windows out-dominate the 5-window median
+        // (nearest-rank 3 of [0.6, 0.6, ~55, ~55, ~55]) — the R1 hazard E.
+        assertThat(rolling).isNotNull();
+        assertThat(rolling.sampleCount()).isEqualTo(30);
+        assertThat(rolling.eMeters()).isEqualTo(new BigDecimal("55.60"));
+        assertThat(rolling.estimationWindowFrom()).isNull();
+
+        // sliding: only the two recent tight windows survive — stale windows
+        // cannot lift E any more.
+        assertThat(sliding).isNotNull();
+        assertThat(sliding.sampleCount()).isEqualTo(12);
+        assertThat(sliding.restSampleCount()).isEqualTo(12);
+        assertThat(sliding.eMeters().doubleValue()).isLessThan(5.0);
+        // Window-set component: start of the OLDEST kept window (2 buckets back).
+        assertThat(sliding.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 2) * 7200L));
+    }
+
+    /** The N cap: five recent tight windows, maxWindows=3 → the 3 newest. */
+    @Test
+    void slidingCapsTheWindowSetAtMaxWindows() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        for (int k = 5; k >= 1; k--) {
+            frames.addAll(stationaryFramesAt(anchor - k, 6, 100));
+        }
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        props.getStaticWindow().setMaxWindows(3);
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(18);
+        assertThat(estimate.restSampleCount()).isEqualTo(18);
+        // Confidence counts the KEPT-window frames only: 18/18 → below the
+        // MEDIUM sample floor → LOW.
+        assertThat(estimate.confidence()).isEqualTo("LOW");
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 3) * 7200L));
+    }
+
+    /**
+     * maxAge cut is window-level (spec §2.2 "stop collecting"): the bucket
+     * straddling now−7d drops WHOLE — the half-open bucket is a trust-start
+     * rule only. k=85 buckets back is always past the cutoff, k=83 always
+     * inside (independent of the sub-bucket remainder of now).
+     */
+    @Test
+    void slidingDropsWindowsOlderThanMaxAge() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        frames.addAll(stationaryFramesAt(anchor - 83, 6, 100));
+        frames.addAll(stationaryFramesAt(anchor - 85, 6, 100));
+        frames.addAll(stationaryFramesAt(anchor - 240, 6, 100));
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(6);
+        assertThat(estimate.estimationWindowFrom())
+                .isEqualTo(Instant.ofEpochSecond((anchor - 83) * 7200L));
+    }
+
+    /** Degenerate: qualified windows exist but all sit past maxAge → empty. */
+    @Test
+    void slidingWithOnlyStaleQualifiedWindowsReturnsNullWithoutLoosening() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        frames.addAll(stationaryFramesAt(anchor - 85, 6, 100));
+        frames.addAll(stationaryFramesAt(anchor - 240, 6, 100));
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+
+        assertThat(provider(props).estimate(7L)).isNull();
+    }
+
+    /** A single qualifying window keeps its own median — no bar is loosened. */
+    @Test
+    void slidingWithASingleQualifiedWindowKeepsItsMedian() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFramesAt(anchor - 1, 6, 100));
+
+        GpsQualityProperties props = new GpsQualityProperties();
+        props.setEWindowSemantics("sliding");
+        QualityEstimate estimate = provider(props).estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(6);
+        assertThat(estimate.eMeters().doubleValue()).isLessThan(5.0);
+    }
+
+    /**
+     * R4 at the provider level: frames handed to the static resolver shrink
+     * to the window set. Near-point frames exist ONLY in a stale window —
+     * rolling lets them light CALIBRATION_POINT, sliding does not.
+     */
+    @Test
+    void slidingShrinksTheFramesHandedToTheStaticResolver() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        GpsQualityProperties pointProps = new GpsQualityProperties();
+        GpsQualityProperties.StaticCalibrationPoint point =
+                new GpsQualityProperties.StaticCalibrationPoint();
+        point.setLat(28.2466);
+        point.setLng(112.8512);
+        pointProps.getStaticCalibrationPoints().add(point);
+        pointProps.setStaticMinFrames(5);
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        // stale near-point window (~20 days old, tight → qualifies)
+        frames.addAll(nearPointFramesAt(anchor - 240, 6));
+        // recent tight window ≈730 m away from the point (not near)
+        frames.addAll(stationaryFramesAt(anchor - 1, 6, 100));
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        QualityEstimate rolling = provider(pointProps).estimate(7L);
+
+        GpsQualityProperties slidingProps = new GpsQualityProperties();
+        slidingProps.setEWindowSemantics("sliding");
+        slidingProps.getStaticCalibrationPoints().add(point);
+        slidingProps.setStaticMinFrames(5);
+        QualityEstimate sliding = provider(slidingProps).estimate(7L);
+
+        assertThat(rolling).isNotNull();
+        assertThat(rolling.staticSource()).isEqualTo("CALIBRATION_POINT");
+        assertThat(sliding).isNotNull();
+        assertThat(sliding.staticSource()).isEqualTo("MODEL_DEFAULT");
+    }
+
+    /**
+     * Switch contract: trim/lowercase normalization still selects sliding,
+     * and any unknown value falls back to rolling — byte-for-byte the
+     * default-mode output on the same fixture.
+     */
+    @Test
+    void windowSemanticsSwitchIsNormalizedAndUnknownFallsBackToRolling() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        List<DeviceSignalPort.RestFrame> frames = staleWideAndRecentTightFrames(anchor);
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(frames);
+
+        GpsQualityProperties normalized = new GpsQualityProperties();
+        normalized.setEWindowSemantics("  SLIDING ");
+        normalized.getStaticWindow().setMaxWindows(2);
+        QualityEstimate sliding = provider(normalized).estimate(7L);
+        assertThat(sliding).isNotNull();
+        assertThat(sliding.sampleCount()).isEqualTo(12);
+
+        GpsQualityProperties unknown = new GpsQualityProperties();
+        unknown.setEWindowSemantics("weird");
+        QualityEstimate fallback = provider(unknown).estimate(7L);
+        assertThat(fallback).isNotNull();
+        assertThat(fallback.eMeters()).isEqualTo(new BigDecimal("55.60"));
+        assertThat(fallback.sampleCount()).isEqualTo(30);
+        assertThat(fallback.estimationWindowFrom()).isNull();
+    }
+
+    /**
+     * Half-open bucket, mid-bucket state (OQ6): the trust start falls 10 min
+     * into a 2 h bucket — the bucket's pre-start frames are cut (by the
+     * query contract) while its 5 remaining frames still qualify at the
+     * ≥5-frame bar. The fully pre-start previous bucket is gone entirely.
+     * The cut is switch-independent (ISS-04): rolling mode.
+     */
+    @Test
+    void trustStartInsideABucketKeepsOnlyItsPostStartFrames_halfOpenBucket() {
+        long anchor = Instant.now().getEpochSecond() / 7200 - 1;
+        Instant bucketStart = Instant.ofEpochSecond(anchor * 7200L);
+        Instant trustStart = bucketStart.plusSeconds(600);
+        List<DeviceSignalPort.RestFrame> allFrames = new ArrayList<>();
+        // previous bucket: entirely pre-start → cut as a whole
+        allFrames.addAll(stationaryFramesAt(anchor - 1, 6, 100));
+        // starting bucket: 3 pre-start frames + 5 post-start frames
+        for (int i = 0; i < 3; i++) {
+            allFrames.add(frame(bucketStart.plusSeconds(i * 120L), 28.2400, 112.8400, 100));
+        }
+        for (int i = 0; i < 5; i++) {
+            allFrames.add(frame(bucketStart.plusSeconds(600L + i * 300L),
+                    28.2400 + (i % 3) * 0.000005, 112.8400, 100));
+        }
+        when(qualityRepository.findById(7L))
+                .thenReturn(Optional.of(qualityRow(7L, trustStart)));
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    Instant from = invocation.getArgument(1, Instant.class);
+                    Instant to = invocation.getArgument(2, Instant.class);
+                    return allFrames.stream()
+                            .filter(f -> !f.reportTime().isBefore(from)
+                                    && f.reportTime().isBefore(to))
+                            .toList();
+                });
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        // Exactly the 5 post-start frames of the starting bucket — the
+        // half-open bucket still qualifies at the unchanged ≥5 bar.
+        assertThat(estimate.sampleCount()).isEqualTo(5);
+        assertThat(estimate.restSampleCount()).isEqualTo(5);
+    }
+
+    /**
+     * Half-open bucket, on-boundary state: the trust start sits exactly on a
+     * bucket edge — the bucket starting there is kept whole, the previous
+     * bucket is cut whole.
+     */
+    @Test
+    void trustStartOnABucketBoundaryKeepsTheWholeBucketAndCutsThePreviousOne() {
+        long anchor = Instant.now().getEpochSecond() / 7200 - 1;
+        Instant bucketStart = Instant.ofEpochSecond(anchor * 7200L);
+        List<DeviceSignalPort.RestFrame> allFrames = new ArrayList<>();
+        allFrames.addAll(stationaryFramesAt(anchor - 1, 6, 100));
+        allFrames.addAll(stationaryFramesAt(anchor, 6, 100));
+        when(qualityRepository.findById(7L))
+                .thenReturn(Optional.of(qualityRow(7L, bucketStart)));
+        when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    Instant from = invocation.getArgument(1, Instant.class);
+                    Instant to = invocation.getArgument(2, Instant.class);
+                    return allFrames.stream()
+                            .filter(f -> !f.reportTime().isBefore(from)
+                                    && f.reportTime().isBefore(to))
+                            .toList();
+                });
+
+        QualityEstimate estimate = provider().estimate(7L);
+
+        assertThat(estimate).isNotNull();
+        assertThat(estimate.sampleCount()).isEqualTo(6);
+        assertThat(estimate.restSampleCount()).isEqualTo(6);
+    }
+
+    /** Three ≈20-day-old wide (but qualified) windows + two recent tight ones. */
+    private static List<DeviceSignalPort.RestFrame> staleWideAndRecentTightFrames(long anchor) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        double[] wide = {0.0005, -0.0005, 0.0005, -0.0005, 0.0005, -0.0005};
+        for (int k = 243; k >= 241; k--) {
+            for (int i = 0; i < wide.length; i++) {
+                frames.add(frame(Instant.ofEpochSecond((anchor - k) * 7200L + i * 300L),
+                        28.2400 + wide[i], 112.8400, 100));
+            }
+        }
+        for (int k = 2; k >= 1; k--) {
+            frames.addAll(stationaryFramesAt(anchor - k, 6, 100));
+        }
+        return frames;
+    }
+
+    /** Six tight frames inside the 2 h bucket with the given index. */
+    private static List<DeviceSignalPort.RestFrame> stationaryFramesAt(
+            long bucketIndex, int count, int step) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        Instant windowStart = Instant.ofEpochSecond(bucketIndex * 7200L);
+        for (int i = 0; i < count; i++) {
+            frames.add(frame(windowStart.plusSeconds(i * 300L),
+                    28.2400 + (i % 3) * 0.000005,
+                    112.8400 + (i % 2) * 0.000005, step));
+        }
+        return frames;
+    }
+
+    /** Six tight near-point frames inside the 2 h bucket with the given index. */
+    private static List<DeviceSignalPort.RestFrame> nearPointFramesAt(long bucketIndex, int count) {
+        List<DeviceSignalPort.RestFrame> frames = new ArrayList<>();
+        Instant windowStart = Instant.ofEpochSecond(bucketIndex * 7200L);
+        for (int i = 0; i < count; i++) {
+            frames.add(frame(windowStart.plusSeconds(i * 300L),
+                    28.2466 + (i % 3) * 0.000005,
+                    112.8512 + (i % 2) * 0.000005, 100));
+        }
+        return frames;
     }
 
     /** A quality row carrying only the trust start under test. */

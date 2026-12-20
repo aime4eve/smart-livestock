@@ -149,6 +149,44 @@ class CalibrationPointStaticSourceTest {
         verifyNoInteractions(qualityRepository);
     }
 
+    // ── lifecycle Task 9: the near-point count lives inside the window set ──
+
+    /**
+     * R4: near-point frames exist ONLY in a window ≈20 days old. rolling
+     * (30-day accumulation) lets the stale frames light the point — the
+     * hazard; sliding drops the window from the set (maxAge) → empty, so
+     * the stale frames cannot light CALIBRATION_POINT any more.
+     */
+    @Test
+    void slidingStandaloneDropsStaleNearPointFrames() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        Instant staleWindowStart = Instant.ofEpochSecond((anchor - 240) * 7200L);
+        List<DeviceSignalPort.RestFrame> staleFrames = nearPointFrames(staleWindowStart, 6);
+        when(deviceSignalPort.findRestFrames(eq(DEVICE_ID), any(), any(), any()))
+                .thenReturn(staleFrames);
+
+        GpsQualityProperties sliding = pointProperties();
+        sliding.setEWindowSemantics("sliding");
+        assertThat(source(sliding).estimate(DEVICE_ID)).isEmpty();
+
+        // Counterfactual: rolling still counts the 30-day accumulation.
+        assertThat(source(pointProperties()).estimate(DEVICE_ID)).isPresent();
+    }
+
+    /** Recent near-point window inside the sliding set → estimate stands. */
+    @Test
+    void slidingStandaloneProducesAnEstimateFromRecentWindows() {
+        long anchor = Instant.now().getEpochSecond() / 7200;
+        Instant recentWindowStart = Instant.ofEpochSecond((anchor - 1) * 7200L);
+        when(deviceSignalPort.findRestFrames(eq(DEVICE_ID), any(), any(), any()))
+                .thenReturn(nearPointFrames(recentWindowStart, 6));
+
+        GpsQualityProperties sliding = pointProperties();
+        sliding.setEWindowSemantics("sliding");
+
+        assertThat(source(sliding).estimate(DEVICE_ID)).isPresent();
+    }
+
     private static DeviceGpsQuality row(Instant effectiveSince) {
         DeviceGpsQuality quality = new DeviceGpsQuality();
         quality.setDeviceId(DEVICE_ID);

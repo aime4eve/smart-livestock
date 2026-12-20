@@ -116,4 +116,23 @@ class GpsQualityPropertiesTest {
         assertThat(calibration.getLocatingDeviceTypes())
                 .containsExactly(DeviceType.TRACKER, DeviceType.CAPSULE);
     }
+
+    /** Plan Task 9 switch contract: trim/lowercase; unknown/null → rolling. */
+    @Test
+    void windowSemanticsNormalizesAndUnknownFallsBackToRolling() {
+        GpsQualityProperties gps = new GpsQualityProperties();
+        assertThat(gps.effectiveWindowSemantics()).isEqualTo("rolling");
+        assertThat(gps.isSlidingWindow()).isFalse();
+
+        gps.setEWindowSemantics("  SLIDING ");
+        assertThat(gps.effectiveWindowSemantics()).isEqualTo("sliding");
+        assertThat(gps.isSlidingWindow()).isTrue();
+
+        gps.setEWindowSemantics("weird");
+        assertThat(gps.effectiveWindowSemantics()).isEqualTo("rolling");
+        assertThat(gps.isSlidingWindow()).isFalse();
+
+        gps.setEWindowSemantics(null);
+        assertThat(gps.isSlidingWindow()).isFalse();
+    }
 }

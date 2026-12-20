@@ -76,10 +76,13 @@ public class StaticErrorResolver {
      * Provider path: the caller has already loaded the device's 30-day rest
      * frames, so priority 2 reuses them instead of issuing the same query
      * twice per estimate (§5.6 R2 — the resolver consumes the provider's
-     * very frames, semantics unchanged).
+     * very frames, semantics unchanged). In sliding mode (lifecycle plan
+     * Task 9) the provider hands over its window-set frames only, so the
+     * near-point count stays inside the sliding set (risk R4).
      *
-     * @param restFrames rest frames within the provider LOOKBACK window;
-     *                   {@code null} on the standalone path
+     * @param restFrames rest frames within the provider LOOKBACK window
+     *                   (sliding: the window-set frames only); {@code null}
+     *                   on the standalone path
      */
     public StaticEstimation resolve(Long deviceId,
                                     List<DeviceSignalPort.RestFrame> restFrames) {
