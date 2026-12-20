@@ -11,6 +11,7 @@ import com.smartlivestock.iot.domain.repository.InstallationRepository;
 import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
+import com.smartlivestock.iot.domain.port.CalibrationQueryPort;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
 import com.smartlivestock.iot.domain.port.dto.LivestockInfo;
 import com.smartlivestock.shared.common.ApiException;
@@ -19,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +33,8 @@ public class InstallationApplicationService {
     private final RanchQueryPort ranchQueryPort;
     private final SignalRevisionService signalRevisionService;
     private final DeviceAlertLifecycleService deviceAlertLifecycleService;
+    private final CalibrationGateService calibrationGateService;
+    private final CalibrationQueryPort calibrationQueryPort;
 
     @Transactional
     public InstallationDto install(InstallDeviceCommand command) {
@@ -50,8 +54,21 @@ public class InstallationApplicationService {
             throw new ApiException(ErrorCode.STATE_CONFLICT,
                     "error.livestockDeviceTypeConflict", new Object[]{device.getDeviceType()});
         }
-       Installation installation = new Installation(command.deviceId(), command.livestockId(), command.operatorId());
+        // Binding gate (lifecycle plan 2026-12-19 Task 5, spec §1.3 W1): after
+        // the ACTIVE check, before the installation write. Mounted after the
+        // two existing conflict checks so their error precedence is preserved
+        // (an already-installed device answers deviceAlreadyInstalled, not a
+        // calibration demand). With enforce-before-install=off this call is a
+        // no-op pass — byte-identical legacy behaviour.
+        calibrationGateService.ensureInstallAllowed(command.deviceId(), device.getDeviceType());
+        Installation installation = new Installation(command.deviceId(), command.livestockId(), command.operatorId());
         Installation saved = installationRepository.save(installation);
+        // Trust start writer 1 (spec §2.1, review ISS-03): same transaction as
+        // the install — a rolled-back install never leaves a trust start. The
+        // clamp and the NULL-only rebind idempotence live in the adapter; this
+        // fires on every successful bind regardless of the enforce switch
+        // (storage-only until the effective_since pruning lands in Task 8).
+        calibrationQueryPort.markTrustStart(command.deviceId(), Instant.now());
         bumpLivestockStatus(command.livestockId(), saved.getId());
         return InstallationDto.from(saved);
     }

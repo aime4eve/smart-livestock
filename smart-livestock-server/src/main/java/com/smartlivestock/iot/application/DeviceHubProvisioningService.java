@@ -8,6 +8,7 @@ import com.smartlivestock.iot.domain.model.DeviceStatus;
 import com.smartlivestock.iot.domain.model.DeviceType;
 import com.smartlivestock.iot.domain.model.Installation;
 import com.smartlivestock.iot.domain.model.TbDeviceBinding;
+import com.smartlivestock.iot.domain.port.CalibrationQueryPort;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
 import com.smartlivestock.iot.domain.repository.InstallationRepository;
@@ -65,6 +66,8 @@ public class DeviceHubProvisioningService {
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
     private final FamilyPriorCheckService familyPriorCheckService;
+    private final CalibrationGateService calibrationGateService;
+    private final CalibrationQueryPort calibrationQueryPort;
 
     public record ProvisionCommand(
             String eui, String deviceCode, DeviceType deviceType, Long livestockId) {}
@@ -222,8 +225,19 @@ public class DeviceHubProvisioningService {
         if (command.livestockId() != null) {
             Installation existing = installationRepository.findActiveByDeviceId(device.getId()).orElse(null);
             if (existing == null) {
+                // Binding gate (lifecycle plan 2026-12-19 Task 5, spec §1.3 W3):
+                // only when an installation row is actually about to be written;
+                // the no-livestockId provision stays open as the P1-2 escape
+                // hatch. Inside the TransactionTemplate a 409 here rolls the
+                // self-created device row back with it.
+                calibrationGateService.ensureInstallAllowed(device.getId(), device.getDeviceType());
                 installationRepository.save(new Installation(device.getId(), command.livestockId(), operatorId));
                 installationCreated = true;
+                // Trust start writer 1 (spec §2.1): same transaction as the
+                // install; clamp + NULL-only rebind idempotence live in the
+                // adapter; fires on every successful bind, enforce switch only
+                // governs the gate above.
+                calibrationQueryPort.markTrustStart(device.getId(), Instant.now());
             } else if (!existing.getLivestockId().equals(command.livestockId())) {
                 throw new ApiException(ErrorCode.STATE_CONFLICT,
                         "error.deviceAlreadyInstalled", new Object[]{device.getId()});
