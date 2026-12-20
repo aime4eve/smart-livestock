@@ -12,6 +12,7 @@ import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_mo
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_anchor_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_device_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/device_calibration_list_row.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/model_baseline_card.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -92,7 +93,7 @@ class CalibrationOverviewPage extends ConsumerWidget {
                 ),
               ),
               Text(
-                l10n.calibrationSortByError,
+                l10n.calibrationSortPendingFirst,
                 style: CalibrationTypography.caption,
               ),
             ],
@@ -126,7 +127,6 @@ class CalibrationOverviewPage extends ConsumerWidget {
       dividers.add(
         DeviceCalibrationListRow(
           row: row,
-          fallbackBaselineM: state.modelBaselineM,
           // Task 15: a tapped row opens the device's calibration detail
           // (M4 threshold tuning inside); starting a session stays on the
           // primary button below (device picker → anchor flow).
@@ -231,7 +231,19 @@ class CalibrationOverviewPage extends ConsumerWidget {
                         fontSize: 11,
                         fontFeatures: [FontFeature.tabularFigures()]),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  // Task 15: the lifecycle badge rides along so a rancher
+                  // picking an invalidated/expired device sees why the
+                  // recalibration is needed before entering the anchor flow.
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (row.device.calibrationStatus != null)
+                        CalibrationStatusBadge(
+                            status: row.device.calibrationStatus!),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
                   onTap: () => Navigator.pop(ctx, row.device),
                 ),
           ],

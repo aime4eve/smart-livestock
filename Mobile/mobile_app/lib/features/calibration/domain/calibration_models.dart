@@ -232,31 +232,38 @@ class QualityLayers {
   }
 }
 
-/// One row of the M1 overview list: a farm tracker joined with its quality
-/// layers. [quality] stays null only when the per-device fetch failed with a
-/// non-404 error (network/5xx) so one bad device cannot blank the whole list
-/// (degrades to the model fallback row). A quality 404 means the device is
-/// not on this farm at all ([DeviceNotCalibratableException]) — such devices
-/// never reach a row; the controller drops them from the list (ZCode #141
-/// finding O2).
+/// One row of the M1 overview list. Data comes straight from the A3 device
+/// list triple (lifecycle plan 2026-12-19 Task 7/15, spec §3.2 A3) — the
+/// overview no longer issues per-device quality requests (legacy-item A3
+/// N+1/404 redundancy retired); deep quality layers stay on the detail
+/// pages (`calibration_device_quality_controller`). The backend derives the
+/// status from the session table, so unbound devices reach the list too.
 class DeviceCalibrationRow {
-  const DeviceCalibrationRow({required this.device, this.quality});
+  const DeviceCalibrationRow({required this.device});
 
   final DeviceItem device;
-  final QualityLayers? quality;
 
-  bool get hasSession => quality?.lastSession != null;
+  /// Parsed four-state lifecycle; null when the backend did not fill the A3
+  /// triple (older backend / non-list construction) — UI hides the badge and
+  /// the row is not counted as pending.
+  DeviceCalibrationStatus? get lifecycle => device.calibrationLifecycle;
 
+  bool get isValid => lifecycle == DeviceCalibrationStatus.valid;
+
+  /// Needs (re-)calibration: never calibrated, expired, or invalidated —
+  /// spec §1.5.4 puts invalidated devices back into the "待标定" state, and
+  /// an expired session no longer carries the static error either.
+  bool get needsCalibration =>
+      lifecycle != null && lifecycle != DeviceCalibrationStatus.valid;
+
+  /// Where the current static error comes from (A3 `eStaticSource`), for the
+  /// compact source badge; unknown/absent names degrade to the model badge.
   CalibrationSource get source =>
-      quality?.source ?? CalibrationSource.modelDefault;
+      CalibrationSource.fromName(device.eStaticSource);
 
-  /// E value to render: the effective baseline, else null (caller falls back
-  /// to the model baseline card value).
-  double? get effectiveEM => quality?.currentBaselineM ?? quality?.eStaticM;
+  /// True when a completed calibration session exists (A3 `lastSessionAt`).
+  bool get hasSession => device.lastSessionAt != null;
 
   /// Last completed session end in the active presentation timezone.
-  DateTime? get lastEndedAt {
-    final dt = parseApiTime(quality?.lastSession?.endedAt);
-    return dt;
-  }
+  DateTime? get lastEndedAt => parseApiTime(device.lastSessionAt);
 }

@@ -11052,7 +11052,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calibrationSortByError => 'Sorted by error, smallest first';
+  String get calibrationSortPendingFirst => 'Pending calibration first';
 
   @override
   String calibrationDeviceLastCalibrated(String summary) {
@@ -11540,4 +11540,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calibrationGuideGoCalibrate => 'Go to calibration';
+
+  @override
+  String get calibrationQualityInvalidatedNotice =>
+      'This device\'s calibration has been invalidated (registered after a hardware swap or firmware upgrade). Past calibration no longer feeds the positioning error estimate — recalibrate as soon as possible.';
+
+  @override
+  String get calibrationQualityExpiredNotice =>
+      'This device\'s calibration has expired and no longer feeds the positioning error estimate. Recalibration is recommended.';
+
+  @override
+  String get calibrationRecalibrateHint => 'Recalibration recommended';
 }

@@ -10715,7 +10715,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get calibrationSortByError => '按误差从小到大';
+  String get calibrationSortPendingFirst => '待标定在前';
 
   @override
   String calibrationDeviceLastCalibrated(String summary) {
@@ -11179,4 +11179,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get calibrationGuideGoCalibrate => '去标定';
+
+  @override
+  String get calibrationQualityInvalidatedNotice =>
+      '该设备标定已失效（更换硬件或固件升级后登记），历史标定不再参与定位误差估算，建议尽快重新标定。';
+
+  @override
+  String get calibrationQualityExpiredNotice =>
+      '该设备标定已过有效期，历史标定不再参与定位误差估算，建议重新标定。';
+
+  @override
+  String get calibrationRecalibrateHint => '建议重新标定';
 }

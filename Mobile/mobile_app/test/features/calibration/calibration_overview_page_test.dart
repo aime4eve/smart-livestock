@@ -35,7 +35,9 @@ Widget _host(FakeCalibrationRepository calibrationRepo,
   );
 }
 
-// One device per source — badge four-state rendering + per-row figures.
+// One device per A3 lifecycle state (Task 15: the M1 list renders the
+// four-state badge from the devices-list triple, not quality rows). The
+// quality fixture below only feeds the M4 detail page the row taps into.
 final _qualityByDevice = <String, Map<String, dynamic>>{
   '1': {
     'eStaticM': 9.9,
@@ -47,21 +49,6 @@ final _qualityByDevice = <String, Map<String, dynamic>>{
       'eP90M': 9.9,
     },
     'currentBaselineM': 9.9,
-  },
-  '2': {
-    'eStaticM': 12.0,
-    'eStaticSource': 'CALIBRATION_POINT',
-    'currentBaselineM': 12.0,
-  },
-  '3': {
-    'eStaticM': 8.5,
-    'eStaticSource': 'REPORTED_ACCURACY',
-    'currentBaselineM': 8.5,
-  },
-  '4': {
-    'eStaticM': 15,
-    'eStaticSource': 'MODEL_DEFAULT',
-    'currentBaselineM': 15,
   },
 };
 
@@ -78,16 +65,41 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('renders baseline card, sorted rows and all four source badges',
-      (tester) async {
+  testWidgets('renders baseline card, A3 lifecycle badges and pending-first '
+      'order with zero per-device quality calls', (tester) async {
     final calibrationRepo = FakeCalibrationRepository(
       qualityByDevice: _qualityByDevice,
     );
     final devicesRepo = FakeDevicesRepository(devices: [
-      makeTracker('1', '00956906000fba16'),
-      makeTracker('2', '00956906000fba3f'),
-      makeTracker('3', '00956906000fb98e'),
-      makeTracker('4', '00956906000fb9c4'),
+      // Row order after the pending-first sort: invalidated (12-10) →
+      // expired (11-01) → missing (never) → valid.
+      makeTracker(
+        '4',
+        '00956906000fb9c4',
+        calibrationStatus: 'INVALIDATED',
+        lastSessionAt: '2026-12-10T09:30:00Z',
+        eStaticSource: 'MODEL_DEFAULT',
+      ),
+      makeTracker(
+        '3',
+        '00956906000fb98e',
+        calibrationStatus: 'EXPIRED',
+        lastSessionAt: '2026-11-01T10:00:00Z',
+        eStaticSource: 'MODEL_DEFAULT',
+      ),
+      makeTracker(
+        '2',
+        '00956906000fba3f',
+        calibrationStatus: 'MISSING',
+        eStaticSource: 'MODEL_DEFAULT',
+      ),
+      makeTracker(
+        '1',
+        '00956906000fba16',
+        calibrationStatus: 'VALID',
+        lastSessionAt: '2026-12-18T20:12:00Z',
+        eStaticSource: 'CALIBRATION_SESSION',
+      ),
     ]);
 
     useTallSurface(tester);
@@ -96,34 +108,43 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Baseline card: model constant 15 m (the same "15" also renders on the
-    // MODEL_DEFAULT row).
+    // Legacy-item A3 closure: the list itself issues no per-device quality
+    // requests (the deep fetch only happens after a row tap opens the M4
+    // page, which this test never does).
+    expect(calibrationRepo.loadCallCount, 0);
+
+    // Baseline card: the 15 m constant renders once — rows carry no numeric
+    // E metric any more.
     expect(find.byKey(const Key('calibration-baseline-card')), findsOneWidget);
-    expect(find.text('15'), findsNWidgets(2));
+    expect(find.text('15'), findsOneWidget);
     expect(find.text('型号基准'), findsAtLeastNWidgets(1));
 
-    // Device list header with the farm count.
+    // Device list header with the farm count + the new sort caption.
     expect(find.text('我的设备（4）'), findsOneWidget);
-    expect(find.text('按误差从小到大'), findsOneWidget);
+    expect(find.text('待标定在前'), findsOneWidget);
 
-    // Four-state badges: one per row.
-    expect(find.byKey(const Key('calibration-row-badge-1')), findsOneWidget);
-    expect(find.byKey(const Key('calibration-row-badge-2')), findsOneWidget);
-    expect(find.byKey(const Key('calibration-row-badge-3')), findsOneWidget);
+    // Four-state lifecycle badges, one per row (T14 badge component).
+    expect(find.byKey(const Key('calibration-badge-invalidated')),
+        findsOneWidget);
+    expect(find.byKey(const Key('calibration-badge-expired')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-badge-missing')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-badge-valid')), findsOneWidget);
+    expect(find.text('标定已失效'), findsOneWidget);
+    expect(find.text('标定已过期'), findsOneWidget);
+    expect(find.text('未标定'), findsOneWidget);
+    expect(find.text('标定有效'), findsOneWidget);
+
+    // Source badges (A3 eStaticSource): session badge on the valid row,
+    // model badge on the three degraded rows.
     expect(find.byKey(const Key('calibration-row-badge-4')), findsOneWidget);
     expect(find.text('会话标定'), findsOneWidget);
-    expect(find.text('标定点'), findsOneWidget);
-    expect(find.text('P6'), findsOneWidget);
-    expect(find.text('型号基准'), findsNWidgets(2)); // baseline card + row 4
+    expect(find.text('型号基准'), findsNWidgets(4)); // baseline card + 3 rows
 
-    // Sorted ascending: first visible row is the 8.5 m (P6) device.
-    expect(find.text('8.5'), findsOneWidget);
-    expect(find.text('9.9'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
-
-    // Last calibration summary renders for the session device.
-    expect(find.textContaining('上次标定'), findsOneWidget);
-    expect(find.textContaining('从未标定'), findsNWidgets(3));
+    // Subtitles: recalibration hint on the two degraded rows, plain history
+    // on the valid one, never-calibrated on the missing one.
+    expect(find.textContaining('建议重新标定'), findsNWidgets(2));
+    expect(find.textContaining('上次标定'), findsNWidgets(3));
+    expect(find.textContaining('从未标定'), findsOneWidget);
 
     // Start-session primary button + hint.
     expect(
@@ -131,13 +152,19 @@ void main() {
     expect(find.text('开始新标定会话'), findsOneWidget);
   });
 
-  testWidgets('row tap opens the device calibration detail (Task 15 flow)',
+  testWidgets('row tap opens the device calibration detail (M4 page)',
       (tester) async {
     final calibrationRepo = FakeCalibrationRepository(
       qualityByDevice: _qualityByDevice,
     );
     final devicesRepo = FakeDevicesRepository(devices: [
-      makeTracker('1', '00956906000fba16'),
+      makeTracker(
+        '1',
+        '00956906000fba16',
+        calibrationStatus: 'VALID',
+        lastSessionAt: '2026-12-18T20:12:00Z',
+        eStaticSource: 'CALIBRATION_SESSION',
+      ),
     ]);
 
     useTallSurface(tester);
@@ -149,8 +176,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    // Task 15: rows lead to the M4 tuning page; starting a session stays
-    // on the primary button below.
     expect(
         find.byKey(const Key('page-calibration-device-detail')),
         findsOneWidget);
@@ -158,14 +183,26 @@ void main() {
     expect(find.byKey(const Key('page-calibration-anchor')), findsNothing);
   });
 
-  testWidgets('start button opens the device picker sheet (Task 14 flow)',
-      (tester) async {
+  testWidgets('start button opens the picker with lifecycle badges — '
+      'invalidated devices stay selectable for recalibration', (tester) async {
     final calibrationRepo = FakeCalibrationRepository(
       qualityByDevice: _qualityByDevice,
     );
     final devicesRepo = FakeDevicesRepository(devices: [
-      makeTracker('1', '00956906000fba16'),
-      makeTracker('2', '00956906000fba3f'),
+      makeTracker(
+        '1',
+        '00956906000fba16',
+        calibrationStatus: 'VALID',
+        lastSessionAt: '2026-12-18T20:12:00Z',
+        eStaticSource: 'CALIBRATION_SESSION',
+      ),
+      makeTracker(
+        '4',
+        '00956906000fb9c4',
+        calibrationStatus: 'INVALIDATED',
+        lastSessionAt: '2026-12-10T09:30:00Z',
+        eStaticSource: 'MODEL_DEFAULT',
+      ),
     ]);
 
     useTallSurface(tester);
@@ -179,7 +216,16 @@ void main() {
     expect(find.byKey(const Key('calibration-device-sheet')), findsOneWidget);
     expect(find.text('选择要标定的设备'), findsOneWidget);
     expect(find.byKey(const Key('calibration-sheet-device-1')), findsOneWidget);
-    expect(find.byKey(const Key('calibration-sheet-device-2')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-4')), findsOneWidget);
+    // The invalidated entry carries its red badge (重标定引导 at pick time);
+    // scoped to the sheet — the list row behind it renders the same badge.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('calibration-device-sheet')),
+        matching: find.byKey(const Key('calibration-badge-invalidated')),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('empty device list renders the empty state with baseline card',

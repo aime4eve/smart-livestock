@@ -23,9 +23,9 @@ class CalibrationDeviceQualityState {
     this.busy = false,
   });
 
-  /// null when the quality API answered 404 (device not on this farm /
-  /// not installed — [DeviceNotCalibratableException]) — the section
-  /// degrades to a "not available yet" notice.
+  /// null when the quality API answered 404 "no quality row yet"
+  /// ([DeviceQualityUnavailableException]) — the section degrades to a
+  /// "not available yet" notice; it never drops the device.
   final QualityLayers? quality;
 
   /// Slider draft while the rancher drags; null = resolved value.
@@ -86,11 +86,11 @@ class CalibrationDeviceQualityController
           .read(calibrationRepositoryProvider)
           .loadDeviceQuality(deviceId);
       return CalibrationDeviceQualityState(quality: quality);
-    } on DeviceNotCalibratableException {
-      // 404: the device is not on this farm (quality scope). Kept as a
-      // null-quality state so the M4 page shows the not-available notice
-      // instead of a retry-forever error (the M1 list already drops such
-      // devices after O2; this covers farm-switch rebuilds of a stale page).
+    } on DeviceQualityUnavailableException {
+      // 404 narrowed to "no data" semantics (Task 15, spec §3.2 A7): the
+      // device is reachable — unbound calibrated devices answer 200 — but
+      // has no quality row yet. Kept as a null-quality state so the M4 page
+      // shows the not-available notice instead of a retry-forever error.
       return const CalibrationDeviceQualityState(quality: null);
     }
   }

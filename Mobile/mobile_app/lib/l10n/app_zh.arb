@@ -8919,8 +8919,8 @@
       }
     }
   },
-  "calibrationSortByError": "按误差从小到大",
-  "@calibrationSortByError": {},
+  "calibrationSortPendingFirst": "待标定在前",
+  "@calibrationSortPendingFirst": {},
   "calibrationDeviceLastCalibrated": "上次标定：{summary}",
   "@calibrationDeviceLastCalibrated": {
     "placeholders": {
@@ -9436,5 +9436,11 @@
   "calibrationGuideCalibrateFirst": "该设备暂无有效标定记录。建议先完成设备校准，再绑定到牲畜。",
   "@calibrationGuideCalibrateFirst": {},
   "calibrationGuideGoCalibrate": "去标定",
-  "@calibrationGuideGoCalibrate": {}
+  "@calibrationGuideGoCalibrate": {},
+  "calibrationQualityInvalidatedNotice": "该设备标定已失效（更换硬件或固件升级后登记），历史标定不再参与定位误差估算，建议尽快重新标定。",
+  "@calibrationQualityInvalidatedNotice": {},
+  "calibrationQualityExpiredNotice": "该设备标定已过有效期，历史标定不再参与定位误差估算，建议重新标定。",
+  "@calibrationQualityExpiredNotice": {},
+  "calibrationRecalibrateHint": "建议重新标定",
+  "@calibrationRecalibrateHint": {}
 }

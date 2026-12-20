@@ -8,6 +8,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/widgets/resource_not_found_view.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_guide_banner.dart';
 import 'package:hkt_livestock_agentic/features/devices/data/devices_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/domain/devices_repository.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/stationary_candidates_page.dart';
@@ -22,6 +23,7 @@ class DeviceDetailPage extends ConsumerStatefulWidget {
     this.loadDetailOverride,
     this.loadInstallationsOverride,
     this.loadQualityOverride,
+    this.loadDevicesOverride,
   });
 
   final String deviceId;
@@ -37,6 +39,9 @@ class DeviceDetailPage extends ConsumerStatefulWidget {
       loadInstallationsOverride;
   @visibleForTesting
   final Future<DeviceGpsQuality?> Function(String id)? loadQualityOverride;
+  @visibleForTesting
+  final Future<DevicesListData> Function({int? page, int? pageSize})?
+      loadDevicesOverride;
 
   @override
   ConsumerState<DeviceDetailPage> createState() => _DeviceDetailPageState();
@@ -48,12 +53,19 @@ class _DeviceDetailData {
     this.livestockId,
     this.livestockCode,
     this.quality,
+    this.calibrationStatus,
   });
 
   final DeviceItem device;
   final String? livestockId;
   final String? livestockCode;
   final DeviceGpsQuality? quality;
+
+  /// Parsed A3 four-state calibration status (lifecycle plan Task 15, spec
+  /// §1.5.4): drives the invalidated/expired warning banner on the quality
+  /// card. Null when the list lookup found nothing or failed — the banner
+  /// simply stays hidden.
+  final DeviceCalibrationStatus? calibrationStatus;
 }
 
 class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
@@ -109,11 +121,31 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
       // Quality is supplementary; the device detail remains usable.
     }
 
+    // A3 calibration status (lifecycle plan Task 15, spec §1.5.4): the
+    // four-state status only ships on the farm device list, so the warning
+    // banner sources it through one wide-page list lookup — the same page
+    // bound the M1 overview accepts (100; on bigger fleets the device may
+    // sit beyond page 1 and the banner degrades to hidden). Never blocks
+    // the page: any failure just leaves the banner off.
+    DeviceCalibrationStatus? calibrationStatus;
+    try {
+      final devicesPage = widget.loadDevicesOverride != null
+          ? await widget.loadDevicesOverride!(page: 1, pageSize: 100)
+          : await repository.loadDevices(page: 1, pageSize: 100);
+      final match = devicesPage.items
+          .where((item) => item.id == widget.deviceId)
+          .firstOrNull;
+      calibrationStatus = match?.calibrationLifecycle;
+    } catch (_) {
+      // Status is supplementary; the device detail remains usable.
+    }
+
     return _DeviceDetailData(
       device: device,
       livestockId: livestockId,
       livestockCode: livestockCode,
       quality: quality,
+      calibrationStatus: calibrationStatus,
     );
   }
 
@@ -225,72 +257,77 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
               _Card(
                 key: const Key('device-quality-card'),
                 title: l10n.deviceQualityTitle,
-                children: data.quality == null
-                    ? [
-                        Text(
-                          l10n.deviceQualityMissing,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
+                children: [
+                  // Lifecycle warning (Task 15, spec §1.5.4): invalidated /
+                  // expired calibrations warn on the quality card for bound
+                  // and unbound devices alike, with the existing "去标定"
+                  // jump (same route as the entry card below).
+                  ...?_calibrationWarning(context, data.calibrationStatus),
+                  if (data.quality == null) ...[
+                    Text(
+                      l10n.deviceQualityMissing,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('device-stationary-candidates'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => StationaryCandidatesPage(
+                            deviceId: widget.deviceId,
                           ),
                         ),
-                        TextButton(
-                          key: const Key('device-stationary-candidates'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => StationaryCandidatesPage(
-                                deviceId: widget.deviceId,
-                              ),
-                            ),
+                      ),
+                      child: Text(l10n.stationaryCandidatesTitle),
+                    ),
+                  ] else ...[
+                    _Row(
+                      label: l10n.deviceQualityE,
+                      value: data.quality!.eP95M == null
+                          ? '--'
+                          : l10n.deviceQualityMeters(
+                              data.quality!.eP95M!.toStringAsFixed(0)),
+                    ),
+                    if (data.quality!.eP50M != null)
+                      _Row(
+                        label: l10n.deviceQualityEP50,
+                        value: l10n.deviceQualityMeters(
+                            data.quality!.eP50M!.toStringAsFixed(0)),
+                      ),
+                    _Row(
+                      label: l10n.deviceQualityConfidence,
+                      value: _qualityConfidence(
+                          l10n, data.quality!.deviceQualityConfidence),
+                    ),
+                    _Row(
+                      label: l10n.deviceQualitySource,
+                      value: _qualitySource(l10n, data.quality!.source),
+                    ),
+                    _Row(
+                      label: l10n.deviceQualitySamples,
+                      value:
+                          '${data.quality!.restSampleCount} / ${data.quality!.sampleCount}',
+                    ),
+                    if (data.quality!.updatedAt != null)
+                      _Row(
+                        label: l10n.deviceQualityUpdated,
+                        value: _fmtReportTime(data.quality!.updatedAt),
+                      ),
+                    TextButton(
+                      key: const Key('device-stationary-candidates'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => StationaryCandidatesPage(
+                            deviceId: widget.deviceId,
                           ),
-                          child: Text(l10n.stationaryCandidatesTitle),
                         ),
-                      ]
-                    : [
-                        _Row(
-                          label: l10n.deviceQualityE,
-                          value: data.quality!.eP95M == null
-                              ? '--'
-                              : l10n.deviceQualityMeters(
-                                  data.quality!.eP95M!.toStringAsFixed(0)),
-                        ),
-                        if (data.quality!.eP50M != null)
-                          _Row(
-                            label: l10n.deviceQualityEP50,
-                            value: l10n.deviceQualityMeters(
-                                data.quality!.eP50M!.toStringAsFixed(0)),
-                          ),
-                        _Row(
-                          label: l10n.deviceQualityConfidence,
-                          value: _qualityConfidence(
-                              l10n, data.quality!.deviceQualityConfidence),
-                        ),
-                        _Row(
-                          label: l10n.deviceQualitySource,
-                          value: _qualitySource(l10n, data.quality!.source),
-                        ),
-                        _Row(
-                          label: l10n.deviceQualitySamples,
-                          value:
-                              '${data.quality!.restSampleCount} / ${data.quality!.sampleCount}',
-                        ),
-                        if (data.quality!.updatedAt != null)
-                          _Row(
-                            label: l10n.deviceQualityUpdated,
-                            value: _fmtReportTime(data.quality!.updatedAt),
-                          ),
-                        TextButton(
-                          key: const Key('device-stationary-candidates'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => StationaryCandidatesPage(
-                                deviceId: widget.deviceId,
-                              ),
-                            ),
-                          ),
-                          child: Text(l10n.stationaryCandidatesTitle),
-                        ),
-                      ],
+                      ),
+                      child: Text(l10n.stationaryCandidatesTitle),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               // Issue #141 entry 2: device-detail card straight to the M1
@@ -312,6 +349,33 @@ class _DeviceDetailPageState extends ConsumerState<DeviceDetailPage> {
         },
       ),
     );
+  }
+
+  /// Warning banner for the two degraded lifecycle states (Task 15, spec
+  /// §1.5.4 — the "质量页警示" the spec reserves for the front end): null
+  /// for VALID/MISSING/unknown, so only genuinely degraded calibrations
+  /// raise the strip. The message text carries the state distinction
+  /// (invalidated vs expired); the "去标定" action reuses the T14 guide
+  /// banner and the existing `AppRoute.calibration` route.
+  List<Widget>? _calibrationWarning(
+      BuildContext context, DeviceCalibrationStatus? status) {
+    if (status != DeviceCalibrationStatus.invalidated &&
+        status != DeviceCalibrationStatus.expired) {
+      return null;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final message = status == DeviceCalibrationStatus.invalidated
+        ? l10n.calibrationQualityInvalidatedNotice
+        : l10n.calibrationQualityExpiredNotice;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: CalibrationGuideBanner(
+          message: message,
+          onGoCalibrate: () => context.push(AppRoute.calibration.path),
+        ),
+      ),
+    ];
   }
 
   String _qualityConfidence(AppLocalizations l10n, String? confidence) {

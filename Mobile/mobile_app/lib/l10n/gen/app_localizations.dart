@@ -19550,11 +19550,11 @@ abstract class AppLocalizations {
   /// **'我的设备（{count}）'**
   String calibrationMyDevicesTitle(int count);
 
-  /// No description provided for @calibrationSortByError.
+  /// No description provided for @calibrationSortPendingFirst.
   ///
   /// In zh, this message translates to:
-  /// **'按误差从小到大'**
-  String get calibrationSortByError;
+  /// **'待标定在前'**
+  String get calibrationSortPendingFirst;
 
   /// No description provided for @calibrationDeviceLastCalibrated.
   ///
@@ -20347,6 +20347,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'去标定'**
   String get calibrationGuideGoCalibrate;
+
+  /// No description provided for @calibrationQualityInvalidatedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备标定已失效（更换硬件或固件升级后登记），历史标定不再参与定位误差估算，建议尽快重新标定。'**
+  String get calibrationQualityInvalidatedNotice;
+
+  /// No description provided for @calibrationQualityExpiredNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'该设备标定已过有效期，历史标定不再参与定位误差估算，建议重新标定。'**
+  String get calibrationQualityExpiredNotice;
+
+  /// No description provided for @calibrationRecalibrateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议重新标定'**
+  String get calibrationRecalibrateHint;
 }
 
 class _AppLocalizationsDelegate

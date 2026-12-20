@@ -11,42 +11,36 @@ import 'package:hkt_livestock_agentic/features/devices/presentation/devices_cont
 
 import 'fake_calibration_repositories.dart';
 
-// Fixtures: one device per e_static_source so every derived figure below is
-// exercised (sort, pending count, model baseline).
-final _sessionDevice = makeTracker('1', '00956906000fba16');
-final _pointDevice = makeTracker('2', '00956906000fba3f');
-final _reportedDevice = makeTracker('3', '00956906000fb98e');
-final _modelDevice = makeTracker('4', '00956906000fb9c4');
-
-Map<String, Map<String, dynamic>> _qualityByDevice() => {
-      '1': {
-        'eStaticM': 9.9,
-        'eStaticSource': 'CALIBRATION_SESSION',
-        'eP95M': 21.4,
-        'lastSession': {
-          'startedAt': '2026-12-18T16:32:00Z',
-          'endedAt': '2026-12-18T20:12:00Z',
-          'frameCount': 28,
-          'eP90M': 9.9,
-        },
-        'currentBaselineM': 9.9,
-      },
-      '2': {
-        'eStaticM': 12.0,
-        'eStaticSource': 'CALIBRATION_POINT',
-        'currentBaselineM': 12.0,
-      },
-      '3': {
-        'eStaticM': 8.5,
-        'eStaticSource': 'REPORTED_ACCURACY',
-        'currentBaselineM': 8.5,
-      },
-      '4': {
-        'eStaticM': 15,
-        'eStaticSource': 'MODEL_DEFAULT',
-        'currentBaselineM': 15,
-      },
-    };
+// Fixtures: one device per A3 lifecycle state (lifecycle plan Task 15 — the
+// M1 list consumes the devices-list calibrationStatus triple, not the
+// per-device quality API), plus one legacy row without the triple.
+final _validDevice = makeTracker(
+  '1',
+  '00956906000fba16',
+  calibrationStatus: 'VALID',
+  lastSessionAt: '2026-12-18T20:12:00Z',
+  eStaticSource: 'CALIBRATION_SESSION',
+);
+final _missingDevice = makeTracker(
+  '2',
+  '00956906000fba3f',
+  calibrationStatus: 'MISSING',
+  eStaticSource: 'MODEL_DEFAULT',
+);
+final _expiredDevice = makeTracker(
+  '3',
+  '00956906000fb98e',
+  calibrationStatus: 'EXPIRED',
+  lastSessionAt: '2026-11-01T10:00:00Z',
+  eStaticSource: 'MODEL_DEFAULT',
+);
+final _invalidatedDevice = makeTracker(
+  '4',
+  '00956906000fb9c4',
+  calibrationStatus: 'INVALIDATED',
+  lastSessionAt: '2026-12-10T09:30:00Z',
+  eStaticSource: 'MODEL_DEFAULT',
+);
 
 void main() {
   late FakeCalibrationRepository calibrationRepo;
@@ -54,14 +48,12 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
-    calibrationRepo = FakeCalibrationRepository(
-      qualityByDevice: _qualityByDevice(),
-    );
+    calibrationRepo = FakeCalibrationRepository();
     devicesRepo = FakeDevicesRepository(devices: [
-      _sessionDevice,
-      _pointDevice,
-      _reportedDevice,
-      _modelDevice,
+      _validDevice,
+      _missingDevice,
+      _expiredDevice,
+      _invalidatedDevice,
     ]);
   });
 
@@ -81,44 +73,103 @@ void main() {
     );
   }
 
-  test('build moves loading → data with sorted rows and derived figures',
+  test('build reads the A3 triple only — zero per-device quality calls',
       () async {
     final container = setupContainer();
     addTearDown(container.dispose);
     final sub =
         container.listen(calibrationOverviewControllerProvider, (_, __) {});
 
+    final state =
+        await container.read(calibrationOverviewControllerProvider.future);
+
+    // Legacy-item A3 closure (plan Task 15): the list no longer issues the
+    // per-device quality requests — the fake's call counter must stay at 0.
+    expect(calibrationRepo.loadCallCount, 0);
+
+    // Pending-first order: MISSING/EXPIRED/INVALIDATED on top (most recent
+    // session first: 12-10 > 11-01 > never), the VALID device last.
+    expect(state.rows.map((r) => r.device.id).toList(), ['4', '3', '2', '1']);
+
+    // Pending = MISSING + EXPIRED + INVALIDATED (spec §1.5.4 puts an
+    // invalidated device back into the pending state).
+    expect(state.pendingCount, 3);
     expect(
-        container.read(calibrationOverviewControllerProvider).isLoading,
+        state.rows.firstWhere((r) => r.device.id == '1').needsCalibration,
+        isFalse);
+    expect(
+        state.rows.firstWhere((r) => r.device.id == '4').needsCalibration,
         isTrue);
+
+    // Source badge comes from the A3 eStaticSource name.
+    expect(
+        state.rows.firstWhere((r) => r.device.id == '1').source,
+        CalibrationSource.calibrationSession);
+    expect(
+        state.rows.firstWhere((r) => r.device.id == '2').source,
+        CalibrationSource.modelDefault);
+
+    // Baseline card falls back to the 15 m spec constant (A3 carries no
+    // numeric E value).
+    expect(state.modelBaselineM, kCalibrationModelBaselineM);
+    sub.close();
+  });
+
+  test('unbound devices stay in the list and can be pending (A3 coverage)',
+      () async {
+    // Devices without a binding (empty boundLivestockCode — the devices
+    // list enumerates the whole tenant) previously dropped via the quality
+    // 404 filter; now every tracker reaches a row.
+    devicesRepo.devices = [_missingDevice];
+    final container = setupContainer();
+    addTearDown(container.dispose);
+    final sub =
+        container.listen(calibrationOverviewControllerProvider, (_, __) {});
 
     final state =
         await container.read(calibrationOverviewControllerProvider.future);
 
-    // Sorted by effective E ascending: 8.5 < 9.9 < 12 < 15.
-    expect(state.rows.map((r) => r.device.id).toList(), ['3', '1', '2', '4']);
-    expect(
-        state.rows.map((r) => r.effectiveEM).toList(),
-        [8.5, 9.9, 12.0, 15.0]);
-    // Only the MODEL_DEFAULT device never had a session.
+    expect(state.rows, hasLength(1));
+    expect(state.rows.single.device.id, '2');
+    expect(state.rows.single.device.boundLivestockCode, isEmpty);
+    expect(state.rows.single.needsCalibration, isTrue);
     expect(state.pendingCount, 1);
-    expect(state.modelBaselineM, 15.0);
-    expect(
-        state.rows.firstWhere((r) => r.device.id == '1').hasSession, isTrue);
-    expect(
-        state.rows.firstWhere((r) => r.device.id == '4').hasSession, isFalse);
+    sub.close();
+  });
+
+  test('rows without a parseable A3 status neither badge nor inflate pending',
+      () async {
+    devicesRepo.devices = [
+      _validDevice,
+      makeTracker('9', '00956906000fb9a1'),
+    ];
+    final container = setupContainer();
+    addTearDown(container.dispose);
+    final sub =
+        container.listen(calibrationOverviewControllerProvider, (_, __) {});
+
+    final state =
+        await container.read(calibrationOverviewControllerProvider.future);
+
+    final legacy = state.rows.firstWhere((r) => r.device.id == '9');
+    expect(legacy.lifecycle, isNull);
+    expect(legacy.needsCalibration, isFalse);
+    // Unknown eStaticSource degrades to the model badge.
+    expect(legacy.source, CalibrationSource.modelDefault);
+    expect(state.pendingCount, 0);
     sub.close();
   });
 
   test('non-GPS devices are excluded from the calibration list', () async {
     devicesRepo.devices = [
-      _sessionDevice,
+      _validDevice,
       const DeviceItem(
-        id: '9',
-        name: 'CAP-9',
+        id: '8',
+        name: 'CAP-8',
         type: DeviceType.rumenCapsule,
         status: DeviceStatus.online,
         boundLivestockCode: '',
+        calibrationStatus: 'MISSING',
       ),
     ];
     final container = setupContainer();
@@ -131,55 +182,6 @@ void main() {
 
     expect(state.rows, hasLength(1));
     expect(state.rows.single.device.id, '1');
-    sub.close();
-  });
-
-  test('quality failure degrades the row instead of failing the overview',
-      () async {
-    calibrationRepo.failFor.add('1');
-    final container = setupContainer();
-    addTearDown(container.dispose);
-    final sub =
-        container.listen(calibrationOverviewControllerProvider, (_, __) {});
-
-    final state =
-        await container.read(calibrationOverviewControllerProvider.future);
-
-    expect(state.rows, hasLength(4));
-    final degraded =
-        state.rows.firstWhere((r) => r.device.id == '1');
-    expect(degraded.quality, isNull);
-    expect(degraded.source, CalibrationSource.modelDefault);
-    expect(degraded.effectiveEM, isNull);
-    // With quality data missing the row falls back to model semantics, so
-    // it joins the pending count alongside the real MODEL_DEFAULT device.
-    expect(state.pendingCount, 2);
-    sub.close();
-  });
-
-  test('quality 404 drops the device row entirely (not calibratable)', () async {
-    // Device '5' comes from the devices API but sits outside the quality
-    // scope (loadDeviceQuality throws DeviceNotCalibratableException in the
-    // fake for a missing fixture) — the M1 list must not show it (ZCode O2).
-    devicesRepo.devices = [
-      _sessionDevice,
-      makeTracker('5', '00956906000fb9a1'),
-    ];
-    final container = setupContainer();
-    addTearDown(container.dispose);
-    final sub =
-        container.listen(calibrationOverviewControllerProvider, (_, __) {});
-
-    final state =
-        await container.read(calibrationOverviewControllerProvider.future);
-
-    // The 404 device never reaches a row; only the calibratable one stays.
-    expect(state.rows, hasLength(1));
-    expect(state.rows.single.device.id, '1');
-    expect(state.rows.single.quality, isNotNull);
-    // Pending badge counts calibratable devices only — the dropped device
-    // must not inflate it.
-    expect(state.pendingCount, 0);
     sub.close();
   });
 
@@ -202,15 +204,16 @@ void main() {
     sub.close();
   });
 
-  test('farm switch rebuilds the controller and reloads', () async {
+  test('farm switch rebuilds the controller and reloads the list', () async {
     final container = setupContainer();
     addTearDown(container.dispose);
     final sub =
         container.listen(calibrationOverviewControllerProvider, (_, __) {});
 
     await container.read(calibrationOverviewControllerProvider.future);
-    final callsBefore = devicesRepo.loadCallCount;
-    expect(callsBefore, 1);
+    expect(devicesRepo.loadCallCount, 1);
+    // No quality fan-out on either farm.
+    expect(calibrationRepo.loadCallCount, 0);
 
     container
         .read(sessionControllerProvider.notifier)
@@ -218,7 +221,7 @@ void main() {
     await container.read(calibrationOverviewControllerProvider.future);
 
     expect(devicesRepo.loadCallCount, greaterThanOrEqualTo(2));
-    expect(calibrationRepo.loadCallCount, greaterThanOrEqualTo(8));
+    expect(calibrationRepo.loadCallCount, 0);
     sub.close();
   });
 }
