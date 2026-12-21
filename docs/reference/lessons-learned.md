@@ -482,6 +482,37 @@
 
 ---
 
+## 29. 共享 testbed 库跨 run 持久：新集成测试踩种子数据，隔壁测试类被连带炸（2026-12-19）
+
+**现象**：remote-integration-test 新增的集成测试类首跑即挂，且同批 T2/T3 既有类随机连坐失败；单跑各绿、全量必炸。**误判**：先是怀疑自己的夹具逻辑，改了三轮。**根因**：123 testbed 的 Testcontainers 库**跨 run 持久**（DeviceLicenseJpaTest 源码注释自证依赖此行为）——新类给共享设备写行后，既有的"全量断言"类（history 列表）与"NULL-only 前置"类读到脏数据。**解决**：新集成测试一律**原生 INSERT 自建设备**（显式高位 id 910000000+，绕开自增与共享域），不触碰种子设备。**判据**：新类全量跑两轮，既有类零波动。
+
+## 30. JPA 一级缓存驻留旧快照：@Modifying JPQL 绕过持久化上下文，同事务回读拿到更新前的值（2026-12-19）
+
+**现象**：threshold-override PUT 200 但响应体回显 `thresholdOverrideM:null`；mock 单测全绿（Mockito 无持久化上下文语义，永远抓不到）。**误判**：先查 Controller 是否漏了回读。**根因**：put 事务内 findById（实体进一级缓存）→ @Modifying 批量 UPDATE（绕过上下文直写库）→ status() 再 findById 命中缓存旧快照。**解决**：`@Modifying(flushAutomatically = true, clearAutomatically = true)` 强制清上下文，同事务回读必查库；并补真库集成测试复刻"findById→批量 update→findById"序列。**判据**：真库集成测试断言 PUT 响应含新值（mock 抓不到此类缺陷，凡 @Modifying+回读组合必须真库验证）。
+
+## 31. 多构造器无 @Autowired：Spring 无法选注入构造器，整个应用上下文起不来（2026-12-19 !115 事故）
+
+**现象**：为覆盖修复加了第二个构造器后 test 环境崩溃循环（`NoSuchMethodException <init>()`），本地全量单测却绿。**误判**：以为是代码逻辑错。**根因**：单构造器时 Spring 隐式选它注入；多构造器且无标注时 Spring 回退找无参构造——不存在即炸；本地 `-PexcludeIntegrationTests` 恰好排除了所有上下文类测试。**解决**：注入构造器显式标 `@Autowired`，测试便利重载保留。**判据**：凡构造器变更必须过全上下文启动验证（远程 --target 跑任意 @SpringBootTest/@DataJpaTest 类），"装配变更"列入 plan 硬条款。
+
+## 32. CREATE OR REPLACE VIEW 遇 t.* 加列：位置改名拒绝，只能尾部追加（2026-12-19 canonical 视图事故）
+
+**现象**：迁移 V20261219100000 在全新库失败 `cannot change name of view column "sec" to "hdop"`，存量库（视图已冻结旧列序）反而通过。**误判**：先怀疑 CHECK/权限。**根因**：视图定义 `SELECT t.*` 在 ADD COLUMN 后展开时新列插在表尾、但视图冻结列序尾是派生列 sec/prio——位置错位即改名，PG 只允许 REPLACE VIEW 尾部追加列。**解决**：视图显式列出全部列，新列追加在 prio 之后；迁移头注释写明。**判据**：涉视图的迁移必须在全新库跑通（#20 判据的视图特化）——存量库通过不算数。
+
+## 33. git add 路径圈定两连漏：java/ 与 resources/ 分家，messages 双语文件留在工作树（2026-12-19 T3/T4）
+
+**现象**：T3 提交后 ZCode 报告仍见未落的错误码键；T4 提交后发现 messages 双语文件未进。**误判**：以为子代理没写。**根因**：主智能体评审提交时 `git add src/main/java/ src/test/` 圈定——`src/main/resources/`（messages/yml）在圈外静默遗留。**解决**：提交后立即 `git status --porcelain | grep -v '^??'` 断言工作树无遗留 M 文件（与 P-j 的"锚点 assert + grep 双验"同律：**声明完成的动作必须有机械验证**）。**判据**：每次 commit 后跑该断言，非空即回查。
+
+## 34. 文字回填声明失实：replace 未命中锚点静默无操作，评审复审抓个正着（2026-12-19/20 P-j 事故）
+
+**现象**：声称"P-j 已回填"，复审全文搜标志性字符串零命中——replace 的锚点与实际文本不匹配，Python replace 静默无操作，提交照常发生。**误判**：自查时只 grep 了另一个确实命中的项（P-d），以偏概全。**根因**：无断言的文本替换 + 未逐项验证即声称完成。**解决**：文字回填三律——①replace 前先 grep 确认锚点在当前文本（不凭记忆写锚点）②每项改完立即 grep 标志串命中 ③输出逐项核对表（N 项 × 落点 × grep 结果），任何一项未落如实报告。**判据**：复审终验通过 + commit message 里如实记录事故（不掩饰）。
+
+| #29 | testbed, 持久库, 跨 run, 种子污染, 连坐, 自建设备, 高位 id, 集成测试 |
+| #30 | jpa, 一级缓存, @Modifying, 绕过, 持久化上下文, 回读旧值, flushAutomatically, 真库 |
+| #31 | 多构造器, @Autowired, 上下文启动, NoSuchMethod, 崩溃循环, excludeIntegrationTests |
+| #32 | 视图, CREATE OR REPLACE, t.*, 列序, 尾部追加, 全新库, position rename |
+| #33 | git add, 圈定, resources, messages, 遗留, 断言, 机械验证 |
+| #34 | 回填, 声明失实, replace 静默, 锚点, assert, grep 双验, 核对表 |
+
 ## 关键词索引（遇症状按关键词快速定位）
 
 | 编号 | 关键词 |
