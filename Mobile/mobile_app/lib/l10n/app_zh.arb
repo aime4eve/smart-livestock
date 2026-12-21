@@ -9342,6 +9342,10 @@
   "@calibrationAnchorConfirmBtn": {},
   "calibrationPickDeviceTitle": "选择要标定的设备",
   "@calibrationPickDeviceTitle": {},
+  "calibrationPickDeviceSearchHint": "搜索设备名称或 EUI 后 6 位",
+  "@calibrationPickDeviceSearchHint": {},
+  "calibrationPickDeviceNoMatch": "未找到匹配的设备",
+  "@calibrationPickDeviceNoMatch": {},
   "calibrationSessionElapsedOnly": "进行 {elapsed}",
   "@calibrationSessionElapsedOnly": {
     "placeholders": {

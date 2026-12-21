@@ -180,75 +180,13 @@ class CalibrationOverviewPage extends ConsumerWidget {
   /// Rows come straight from the controller (no need to thread selection
   /// state through the page).
   Future<void> _showDevicePicker(BuildContext context) async {
-    final l10n = AppLocalizations.of(context)!;
     final container = ProviderScope.containerOf(context, listen: false);
     final state = container.read(calibrationOverviewControllerProvider);
     final devices = state.value?.rows ?? const <DeviceCalibrationRow>[];
 
     final selected = await showModalBottomSheet<DeviceItem>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          key: const Key('calibration-device-sheet'),
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              child: Text(
-                l10n.calibrationPickDeviceTitle,
-                style: CalibrationTypography.body
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            if (devices.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Center(
-                  child: Text(l10n.calibrationEmptyDevices,
-                      style: CalibrationTypography.caption),
-                ),
-              )
-            else
-              for (final row in devices)
-                ListTile(
-                  key: Key('calibration-sheet-device-${row.device.id}'),
-                  leading: const Icon(Icons.gps_fixed,
-                      color: AppColors.calibrationPrimary),
-                  title: Text(row.device.name),
-                  subtitle: Text(
-                    row.device.devEui == null
-                        ? ''
-                        : row.device.devEui!.substring(
-                            row.device.devEui!.length >= 6
-                                ? row.device.devEui!.length - 6
-                                : 0,
-                          ),
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontFeatures: [FontFeature.tabularFigures()]),
-                  ),
-                  // Task 15: the lifecycle badge rides along so a rancher
-                  // picking an invalidated/expired device sees why the
-                  // recalibration is needed before entering the anchor flow.
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (row.device.calibrationStatus != null)
-                        CalibrationStatusBadge(
-                            status: row.device.calibrationStatus!),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                  onTap: () => Navigator.pop(ctx, row.device),
-                ),
-          ],
-        ),
-      ),
+      builder: (ctx) => _CalibrationDevicePickerSheet(devices: devices),
     );
     if (selected == null || !context.mounted) return;
     await _openAnchorFlow(context, selected);
@@ -271,6 +209,166 @@ class CalibrationOverviewPage extends ConsumerWidget {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CalibrationDeviceDetailPage(device: device),
+      ),
+    );
+  }
+}
+
+/// Device picker bottom sheet with a search box (#27): on herds with hundreds
+/// of trackers a scroll-only list is unusable, so the sheet filters rows by
+/// EUI tail (device identification discipline: last 6 chars) or name
+/// substring. Extracted as a StatefulWidget so the search controller lives
+/// and dies with the sheet route. Search box mirrors the livestock picker in
+/// tb_device_wizard_sheet.dart.
+class _CalibrationDevicePickerSheet extends StatefulWidget {
+  const _CalibrationDevicePickerSheet({required this.devices});
+
+  final List<DeviceCalibrationRow> devices;
+
+  @override
+  State<_CalibrationDevicePickerSheet> createState() =>
+      _CalibrationDevicePickerSheetState();
+}
+
+class _CalibrationDevicePickerSheetState
+    extends State<_CalibrationDevicePickerSheet> {
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() => setState(() {});
+
+  /// Case-insensitive match on a name substring or an EUI tail: `endsWith`
+  /// covers both the partial typing of the last-6 identifier and a pasted
+  /// full EUI (a full EUI ends with itself).
+  List<DeviceCalibrationRow> get _filteredRows {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return widget.devices;
+    return widget.devices.where((row) {
+      final eui = row.device.devEui?.toLowerCase();
+      if (eui != null && eui.endsWith(query)) return true;
+      return row.device.name.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final rows = _filteredRows;
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
+            child: Text(
+              l10n.calibrationPickDeviceTitle,
+              style: CalibrationTypography.body
+                  .copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
+            child: TextField(
+              key: const Key('calibration-device-search'),
+              controller: _searchController,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: l10n.calibrationPickDeviceSearchHint,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        key: const Key('calibration-device-search-clear'),
+                        icon: const Icon(Icons.clear),
+                        onPressed: _searchController.clear,
+                      ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              key: const Key('calibration-device-sheet'),
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              children: [
+                if (widget.devices.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Center(
+                      child: Text(l10n.calibrationEmptyDevices,
+                          style: CalibrationTypography.caption),
+                    ),
+                  )
+                else if (rows.isEmpty)
+                  Padding(
+                    key: const Key('calibration-device-search-empty'),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Center(
+                      child: Text(l10n.calibrationPickDeviceNoMatch,
+                          style: CalibrationTypography.caption),
+                    ),
+                  )
+                else
+                  for (final row in rows)
+                    ListTile(
+                      key: Key('calibration-sheet-device-${row.device.id}'),
+                      leading: const Icon(Icons.gps_fixed,
+                          color: AppColors.calibrationPrimary),
+                      title: Text(row.device.name),
+                      subtitle: Text(
+                        row.device.devEui == null
+                            ? ''
+                            : row.device.devEui!.substring(
+                                row.device.devEui!.length >= 6
+                                    ? row.device.devEui!.length - 6
+                                    : 0,
+                              ),
+                        style: const TextStyle(
+                            fontSize: 11,
+                            fontFeatures: [FontFeature.tabularFigures()]),
+                      ),
+                      // Task 15: the lifecycle badge rides along so a rancher
+                      // picking an invalidated/expired device sees why the
+                      // recalibration is needed before entering the anchor flow.
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (row.device.calibrationStatus != null)
+                            CalibrationStatusBadge(
+                                status: row.device.calibrationStatus!),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                      onTap: () => Navigator.pop(context, row.device),
+                    ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

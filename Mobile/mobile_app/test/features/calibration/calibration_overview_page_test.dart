@@ -228,6 +228,72 @@ void main() {
     );
   });
 
+  testWidgets('#27 picker search: EUI tail filter hits, clear restores all',
+      (tester) async {
+    final calibrationRepo = FakeCalibrationRepository(
+      qualityByDevice: _qualityByDevice,
+    );
+    final devicesRepo = FakeDevicesRepository(devices: [
+      makeTracker(
+        '1',
+        '00956906000fba16',
+        calibrationStatus: 'VALID',
+        lastSessionAt: '2026-12-18T20:12:00Z',
+        eStaticSource: 'CALIBRATION_SESSION',
+      ),
+      makeTracker(
+        '4',
+        '00956906000fb9c4',
+        calibrationStatus: 'INVALIDATED',
+        lastSessionAt: '2026-12-10T09:30:00Z',
+        eStaticSource: 'MODEL_DEFAULT',
+      ),
+    ]);
+
+    useTallSurface(tester);
+    await tester.pumpWidget(_host(calibrationRepo, devicesRepo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('calibration-start-session-btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Full list before filtering.
+    expect(find.byKey(const Key('calibration-sheet-device-1')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-4')), findsOneWidget);
+
+    // EUI-discipline input: last 6 chars of the target device only.
+    await tester.enterText(
+        find.byKey(const Key('calibration-device-search')), '0fb9c4');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calibration-sheet-device-4')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-1')), findsNothing);
+
+    // Name substring also matches.
+    await tester.enterText(
+        find.byKey(const Key('calibration-device-search')), 'DEV-1');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calibration-sheet-device-1')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-4')), findsNothing);
+
+    // No match → dedicated empty hint, no rows.
+    await tester.enterText(
+        find.byKey(const Key('calibration-device-search')), 'zzzz');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calibration-device-search-empty')),
+        findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-1')), findsNothing);
+
+    // Clear restores the unfiltered list.
+    await tester.tap(
+        find.byKey(const Key('calibration-device-search-clear')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calibration-sheet-device-1')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-device-4')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-device-search-empty')),
+        findsNothing);
+  });
+
   testWidgets('empty device list renders the empty state with baseline card',
       (tester) async {
     final calibrationRepo = FakeCalibrationRepository();
