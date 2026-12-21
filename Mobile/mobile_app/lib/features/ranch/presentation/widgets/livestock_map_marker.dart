@@ -16,7 +16,11 @@ Color livestockHealthColor(String healthStatus, String primaryAlert) {
     // falling through to the danger default (NIX-381).
     'CALVING_WARNING' => AppColors.warning,
     'EPIDEMIC' => AppColors.info,
-    _ => AppColors.danger,
+    // WATCH without a clinical primary alert: device/fence alerts no longer
+    // enter the health channel upstream, so a bare WATCH (metric-level watch
+    // or a leaked non-clinical type) shows the warning tone instead of the
+    // danger default.
+    _ => healthStatus == 'WATCH' ? AppColors.warning : AppColors.danger,
   };
 }
 

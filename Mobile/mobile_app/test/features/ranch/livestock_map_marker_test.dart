@@ -55,6 +55,33 @@ void main() {
     test('return home does not turn a normal marker red', () {
       expect(livestockHealthColor('NORMAL', 'RETURN_HOME'), AppColors.success);
     });
+
+    test('normal wins over unknown alert type', () {
+      // Device/fence alerts left the health channel upstream; a NORMAL
+      // status must stay green no matter what raw type leaks in.
+      expect(
+        livestockHealthColor('NORMAL', 'SOMETHING_ELSE'),
+        AppColors.success,
+      );
+    });
+
+    test('WATCH without a clinical alert returns warning orange', () {
+      // Bare WATCH (metric-level watch or empty alert list) must not fall
+      // through to the danger default.
+      expect(livestockHealthColor('WATCH', ''), AppColors.warning);
+    });
+
+    test('WATCH with device-only alert type returns warning orange', () {
+      // Regression guard: device alerts must never render the marker red.
+      expect(
+        livestockHealthColor('WATCH', 'DEVICE_OFFLINE'),
+        AppColors.warning,
+      );
+      expect(
+        livestockHealthColor('WATCH', 'LINK_QUALITY'),
+        AppColors.warning,
+      );
+    });
   });
 
   group('LivestockMapMarker widget', () {

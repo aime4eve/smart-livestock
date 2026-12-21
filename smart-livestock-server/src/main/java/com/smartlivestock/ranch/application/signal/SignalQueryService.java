@@ -17,6 +17,7 @@ import com.smartlivestock.ranch.application.signal.SignalDtos.PositionSignal;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.MapCursor;
 import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
@@ -51,6 +52,20 @@ public class SignalQueryService {
 
     private static final int MAX_LIVESTOCK_IDS = 200;
     private static final int MAX_MAP_LIVESTOCK = 1_000;
+
+    // Clinical alert types allowed into the health channel. Mirrors the
+    // healthTicketLivestockIds whitelist in RanchOverviewApplicationService so
+    // the live frame and the overview agree: device (DEVICE_*), fence
+    // (FENCE_*/ZONE_*), link and presence (RETURN_HOME) alerts have their own
+    // signal channels and must not tint the animal's health status.
+    private static final Set<AlertType> HEALTH_CHANNEL_TYPES = Set.of(
+            AlertType.TEMPERATURE_ABNORMAL,
+            AlertType.DIGESTIVE_ABNORMAL,
+            AlertType.ESTRUS,
+            AlertType.EPIDEMIC,
+            AlertType.AI_ANOMALY,
+            AlertType.CALVING_WARNING
+    );
 
     private final SignalRevisionService revisionService;
     private final LivestockRepository livestockRepository;
@@ -282,10 +297,13 @@ public class SignalQueryService {
                 .map(alert -> alert.getType().name())
                 .distinct()
                 .toList();
-        // RETURN_HOME is a presence signal, not a clinical health condition.
+        // Health channel whitelist (clinical alerts only). RETURN_HOME is a
+        // presence signal; DEVICE_*/FENCE_*/LINK_QUALITY alerts feed the
+        // device/fence channels instead and must not flip healthStatus to
+        // WATCH — otherwise an offline device would render a healthy animal
+        // red on the map.
         List<Alert> healthAlerts = activeAlerts.stream()
-                .filter(alert -> alert.getType()
-                        != com.smartlivestock.ranch.domain.model.AlertType.RETURN_HOME)
+                .filter(alert -> HEALTH_CHANNEL_TYPES.contains(alert.getType()))
                 .toList();
         List<String> healthAlertTypes = healthAlerts.stream()
                 .map(alert -> alert.getType().name())
