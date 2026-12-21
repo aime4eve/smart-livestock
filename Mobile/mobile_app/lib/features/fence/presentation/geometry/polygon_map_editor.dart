@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -73,15 +74,15 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
   int? _selectedIndex;
   bool _fitted = false;
 
-  /// GitLab #134 symptom 2: index of the vertex whose hit window currently
-  /// holds the pressed pointer, null when no vertex drag is in flight.
-  /// While non-null the map interaction flags drop to none so the map's
-  /// recognisers cannot out-race the vertex pan (see _onVertexPressDown).
+  /// GitLab #134 symptom 2 (v2 rework): index of the vertex currently being
+  /// dragged, null when no drag is in flight. Claimed by the per-marker
+  /// _VertexDragGestureRecognizer at pointer-down. While non-null the map
+  /// interaction flags drop to none and the map sits behind an IgnorePointer
+  /// — both are secondary guards now (the recogniser's arena claim already
+  /// rejects every map recogniser for the dragging pointer before the first
+  /// move event); they suppress gestures started by a SECOND finger during
+  /// the drag.
   int? _draggingVertexIndex;
-
-  /// Half of the 44x44 marker box: the vertex hit window radius in screen
-  /// px used by _vertexIndexAt.
-  static const double _vertexHitRadius = 22;
 
   bool get _shouldTransform =>
       _tileProvider?.shouldTransformAt(_center) ?? false;
@@ -299,48 +300,17 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
     _emit();
   }
 
-  /// GitLab #134 symptom 2: on touch devices flutter_map's
-  /// MapInteractiveViewer puts its ScaleGestureRecognizer into a
-  /// GestureArenaTeam as captain, and its axis drag recognisers declare at
-  /// kTouchSlop (18 px) while the vertex pan only declares at kPanSlop
-  /// (36 px) — so on touch the map wins the arena and swallows the drag
-  /// (mouse wins because its slop is ~1 px and the vertex pan declares
-  /// first). Raw pointer events bypass the arena entirely, so the per-marker
-  /// Listener claims the press here: when it lands inside a vertex hit
-  /// window we drop the map interaction flags to none via setState — the
-  /// rebuild makes flutter_map dispose its drag recognisers, which leave the
-  /// pointer's arena, and the vertex pan wins uncontested. Flags are
-  /// restored in _endVertexDrag (onPanEnd/onPanCancel/onPointerUp/
-  /// onPointerCancel). Worst case (the frame lands after the slop threshold)
-  /// degrades to the previous behaviour: that one drag becomes a map pan.
-  void _onVertexPressDown(PointerDownEvent event) {
+  /// GitLab #134 symptom 2 (v2 rework): claims a vertex drag from the
+  /// per-marker _VertexDragGestureRecognizer at pointer-down time. The flag
+  /// flip below is not load-bearing any more — the recogniser already
+  /// resolved its arena entry as accepted inside the down dispatch, so the
+  /// map's scale/drag recognisers are rejected for that pointer before any
+  /// move event exists (see _VertexDragGestureRecognizer). The flags drop
+  /// remains as a guard against gestures started by a second finger while
+  /// the drag is live.
+  void _startVertexDrag(int index) {
     if (_draggingVertexIndex != null) return;
-    final index = _vertexIndexAt(event.position);
-    if (index == null) return;
     setState(() => _draggingVertexIndex = index);
-  }
-
-  /// Nearest editable vertex within its 44x44 hit window of the given
-  /// global position, or null. Marker screen positions come from the live
-  /// map camera, so they stay correct while zoomed/panned/fitted.
-  int? _vertexIndexAt(Offset globalPosition) {
-    final context = _mapKey.currentContext;
-    if (context == null) return null;
-    final box = context.findRenderObject();
-    if (box is! RenderBox) return null;
-    final camera = _mapController.camera;
-    final mapOrigin = box.localToGlobal(Offset.zero);
-    int? nearest;
-    var nearestDistance = _vertexHitRadius;
-    for (var i = 0; i < _screenPoints.length; i++) {
-      final screen = mapOrigin + camera.latLngToScreenOffset(_screenPoints[i]);
-      final distance = (globalPosition - screen).distance;
-      if (distance <= nearestDistance) {
-        nearestDistance = distance;
-        nearest = i;
-      }
-    }
-    return nearest;
   }
 
   /// Ends a claimed vertex drag and restores the map interaction flags.
@@ -366,110 +336,141 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                   child: Listener(
                     key: _mapKey,
                     behavior: HitTestBehavior.translucent,
-                    child: FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: _screenPoints.isEmpty
-                            ? _center
-                            : _screenPoints.first,
-                        initialZoom: 15,
-                        onTap: widget.allowMapTap
-                            ? (_, point) {
-                                if (_screenPoints.length >=
-                                    widget.maxVertices) {
-                                  SiteToast.show(
-                                    context,
-                                    AppLocalizations.of(
+                    child: IgnorePointer(
+                      // GitLab #134 symptom 2 (v2 rework): while a vertex
+                      // drag is live no new pointer may start a map gesture.
+                      // This does not need to interrupt an in-flight map
+                      // gesture — the dragging pointer's arena was already
+                      // claimed by the marker recogniser at pointer-down, so
+                      // the map holds no recognisers for it — and the drag
+                      // itself keeps flowing through the pointer router,
+                      // which ignores hit-test blockers.
+                      ignoring: _draggingVertexIndex != null,
+                      child: FlutterMap(
+                        mapController: _mapController,
+                        options: MapOptions(
+                          initialCenter: _screenPoints.isEmpty
+                              ? _center
+                              : _screenPoints.first,
+                          initialZoom: 15,
+                          onTap: widget.allowMapTap
+                              ? (_, point) {
+                                  if (_screenPoints.length >=
+                                      widget.maxVertices) {
+                                    SiteToast.show(
                                       context,
-                                    )!.fenceBoundaryMaxVertices,
-                                  );
-                                  return;
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.fenceBoundaryMaxVertices,
+                                    );
+                                    return;
+                                  }
+                                  setState(() {
+                                    _screenPoints.add(point);
+                                    _selectedIndex = _screenPoints.length - 1;
+                                  });
+                                  _emit();
                                 }
-                                setState(() {
-                                  _screenPoints.add(point);
-                                  _selectedIndex = _screenPoints.length - 1;
-                                });
-                                _emit();
-                              }
-                            : null,
-                        interactionOptions: InteractionOptions(
-                          // GitLab #134 symptom 2: none while a vertex drag
-                          // is claimed (see _onVertexPressDown), the usual
-                          // all-minus-rotate otherwise.
-                          flags: _draggingVertexIndex == null
-                              ? InteractiveFlag.all & ~InteractiveFlag.rotate
-                              : InteractiveFlag.none,
-                        ),
-                      ),
-                      children: [
-                        TileLayer(
-                          key: ValueKey(_tileProvider?.activeSourceName),
-                          urlTemplate: _tileProvider == null
-                              ? MapConfig.tileUrlTemplate
                               : null,
-                          tileProvider: _tileProvider,
-                          userAgentPackageName: 'com.smartlivestock.demo',
+                          interactionOptions: InteractionOptions(
+                            // GitLab #134 symptom 2 (v2): none while a vertex
+                            // drag is claimed (secondary guard only — see
+                            // _startVertexDrag), the usual all-minus-rotate
+                            // otherwise.
+                            flags: _draggingVertexIndex == null
+                                ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                                : InteractiveFlag.none,
+                          ),
                         ),
-                        if (_screenBoundary != null &&
-                            _screenBoundary!.length >= 3)
-                          PolygonLayer(
-                            polygons: [
-                              Polygon(
-                                points: _screenBoundary!,
-                                color: AppColors.fenceApproach.withValues(
-                                  alpha: 0.06,
-                                ),
-                                borderColor:
-                                    widget.boundaryColor ??
-                                    AppColors.fenceApproach,
-                                borderStrokeWidth: 2,
-                                pattern: StrokePattern.dashed(
-                                  segments: const [6, 4],
-                                ),
-                              ),
-                            ],
+                        children: [
+                          TileLayer(
+                            key: ValueKey(_tileProvider?.activeSourceName),
+                            urlTemplate: _tileProvider == null
+                                ? MapConfig.tileUrlTemplate
+                                : null,
+                            tileProvider: _tileProvider,
+                            userAgentPackageName: 'com.smartlivestock.demo',
                           ),
-                        if (_screenPoints.length >= 3)
-                          PolygonLayer(
-                            polygons: [
-                              Polygon(
-                                points: _screenPoints,
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.14,
+                          if (_screenBoundary != null &&
+                              _screenBoundary!.length >= 3)
+                            PolygonLayer(
+                              polygons: [
+                                Polygon(
+                                  points: _screenBoundary!,
+                                  color: AppColors.fenceApproach.withValues(
+                                    alpha: 0.06,
+                                  ),
+                                  borderColor:
+                                      widget.boundaryColor ??
+                                      AppColors.fenceApproach,
+                                  borderStrokeWidth: 2,
+                                  pattern: StrokePattern.dashed(
+                                    segments: const [6, 4],
+                                  ),
                                 ),
-                                borderColor: AppColors.primary,
-                                borderStrokeWidth: 2,
-                              ),
-                            ],
-                          ),
-                        MarkerLayer(
-                          markers: [
-                            for (var i = 0; i < _screenPoints.length; i++)
-                              Marker(
-                                key: ValueKey('polygon-vertex-$i'),
-                                point: _screenPoints[i],
-                                width: 44,
-                                height: 44,
-                                alignment: Alignment.center,
-                                child: Listener(
-                                  // GitLab #134 symptom 2: raw pointer
-                                  // events bypass the gesture arena, so this
-                                  // Listener always sees the press and can
-                                  // reclaim the map's interaction flags
-                                  // before the arena race is decided.
-                                  onPointerDown: _onVertexPressDown,
-                                  onPointerUp: (_) => _endVertexDrag(),
-                                  onPointerCancel: (_) => _endVertexDrag(),
-                                  child: GestureDetector(
+                              ],
+                            ),
+                          if (_screenPoints.length >= 3)
+                            PolygonLayer(
+                              polygons: [
+                                Polygon(
+                                  points: _screenPoints,
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderColor: AppColors.primary,
+                                  borderStrokeWidth: 2,
+                                ),
+                              ],
+                            ),
+                          MarkerLayer(
+                            markers: [
+                              for (var i = 0; i < _screenPoints.length; i++)
+                                Marker(
+                                  key: ValueKey('polygon-vertex-$i'),
+                                  point: _screenPoints[i],
+                                  width: 44,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  child: RawGestureDetector(
+                                    // GitLab #134 symptom 2 (v2 rework): the
+                                    // drag runs on a raw-pointer recogniser
+                                    // that claims the arena at pointer-down —
+                                    // flutter_map's scale recogniser can never
+                                    // out-race it on touch again (the old
+                                    // PanGestureRecognizer lost the 18 px vs
+                                    // 36 px slop race, and the !128
+                                    // interaction-flags reclaim could not land
+                                    // when real touch events arrive within one
+                                    // frame). Tap-to-select lives in the same
+                                    // recogniser: up within tap slop is a tap.
                                     behavior: HitTestBehavior.opaque,
-                                    onTap: () =>
-                                        setState(() => _selectedIndex = i),
-                                    onPanUpdate: (details) => _onVertexDrag(
-                                      _draggingVertexIndex ?? i,
-                                      details.globalPosition,
-                                    ),
-                                    onPanEnd: (_) => _endVertexDrag(),
-                                    onPanCancel: () => _endVertexDrag(),
+                                    gestures: <Type, GestureRecognizerFactory>{
+                                      _VertexDragGestureRecognizer:
+                                          GestureRecognizerFactoryWithHandlers<
+                                            _VertexDragGestureRecognizer
+                                          >(
+                                            () => _VertexDragGestureRecognizer(
+                                              debugOwner: this,
+                                            ),
+                                            (instance) {
+                                              instance.onDragStart = () =>
+                                                  _startVertexDrag(i);
+                                              instance.onDragMove =
+                                                  (position) => _onVertexDrag(
+                                                    i,
+                                                    position,
+                                                  );
+                                              instance.onDragEnd =
+                                                  _endVertexDrag;
+                                              instance.onDragCancel =
+                                                  _endVertexDrag;
+                                              instance.onTap = () => setState(
+                                                () => _selectedIndex = i,
+                                              );
+                                            },
+                                          ),
+                                    },
                                     child: Center(
                                       child: Container(
                                         width: _selectedIndex == i ? 28 : 24,
@@ -489,42 +490,42 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                        // GitLab #117: red dots on the zone vertices the
-                        // revalidation flagged as outside the boundary.
-                        // Read-only (no gesture child), so they can never
-                        // steal a tap from the editable vertices above.
-                        if (_screenOutside != null &&
-                            _screenOutside!.isNotEmpty)
-                          MarkerLayer(
-                            markers: [
-                              for (var i = 0; i < _screenOutside!.length; i++)
-                                Marker(
-                                  key: ValueKey('polygon-outside-vertex-$i'),
-                                  point: _screenOutside![i],
-                                  width: 32,
-                                  height: 32,
-                                  alignment: Alignment.center,
-                                  child: Center(
-                                    child: Container(
-                                      width: 12,
-                                      height: 12,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.danger,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 2,
+                            ],
+                          ),
+                          // GitLab #117: red dots on the zone vertices the
+                          // revalidation flagged as outside the boundary.
+                          // Read-only (no gesture child), so they can never
+                          // steal a tap from the editable vertices above.
+                          if (_screenOutside != null &&
+                              _screenOutside!.isNotEmpty)
+                            MarkerLayer(
+                              markers: [
+                                for (var i = 0; i < _screenOutside!.length; i++)
+                                  Marker(
+                                    key: ValueKey('polygon-outside-vertex-$i'),
+                                    point: _screenOutside![i],
+                                    width: 32,
+                                    height: 32,
+                                    alignment: Alignment.center,
+                                    child: Center(
+                                      child: Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.danger,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
-                          ),
-                      ],
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -686,4 +687,116 @@ bool _samePoints(List<LatLng> a, List<LatLng> b) {
     }
   }
   return true;
+}
+
+/// GitLab #134 symptom 2 (v2 rework): raw-pointer vertex drag recogniser.
+///
+/// Why it exists: flutter_map 8.4.0's MapInteractiveViewer keeps its
+/// ScaleGestureRecognizer in every pointer's gesture arena, and on touch it
+/// declares at kTouchSlop (18 px) while a PanGestureRecognizer only declares
+/// at kPanSlop (36 px) — the map won the arena race and swallowed vertex
+/// drags. The !128 fix rebuilt the map with InteractiveFlag.none on press,
+/// but that flag flip only lands on the NEXT frame; QA proved that real
+/// touch streams (CDP touchStart + 12 touchMove bursts) complete entire
+/// gestures inside one frame, so the flip never took effect and the map
+/// still panned.
+///
+/// How it wins instead: this recogniser is the DEEPEST recogniser in the
+/// pointer's hit-test path (the marker is inside the map's subtree), so it
+/// joins the pointer's arena first and resolves accepted immediately inside
+/// the down dispatch (the EagerGestureRecognizer pattern). The gesture
+/// binding closes the arena as soon as the down dispatch completes, the
+/// first member that declared wins, and every other member — including the
+/// map's scale/drag recognisers — is rejected without ever seeing a single
+/// move event. The map therefore cannot pan this pointer regardless of
+/// frame timing.
+///
+/// The drag itself runs on the raw routed pointer events (PointerRouter
+/// route registered by startTrackingPointer): no slop, no arena dependence,
+/// and immune to hit-test changes (IgnorePointer during the drag).
+class _VertexDragGestureRecognizer extends OneSequenceGestureRecognizer {
+  _VertexDragGestureRecognizer({super.debugOwner});
+
+  /// Fired at pointer down, right after the arena claim, so the editor can
+  /// flip its secondary guards (interaction flags + IgnorePointer).
+  VoidCallback? onDragStart;
+
+  /// Raw pointer move while dragging, in global coordinates. First fires on
+  /// the move that crosses the tap window below, then on every move.
+  ValueChanged<Offset>? onDragMove;
+
+  /// Pointer up after moving past the tap window: the drag committed.
+  VoidCallback? onDragEnd;
+
+  /// Pointer cancelled by the system: end the drag without any commit.
+  VoidCallback? onDragCancel;
+
+  /// Pointer up within the tap window: a tap (select the vertex).
+  VoidCallback? onTap;
+
+  /// The single claimed pointer, null while idle. A second finger on the
+  /// same marker is ignored — one drag at a time, mirroring the editor's
+  /// _draggingVertexIndex guard.
+  int? _pointer;
+
+  /// Down position (global) — origin of the tap/drag discrimination.
+  Offset _downPosition = Offset.zero;
+
+  /// Whether the pointer has moved past the tap window (sticky: a drag that
+  /// wanders back to its origin is still a drag, not a tap).
+  bool _moved = false;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    if (_pointer != null) return;
+    _pointer = event.pointer;
+    _downPosition = event.position;
+    _moved = false;
+    startTrackingPointer(event.pointer, event.transform);
+    onDragStart?.call();
+    // Claim NOW, before flutter_map's scale recogniser crosses its slop: the
+    // arena closes when the down dispatch completes, and the first member
+    // that declared wins it outright.
+    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    // Precise devices (mouse) get the tighter window, like the framework's
+    // own recognisers do via their gesture settings.
+    final slop = event.kind == PointerDeviceKind.mouse
+        ? kPrecisePointerPanSlop
+        : kTouchSlop;
+    if (event is PointerMoveEvent) {
+      if (!_moved && (event.position - _downPosition).distance > slop) {
+        _moved = true;
+      }
+      if (_moved) onDragMove?.call(event.position);
+    } else if (event is PointerUpEvent) {
+      final moved = _moved || (event.position - _downPosition).distance > slop;
+      _stopTracking();
+      if (moved) {
+        onDragEnd?.call();
+      } else {
+        onTap?.call();
+      }
+    } else if (event is PointerCancelEvent) {
+      _stopTracking();
+      onDragCancel?.call();
+    }
+  }
+
+  void _stopTracking() {
+    final pointer = _pointer;
+    if (pointer == null) return;
+    _pointer = null;
+    stopTrackingPointer(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'polygon vertex drag';
 }
