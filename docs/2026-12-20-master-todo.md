@@ -29,7 +29,7 @@
 - [x] 30. picker 进行中标识（2026-12-21 !126：hasActiveSession 字段 + 橙色 pill + QA B7 验证通过；409 文案走既有 MessageSource 链路）
 - [x] 31. #134（2026-12-21 全收：①症状1=符合设计 ②farm 8 时区已修 UTC→Asia/Shanghai ③症状2=!128→!129 v2 Eager 识别器修复，QA A5 真实触摸流翻绿；QA 验收整体通过）
 - [x] 32. 红色图标修复（2026-12-21 !127：healthAlerts 白名单化六类临床告警 + WATCH→橙 + QA A1/A2/A3 四头 NORMAL 实证通过）
-- [x] 33. b938 QA 正式验收通过（2026-12-21：A5 经 !129 v2 翻绿；!126/!127/farm 8/标定体系全过；TestFlight 解锁——发布由 ZCode 按提示词执行 docs/testing/zcode-qa-acceptance-testflight-prompt-2026-12-21.md）
+- [x] 33. b938 QA 正式验收通过（2026-12-21：A5 经 !129 v2 翻绿；!126/!127/farm 8/标定体系全过；TestFlight 解锁——发布由 ZCode 按提示词执行 docs/testing/zcode-qa-acceptance-testflight-prompt-2026-12-21.md）；**TestFlight 已发：v1.0.1-b922 VALID（2026-12-21 19:07:53，用户拍板版本组合，内部测试组自动可见；发布记录 docs/testing/2026-12-21-b922-testflight-release-record.md；**用户 2026-12-21 确认 TestFlight 安装包冒烟通过——发布收口**；What to Test 纯 ASCII 稿待用户网页粘贴）**
 
 ## C · 外部依赖批（等用户/现场/硬件团队）
 
