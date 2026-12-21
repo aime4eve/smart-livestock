@@ -211,6 +211,11 @@ class DeviceItem {
     this.calibrationStatus,
     this.lastSessionAt,
     this.eStaticSource,
+    // TODO #30 (2026-12-21): true while the device owns an IN_PROGRESS
+    // calibration session (backend DeviceDto.hasActiveSession — same finder
+    // as the session-create 409 gate). Older backends omit it → false, so
+    // the picker badge simply stays hidden.
+    this.hasActiveSession = false,
   });
 
   final String id;
@@ -246,6 +251,11 @@ class DeviceItem {
   final String? calibrationStatus;
   final String? lastSessionAt;
   final String? eStaticSource;
+
+  /// TODO #30: the device owns an IN_PROGRESS calibration session right now
+  /// (A3 list flag; see the constructor doc). MISSING is deliberately not
+  /// split — this boolean is how a running session shows through.
+  final bool hasActiveSession;
 
   /// Parsed lifecycle state; null when unparseable so UI hides the badge.
   DeviceCalibrationStatus? get calibrationLifecycle =>
@@ -287,6 +297,7 @@ class DeviceItem {
       calibrationStatus: calibrationStatus,
       lastSessionAt: lastSessionAt,
       eStaticSource: eStaticSource,
+      hasActiveSession: hasActiveSession,
     );
   }
 }

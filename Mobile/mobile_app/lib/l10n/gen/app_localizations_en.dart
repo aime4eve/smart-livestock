@@ -11464,6 +11464,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationPickDeviceNoMatch => 'No matching devices';
 
   @override
+  String get calibrationPickDeviceSessionActive => 'Session in progress';
+
+  @override
   String calibrationSessionElapsedOnly(String elapsed) {
     return 'Elapsed $elapsed';
   }

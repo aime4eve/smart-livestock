@@ -56,6 +56,16 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
     /** Only COMPLETED sessions carry a usable e_p90 — resolver's same authority. */
     private static final String STATUS_COMPLETED = "COMPLETED";
 
+    /**
+     * The in-progress session state the create gate (Task 7) guards with 409
+     * — TODO #30 reads the SAME finder so the picker badge can never claim
+     * "session in progress" on a device the gate would let through (and vice
+     * versa). Deliberately NOT filtered by invalidated_at: the gate is not
+     * either, so a session counts as active here exactly when the gate would
+     * reject a new create.
+     */
+    private static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
+
     private final DeviceCalibrationSessionRepository sessionRepository;
     private final DeviceGpsQualityRepository qualityRepository;
     private final CalibrationProperties properties;
@@ -78,8 +88,15 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
     public CalibrationStatusInfo calibrationStatus(Long deviceId) {
         if (deviceId == null) {
             return new CalibrationStatusInfo(null,
-                    CalibrationStatusInfo.Status.MISSING, null, null);
+                    CalibrationStatusInfo.Status.MISSING, null, null, false);
         }
+        // TODO #30 (2026-12-21): the create gate's own finder — a device the
+        // gate would 409 on flags true here. One extra indexed lookup per
+        // call, same page-bounded N+1 caliber the A3 list already documents.
+        boolean hasActiveSession = sessionRepository
+                .findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                        deviceId, STATUS_IN_PROGRESS)
+                .isPresent();
         Optional<DeviceCalibrationSession> top = sessionRepository
                 .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
                         deviceId, STATUS_COMPLETED);
@@ -92,7 +109,8 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
                     ? CalibrationStatusInfo.Status.VALID
                     : CalibrationStatusInfo.Status.EXPIRED;
             return new CalibrationStatusInfo(deviceId, status,
-                    session.getEndedAt(), eStaticSource(deviceId));
+                    session.getEndedAt(), eStaticSource(deviceId),
+                    hasActiveSession);
         }
         if (sessionRepository.existsByDeviceIdAndInvalidatedAtIsNotNull(deviceId)) {
             // Every COMPLETED session is invalidated: the device WAS
@@ -105,10 +123,11 @@ public class CalibrationQueryAdapter implements CalibrationQueryPort {
                     .orElse(null);
             return new CalibrationStatusInfo(deviceId,
                     CalibrationStatusInfo.Status.INVALIDATED, lastSessionAt,
-                    eStaticSource(deviceId));
+                    eStaticSource(deviceId), hasActiveSession);
         }
         return new CalibrationStatusInfo(deviceId,
-                CalibrationStatusInfo.Status.MISSING, null, eStaticSource(deviceId));
+                CalibrationStatusInfo.Status.MISSING, null,
+                eStaticSource(deviceId), hasActiveSession);
     }
 
     @Override

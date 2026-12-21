@@ -294,6 +294,81 @@ void main() {
         findsNothing);
   });
 
+  testWidgets('#30 picker flags a device with an IN_PROGRESS session with the '
+      'amber session-active badge — others stay clean', (tester) async {
+    final calibrationRepo = FakeCalibrationRepository(
+      qualityByDevice: _qualityByDevice,
+    );
+    final devicesRepo = FakeDevicesRepository(devices: [
+      makeTracker(
+        '1',
+        '00956906000fba16',
+        calibrationStatus: 'VALID',
+        lastSessionAt: '2026-12-18T20:12:00Z',
+        eStaticSource: 'CALIBRATION_SESSION',
+      ),
+      // TODO #30 subject: never-calibrated (MISSING) but a session is
+      // running right now — the exact state the create gate would 409.
+      makeTracker(
+        '2',
+        '00956906000fba3f',
+        calibrationStatus: 'MISSING',
+        eStaticSource: 'MODEL_DEFAULT',
+        hasActiveSession: true,
+      ),
+    ]);
+
+    useTallSurface(tester);
+    await tester.pumpWidget(_host(calibrationRepo, devicesRepo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('calibration-start-session-btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Amber badge exactly once, inside the sheet, on the flagged row only.
+    expect(find.text('会话进行中'), findsOneWidget);
+    final sheet = find.byKey(const Key('calibration-device-sheet'));
+    expect(
+      find.descendant(
+        of: sheet,
+        matching: find.byKey(const Key('calibration-sheet-session-active')),
+      ),
+      findsOneWidget,
+    );
+    // The badge sits on device 2's row, not on the clean valid row.
+    final flaggedRow = find.ancestor(
+      of: find.byKey(const Key('calibration-sheet-session-active')),
+      matching: find.byKey(const Key('calibration-sheet-device-2')),
+    );
+    expect(flaggedRow, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('calibration-sheet-device-1')),
+        matching: find.text('会话进行中'),
+      ),
+      findsNothing,
+    );
+
+    // The flag does not leak into the M1 list behind the sheet: the M1 row
+    // for device 2 carries no session-active badge (picker-scoped change).
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('calibration-device-row-2')),
+        matching: find.byKey(const Key('calibration-sheet-session-active')),
+      ),
+      findsNothing,
+    );
+
+    // Search narrows to the flagged row and the badge survives the filter.
+    await tester.enterText(
+        find.byKey(const Key('calibration-device-search')), '0fba3f');
+    await tester.pumpAndSettle();
+    expect(find.text('会话进行中'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-sheet-session-active')),
+        findsOneWidget);
+  });
+
   testWidgets('empty device list renders the empty state with baseline card',
       (tester) async {
     final calibrationRepo = FakeCalibrationRepository();

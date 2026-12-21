@@ -60,7 +60,7 @@ class OpenDeviceRegisterControllerTest {
         return new DeviceDto(id, 1L, "SN-1", "SN-1", "CAPSULE", "INVENTORY",
                 null, null, null, null, null, null, false,
                 null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, false);
     }
 
     @Test

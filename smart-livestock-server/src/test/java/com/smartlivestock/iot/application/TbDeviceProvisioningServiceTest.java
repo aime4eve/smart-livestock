@@ -257,7 +257,7 @@ class TbDeviceProvisioningServiceTest {
                 .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
                         100L,
                         com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.EXPIRED,
-                        Instant.now(), "MODEL_DEFAULT"));
+                        Instant.now(), "MODEL_DEFAULT", false));
 
         var result = service.preflight(EUI, 1L);
 
@@ -289,7 +289,7 @@ class TbDeviceProvisioningServiceTest {
                 .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
                         100L,
                         com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.MISSING,
-                        null, "MODEL_DEFAULT"));
+                        null, "MODEL_DEFAULT", false));
 
         var preflightResult = service.preflight(EUI, 1L);
         var provisionResult = service.provision(

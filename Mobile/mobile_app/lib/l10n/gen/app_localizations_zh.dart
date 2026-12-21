@@ -11106,6 +11106,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get calibrationPickDeviceNoMatch => '未找到匹配的设备';
 
   @override
+  String get calibrationPickDeviceSessionActive => '会话进行中';
+
+  @override
   String calibrationSessionElapsedOnly(String elapsed) {
     return '进行 $elapsed';
   }

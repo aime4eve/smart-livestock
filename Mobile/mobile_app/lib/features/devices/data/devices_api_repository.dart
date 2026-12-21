@@ -220,6 +220,9 @@ class DevicesApiRepository implements DevicesRepository {
       calibrationStatus: m['calibrationStatus'] as String?,
       lastSessionAt: m['lastSessionAt'] as String?,
       eStaticSource: m['eStaticSource'] as String?,
+      // TODO #30 (2026-12-21): IN_PROGRESS session flag; `== true` so an
+      // older backend's missing field reads false (badge stays hidden).
+      hasActiveSession: m['hasActiveSession'] == true,
     );
     } catch (_) {
       return null;

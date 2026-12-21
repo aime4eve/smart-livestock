@@ -283,13 +283,15 @@ class FakeDevicesRepository implements DevicesRepository {
 
 /// GPS tracker with the given id/EUI tail for list fixtures. The optional
 /// A3 triple (calibrationStatus/lastSessionAt/eStaticSource) mirrors the
-/// farm device-list response the M1 overview consumes (lifecycle Task 15).
+/// farm device-list response the M1 overview consumes (lifecycle Task 15);
+/// [hasActiveSession] is the TODO #30 IN_PROGRESS-session flag.
 DeviceItem makeTracker(
   String id,
   String eui, {
   String? calibrationStatus,
   String? lastSessionAt,
   String? eStaticSource,
+  bool hasActiveSession = false,
 }) =>
     DeviceItem(
       id: id,
@@ -301,4 +303,5 @@ DeviceItem makeTracker(
       calibrationStatus: calibrationStatus,
       lastSessionAt: lastSessionAt,
       eStaticSource: eStaticSource,
+      hasActiveSession: hasActiveSession,
     );

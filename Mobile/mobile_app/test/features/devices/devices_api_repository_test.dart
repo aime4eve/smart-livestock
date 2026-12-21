@@ -39,6 +39,8 @@ void main() {
       // A3 lifecycle triple is absent on this payload — stays null.
       expect(device.calibrationStatus, isNull);
       expect(device.calibrationLifecycle, isNull);
+      // TODO #30 flag absent on an older backend payload — defaults false.
+      expect(device.hasActiveSession, isFalse);
     });
 
     test('parses the A3 calibration triple and the A4 preflight fields', () {
@@ -50,11 +52,14 @@ void main() {
         'calibrationStatus': 'INVALIDATED',
         'lastSessionAt': '2026-12-19T08:00:00Z',
         'eStaticSource': 'MODEL_DEFAULT',
+        'hasActiveSession': true,
       });
       expect(device!.calibrationStatus, 'INVALIDATED');
       expect(device.calibrationLifecycle, DeviceCalibrationStatus.invalidated);
       expect(device.lastSessionAt, '2026-12-19T08:00:00Z');
       expect(device.eStaticSource, 'MODEL_DEFAULT');
+      // TODO #30: the IN_PROGRESS-session flag round-trips as a bool.
+      expect(device.hasActiveSession, isTrue);
 
       final preflight = DevicesApiRepository.parseTbPreflightForTest({
         'eui': '00956906000fb9c4',
