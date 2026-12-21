@@ -1,7 +1,7 @@
 # 杠杆 B：入库推送化 设计文档（出栏告警 SLA 路线图落地）
 
 > 日期：2026-12-21
-> 状态：**设计稿，待用户批准**（涉部署配置变更与新增 webhook 通道，按工作区改码契约须确认后才可实施；本文档本身零代码改动）
+> 状态：**v1.1（评审已回填，待用户批准）**（涉部署配置变更与新增 webhook 通道，按工作区改码契约须确认后才可实施；本文档本身零代码改动）
 > SLA 语境：R1 = 越界 GPS 帧 → 首帧告警送达 **P95 ≤ 5 分钟**（用户裁决 2026-12-21，master-todo #11；#75 承诺表已回填 #12）
 > 上游正本：`docs/superpowers/specs/2026-12-16-exit-alert-sla-roadmap.md` §3 杠杆 B；工单：master-todo #13
 > 硬约束：AGENTS.md §2 —— `TelemetryIngestionService` 主事务只写 `gps_ingestion_tasks`，由 `GpsIngestionTaskScheduler` 异步写 `gps_logs`；**本文所有方案均不违反**。
@@ -139,6 +139,8 @@ TB Rule Chain (device telemetry 节点)
 - 幂等三层全部保留：telemetry_dedup registry（±2 s 窗 + 核心字段指纹，NIX-370）→ `existsByDeviceIdAndReportTime` 精确时戳 → `gps_logs` 唯一键 `uq_gps_logs_device_recorded_at`（`V20260720120000__dedupe_gps_logs_and_unique_constraint.sql:32`）→ tasks 唯一键 `(device_id, recorded_at)`（`V20260822200000__gps_ingestion_outbox.sql:17`）。
 - webhook 先到的帧：拉取通道下一轮会重复取到 → dedup 判 DUPLICATE 跳过，cursor 照常推进（`TbTelemetryChannel.ingestFrame` 已把 DUPLICATE 视为成功，:240-245——不会楔死 cursor）。
 - **已知残留行为差**（须接受或处置，OQ-3）：webhook 帧先入 gps_logs 后，拉取通道迟到的同设备更早帧会在 consumer 侧被 stale-skip（`recordedAt ≤ lastFixAt`，`GpsLogEventConsumer.java:170-174`）——该帧的**围栏评估被跳过**。对出栏告警语义无损：退出归因只依赖"前一可信帧在栏内 + 当前帧在栏外"，跳过的是中间栏内帧，退出帧本身仍正常告警；损失的是 movement_log 的一条中间段。处置选项见 OQ-3。
+
+> **评审 M-1 前提修正（2026-12-21）**：围栏语义无损的结论带前提——生产 30 分钟上报档成立（帧间隔≫拉取周期）；测试 1 分钟档存在 ≤30s 竞态窗（出栏帧 webhook 秒入库时，最后一个栏内帧可能仍在未拉取窗口内被 stale-skip → 若此前无其他栏内帧在库，退出归因失败）；杠杆 D 黑窗重传场景乱序面更大。处置选项补充：**陈旧帧拒收**（webhook 仅接受 ts ≥ now−N 小时，更老帧 202 拒收交拉取通道——同时缩小 m-2 伪造面）+ **迟到帧补评估**（stale 帧不更新可信位置但仍做围栏判定，P2 候选）。
 
 **灰度**：`smartlivestock.tb.webhook.enabled=false` 默认（现状等价）；先 test 环境开、按设备白名单放量；拉取通道**不撤**，作为 webhook 故障时的兜底（webhook 端点 5xx/超时由 TB rule chain 重试，同时 poll 照常）。回退 = 关开关，零代码。
 
