@@ -73,6 +73,16 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
   int? _selectedIndex;
   bool _fitted = false;
 
+  /// GitLab #134 symptom 2: index of the vertex whose hit window currently
+  /// holds the pressed pointer, null when no vertex drag is in flight.
+  /// While non-null the map interaction flags drop to none so the map's
+  /// recognisers cannot out-race the vertex pan (see _onVertexPressDown).
+  int? _draggingVertexIndex;
+
+  /// Half of the 44x44 marker box: the vertex hit window radius in screen
+  /// px used by _vertexIndexAt.
+  static const double _vertexHitRadius = 22;
+
   bool get _shouldTransform =>
       _tileProvider?.shouldTransformAt(_center) ?? false;
 
@@ -110,10 +120,7 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
           ? null
           : _toScreen(widget.boundary!);
     }
-    if (!_samePoints(
-      oldWidget.outsideVertices,
-      widget.outsideVertices,
-    )) {
+    if (!_samePoints(oldWidget.outsideVertices, widget.outsideVertices)) {
       _screenOutside = widget.outsideVertices.isEmpty
           ? null
           : _toScreen(widget.outsideVertices);
@@ -292,6 +299,56 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
     _emit();
   }
 
+  /// GitLab #134 symptom 2: on touch devices flutter_map's
+  /// MapInteractiveViewer puts its ScaleGestureRecognizer into a
+  /// GestureArenaTeam as captain, and its axis drag recognisers declare at
+  /// kTouchSlop (18 px) while the vertex pan only declares at kPanSlop
+  /// (36 px) — so on touch the map wins the arena and swallows the drag
+  /// (mouse wins because its slop is ~1 px and the vertex pan declares
+  /// first). Raw pointer events bypass the arena entirely, so the per-marker
+  /// Listener claims the press here: when it lands inside a vertex hit
+  /// window we drop the map interaction flags to none via setState — the
+  /// rebuild makes flutter_map dispose its drag recognisers, which leave the
+  /// pointer's arena, and the vertex pan wins uncontested. Flags are
+  /// restored in _endVertexDrag (onPanEnd/onPanCancel/onPointerUp/
+  /// onPointerCancel). Worst case (the frame lands after the slop threshold)
+  /// degrades to the previous behaviour: that one drag becomes a map pan.
+  void _onVertexPressDown(PointerDownEvent event) {
+    if (_draggingVertexIndex != null) return;
+    final index = _vertexIndexAt(event.position);
+    if (index == null) return;
+    setState(() => _draggingVertexIndex = index);
+  }
+
+  /// Nearest editable vertex within its 44x44 hit window of the given
+  /// global position, or null. Marker screen positions come from the live
+  /// map camera, so they stay correct while zoomed/panned/fitted.
+  int? _vertexIndexAt(Offset globalPosition) {
+    final context = _mapKey.currentContext;
+    if (context == null) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox) return null;
+    final camera = _mapController.camera;
+    final mapOrigin = box.localToGlobal(Offset.zero);
+    int? nearest;
+    var nearestDistance = _vertexHitRadius;
+    for (var i = 0; i < _screenPoints.length; i++) {
+      final screen = mapOrigin + camera.latLngToScreenOffset(_screenPoints[i]);
+      final distance = (globalPosition - screen).distance;
+      if (distance <= nearestDistance) {
+        nearestDistance = distance;
+        nearest = i;
+      }
+    }
+    return nearest;
+  }
+
+  /// Ends a claimed vertex drag and restores the map interaction flags.
+  void _endVertexDrag() {
+    if (_draggingVertexIndex == null) return;
+    setState(() => _draggingVertexIndex = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -335,8 +392,13 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                                 _emit();
                               }
                             : null,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                        interactionOptions: InteractionOptions(
+                          // GitLab #134 symptom 2: none while a vertex drag
+                          // is claimed (see _onVertexPressDown), the usual
+                          // all-minus-rotate otherwise.
+                          flags: _draggingVertexIndex == null
+                              ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                              : InteractiveFlag.none,
                         ),
                       ),
                       children: [
@@ -389,25 +451,39 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                                 width: 44,
                                 height: 44,
                                 alignment: Alignment.center,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () =>
-                                      setState(() => _selectedIndex = i),
-                                  onPanUpdate: (details) =>
-                                      _onVertexDrag(i, details.globalPosition),
-                                  child: Center(
-                                    child: Container(
-                                      width: _selectedIndex == i ? 28 : 24,
-                                      height: _selectedIndex == i ? 28 : 24,
-                                      decoration: BoxDecoration(
-                                        color: _selectedIndex == i
-                                            ? (widget.selectedVertexColor ??
-                                                  AppColors.warning)
-                                            : AppColors.primary,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 2,
+                                child: Listener(
+                                  // GitLab #134 symptom 2: raw pointer
+                                  // events bypass the gesture arena, so this
+                                  // Listener always sees the press and can
+                                  // reclaim the map's interaction flags
+                                  // before the arena race is decided.
+                                  onPointerDown: _onVertexPressDown,
+                                  onPointerUp: (_) => _endVertexDrag(),
+                                  onPointerCancel: (_) => _endVertexDrag(),
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () =>
+                                        setState(() => _selectedIndex = i),
+                                    onPanUpdate: (details) => _onVertexDrag(
+                                      _draggingVertexIndex ?? i,
+                                      details.globalPosition,
+                                    ),
+                                    onPanEnd: (_) => _endVertexDrag(),
+                                    onPanCancel: () => _endVertexDrag(),
+                                    child: Center(
+                                      child: Container(
+                                        width: _selectedIndex == i ? 28 : 24,
+                                        height: _selectedIndex == i ? 28 : 24,
+                                        decoration: BoxDecoration(
+                                          color: _selectedIndex == i
+                                              ? (widget.selectedVertexColor ??
+                                                    AppColors.warning)
+                                              : AppColors.primary,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -424,9 +500,7 @@ class _PolygonMapEditorState extends ConsumerState<PolygonMapEditor> {
                             _screenOutside!.isNotEmpty)
                           MarkerLayer(
                             markers: [
-                              for (var i = 0;
-                                  i < _screenOutside!.length;
-                                  i++)
+                              for (var i = 0; i < _screenOutside!.length; i++)
                                 Marker(
                                   key: ValueKey('polygon-outside-vertex-$i'),
                                   point: _screenOutside![i],
