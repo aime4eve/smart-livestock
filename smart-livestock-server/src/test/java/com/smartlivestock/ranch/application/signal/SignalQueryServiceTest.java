@@ -8,9 +8,11 @@ import com.smartlivestock.ranch.application.signal.SignalDtos.LivestockSignal;
 import com.smartlivestock.ranch.application.signal.SignalDtos.LivestockSignalResponse;
 import com.smartlivestock.ranch.application.signal.SignalDtos.MapFenceSignal;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService.FarmSignalRevision;
+import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
+import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
@@ -167,6 +169,56 @@ class SignalQueryServiceTest {
         assertThat(signal.alerts().activeCount()).isEqualTo(1);
     }
 
+    // ── Health channel whitelist: device/fence alerts must not tint health ──
+
+    @Test
+    void deviceAlertsStayOutOfHealthChannel() {
+        LivestockSignal signal = signalForLivestock14(List.of(
+                jpaAlert(51L, AlertType.DEVICE_OFFLINE, Severity.WARNING),
+                jpaAlert(52L, AlertType.LINK_QUALITY, Severity.WARNING)));
+
+        // Non-clinical alerts must not flip the health status to WATCH.
+        assertThat(signal.health().status()).isEqualTo("NORMAL");
+        assertThat(signal.health().activeAlertTypes()).isEmpty();
+        // The device channel keeps carrying the offline state for its own UI.
+        assertThat(signal.device().status()).isEqualTo("OFFLINE");
+        assertThat(signal.device().faultTypes()).containsExactly("DEVICE_OFFLINE");
+        // The alert summary still counts every ACTIVE alert.
+        assertThat(signal.alerts().activeCount()).isEqualTo(2);
+    }
+
+    @Test
+    void fenceApproachStaysOutOfHealthChannel() {
+        LivestockSignal signal = signalForLivestock14(List.of(
+                jpaAlert(53L, AlertType.FENCE_APPROACH, Severity.WARNING)));
+
+        assertThat(signal.health().status()).isEqualTo("NORMAL");
+        assertThat(signal.health().activeAlertTypes()).isEmpty();
+        // The fence channel keeps carrying the approach state.
+        assertThat(signal.fence().status()).isEqualTo("APPROACH");
+    }
+
+    @Test
+    void clinicalWarningAlertStillDrivesWatchStatus() {
+        LivestockSignal signal = signalForLivestock14(List.of(
+                jpaAlert(54L, AlertType.DIGESTIVE_ABNORMAL, Severity.WARNING)));
+
+        assertThat(signal.health().status()).isEqualTo("WATCH");
+        assertThat(signal.health().activeAlertTypes())
+                .containsExactly("DIGESTIVE_ABNORMAL");
+    }
+
+    @Test
+    void criticalClinicalAlertStillDrivesCriticalStatus() {
+        // No health snapshot: the CRITICAL status can only come from the
+        // whitelisted alert, proving the alert path survives the whitelist.
+        LivestockSignal signal = signalForLivestock14(List.of(
+                jpaAlert(55L, AlertType.ESTRUS, Severity.CRITICAL)));
+
+        assertThat(signal.health().status()).isEqualTo("CRITICAL");
+        assertThat(signal.health().activeAlertTypes()).containsExactly("ESTRUS");
+    }
+
     @Test
     void unchangedCursorDoesNotBuildMapPayload() {
         FarmSignalRevision revision = mockRevision(5L, 6L, 7L);
@@ -307,6 +359,37 @@ class SignalQueryServiceTest {
         );
         when(revisionService.ensureFarm(1L)).thenReturn(revision);
         return revision;
+    }
+
+    /** Livestock 14 on farm 1 driven only by the given ACTIVE alerts. */
+    private LivestockSignal signalForLivestock14(List<AlertJpaEntity> alerts) {
+        mockRevision(0L, 0L, 0L);
+        Livestock livestock = new Livestock();
+        livestock.setId(14L);
+        livestock.setFarmId(1L);
+        livestock.setLivestockCode("HKT14");
+        when(livestockRepository.findByFarmId(1L)).thenReturn(List.of(livestock));
+        when(alertRepository.findByFarmIdAndStatus(1L, "ACTIVE")).thenReturn(alerts);
+        when(alertRepository.countActiveUnreadByLivestock(1L, 9L)).thenReturn(List.of());
+        when(healthSnapshotRepository.findByFarmId(1L)).thenReturn(List.of());
+        when(fenceRepository.findByFarmId(1L)).thenReturn(List.of());
+        when(ioTQueryPort.findActiveDevicesByLivestockIds(any())).thenReturn(Map.of());
+        return service.getLivestockSignals(1L, List.of(14L), "0", 9L).items().get(0);
+    }
+
+    private AlertJpaEntity jpaAlert(
+            long id, AlertType type, Severity severity) {
+        AlertJpaEntity alert = org.mockito.Mockito.mock(AlertJpaEntity.class);
+        when(alert.getFarmId()).thenReturn(1L);
+        when(alert.getLivestockId()).thenReturn(14L);
+        when(alert.getFenceId()).thenReturn(null);
+        when(alert.getDeviceId()).thenReturn(null);
+        when(alert.getType()).thenReturn(type.name());
+        when(alert.getSeverity()).thenReturn(severity.name());
+        when(alert.getMessage()).thenReturn(type.name() + " alert");
+        when(alert.getId()).thenReturn(id);
+        when(alert.getSource()).thenReturn("AGENTIC_PLATFORM");
+        return alert;
     }
 
     private void mockOneLivestockWithAiTemperatureAlert() {
