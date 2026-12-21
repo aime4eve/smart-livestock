@@ -46,9 +46,9 @@
 
 ## E · 维护批（随手/收口时）
 
-- [ ] 23. [主智能体] lessons-learned.md 沉淀本轮新经验：①共享 testbed DB 跨 run 持久（新集成测试自建设备高位 id）②JPA 一级缓存 vs @Modifying 需 flushAutomatically+clearAutomatically ③多构造器必须 @Autowired（!115 事故）④CREATE OR REPLACE VIEW 只能尾加列（canonical 视图事故）⑤git add 路径圈定防漏（T3/T4 两次）⑥文字回填必须锚点 assert + grep 双验（P-j 事故）
+- [x] 23. [主智能体] lessons-learned 沉淀（2026-12-21：#29-34 六条入库——testbed 持久/JPA 缓存/多构造器/视图列序/git add 圈定/回填断言）：①共享 testbed DB 跨 run 持久（新集成测试自建设备高位 id）②JPA 一级缓存 vs @Modifying 需 flushAutomatically+clearAutomatically ③多构造器必须 @Autowired（!115 事故）④CREATE OR REPLACE VIEW 只能尾加列（canonical 视图事故）⑤git add 路径圈定防漏（T3/T4 两次）⑥文字回填必须锚点 assert + grep 双验（P-j 事故）
 - [ ] 24. [用户裁决] AGENTS.md / build.number 脏文件处置（会话前即存在，一路 stash/pop）——commit / 丢弃 / 拆分
-- [ ] 25. [主智能体] workstream 记忆瘦身重组（`gps-exit-sla-workstream.md` 超长且 description 过时）
+- [x] 25. [主智能体] workstream 记忆瘦身（2026-12-21：重写为概要+关键决策，指向 TODO 正本）
 - [ ] 26. [低优先挂账] D1 #132 回栏 APPROACHING 残留｜D2 #140 7 天关联过久｜D3 fence 22 重画｜D4 型号常数样本扩充（随新设备入网）｜D5 #131/#126 可视化走查（随 #2 一起）
 
 ## 已关闭（防重复）
