@@ -20216,6 +20216,18 @@ abstract class AppLocalizations {
   /// **'选择要标定的设备'**
   String get calibrationPickDeviceTitle;
 
+  /// No description provided for @calibrationPickDeviceSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索设备名称或 EUI 后 6 位'**
+  String get calibrationPickDeviceSearchHint;
+
+  /// No description provided for @calibrationPickDeviceNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到匹配的设备'**
+  String get calibrationPickDeviceNoMatch;
+
   /// No description provided for @calibrationSessionElapsedOnly.
   ///
   /// In zh, this message translates to:

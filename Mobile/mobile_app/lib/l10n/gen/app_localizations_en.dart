@@ -11457,6 +11457,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationPickDeviceTitle => 'Choose a device to calibrate';
 
   @override
+  String get calibrationPickDeviceSearchHint =>
+      'Search by name or last 6 chars of EUI';
+
+  @override
+  String get calibrationPickDeviceNoMatch => 'No matching devices';
+
+  @override
   String calibrationSessionElapsedOnly(String elapsed) {
     return 'Elapsed $elapsed';
   }

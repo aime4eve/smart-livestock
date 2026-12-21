@@ -11100,6 +11100,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get calibrationPickDeviceTitle => '选择要标定的设备';
 
   @override
+  String get calibrationPickDeviceSearchHint => '搜索设备名称或 EUI 后 6 位';
+
+  @override
+  String get calibrationPickDeviceNoMatch => '未找到匹配的设备';
+
+  @override
   String calibrationSessionElapsedOnly(String elapsed) {
     return '进行 $elapsed';
   }

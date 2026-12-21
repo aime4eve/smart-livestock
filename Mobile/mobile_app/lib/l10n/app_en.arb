@@ -9213,6 +9213,10 @@
   "@calibrationAnchorConfirmBtn": {},
   "calibrationPickDeviceTitle": "Choose a device to calibrate",
   "@calibrationPickDeviceTitle": {},
+  "calibrationPickDeviceSearchHint": "Search by name or last 6 chars of EUI",
+  "@calibrationPickDeviceSearchHint": {},
+  "calibrationPickDeviceNoMatch": "No matching devices",
+  "@calibrationPickDeviceNoMatch": {},
   "calibrationSessionElapsedOnly": "Elapsed {elapsed}",
   "@calibrationSessionElapsedOnly": {
     "placeholders": {
