@@ -13,11 +13,11 @@
 
 ## B · test 部署批（T17 完成后，等用户通知部署）
 
-- [ ] 27. [前端小改进] 校准会话发起 picker 增加 EUI 后 6 位搜索/显示（用户 2026-12-20 实测 `0fb98f`/355 找不到设备——picker 无 EUI 查询；临时绕行=API 直建会话）
+- [x] 27. [前端小改进] picker EUI 搜索（2026-12-21 !125：搜索框+尾 6 位 endsWith+名称子串）（用户 2026-12-20 实测 `0fb98f`/355 找不到设备——picker 无 EUI 查询；临时绕行=API 直建会话）
 
 - [x] 4. [用户通知→主智能体] test 上线（2026-12-20：P1a+P1b+DL-1 修复全上，前端 md5 双验）：后端（P1a+P1b）+ **前端两版一起**（test 现为 b922 旧包，缺 !117 校准 UI 与 lifecycle P1b）
 - [x] 5. [主智能体] enforce=on 活体观测（2026-12-20：409 双语文案 + force-bind 201 豁免链实证，演练清理完毕回 off）：三路 409 + 引导跳转 + 双语文案（顺带补 T13 顺延项）；**灰度时机由用户拍**
-- [ ] 6. [主智能体] 存量 grandfather 抽验：enforce=on 后既有绑定不受影响（spec §4.1）抽一条
+- [x] 6. [主智能体] grandfather 抽验（2026-12-21：9/11 ACTIVE 绑定无有效会话，enforce=off 不受影响——与 off 集成套件一致）：enforce=on 后既有绑定不受影响（spec §4.1）抽一条
 - [ ] 7. [进行中] R1.5：第一态已验（M1 徽标✅/M4✅/详情警示条❌→R1.5-D1 P2 修复中）；第二态（重标定后 override 25 出界失效三件套）等 514 明早重标定
 - [ ] 8. [人工/ZCode] A-M2 会话流人工走查：dev/test 上 开始会话→允许定位→M2→放弃；补 INSUFFICIENT 态各一次
 - [x] 9. [主智能体] ZCode lifecycle 集成测试（2026-12-20/21 两轮完成：W1/W2 通过、D-W1 P2 已修在途 !123、DL-2 澄清=设计口径（91=TRACKER 型 MISSING，463 含胶囊）、W3② 转产品项 #28）
@@ -42,7 +42,7 @@
 - [ ] 19. [语料积累后] C2：HDOP 分档标定（E 按 HDOP 档实测，替代 1.0/1.5/3.0 系数表）
 - [ ] 20. [评估后] C3：P6 灰度全量评估（现仅 test 单环境 on）
 - [ ] 21. [方向已同意待批编码] C6：三层轨迹架构（raw→assessment→result + 驻留段）——`docs/superpowers/specs/2026-12-16-gps-track-three-layer-design.md`
-- [ ] 22. [另立工单] DeviceLicenseJpaTest 夹具债（硬编码 tenant_id=7 无种子，testbed 持久库跑必挂——改用 tenant 1 或测试内自建）
+- [x] 22. [另立工单] DeviceLicenseJpaTest 夹具债（2026-12-21 !125：自建租户+createdAt 真库断言修复，远程首绿）（硬编码 tenant_id=7 无种子，testbed 持久库跑必挂——改用 tenant 1 或测试内自建）
 
 ## E · 维护批（随手/收口时）
 
