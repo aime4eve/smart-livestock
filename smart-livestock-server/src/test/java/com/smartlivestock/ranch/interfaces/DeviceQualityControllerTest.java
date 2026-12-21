@@ -87,6 +87,43 @@ class DeviceQualityControllerTest {
         assertThat(response.getBody().getData().deviceId()).isEqualTo(7L);
         assertThat(response.getBody().getData().eP95M()).isEqualByComparingTo("12.5");
         assertThat(response.getBody().getData().source()).isEqualTo("HISTORICAL_REST");
+        // D-W1: the bound path carries the static layer and the in-guardrail
+        // override state (5.0 inside [2.5, 10.0]).
+        assertThat(response.getBody().getData().eStaticM()).isEqualByComparingTo("5.0");
+        assertThat(response.getBody().getData().eStaticSource()).isEqualTo("CALIBRATION_SESSION");
+        assertThat(response.getBody().getData().thresholdOverrideM()).isEqualByComparingTo("6.0");
+        assertThat(response.getBody().getData().thresholdOverrideValid()).isTrue();
+    }
+
+    @Test
+    void deviceQualityFlagsAnOverrideDriftedOutOfGuardrail() {
+        // Recalibration moved E_static; the stored override survives for
+        // audit but the minimal caliber must report it invalid (B4).
+        DeviceGpsQuality stale = quality(7L);
+        stale.setEStaticM(BigDecimal.valueOf(20.0));
+        lenient().when(qualityRepository.findById(7L)).thenReturn(Optional.of(stale));
+
+        var data = controller.deviceQuality(7L).getBody().getData();
+
+        assertThat(data.thresholdOverrideM()).isEqualByComparingTo("6.0");
+        assertThat(data.thresholdOverrideValid()).isFalse();
+    }
+
+    @Test
+    void deviceQualityWithoutStaticLayerAnswersNullStaticFields() {
+        // Rows written before the static layer existed (legacy recompute):
+        // eStaticM/eStaticSource stay null and the override can never be
+        // valid without a baseline.
+        DeviceGpsQuality legacy = quality(7L);
+        legacy.setEStaticM(null);
+        legacy.setEStaticSource(null);
+        lenient().when(qualityRepository.findById(7L)).thenReturn(Optional.of(legacy));
+
+        var data = controller.deviceQuality(7L).getBody().getData();
+
+        assertThat(data.eStaticM()).isNull();
+        assertThat(data.eStaticSource()).isNull();
+        assertThat(data.thresholdOverrideValid()).isFalse();
     }
 
     @Test
@@ -107,9 +144,14 @@ class DeviceQualityControllerTest {
         var response = controller.farmQuality(1L);
 
         @SuppressWarnings("unchecked")
-        List<?> items = (List<?>) response.getBody().getData().get("items");
+        List<com.smartlivestock.ranch.application.dto.DeviceQualityDto> items =
+                (List<com.smartlivestock.ranch.application.dto.DeviceQualityDto>)
+                        response.getBody().getData().get("items");
         assertThat(items).hasSize(2);
         assertThat(response.getBody().getData().get("total")).isEqualTo(2);
+        // D-W1: the farm listing serves the same enriched DTO.
+        assertThat(items.get(0).eStaticM()).isEqualByComparingTo("5.0");
+        assertThat(items.get(0).eStaticSource()).isEqualTo("CALIBRATION_SESSION");
     }
 
     @Test
@@ -151,6 +193,12 @@ class DeviceQualityControllerTest {
 
             assertThat(response.getBody().getData().deviceId()).isEqualTo(77L);
             assertThat(response.getBody().getData().eP95M()).isEqualByComparingTo("12.5");
+            // D-W1: the A7 release branch serves the static fields too —
+            // bind-before-calibrate reads its outcome from the same DTO.
+            assertThat(response.getBody().getData().eStaticM()).isEqualByComparingTo("5.0");
+            assertThat(response.getBody().getData().eStaticSource()).isEqualTo("CALIBRATION_SESSION");
+            assertThat(response.getBody().getData().thresholdOverrideM()).isEqualByComparingTo("6.0");
+            assertThat(response.getBody().getData().thresholdOverrideValid()).isTrue();
         }
 
         @Test
@@ -239,6 +287,11 @@ class DeviceQualityControllerTest {
         quality.setDeviceId(deviceId);
         quality.setEP50M(BigDecimal.valueOf(8.0));
         quality.setEP95M(BigDecimal.valueOf(12.5));
+        // D-W1 fixture: session-calibrated static layer + an override inside
+        // the guardrail ([0.5 × 5.0, 2 × 5.0] = [2.5, 10.0]).
+        quality.setEStaticM(BigDecimal.valueOf(5.0));
+        quality.setEStaticSource("CALIBRATION_SESSION");
+        quality.setThresholdOverrideM(BigDecimal.valueOf(6.0));
         quality.setConfidence("MEDIUM");
         quality.setSource("HISTORICAL_REST");
         quality.setSampleCount(80);

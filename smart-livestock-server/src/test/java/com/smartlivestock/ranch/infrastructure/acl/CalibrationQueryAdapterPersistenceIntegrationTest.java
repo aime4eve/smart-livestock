@@ -124,6 +124,32 @@ class CalibrationQueryAdapterPersistenceIntegrationTest {
         assertThat(status.eStaticSource()).isNull();
     }
 
+    /**
+     * TODO #30 (2026-12-21) on real rows: a session row left IN_PROGRESS
+     * surfaces as the hasActiveSession flag while the lifecycle state itself
+     * stays MISSING — the un-split-MISSING design, read back through the
+     * same finder the create gate 409s on.
+     */
+    @Test
+    void inProgressSessionFlagsActiveWithoutLeavingMissing() {
+        DeviceCalibrationSession running = new DeviceCalibrationSession();
+        running.setDeviceId(DEVICE_2);
+        running.setFarmId(FARM_ID);
+        running.setAnchorLat(new BigDecimal("30.1234567"));
+        running.setAnchorLng(new BigDecimal("120.7654321"));
+        running.setStartedAt(Instant.now().minusSeconds(600));
+        running.setStatus("IN_PROGRESS");
+        running.setFrameCount(0);
+        running.setSource("RANCHER_SESSION");
+        running.setCreatedAt(Instant.now());
+        sessionRepository.save(running);
+
+        CalibrationStatusInfo status = adapter.calibrationStatus(DEVICE_2);
+
+        assertThat(status.status()).isEqualTo(CalibrationStatusInfo.Status.MISSING);
+        assertThat(status.hasActiveSession()).isTrue();
+    }
+
     @Test
     void markTrustStartOnFreshDeviceCreatesTheMinimalRowWithClampedInstant() {
         assertThat(qualityRepository.findById(DEVICE_2)).isEmpty();

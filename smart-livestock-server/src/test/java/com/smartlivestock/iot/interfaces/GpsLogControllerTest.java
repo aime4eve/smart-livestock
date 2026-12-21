@@ -295,7 +295,7 @@ class GpsLogControllerTest {
         return new DeviceDto(
                 7L, 1L, "DEV-007", null, deviceType.name(), "ACTIVE", "online",
                 null, null, null, null, null, false, null, null, null, null,
-                null, null, null, null, null, null, null
+                null, null, null, null, null, null, null, false
         );
     }
 }

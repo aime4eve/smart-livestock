@@ -20228,6 +20228,12 @@ abstract class AppLocalizations {
   /// **'未找到匹配的设备'**
   String get calibrationPickDeviceNoMatch;
 
+  /// No description provided for @calibrationPickDeviceSessionActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话进行中'**
+  String get calibrationPickDeviceSessionActive;
+
   /// No description provided for @calibrationSessionElapsedOnly.
   ///
   /// In zh, this message translates to:

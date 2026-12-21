@@ -9217,6 +9217,8 @@
   "@calibrationPickDeviceSearchHint": {},
   "calibrationPickDeviceNoMatch": "No matching devices",
   "@calibrationPickDeviceNoMatch": {},
+  "calibrationPickDeviceSessionActive": "Session in progress",
+  "@calibrationPickDeviceSessionActive": {},
   "calibrationSessionElapsedOnly": "Elapsed {elapsed}",
   "@calibrationSessionElapsedOnly": {
     "placeholders": {

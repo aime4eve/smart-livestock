@@ -44,7 +44,12 @@ public record DeviceDto(
         // calibration overview render them, Task 14/15).
         String calibrationStatus,
         Instant lastSessionAt,
-        String eStaticSource
+        String eStaticSource,
+        // TODO #30 (2026-12-21): true while the device owns an IN_PROGRESS
+        // calibration session — rides the same A3 filler as the triple above
+        // (CalibrationStatusInfo.hasActiveSession, same finder as the
+        // session-create 409 gate). Non-A3 construction paths keep false.
+        boolean hasActiveSession
 ) {
     /**
      * A3 list filler (lifecycle plan Task 7): returns this row with the
@@ -61,7 +66,8 @@ public record DeviceDto(
                 hardwareVersion, workMode, lastTelemetrySyncedAt,
                 calibration == null ? null : calibration.status().name(),
                 calibration == null ? null : calibration.lastSessionAt(),
-                calibration == null ? null : calibration.eStaticSource());
+                calibration == null ? null : calibration.eStaticSource(),
+                calibration != null && calibration.hasActiveSession());
     }
 
     public static DeviceDto from(Device device) {
@@ -98,7 +104,8 @@ public record DeviceDto(
                 device.getLastTelemetrySyncedAt(),
                 null,
                 null,
-                null
+                null,
+                false
         );
     }
 }

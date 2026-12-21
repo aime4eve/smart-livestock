@@ -177,6 +177,70 @@ class CalibrationQueryAdapterTest {
                         DEVICE_ID, "COMPLETED");
     }
 
+    // ── hasActiveSession flag (TODO #30, 2026-12-21) ─────────────────────
+
+    private DeviceCalibrationSession inProgressSession(Instant startedAt) {
+        DeviceCalibrationSession session = new DeviceCalibrationSession();
+        session.setDeviceId(DEVICE_ID);
+        session.setStatus("IN_PROGRESS");
+        session.setStartedAt(startedAt);
+        return session;
+    }
+
+    /**
+     * The exact TODO #30 scenario: a never-calibrated (MISSING) device with a
+     * running session must be distinguishable from a plain never-calibrated
+     * one — the flag rides the SAME finder the create gate 409s on.
+     */
+    @Test
+    void inProgressSessionFlagsActiveOnMissingDevice() {
+        givenNoTopSession();
+        when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS"))
+                .thenReturn(Optional.of(inProgressSession(Instant.now())));
+        when(sessionRepository.existsByDeviceIdAndInvalidatedAtIsNotNull(DEVICE_ID))
+                .thenReturn(false);
+        when(qualityRepository.findById(DEVICE_ID)).thenReturn(Optional.empty());
+
+        CalibrationStatusInfo status = adapter().calibrationStatus(DEVICE_ID);
+
+        assertThat(status.status()).isEqualTo(CalibrationStatusInfo.Status.MISSING);
+        assertThat(status.hasActiveSession()).isTrue();
+        verify(sessionRepository).findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS");
+    }
+
+    /** No IN_PROGRESS row → the gate would let the create through, flag stays false. */
+    @Test
+    void withoutInProgressSessionTheFlagStaysDown() {
+        givenTopSession(completedSession(Instant.now().minusSeconds(3600), "8.40"));
+        when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS")).thenReturn(Optional.empty());
+        when(qualityRepository.findById(DEVICE_ID))
+                .thenReturn(Optional.of(qualityRow("CALIBRATION_SESSION", null)));
+
+        CalibrationStatusInfo status = adapter().calibrationStatus(DEVICE_ID);
+
+        assertThat(status.status()).isEqualTo(CalibrationStatusInfo.Status.VALID);
+        assertThat(status.hasActiveSession()).isFalse();
+    }
+
+    /** Re-calibration while the old calibration is still VALID also flags true. */
+    @Test
+    void recalibrationInProgressFlagsActiveOnValidDevice() {
+        givenTopSession(completedSession(Instant.now().minusSeconds(3600), "8.40"));
+        when(sessionRepository.findTopByDeviceIdAndStatusOrderByStartedAtDesc(
+                DEVICE_ID, "IN_PROGRESS"))
+                .thenReturn(Optional.of(inProgressSession(Instant.now())));
+        when(qualityRepository.findById(DEVICE_ID))
+                .thenReturn(Optional.of(qualityRow("CALIBRATION_SESSION", null)));
+
+        CalibrationStatusInfo status = adapter().calibrationStatus(DEVICE_ID);
+
+        assertThat(status.status()).isEqualTo(CalibrationStatusInfo.Status.VALID);
+        assertThat(status.hasActiveSession()).isTrue();
+    }
+
     /** Freshness reads the configured window — one authority with the resolver (ISS-05). */
     @Test
     void validityWindowFollowsSessionValidityDaysConfig() {

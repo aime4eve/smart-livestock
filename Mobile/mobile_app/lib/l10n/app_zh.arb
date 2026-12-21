@@ -9346,6 +9346,8 @@
   "@calibrationPickDeviceSearchHint": {},
   "calibrationPickDeviceNoMatch": "未找到匹配的设备",
   "@calibrationPickDeviceNoMatch": {},
+  "calibrationPickDeviceSessionActive": "会话进行中",
+  "@calibrationPickDeviceSessionActive": {},
   "calibrationSessionElapsedOnly": "进行 {elapsed}",
   "@calibrationSessionElapsedOnly": {
     "placeholders": {

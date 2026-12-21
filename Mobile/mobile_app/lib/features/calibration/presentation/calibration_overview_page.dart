@@ -353,12 +353,19 @@ class _CalibrationDevicePickerSheetState
                       // Task 15: the lifecycle badge rides along so a rancher
                       // picking an invalidated/expired device sees why the
                       // recalibration is needed before entering the anchor flow.
+                      // TODO #30: the amber "session in progress" badge warns
+                      // BEFORE the anchor flow — the create would only 409
+                      // after the whole anchor confirmation walk.
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (row.device.calibrationStatus != null)
+                          if (row.device.hasActiveSession)
+                            const _SessionActiveBadge(),
+                          if (row.device.calibrationStatus != null) ...[
+                            const SizedBox(width: 4),
                             CalibrationStatusBadge(
                                 status: row.device.calibrationStatus!),
+                          ],
                           const SizedBox(width: 4),
                           const Icon(Icons.chevron_right),
                         ],
@@ -369,6 +376,40 @@ class _CalibrationDevicePickerSheetState
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Amber "session in progress" pill for picker rows (TODO #30, 2026-12-21):
+/// mirrors the [CalibrationStatusBadge] geometry with the amber token pair —
+/// the same palette the EXPIRED variant uses, so the visual grammar stays
+/// "amber = attention, not failure". Row stays tappable: the backend create
+/// gate (409) stays the single authority on whether a session may start.
+class _SessionActiveBadge extends StatelessWidget {
+  const _SessionActiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      key: const Key('calibration-sheet-session-active'),
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.calibrationAmberWeak,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        l10n.calibrationPickDeviceSessionActive,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          height: 1.4,
+          color: AppColors.calibrationAmber,
+        ),
       ),
     );
   }

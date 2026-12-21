@@ -16,9 +16,17 @@ import java.time.Instant;
  *                      (CALIBRATION_SESSION / CALIBRATION_POINT /
  *                      REPORTED_ACCURACY / MODEL_DEFAULT); {@code null} when
  *                      no quality row exists yet
+ * @param hasActiveSession whether the device owns an IN_PROGRESS session
+ *                      right now — same finder as the session-create 409
+ *                      gate (TODO #30, 2026-12-21). MISSING deliberately
+ *                      stays unsplit: this flag is how a never-calibrated
+ *                      device with a running session distinguishes itself
+ *                      from a plain never-calibrated one (picker badge),
+ *                      without a fifth lifecycle state.
  */
 public record CalibrationStatusInfo(Long deviceId, Status status,
-                                    Instant lastSessionAt, String eStaticSource) {
+                                    Instant lastSessionAt, String eStaticSource,
+                                    boolean hasActiveSession) {
 
     public enum Status {
         /** Newest non-invalidated COMPLETED session is fresh and carries e_p90. */

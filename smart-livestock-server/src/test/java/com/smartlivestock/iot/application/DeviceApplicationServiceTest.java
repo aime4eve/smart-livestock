@@ -280,22 +280,22 @@ class DeviceApplicationServiceTest {
                 .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
                         101L,
                         com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.VALID,
-                        lastSession, "CALIBRATION_SESSION"));
+                        lastSession, "CALIBRATION_SESSION", false));
         when(calibrationQueryPort.calibrationStatus(102L))
                 .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
                         102L,
                         com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.MISSING,
-                        null, "MODEL_DEFAULT"));
+                        null, "MODEL_DEFAULT", false));
         when(calibrationQueryPort.calibrationStatus(103L))
                 .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
                         103L,
                         com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.EXPIRED,
-                        lastSession, "CALIBRATION_POINT"));
+                        lastSession, "CALIBRATION_POINT", false));
         when(calibrationQueryPort.calibrationStatus(104L))
                 .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
                         104L,
                         com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.INVALIDATED,
-                        lastSession, "MODEL_DEFAULT"));
+                        lastSession, "MODEL_DEFAULT", false));
 
         var page = service.listByTenant(42L, null, false, 1, 20);
 
@@ -310,5 +310,50 @@ class DeviceApplicationServiceTest {
         assertThat(page.items().get(1).eStaticSource()).isEqualTo("MODEL_DEFAULT");
         assertThat(page.items().get(2).calibrationStatus()).isEqualTo("EXPIRED");
         assertThat(page.items().get(3).calibrationStatus()).isEqualTo("INVALIDATED");
+    }
+
+    // ── R1.5-D1 detail calibrationStatus (lifecycle walkthrough 2026-12-21) ──
+
+    @Test
+    void getDeviceFillsTheCalibrationTripleThroughTheSamePort() {
+        Device device = new Device(1L, "DEV-001", DeviceType.TRACKER, null);
+        device.setId(514L);
+        device.setStatus(DeviceStatus.ACTIVE);
+        when(deviceRepository.findById(514L)).thenReturn(Optional.of(device));
+        java.time.Instant lastSession = java.time.Instant.now();
+        // Same derivation source as the list endpoint: the ranch-side port
+        // (session-table based), here answering the invalidated state the
+        // walkthrough observed for device 514.
+        when(calibrationQueryPort.calibrationStatus(514L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        514L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.INVALIDATED,
+                        lastSession, "MODEL_DEFAULT", false));
+
+        var dto = service.getDevice(514L);
+
+        assertThat(dto.calibrationStatus()).isEqualTo("INVALIDATED");
+        assertThat(dto.lastSessionAt()).isEqualTo(lastSession);
+        assertThat(dto.eStaticSource()).isEqualTo("MODEL_DEFAULT");
+    }
+
+    @Test
+    void getDeviceCarriesAValidCalibrationTripleToo() {
+        Device device = new Device(1L, "DEV-002", DeviceType.TRACKER, null);
+        device.setId(7L);
+        device.setStatus(DeviceStatus.ACTIVE);
+        when(deviceRepository.findById(7L)).thenReturn(Optional.of(device));
+        java.time.Instant lastSession = java.time.Instant.now();
+        when(calibrationQueryPort.calibrationStatus(7L))
+                .thenReturn(new com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo(
+                        7L,
+                        com.smartlivestock.iot.domain.port.dto.CalibrationStatusInfo.Status.VALID,
+                        lastSession, "CALIBRATION_SESSION", false));
+
+        var dto = service.getDevice(7L);
+
+        assertThat(dto.calibrationStatus()).isEqualTo("VALID");
+        assertThat(dto.lastSessionAt()).isEqualTo(lastSession);
+        assertThat(dto.eStaticSource()).isEqualTo("CALIBRATION_SESSION");
     }
 }
