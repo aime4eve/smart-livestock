@@ -4,11 +4,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/app/session/app_session.dart';
 import 'package:hkt_livestock_agentic/app/session/session_controller.dart';
+import 'package:hkt_livestock_agentic/core/map/smart_tile_factory.dart';
+import 'package:hkt_livestock_agentic/core/map/smart_tile_provider.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_overview_page.dart';
 import 'package:hkt_livestock_agentic/features/devices/presentation/devices_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_calibration_repositories.dart';
 
@@ -55,6 +58,18 @@ final _qualityByDevice = <String, Map<String, dynamic>>{
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // TODO #28 route tests read the deviceId→sessionId map (SharedPreferences
+    // store) and the M2 read-only view renders the anchor map.
+    SharedPreferences.setMockInitialValues({});
+    debugTileProviderOverride = SmartTileProvider(
+      mbtilesProviders: const [],
+      onlineUrl: 'http://127.0.0.1:1/{z}/{x}/{y}.png',
+      onlineIsGcj02: false,
+    );
+  });
+
+  tearDown(() {
+    debugTileProviderOverride = null;
   });
 
   // Tall surface so every list row and the bottom button stay on-screen
@@ -322,12 +337,20 @@ void main() {
     await tester.pumpWidget(_host(calibrationRepo, devicesRepo));
     await tester.pumpAndSettle();
 
+    // TODO #28: the M1 row itself carries the amber pill before any sheet
+    // opens — the badge is no longer picker-scoped.
+    expect(find.text('会话进行中'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-row-session-active-2')),
+        findsOneWidget);
+    expect(find.byKey(const Key('calibration-row-session-active-1')),
+        findsNothing);
+
     await tester.tap(find.byKey(const Key('calibration-start-session-btn')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    // Amber badge exactly once, inside the sheet, on the flagged row only.
-    expect(find.text('会话进行中'), findsOneWidget);
+    // Sheet open: one pill in the sheet + the M1 row pill behind it.
+    expect(find.text('会话进行中'), findsNWidgets(2));
     final sheet = find.byKey(const Key('calibration-device-sheet'));
     expect(
       find.descendant(
@@ -350,8 +373,8 @@ void main() {
       findsNothing,
     );
 
-    // The flag does not leak into the M1 list behind the sheet: the M1 row
-    // for device 2 carries no session-active badge (picker-scoped change).
+    // The two surfaces stay distinguishable: the M1 row never renders the
+    // sheet-scoped key (each mount point owns its test key).
     expect(
       find.descendant(
         of: find.byKey(const Key('calibration-device-row-2')),
@@ -364,7 +387,8 @@ void main() {
     await tester.enterText(
         find.byKey(const Key('calibration-device-search')), '0fba3f');
     await tester.pumpAndSettle();
-    expect(find.text('会话进行中'), findsOneWidget);
+    // Sheet pill + the M1 row pill behind the sheet (still mounted).
+    expect(find.text('会话进行中'), findsNWidgets(2));
     expect(find.byKey(const Key('calibration-sheet-session-active')),
         findsOneWidget);
   });
@@ -384,5 +408,89 @@ void main() {
     expect(find.text('当前牧场暂无定位设备'), findsOneWidget);
     expect(find.byKey(const Key('calibration-start-session-btn')),
         findsOneWidget);
+  });
+
+  testWidgets('TODO #28: tapping the active-session row opens the M2 live '
+      'view read-only (id resolved from the local map)', (tester) async {
+    final calibrationRepo = FakeCalibrationRepository();
+    calibrationRepo.sessionDetailQueue = [
+      calibrationSessionJson(
+        id: 501,
+        deviceId: 2,
+        frameCount: 8,
+        anchorDistanceM: 4,
+      ),
+    ];
+    final devicesRepo = FakeDevicesRepository(devices: [
+      makeTracker(
+        '2',
+        '00956906000fba3f',
+        calibrationStatus: 'MISSING',
+        eStaticSource: 'MODEL_DEFAULT',
+        hasActiveSession: true,
+      ),
+    ]);
+    // The anchor flow wrote the id when it created session 501; the A3 flag
+    // alone would not be enough (no per-device active-session API).
+    SharedPreferences.setMockInitialValues({
+      'calibration.activeSession.2': '501',
+    });
+
+    useTallSurface(tester);
+    await tester.pumpWidget(_host(calibrationRepo, devicesRepo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('calibration-device-row-2')));
+    // Fixed pumps: the M2 page builds its session controller (GET) in a
+    // notifier — same rhythm as the M4 navigation test.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // The M2 session page replaced the M4 destination, fed by the
+    // controller GET (the placeholder carried only ids).
+    expect(find.byKey(const Key('page-calibration-session')), findsOneWidget);
+    expect(find.byKey(const Key('page-calibration-device-detail')),
+        findsNothing);
+    expect(find.text('正在标定 · DEV-2（0fba3f）'), findsOneWidget);
+    expect(find.text('8/20'), findsOneWidget);
+    // Read-only: no abandon button; below the 20-frame gate no finish yet.
+    expect(find.byKey(const Key('calibration-abort-btn')), findsNothing);
+    expect(find.byKey(const Key('calibration-finish-btn')), findsNothing);
+  });
+
+  testWidgets('TODO #28: active-session row without a remembered id keeps '
+      'the M4 detail as the tap destination', (tester) async {
+    // Empty store: the running session was created on another install, so
+    // no local id exists — the pre-#28 behavior must hold.
+    final calibrationRepo = FakeCalibrationRepository(
+      qualityByDevice: const {
+        '2': {
+          'eStaticM': 8.8,
+          'eStaticSource': 'MODEL_DEFAULT',
+          'currentBaselineM': 8.8,
+        },
+      },
+    );
+    final devicesRepo = FakeDevicesRepository(devices: [
+      makeTracker(
+        '2',
+        '00956906000fba3f',
+        calibrationStatus: 'MISSING',
+        eStaticSource: 'MODEL_DEFAULT',
+        hasActiveSession: true,
+      ),
+    ]);
+
+    useTallSurface(tester);
+    await tester.pumpWidget(_host(calibrationRepo, devicesRepo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('calibration-device-row-2')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('page-calibration-device-detail')),
+        findsOneWidget);
+    expect(find.byKey(const Key('page-calibration-session')), findsNothing);
   });
 }

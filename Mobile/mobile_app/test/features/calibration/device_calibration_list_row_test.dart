@@ -22,6 +22,7 @@ DeviceItem _tracker(
   String id, {
   String? calibrationStatus,
   String? lastSessionAt,
+  bool hasActiveSession = false,
 }) =>
     DeviceItem(
       id: id,
@@ -32,6 +33,7 @@ DeviceItem _tracker(
       devEui: '00956906000001',
       calibrationStatus: calibrationStatus,
       lastSessionAt: lastSessionAt,
+      hasActiveSession: hasActiveSession,
     );
 
 Widget _host(DeviceCalibrationRow row) => MaterialApp(
@@ -117,6 +119,38 @@ void main() {
 
     expect(find.byKey(const Key('calibration-row-hint-4')), findsNothing);
     expect(find.textContaining('· 建议重新标定'), findsOneWidget);
+  });
+
+  testWidgets('TODO #28: hasActiveSession renders the amber session-active '
+      'badge above the lifecycle badge', (tester) async {
+    final row = DeviceCalibrationRow(
+      device: _tracker(
+        '5',
+        calibrationStatus: 'MISSING',
+        hasActiveSession: true,
+      ),
+    );
+    await tester.pumpWidget(_host(row));
+
+    // Amber pill with the picker-reused copy, keyed per device id.
+    expect(find.byKey(const Key('calibration-row-session-active-5')),
+        findsOneWidget);
+    expect(find.text('会话进行中'), findsOneWidget);
+    // Copy lives in the zh arb — the single wording source (ruling
+    // 2026-11-30): no hardcoded string drift.
+    expect(find.byKey(const Key('calibration-badge-missing')), findsOneWidget);
+  });
+
+  testWidgets('TODO #28: session-less rows render no session-active badge',
+      (tester) async {
+    final row = DeviceCalibrationRow(
+      device: _tracker('6', calibrationStatus: 'VALID'),
+    );
+    await tester.pumpWidget(_host(row));
+
+    expect(find.byKey(const Key('calibration-row-session-active-6')),
+        findsNothing);
+    expect(find.text('会话进行中'), findsNothing);
   });
 
   test('isExpiringSoon boundaries track the 7-day lead window', () {

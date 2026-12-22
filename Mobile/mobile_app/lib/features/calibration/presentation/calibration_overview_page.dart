@@ -8,10 +8,13 @@ import 'package:hkt_livestock_agentic/core/theme/app_radius.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_shadows.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
+import 'package:hkt_livestock_agentic/features/calibration/domain/active_session_store.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_anchor_page.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_device_detail_page.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_page.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_session_active_badge.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/device_calibration_list_row.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/model_baseline_card.dart';
@@ -130,6 +133,9 @@ class CalibrationOverviewPage extends ConsumerWidget {
           // Task 15: a tapped row opens the device's calibration detail
           // (M4 threshold tuning inside); starting a session stays on the
           // primary button below (device picker → anchor flow).
+          // TODO #28: while a session is IN_PROGRESS the tap opens the M2
+          // live view read-only instead — the M4 tuning page stays the
+          // destination for session-less devices.
           onTap: () => _openDeviceDetail(context, row.device),
         ),
       );
@@ -203,9 +209,37 @@ class CalibrationOverviewPage extends ConsumerWidget {
     );
   }
 
-  /// Row tap → device calibration detail (M4 threshold tuning, Task 15).
+  /// Row tap → TODO #28 routing: a device with an IN_PROGRESS session opens
+  /// the M2 live view read-only (sessionId resolved from the local map the
+  /// anchor flow wrote; the backend has no per-device active-session lookup).
+  /// Without a remembered id — session created on another install, storage
+  /// cleared — and for session-less devices the tap keeps opening the M4
+  /// threshold-tuning detail (Task 15 behavior, unchanged).
   Future<void> _openDeviceDetail(
       BuildContext context, DeviceItem device) async {
+    if (device.hasActiveSession) {
+      final store = ProviderScope.containerOf(context, listen: false)
+          .read(activeCalibrationSessionStoreProvider);
+      final sessionId = await store.sessionIdFor(device.id);
+      if (sessionId != null && context.mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CalibrationSessionPage(
+              device: device,
+              session: calibrationReadOnlySessionPlaceholder(
+                sessionId: sessionId,
+                deviceId: device.id,
+              ),
+              beforeEM: null,
+              readOnly: true,
+            ),
+          ),
+        );
+        return;
+      }
+      // Store lookup crossed an async gap — the row's page may be gone.
+      if (!context.mounted) return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CalibrationDeviceDetailPage(device: device),
@@ -360,7 +394,9 @@ class _CalibrationDevicePickerSheetState
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (row.device.hasActiveSession)
-                            const _SessionActiveBadge(),
+                            const CalibrationSessionActiveBadge(
+                              key: Key('calibration-sheet-session-active'),
+                            ),
                           if (row.device.calibrationStatus != null) ...[
                             const SizedBox(width: 4),
                             CalibrationStatusBadge(
@@ -376,40 +412,6 @@ class _CalibrationDevicePickerSheetState
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Amber "session in progress" pill for picker rows (TODO #30, 2026-12-21):
-/// mirrors the [CalibrationStatusBadge] geometry with the amber token pair —
-/// the same palette the EXPIRED variant uses, so the visual grammar stays
-/// "amber = attention, not failure". Row stays tappable: the backend create
-/// gate (409) stays the single authority on whether a session may start.
-class _SessionActiveBadge extends StatelessWidget {
-  const _SessionActiveBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      key: const Key('calibration-sheet-session-active'),
-      clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.calibrationAmberWeak,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        l10n.calibrationPickDeviceSessionActive,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          height: 1.4,
-          color: AppColors.calibrationAmber,
-        ),
       ),
     );
   }

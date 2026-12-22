@@ -11,6 +11,7 @@ import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_mo
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_page.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_calibration_repositories.dart';
 
@@ -32,6 +33,7 @@ Future<void> _pushSessionPage(
   FakeCalibrationRepository repo,
   CalibrationSessionDetail session, {
   double? beforeEM,
+  bool readOnly = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -52,6 +54,7 @@ Future<void> _pushSessionPage(
       device: makeTracker('1', '00956906000fba16'),
       session: session,
       beforeEM: beforeEM,
+      readOnly: readOnly,
     ),
   )));
   await _settle(tester);
@@ -61,6 +64,10 @@ Future<void> _pushSessionPage(
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // TODO #28: the terminal verdicts (abandon/finish) drop the deviceId→
+    // sessionId entry mapping (SharedPreferences) — the mock keeps the
+    // channel call synchronous under the fake async env.
+    SharedPreferences.setMockInitialValues({});
     // Unroutable loopback tiles — the test must never touch the network
     // (trajectory-sheet test precedent for map widget tests).
     debugTileProviderOverride = SmartTileProvider(
@@ -425,5 +432,107 @@ void main() {
         findsOneWidget);
     expect(find.text('设备离开了锚点 50 m 看护圈，会话自动作废'), findsOneWidget);
     expect(find.byKey(const Key('page-calibration-result')), findsNothing);
+  });
+
+  testWidgets('TODO #28 read-only: live view renders but the abandon button '
+      'is hidden', (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(
+        id: 101,
+        frameCount: 8,
+        basisLat: 28.22803,
+        basisLng: 112.94002,
+        anchorDistanceM: 4,
+      ),
+    ];
+
+    await _pushSessionPage(
+      tester,
+      repo,
+      _detailOf(calibrationSessionJson(id: 101, frameCount: 8)),
+      readOnly: true,
+    );
+
+    // Everything of the live view stays: map, ring, warning card, badge.
+    expect(find.byKey(const Key('page-calibration-session')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-session-badge')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-anchor-map')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-progress-ring')), findsOneWidget);
+    expect(find.text('8/20'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-abort-warning')), findsOneWidget);
+    // Below the gate: no finish button either.
+    expect(find.byKey(const Key('calibration-finish-btn')), findsNothing);
+    // The read-only difference: no manual abandon button.
+    expect(find.byKey(const Key('calibration-abort-btn')), findsNothing);
+  });
+
+  testWidgets('TODO #28 read-only entry works from the placeholder: polling '
+      'fetches live stats into the view', (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 9, anchorDistanceM: 3),
+    ];
+
+    // The M1 row tap builds the page from the local id map — the placeholder
+    // carries only ids (zero anchor, epoch-less start), the controller GET
+    // fills every rendered figure.
+    await _pushSessionPage(
+      tester,
+      repo,
+      calibrationReadOnlySessionPlaceholder(sessionId: '101', deviceId: '1'),
+      readOnly: true,
+    );
+
+    expect(repo.loadSessionCallCount, greaterThanOrEqualTo(1));
+    expect(find.text('9/20'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-abort-btn')), findsNothing);
+
+    // The 30 s poll keeps working in read-only mode too.
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 14, anchorDistanceM: 4),
+    ];
+    await tester.pump(kCalibrationPollInterval + const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('14/20'), findsOneWidget);
+  });
+
+  testWidgets('TODO #28 read-only: finish stays available at 20+ frames and '
+      'routes to M3', (tester) async {
+    final repo = FakeCalibrationRepository();
+    repo.sessionDetailQueue = [
+      calibrationSessionJson(id: 101, frameCount: 22, anchorDistanceM: 4),
+    ];
+    repo.finishedSession = calibrationSessionJson(
+      id: 101,
+      frameCount: 28,
+      status: 'COMPLETED',
+      eP90M: 9.9,
+      endedAt: '2026-12-19T12:00:00Z',
+    );
+
+    await _pushSessionPage(
+      tester,
+      repo,
+      _detailOf(calibrationSessionJson(id: 101, frameCount: 22)),
+      readOnly: true,
+    );
+
+    // QA can finish from the read-only entry (no before-snapshot — the M3
+    // card falls back to the model baseline label).
+    expect(find.byKey(const Key('calibration-finish-btn')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-abort-btn')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('calibration-finish-btn')));
+    await _settle(tester);
+    await _settle(tester);
+
+    expect(repo.finishCallCount, 1);
+    expect(find.byKey(const Key('page-calibration-session')), findsNothing);
+    expect(find.byKey(const Key('calibration-result-completed')),
+        findsOneWidget);
+    // No snapshot: the before/after card labels the old value as the model
+    // baseline instead of a historical estimate.
+    expect(find.text('原 E（型号基准）'), findsOneWidget);
   });
 }

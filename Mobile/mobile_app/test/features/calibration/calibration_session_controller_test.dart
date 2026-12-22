@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/core/api/api_exception.dart';
+import 'package:hkt_livestock_agentic/features/calibration/domain/active_session_store.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_controller.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_session_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_calibration_repositories.dart';
 
@@ -13,6 +15,9 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // The controllers write the TODO #28 deviceId→sessionId map through the
+    // real store — backed by the official SharedPreferences mock here.
+    SharedPreferences.setMockInitialValues({});
     repo = FakeCalibrationRepository(
       createdSession: calibrationSessionJson(id: 101, deviceId: 1),
     );
@@ -52,6 +57,14 @@ void main() {
       expect(
         container.read(calibrationSessionCreationControllerProvider).value,
         same(created),
+      );
+      // TODO #28: the created pair is remembered so the M1 row tap can
+      // resolve the read-only M2 entry later.
+      expect(
+        await container
+            .read(activeCalibrationSessionStoreProvider)
+            .sessionIdFor('1'),
+        '101',
       );
       sub.close();
     });
@@ -194,6 +207,10 @@ void main() {
     });
 
     test('abandon flips the state to the ABANDONED detail', () async {
+      // The anchor flow had remembered this session; abandon must drop it.
+      SharedPreferences.setMockInitialValues({
+        'calibration.activeSession.1': '101',
+      });
       repo.abandonedSession = calibrationSessionJson(
         id: 101,
         frameCount: 3,
@@ -219,6 +236,13 @@ void main() {
       expect(detail.isAbandoned, isTrue);
       expect(detail.abortReason, 'MANUAL');
       expect(repo.abandonCallCount, 1);
+      // TODO #28: the terminal verdict drops the M1-entry mapping.
+      expect(
+        await container
+            .read(activeCalibrationSessionStoreProvider)
+            .sessionIdFor('1'),
+        isNull,
+      );
       sub.close();
     });
 
@@ -249,6 +273,11 @@ void main() {
 
     test('finish returns the COMPLETED detail and updates the state',
         () async {
+      // TODO #28: a remembered M1-entry mapping is dropped on the terminal
+      // verdict so the row cannot reopen the finished session read-only.
+      SharedPreferences.setMockInitialValues({
+        'calibration.activeSession.1': '101',
+      });
       repo.finishedSession = calibrationSessionJson(
         id: 101,
         frameCount: 28,
@@ -276,6 +305,13 @@ void main() {
       expect(
         container.read(calibrationSessionControllerProvider('101')).value!.status,
         CalibrationSessionStatus.completed,
+      );
+      // TODO #28: the mapping is gone after the terminal verdict.
+      expect(
+        await container
+            .read(activeCalibrationSessionStoreProvider)
+            .sessionIdFor('1'),
+        isNull,
       );
       sub.close();
     });
