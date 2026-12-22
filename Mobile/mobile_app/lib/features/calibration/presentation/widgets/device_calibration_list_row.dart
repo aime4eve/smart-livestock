@@ -5,6 +5,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/features/calibration/domain/calibration_models.dart';
+import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_session_active_badge.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_source_badge.dart';
 import 'package:hkt_livestock_agentic/features/calibration/presentation/widgets/calibration_status_badge.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -125,6 +126,15 @@ class DeviceCalibrationListRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                // TODO #28: amber "session in progress" pill above the
+                // lifecycle badge while the device owns an IN_PROGRESS
+                // session — the row tap opens the M2 read-only view then.
+                if (row.device.hasActiveSession) ...[
+                  CalibrationSessionActiveBadge(
+                    key: Key('calibration-row-session-active-${row.device.id}'),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 // Four-state lifecycle badge (T14 component); renders
                 // nothing when the backend did not fill the A3 status.
                 if (status != null) CalibrationStatusBadge(status: status),

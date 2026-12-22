@@ -43,26 +43,57 @@ String calibrationAbandonedBodyText(AppLocalizations l10n, String? reason) =>
 String calibrationEuiTail(String? eui) =>
     eui == null || eui.length < 6 ? (eui ?? '') : eui.substring(eui.length - 6);
 
+/// TODO #28: minimal IN_PROGRESS stand-in for the read-only M1 row-tap
+/// entry. Only the id matters — it keys the session controller family and
+/// its GET supplies every rendered figure (the page shows its loading state
+/// until that lands, so the zero anchor never reaches the map).
+CalibrationSessionDetail calibrationReadOnlySessionPlaceholder({
+  required String sessionId,
+  required String deviceId,
+}) =>
+    CalibrationSessionDetail(
+      id: sessionId,
+      deviceId: deviceId,
+      anchorLat: 0,
+      anchorLng: 0,
+      startedAt: DateTime.now().toUtc().toIso8601String(),
+      status: CalibrationSessionStatus.inProgress,
+    );
+
 /// M2 · calibration session in progress (Task 14, replaces the Task 13
 /// placeholder): anchor map + progress ring + status lines + abandon warning
 /// card + 30 s stats polling + manual abandon; at ≥20 frames the finish
 /// button routes to the M3 result page (Task 15).
+///
+/// TODO #28: [readOnly] opens the same live view from the M1 row tap —
+/// everything renders as usual (map / ring / stats / 30 s polling), the
+/// abandon button is hidden, and the ≥20-frames finish button stays so QA
+/// can complete the session from the read-only entry too.
 class CalibrationSessionPage extends ConsumerStatefulWidget {
   const CalibrationSessionPage({
     super.key,
     required this.device,
     required this.session,
     required this.beforeEM,
+    this.readOnly = false,
   });
 
   final DeviceItem device;
 
   /// Session as created (IN_PROGRESS) — the controller re-GETs for live stats.
+  /// Read-only entries pass a minimal placeholder carrying only the session
+  /// id; the controller's own GET replaces every rendered figure.
   final CalibrationSessionDetail session;
 
   /// Display baseline captured before the session opened (anchor-page
   /// quality snapshot) — carried through to the M3 before/after card.
+  /// Read-only entries have no pre-session snapshot; the M3 card falls back
+  /// to the model baseline label.
   final double? beforeEM;
+
+  /// True on the M1 row-tap entry: hides the manual abandon button; the
+  /// finish button and the live polling stay untouched.
+  final bool readOnly;
 
   @override
   ConsumerState<CalibrationSessionPage> createState() =>
@@ -219,12 +250,15 @@ class _CalibrationSessionPageState
         const SizedBox(height: AppSpacing.xl),
         // Task 15: the finish button only appears once the backend quality
         // gate is reachable (≥20 frames) — before that the session simply
-        // keeps collecting.
+        // keeps collecting. TODO #28: shown in read-only mode too, so QA
+        // can finish from the M1 read-only entry.
         if (detail.frameCount >= kCalibrationTargetFrames) ...[
           _finishButton(l10n),
           const SizedBox(height: AppSpacing.md),
         ],
-        _abandonButton(l10n, detail),
+        // TODO #28: read-only viewers cannot void the session — the manual
+        // abandon button renders only on the create flow.
+        if (!widget.readOnly) _abandonButton(l10n, detail),
       ],
     );
   }

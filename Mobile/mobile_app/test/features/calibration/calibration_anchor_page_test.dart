@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/features/calibration/presentation/calibrat
 import 'package:hkt_livestock_agentic/features/calibration/presentation/calibration_anchor_page.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_calibration_repositories.dart';
 
@@ -78,6 +79,10 @@ Future<void> _pumpAnchor(
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // TODO #28: the create-session controller remembers the deviceId→
+    // sessionId pair (SharedPreferences) — the mock keeps the channel
+    // call synchronous under the fake async env.
+    SharedPreferences.setMockInitialValues({});
     // The M2 page the confirm button hands over to loads a map — force the
     // offline/no-network test provider so nothing touches ref/network.
     debugTileProviderOverride = SmartTileProvider(
