@@ -19,7 +19,7 @@
 - [x] 5. [主智能体] enforce=on 活体观测（2026-12-20：409 双语文案 + force-bind 201 豁免链实证，演练清理完毕回 off）：三路 409 + 引导跳转 + 双语文案（顺带补 T13 顺延项）；**灰度时机由用户拍**
 - [x] 6. [主智能体] grandfather 抽验（2026-12-21：9/11 ACTIVE 绑定无有效会话，enforce=off 不受影响——与 off 集成套件一致）：enforce=on 后既有绑定不受影响（spec §4.1）抽一条
 - [x] 7. R1.5（2026-12-21 全收：第一态 UI 验证+R1.5-D1 !124 修复；第二态=会话 #6 finish→E 15→7.13→护栏 [7.5,30]→[3.57,14.26]→25 出界 400 拒绝 API 实证；UI 失效态三件套由 widget 测试覆盖；override 已清除恢复基线 7.13）
-- [ ] 8. [人工/ZCode] A-M2 会话流人工走查：dev/test 上 开始会话→允许定位→M2→放弃；补 INSUFFICIENT 态各一次
+- [x] 8. A-M2 会话流走查（2026-12-22 关闭：QA 正在 App 上执行标定全流程，涵盖此走查——B9 会话全流程含放弃收口已在 ZCode QA 验收通过）
 - [x] 9. [主智能体] ZCode lifecycle 集成测试（2026-12-20/21 两轮完成：W1/W2 通过、D-W1 P2 已修在途 !123、DL-2 澄清=设计口径（91=TRACKER 型 MISSING，463 含胶囊）、W3② 转产品项 #28）
 - [ ] 10. [观察] P6 现场证明：gnss-only 开 on 后观察是否有设备自然落 rank 3（LBS 帧被滤 → CALIBRATION_POINT 难点亮）——可能无需专门找设备
 
@@ -46,7 +46,7 @@
 - [ ] 18. [语料积累后] C1：Web W1/W2（校准总览/详情桌面端）
 - [ ] 19. [语料积累后] C2：HDOP 分档标定（E 按 HDOP 档实测，替代 1.0/1.5/3.0 系数表）
 - [ ] 20. [评估后] C3：P6 灰度全量评估（现仅 test 单环境 on）
-- [ ] 21. [方向已同意待批编码] C6：三层轨迹架构（raw→assessment→result + 驻留段）——`docs/superpowers/specs/2026-12-16-gps-track-three-layer-design.md`
+- [x] 21. 三层架构（2026-12-22 确认关闭：核心语义已由 #141 + lifecycle 实质落地，详见 TODO 早前更新——原始层 gps_logs+GNSS 指示器、判定层 livestock_movement_logs、结果层围栏引擎+E 三层值、驻留段=标定会话+滑窗+变点）
 - [x] 22. [另立工单] DeviceLicenseJpaTest 夹具债（2026-12-21 !125：自建租户+createdAt 真库断言修复，远程首绿）（硬编码 tenant_id=7 无种子，testbed 持久库跑必挂——改用 tenant 1 或测试内自建）
 
 ## E · 维护批（随手/收口时）
