@@ -8780,7 +8780,7 @@
   "@calibrationBadgeReported": {},
   "calibrationBadgeSession": "Session calibrated",
   "@calibrationBadgeSession": {},
-  "calibrationBaselineHint": "Per-device calibration overrides this baseline. Park devices at the calibration point regularly and the error refreshes automatically.",
+  "calibrationBaselineHint": "Per-device calibration overrides this baseline. A calibration result stays valid for 30 days; once it expires the error value falls back to automatic estimation (slightly lower accuracy). Park the device at the calibration point monthly to refresh it.",
   "@calibrationBaselineHint": {},
   "calibrationEmptyDevices": "No tracking devices in this farm yet",
   "@calibrationEmptyDevices": {},
@@ -9329,5 +9329,15 @@
   "calibrationQualityExpiredNotice": "This device's calibration has expired and no longer feeds the positioning error estimate. Recalibration is recommended.",
   "@calibrationQualityExpiredNotice": {},
   "calibrationRecalibrateHint": "Recalibration recommended",
-  "@calibrationRecalibrateHint": {}
+  "@calibrationRecalibrateHint": {},
+  "calibrationExpiryHint": "The last calibration expires on {date}; after that the error value falls back to estimation mode. Recalibrate before then.",
+  "@calibrationExpiryHint": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationExpiredHint": "The calibration has expired — the error value now comes from automatic estimation and may be less accurate than a calibrated value. Recalibrate to restore accuracy.",
+  "@calibrationExpiredHint": {}
 }

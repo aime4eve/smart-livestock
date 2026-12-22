@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_typography.dart';
 import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
@@ -13,8 +14,9 @@ import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 /// right. Lifecycle plan 2026-12-19 Task 15: the row is driven by the A3
 /// device-list triple, so the numeric E metric is gone from the list (no
 /// per-device quality calls; the deep values live on the detail page the row
-/// taps into). Expired/invalidated rows carry a "重新标定" hint (spec §1.5.4
-/// recalibration guidance).
+/// taps into). Degraded rows carry recalibration guidance (spec §1.5.4):
+/// INVALIDATED keeps the short subtitle pointer, EXPIRED gets the fuller red
+/// hint line below (E-lifecycle customer-facing docs, 2026-12-22).
 class DeviceCalibrationListRow extends StatelessWidget {
   const DeviceCalibrationListRow({super.key, required this.row, this.onTap});
 
@@ -37,20 +39,55 @@ class DeviceCalibrationListRow extends StatelessWidget {
     final lastCalibrated = endedAt == null
         ? l10n.calibrationNeverCalibrated
         : l10n.calibrationDeviceLastCalibrated(formatDashMdhm(endedAt));
-    // Recalibration guidance for the two degraded states (spec §1.5.4);
-    // MISSING already reads as "never calibrated · model baseline".
+    // Short pointer only for INVALIDATED (admin invalidation, spec §1.5.4);
+    // the EXPIRED row shows the red hint line instead, so the recalibration
+    // guidance never renders twice on one row. MISSING already reads as
+    // "never calibrated · model baseline".
     if (row.needsCalibration &&
-        (row.lifecycle == DeviceCalibrationStatus.expired ||
-            row.lifecycle == DeviceCalibrationStatus.invalidated)) {
+        row.lifecycle == DeviceCalibrationStatus.invalidated) {
       return '$lastCalibrated · ${l10n.calibrationRecalibrateHint}';
     }
     return lastCalibrated;
+  }
+
+  /// E-lifecycle hint line (customer docs 2026-12-22), straight off the A3
+  /// triple: amber countdown inside the last 7 days of a still-VALID window,
+  /// red explanation once the session is EXPIRED; null otherwise.
+  Widget? _expiryHint(AppLocalizations l10n) {
+    if (row.lifecycle == DeviceCalibrationStatus.expired) {
+      return Text(
+        l10n.calibrationExpiredHint,
+        key: Key('calibration-row-hint-${row.device.id}'),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: CalibrationTypography.caption.copyWith(
+          fontSize: 11,
+          height: 1.4,
+          color: AppColors.calibrationDanger,
+        ),
+      );
+    }
+    if (row.isExpiringSoon()) {
+      return Text(
+        l10n.calibrationExpiryHint(formatYmd(row.expiresAt!)),
+        key: Key('calibration-row-hint-${row.device.id}'),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: CalibrationTypography.caption.copyWith(
+          fontSize: 11,
+          height: 1.4,
+          color: AppColors.calibrationAmber,
+        ),
+      );
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final status = row.device.calibrationStatus;
+    final hint = _expiryHint(l10n);
     return InkWell(
       key: Key('calibration-device-row-${row.device.id}'),
       onTap: onTap,
@@ -77,6 +114,10 @@ class DeviceCalibrationListRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: CalibrationTypography.caption,
                   ),
+                  if (hint != null) ...[
+                    const SizedBox(height: 2),
+                    hint,
+                  ],
                 ],
               ),
             ),

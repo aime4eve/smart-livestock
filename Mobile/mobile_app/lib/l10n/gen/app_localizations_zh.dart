@@ -10707,7 +10707,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get calibrationBadgeSession => '会话标定';
 
   @override
-  String get calibrationBaselineHint => '每台设备独立校准后覆盖此基准。定期把设备停回标定点，误差自动刷新。';
+  String get calibrationBaselineHint =>
+      '每台设备独立标定后覆盖此基准。标定结果有效期 30 天，到期后误差值将回落到自动估算（精度略降）。建议每月将设备放回标定点刷新一次。';
 
   @override
   String get calibrationEmptyDevices => '当前牧场暂无定位设备';
@@ -11207,4 +11208,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get calibrationRecalibrateHint => '建议重新标定';
+
+  @override
+  String calibrationExpiryHint(String date) {
+    return '上次标定将于 $date 过期，届时误差值将回落到估算模式。建议在此之前重新标定。';
+  }
+
+  @override
+  String get calibrationExpiredHint =>
+      '标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。';
 }

@@ -35,6 +35,18 @@ const int kCalibrationTargetFrames = 20;
 /// Anchor keep-in radius in meters (server LEFT_ANCHOR_RADIUS gauge).
 const double kCalibrationGuardCircleM = 50.0;
 
+/// Session validity window in days — mirrors the backend
+/// `CalibrationProperties.sessionValidityDays` default (30). The backend
+/// stays the single authority for validity decisions (resolver + A3 status
+/// derivation); this constant only drives the client-side countdown render
+/// (E-lifecycle customer-facing docs, 2026-12-22).
+const int kCalibrationValidityDays = 30;
+
+/// Lead time before expiry at which the M1 row starts warning — inside the
+/// final week of a still-VALID window the amber "expiring soon" hint shows
+/// (E-lifecycle customer-facing docs, 2026-12-22).
+const int kCalibrationExpiryWarningDays = 7;
+
 /// Session lifecycle — mirrors the backend status CHECK constraint
 /// (IN_PROGRESS / COMPLETED / ABANDONED / INSUFFICIENT).
 enum CalibrationSessionStatus {
@@ -266,4 +278,29 @@ class DeviceCalibrationRow {
 
   /// Last completed session end in the active presentation timezone.
   DateTime? get lastEndedAt => parseApiTime(device.lastSessionAt);
+
+  /// When the newest COMPLETED session leaves the validity window
+  /// (ended_at + [kCalibrationValidityDays], the backend's rolling window);
+  /// null without a session (E-lifecycle docs 2026-12-22).
+  DateTime? get expiresAt {
+    final ended = lastEndedAt;
+    if (ended == null) return null;
+    return ended.add(const Duration(days: kCalibrationValidityDays));
+  }
+
+  /// Still VALID but inside the final [kCalibrationExpiryWarningDays] of the
+  /// window — the amber "expiring soon" hint state. EXPIRED/INVALIDATED/
+  /// MISSING and session-less rows never warn this way (they have their own
+  /// badge / hint states).
+  bool isExpiringSoon({DateTime? now}) {
+    if (lifecycle != DeviceCalibrationStatus.valid) return false;
+    final expiry = expiresAt;
+    if (expiry == null) return false;
+    final at = now ?? DateTime.now();
+    // Strictly inside the lead window: at exactly N days left the customer
+    // copy still reads "有效期 30 天", so the countdown starts the day after.
+    return !expiry.isBefore(at) &&
+        expiry
+            .isBefore(at.add(const Duration(days: kCalibrationExpiryWarningDays)));
+  }
 }
