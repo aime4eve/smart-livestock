@@ -19541,7 +19541,7 @@ abstract class AppLocalizations {
   /// No description provided for @calibrationBaselineHint.
   ///
   /// In zh, this message translates to:
-  /// **'每台设备独立校准后覆盖此基准。定期把设备停回标定点，误差自动刷新。'**
+  /// **'每台设备独立标定后覆盖此基准。标定结果有效期 30 天，到期后误差值将回落到自动估算（精度略降）。建议每月将设备放回标定点刷新一次。'**
   String get calibrationBaselineHint;
 
   /// No description provided for @calibrationEmptyDevices.
@@ -20395,6 +20395,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'建议重新标定'**
   String get calibrationRecalibrateHint;
+
+  /// No description provided for @calibrationExpiryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次标定将于 {date} 过期，届时误差值将回落到估算模式。建议在此之前重新标定。'**
+  String calibrationExpiryHint(String date);
+
+  /// No description provided for @calibrationExpiredHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。'**
+  String get calibrationExpiredHint;
 }
 
 class _AppLocalizationsDelegate

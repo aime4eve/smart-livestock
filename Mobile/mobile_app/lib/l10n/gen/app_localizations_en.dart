@@ -11044,7 +11044,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calibrationBaselineHint =>
-      'Per-device calibration overrides this baseline. Park devices at the calibration point regularly and the error refreshes automatically.';
+      'Per-device calibration overrides this baseline. A calibration result stays valid for 30 days; once it expires the error value falls back to automatic estimation (slightly lower accuracy). Park the device at the calibration point monthly to refresh it.';
 
   @override
   String get calibrationEmptyDevices => 'No tracking devices in this farm yet';
@@ -11569,4 +11569,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calibrationRecalibrateHint => 'Recalibration recommended';
+
+  @override
+  String calibrationExpiryHint(String date) {
+    return 'The last calibration expires on $date; after that the error value falls back to estimation mode. Recalibrate before then.';
+  }
+
+  @override
+  String get calibrationExpiredHint =>
+      'The calibration has expired — the error value now comes from automatic estimation and may be less accurate than a calibrated value. Recalibrate to restore accuracy.';
 }

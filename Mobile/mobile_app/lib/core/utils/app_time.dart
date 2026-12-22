@@ -51,6 +51,9 @@ String formatMdhm(DateTime dt) => DateFormat('M/d HH:mm').format(dt);
 /// `MM-dd HH:mm` — admin pages (GPS quality etc.).
 String formatDashMdhm(DateTime dt) => DateFormat('MM-dd HH:mm').format(dt);
 
+/// `yyyy-MM-dd` — day-level dates (calibration expiry countdown etc.).
+String formatYmd(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
+
 /// `yyyy-MM-dd HH:mm`.
 String formatYmdhm(DateTime dt) => DateFormat('yyyy-MM-dd HH:mm').format(dt);
 
