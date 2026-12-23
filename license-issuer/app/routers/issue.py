@@ -256,6 +256,11 @@ async def issue_confirm(request: Request):
         issued_by=user,
         reason=draft["reason"],
         envelope_json=envelope.envelope_json,
+        # Empty-baseline delivery (2026-12-23): persist the deployment
+        # administrator's phone + one-time password so the credentials file
+        # stays downloadable with the license (payload only carries the hash).
+        admin_phone=draft.get("adminPhone") or "",
+        admin_one_time_password=draft.get("oneTimePassword") or "",
     )
     contract_info = draft.get("contract") or {}
     if contract_info:

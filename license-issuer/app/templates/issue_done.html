@@ -30,6 +30,9 @@
   </div>
   <div class="actions">
     <a class="btn" href="{{ base }}/licenses/{{ license.license_id }}/download">下载 .sllicense 文件</a>
+    {% if license.admin_phone and license.admin_one_time_password %}
+    <a class="btn" href="{{ base }}/licenses/{{ license.license_id }}/download/credentials">下载管理员凭据文件</a>
+    {% endif %}
     <a class="btn btn-secondary" href="{{ base }}/licenses/{{ license.license_id }}">查看详情</a>
     <a class="btn btn-secondary" href="{{ base }}/issue/new">继续签发</a>
   </div>
