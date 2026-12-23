@@ -56,6 +56,44 @@ abstract final class SiteGeo {
         _sameCycle(a, b, reversed: true);
   }
 
+  /// Simple (non-self-intersecting) ring check — the client-side mirror of
+  /// the backend JTS `polygon.isValid()` pre-check (TODO #36). Any two
+  /// non-adjacent edges must not properly cross; adjacent edges share one
+  /// endpoint by construction. Consecutive duplicate vertices are tolerated
+  /// (GPS jitter emits near-identical points), and so is an explicitly
+  /// closed ring (first == last). A ring with fewer than 3 distinct
+  /// vertices has no crossing by definition — pair it with [areaHectares]
+  /// via [isValidBoundary] for the full gate.
+  static bool isSimpleRing(List<LatLng> ring) {
+    final points = <LatLng>[];
+    for (final p in ring) {
+      if (points.isNotEmpty && _samePoint(points.last, p)) continue;
+      points.add(p);
+    }
+    if (points.length > 2 && _samePoint(points.first, points.last)) {
+      points.removeLast();
+    }
+    if (points.length < 3) return true;
+    for (var i = 0; i < points.length; i++) {
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
+      // Edge i legitimately touches edges i-1 and i+1 (shared endpoints);
+      // the wrap-around pair (first edge, closing edge) is adjacent too.
+      for (var j = i + 2; j < points.length; j++) {
+        if (i == 0 && j == points.length - 1) continue;
+        final c = points[j];
+        final d = points[(j + 1) % points.length];
+        if (_properlyIntersects(a, b, c, d)) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Full boundary gate the backend `error.fence.invalidGeometry` enforces:
+  /// a simple ring with positive area.
+  static bool isValidBoundary(List<LatLng> ring) =>
+      ring.length >= 3 && isSimpleRing(ring) && areaHectares(ring) > 0;
+
   /// Equirectangular shoelace area in hectares (display only).
   static double areaHectares(List<LatLng> ring) {
     if (ring.length < 3) return 0;

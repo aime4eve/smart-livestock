@@ -17934,6 +17934,12 @@ abstract class AppLocalizations {
   /// **'尚未配置安全边界：创建后只运行区域三级，可稍后补配。'**
   String get fenceWizardBoundaryMissing;
 
+  /// No description provided for @fenceWizardGeometryInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'几何自交：请删除或拖正造成交叉的顶点后再继续。'**
+  String get fenceWizardGeometryInvalid;
+
   /// No description provided for @fenceWizardOverlap.
   ///
   /// In zh, this message translates to:

@@ -9806,6 +9806,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceWizardBoundaryMissing => '尚未配置安全边界：创建后只运行区域三级，可稍后补配。';
 
   @override
+  String get fenceWizardGeometryInvalid => '几何自交：请删除或拖正造成交叉的顶点后再继续。';
+
+  @override
   String fenceWizardOverlap(String site, String percent) {
     return '检测到与「$site」安全边界重叠约 $percent%。保存不阻断，但重叠区域归属可能产生歧义。';
   }

@@ -106,7 +106,12 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
                   key: ValueKey(
                     _step == 2 ? 'site-wizard-finish' : 'site-wizard-next',
                   ),
-                  onPressed: _saving ? null : () => _next(context),
+                  // TODO #36: a self-intersecting boundary must not reach
+                  // step 3 — the backend would reject the save with
+                  // error.fence.invalidGeometry (QA 2026-12-22).
+                  onPressed: _saving || _boundaryInvalid
+                      ? null
+                      : () => _next(context),
                   child: Text(
                     _step == 2 ? l10n.fenceWizardFinish : l10n.commonNext,
                   ),
@@ -196,6 +201,17 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
             l10n.fenceWizardBoundaryGenerated('${_draft.boundary!.length}'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          // TODO #36: live self-intersection guard — the concave envelope
+          // (phone/device track tightening) and manual vertex drags can both
+          // produce a crossed ring; block progression until it is fixed.
+          if (_boundaryInvalid) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _HintCard(
+              key: const ValueKey('site-wizard-geometry-invalid'),
+              text: l10n.fenceWizardGeometryInvalid,
+              warning: true,
+            ),
+          ],
           _OverlapWarning(overlap: _overlap),
         ],
         const SizedBox(height: AppSpacing.sm),
@@ -348,6 +364,11 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
     _refreshOverlap();
   }
 
+  /// TODO #36: boundary fails the simple-ring + positive-area gate. Null
+  /// boundary (skipped step) is a valid state and never counts as invalid.
+  bool get _boundaryInvalid =>
+      _draft.boundary != null && !SiteGeo.isValidBoundary(_draft.boundary!);
+
   Future<void> _refreshOverlap() async {
     final boundary = _draft.boundary;
     if (boundary == null || boundary.length < 3) return;
@@ -410,6 +431,9 @@ class _SiteWizardPageState extends ConsumerState<SiteWizardPage> {
       return;
     }
     if (_step == 1) {
+      // Defense in depth next to the disabled button (TODO #36): a crossed
+      // boundary must never advance to the zones step.
+      if (_boundaryInvalid) return;
       setState(() => _step = 2);
       return;
     }
@@ -570,7 +594,7 @@ class _Stepper extends StatelessWidget {
 }
 
 class _HintCard extends StatelessWidget {
-  const _HintCard({required this.text, this.warning = false});
+  const _HintCard({super.key, required this.text, this.warning = false});
 
   final String text;
   final bool warning;
