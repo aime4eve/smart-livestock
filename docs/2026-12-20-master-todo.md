@@ -32,6 +32,8 @@
 
 - [ ] 36. [修复·已批准 2026-12-23] 「新建预警区域」手机轨迹自交几何致保存 400（QA 12-22 test 实测截图在案）：①向导第 2 步/zone_form 实时校验 `SiteGeo.isSimpleRing`+`isValidBoundary`，自交→红提示（新 i18n 键）+禁「下一步」；②converter `_tightenHull` 自检回退凸包（hullMethod 如实记录）；③（可选）后端文案分拆 selfIntersect/zeroArea。不动 PolygonMapEditor/校验规则/采样算法。分支 `fix/wizard-geometry-self-intersect-guard`，独立 worktree 实施（主树留给 #35 并行线）
 - [ ] 35. [主智能体·新立 2026-12-23] 空库交付基线 + 超级用户随 license + tileserver 瓦片打包（背景：2026-12-10 223 全新 ONPREM 验收发现种子账号可登录/demo 数据残留/瓦片不在包内；用户四点确认：①保留 1 条空租户 Default 作部署租户 ②证书诞生 SUPER_ADMIN ③空库用安装器一次性清理脚本 ④批准编码）——empty-baseline.sql（保留 tenant 1+瓦片 Worker Key，清 demo）+ install-release.sh（EMPTY_BASELINE 开关 + tileserver 数据导入）+ build-release-package.sh（瓦片进包）+ verify-release-bundle.sh（瓦片校验）+ provisionAdmin 改 SUPER_ADMIN + AdminBootstrapWindow 同步 + issuer credentials 随包下载 + 安装指南/checklist 更新；223 用新项目名验证后替换现栈（旧卷保留回滚）
+  - 2026-12-23 编码完成：`feat/empty-baseline-delivery` → **MR !132 已建**；empty-baseline.sql 四次真库撞 FK 后改收敛式三段（动态循环兜住未来迁移新表）；precheck 全绿、issuer pytest 54 绿+冒烟、944 包 123 构建 verify 16/16（瓦片 787M/16 mbtiles 进包，包 1.7G→2.3G）；verify_claims FAIL 集合与 master 一致
+  - ⏳ **待办：223 端到端安装验证（TC-O-01b/01c）**——223 sshd 自 12-23 凌晨起 banner 超时（TCP 通 ping 丢包，86/123 正常，单机故障需宿主侧干预）；恢复后：传 944 包（Mac 两跳）→ 新项目名 sl-onprem-empty 安装 → 验证空库/瓦片/授权/SUPER_ADMIN → 替换 12-10 的 sl-onprem-fresh-20261210 栈 → merge MR → 加密镜像补备份
 - [x] 29. [设备侧观察] 355（2026-12-21 解除：设备在线、会话 #4 健康——"0 帧"系读 DB 持久列非实时统计的误读；实时 9/20 帧、P90 18.6 m、距锚 3.5 m，预计 10h 内达标）
 
 - [x] 30. picker 进行中标识（2026-12-21 !126：hasActiveSession 字段 + 橙色 pill + QA B7 验证通过；409 文案走既有 MessageSource 链路）
