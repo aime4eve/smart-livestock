@@ -219,7 +219,11 @@ class TrackToEnvelopeConverter {
     }
     final medianAccuracy = _median(cleaned.points.map((q) => q.accuracyMeters));
     final lMax = math.max(p.lMaxBaseM, 3 * medianAccuracy);
-    final tightened = _tightenHull(pts, hull, lMax, p.maxInsertions);
+    // TODO #36: guarded tightening — a pathological backtrack track can make
+    // the concave insertion loop cross the ring; a crossed result falls back
+    // to the (always simple) convex hull instead of shipping a figure-8 the
+    // backend would reject.
+    final tightened = _tightenHullGuarded(pts, hull, lMax, p.maxInsertions);
     final method =
         tightened.length > hull.length ? HullMethod.concave : HullMethod.convex;
 
@@ -287,7 +291,11 @@ class TrackToEnvelopeConverter {
 
     final medianAccuracy = _median(cleaned.points.map((q) => q.accuracyMeters));
     final lMax = math.max(p.lMaxBaseM, 3 * medianAccuracy);
-    final tightened = _tightenHull(pts, hull, lMax, p.maxInsertions);
+    // TODO #36: guarded tightening (see convert) — a crossed ring falls back
+    // to its own convex baseline and the candidate method stays honest.
+    final tightenedRaw = _tightenHull(pts, hull, lMax, p.maxInsertions);
+    final tightenedSimple = _ringIsSimple(tightenedRaw, pts);
+    final tightened = tightenedSimple ? tightenedRaw : hull;
 
     // concaveSimplified 独立输入：先做网格抽稀再收紧。密集 GPS 簇会让
     // 边界在簇内深绕行（进→出→进的自交形态），逐点面积贡献精简删不动
@@ -295,21 +303,30 @@ class TrackToEnvelopeConverter {
     // 最远的点=保外轮廓），绕行从源头消失。精细/凸包分支不受影响。
     List<(double, double)> simplifiedPts = pts;
     var simplifiedRing = tightened;
+    var simplifiedSimple = tightenedSimple;
     if (p.clusterCellM != null) {
       final thinned = _gridThinPoints(pts, p.clusterCellM!);
       if (thinned.length >= 3) {
         final subHull = _convexHullIndices(thinned);
         if (subHull.length >= 3 &&
             _ringAreaOf(subHull, thinned) >= p.minAreaM2) {
+          final subTightened =
+              _tightenHull(thinned, subHull, lMax, p.maxInsertions);
+          simplifiedSimple = _ringIsSimple(subTightened, thinned);
           simplifiedPts = thinned;
-          simplifiedRing = _tightenHull(thinned, subHull, lMax, p.maxInsertions);
+          simplifiedRing = simplifiedSimple ? subTightened : subHull;
         }
       }
     }
 
     return [
       _finishCandidate(
-        method: HullMethod.concaveSimplified,
+        // TODO #36 honest labeling: a fallen-back ring IS the convex
+        // baseline — record it as such so the metadata never claims a
+        // concave envelope that was not shipped.
+        method: simplifiedSimple
+            ? HullMethod.concaveSimplified
+            : HullMethod.convex,
         baseRing: simplifiedRing,
         pts: simplifiedPts,
         cleaned: cleaned,
@@ -318,7 +335,8 @@ class TrackToEnvelopeConverter {
         areaSimplify: true,
       ),
       _finishCandidate(
-        method: HullMethod.concave,
+        method:
+            tightenedSimple ? HullMethod.concave : HullMethod.convex,
         baseRing: tightened,
         pts: pts,
         cleaned: cleaned,
@@ -658,6 +676,61 @@ class TrackToEnvelopeConverter {
   /// 凹包收紧：对凸包（顶点下标 [hullIdx]）的每条边，寻找距该边最远且
   /// ≤[lMax] 的未用点插入；反复扫描直到无可插入点或达到插入上限。
   /// 每次插入顶点数 +1，硬终止。
+  /// TODO #36: [convert] entry guard — tighten, then keep the result only
+  /// when the ring stayed simple; a crossed ring falls back to the convex
+  /// hull (always simple), so no self-intersecting envelope can ship.
+  static List<int> _tightenHullGuarded(List<(double, double)> pts,
+      List<int> hullIdx, double lMax, int maxInsertions) {
+    final tightened = _tightenHull(pts, hullIdx, lMax, maxInsertions);
+    return _ringIsSimple(tightened, pts) ? tightened : hullIdx;
+  }
+
+  /// Simple-ring check on projected coordinates: no two non-adjacent edges
+  /// may properly cross. Ring indices from the hull/tighten loops are
+  /// distinct by construction, so no duplicate-vertex tolerance is needed
+  /// here (the LatLng-facing twin with jitter tolerance lives in SiteGeo).
+  static bool _ringIsSimple(List<int> ring, List<(double, double)> pts) {
+    if (ring.length < 3) return true;
+    for (var i = 0; i < ring.length; i++) {
+      final a = pts[ring[i]];
+      final b = pts[ring[(i + 1) % ring.length]];
+      for (var j = i + 2; j < ring.length; j++) {
+        if (i == 0 && j == ring.length - 1) continue;
+        final c = pts[ring[j]];
+        final d = pts[ring[(j + 1) % ring.length]];
+        if (_segmentsProperlyCross(a, b, c, d)) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Strict segment crossing (endpoints/collinear contact ≠ crossing) on
+  /// projected doubles — same orientation math as SiteGeo's LatLng version.
+  static bool _segmentsProperlyCross(
+    (double, double) a,
+    (double, double) b,
+    (double, double) c,
+    (double, double) d,
+  ) {
+    final o1 = _orient2(a, b, c);
+    final o2 = _orient2(a, b, d);
+    final o3 = _orient2(c, d, a);
+    final o4 = _orient2(c, d, b);
+    if (o1 == 0 || o2 == 0 || o3 == 0 || o4 == 0) return false;
+    return o1 != o2 && o3 != o4;
+  }
+
+  static int _orient2(
+    (double, double) a,
+    (double, double) b,
+    (double, double) c,
+  ) {
+    final value =
+        (b.$1 - a.$1) * (c.$2 - a.$2) - (b.$2 - a.$2) * (c.$1 - a.$1);
+    if (value.abs() < 1e-9) return 0;
+    return value > 0 ? 1 : -1;
+  }
+
   static List<int> _tightenHull(List<(double, double)> pts,
       List<int> hullIdx, double lMax, int maxInsertions) {
     final inPoly = List<bool>.filled(pts.length, false);

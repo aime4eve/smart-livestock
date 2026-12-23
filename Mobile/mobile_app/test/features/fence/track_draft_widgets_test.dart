@@ -372,8 +372,8 @@ void main() {
   });
 
   testWidgets(
-      'unavailable hull chips are greyed out and reject selection '
-      '(spec 修订 v2.1)', (tester) async {
+      'fallback hull chips deduplicate by method and only real concave '
+      'renders (#36)', (tester) async {
     await _pumpWizard(
       tester,
       FakeTrackDraftRepository(sourcePoints: tinySquareWithInterior()),
@@ -392,19 +392,36 @@ void main() {
         .decoration! as BoxDecoration;
     Color chipBg(String key) => chipDecoration(key).color!;
 
-    // Concave dips below the area floor → disabled (border bg); grid
-    // thinning rescues the simplified candidate (default selection landed
-    // on it), convex stays available.
-    expect(chipBg('track-draft-hull-concave'), AppColors.border);
+    // TODO #36 (2026-12-23): the pre-guard scenario (concave dips below
+    // the area floor → greyed chip) is unreachable under the
+    // self-intersection guard — a tightening deep enough to dip below the
+    // floor crosses first and falls back to the convex ring. The honest
+    // fallback labels both the concave and convex slots convex, so the
+    // switcher must deduplicate: exactly two chips (凹包·简化 + 凸包),
+    // no fake concave chip, no duplicate Key.
+    expect(find.byKey(const Key('track-draft-hull-concave')), findsNothing);
+    expect(
+        find.byKey(const Key('track-draft-hull-concave-simplified')),
+        findsOneWidget);
+    expect(find.byKey(const Key('track-draft-hull-convex')), findsOneWidget);
+
+    // Default selection (concaveSimplified) highlights its chip only.
     expect(chipBg('track-draft-hull-concave-simplified'), AppColors.primary);
     expect(chipBg('track-draft-hull-convex'), isNot(AppColors.primary));
 
-    await tester.tap(find.byKey(const Key('track-draft-hull-concave')));
+    // The merged convex chip selects normally (both slots share the ring).
+    await tester.tap(find.byKey(const Key('track-draft-hull-convex')));
     await tester.pumpAndSettle();
+    expect(chipBg('track-draft-hull-convex'), AppColors.primary);
+    expect(
+        chipBg('track-draft-hull-concave-simplified'), isNot(AppColors.primary));
 
-    // Rejected: selection stays on the simplified default.
-    expect(chipBg('track-draft-hull-concave-simplified'), AppColors.primary);
-    expect(chipBg('track-draft-hull-concave'), AppColors.border);
+    final element = tester.element(
+        find.byKey(const Key('track-draft-hull-convex')));
+    final state = ProviderScope.containerOf(element)
+        .read(trackDraftControllerProvider);
+    expect(state.selectedHullMethod, HullMethod.convex);
+    expect(state.preview!.envelope.method, HullMethod.convex);
   });
 
   testWidgets(

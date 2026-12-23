@@ -573,6 +573,54 @@ void main() {
     expect(repository.lastCreatedBoundary, isNotNull);
   });
 
+  testWidgets('TODO #36 zone form blocks a self-intersecting zone ring',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeSiteRepository(
+      sites: [_summary()],
+      details: {'1': _detail()},
+    );
+    // Bowtie inside the boundary square: edges (28.0,112.0)->(28.2,112.2)
+    // and (28.0,112.2)->(28.2,112.0) cross at the center.
+    final bowtie = [
+      const LatLng(28.0, 112.0),
+      const LatLng(28.2, 112.2),
+      const LatLng(28.0, 112.2),
+      const LatLng(28.2, 112.0),
+    ];
+    await tester.pumpWidget(_app(
+      ZoneFormPage(
+        siteId: '1',
+        siteName: '主放牧区',
+        boundary: _points,
+        initialPoints: bowtie,
+      ),
+      repository,
+      wrapInScaffold: false,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('zone-form-name')),
+      '蝴蝶结区',
+    );
+    await tester.tap(find.byKey(const ValueKey('zone-form-next')));
+    await tester.pumpAndSettle();
+
+    // Red gate message + disabled save (canSave false via isValidBoundary).
+    expect(find.byKey(const ValueKey('zone-form-validation')), findsOneWidget);
+    expect(find.textContaining('几何自交'), findsOneWidget);
+    final save = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('zone-form-save')),
+    );
+    expect(save.onPressed, isNull);
+    expect(repository.createZoneCalls, 0);
+  });
+
   testWidgets('S5 zone form checks containment and creates a zone',
       (tester) async {
     tester.view.physicalSize = const Size(430, 1600);

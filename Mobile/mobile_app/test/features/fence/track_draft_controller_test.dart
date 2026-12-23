@@ -557,7 +557,8 @@ void main() {
         isTrue);
   });
 
-  test('unavailable hull candidates cannot be selected (v2.1)', () async {
+  test('a fallen-back concave slot is not selectable as concave (#36)',
+      () async {
     final repo =
         FakeTrackDraftRepository(sourcePoints: tinySquareWithInterior());
     final container = await setup(repo);
@@ -566,12 +567,20 @@ void main() {
     await toPreviewing(container);
 
     final state = container.read(trackDraftControllerProvider);
-    // Mixed availability: grid thinning rescues the simplified candidate on
-    // this tiny shape (clean corner resample ≥ area floor), the detailed
-    // concave still dips below it, convex survives. (Updated 2026-11-12:
-    // clusterCellM=30 landed — see envelope_candidates_test dense-cluster.)
+    // TODO #36 (2026-12-23): the pre-guard mixed-availability scenario
+    // (tighten collapses below the 25㎡ floor → concave unavailable) is
+    // unreachable under the self-intersection guard — a tightening deep
+    // enough to dip below the floor crosses first and falls back to the
+    // convex ring, which passes it. What remains is the honest-fallback
+    // contract: the concave slot ships a convex ring labeled convex, and
+    // since no candidate carries HullMethod.concave anymore, selecting
+    // concave must be rejected outright.
+    expect(state.hullCandidates[0].method, HullMethod.concaveSimplified);
     expect(state.hullCandidates[0].isAvailable, isTrue);
-    expect(state.hullCandidates[1].isAvailable, isFalse);
+    expect(state.hullCandidates[1].method, HullMethod.convex,
+        reason: 'crossed tightening falls back and labels honestly');
+    expect(state.hullCandidates[1].isAvailable, isTrue);
+    expect(state.hullCandidates[2].method, HullMethod.convex);
     expect(state.hullCandidates[2].isAvailable, isTrue);
     // Default selection is the first available (concaveSimplified).
     expect(state.selectedHullMethod, HullMethod.concaveSimplified);
@@ -579,7 +588,8 @@ void main() {
     final controller = container.read(trackDraftControllerProvider.notifier);
     controller.selectHullMethod(HullMethod.concave);
     final after = container.read(trackDraftControllerProvider);
-    expect(after.selectedHullMethod, HullMethod.concaveSimplified);
+    expect(after.selectedHullMethod, HullMethod.concaveSimplified,
+        reason: 'no concave candidate exists — selection rejected');
     expect(after.preview!.envelope.method, HullMethod.concaveSimplified);
   });
 

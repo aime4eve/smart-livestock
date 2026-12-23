@@ -10116,6 +10116,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No safety boundary yet: only zone-level evaluation runs; you can add it later.';
 
   @override
+  String get fenceWizardGeometryInvalid =>
+      'Self-intersecting geometry: remove or drag apart the crossing vertices before continuing.';
+
+  @override
   String fenceWizardOverlap(String site, String percent) {
     return 'Overlaps the \"$site\" boundary by about $percent%. Saving is allowed, but overlapping ownership may be ambiguous.';
   }

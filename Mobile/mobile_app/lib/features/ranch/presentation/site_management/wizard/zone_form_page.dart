@@ -472,6 +472,12 @@ class _ZoneFormPageState extends ConsumerState<ZoneFormPage> {
     if (_points.length < 3) {
       return _Validation(false, l10n.fenceZoneNeedVertices);
     }
+    // TODO #36: self-intersecting zone ring (track envelope tightening or
+    // manual vertex drags) — same gate as the wizard boundary, so the
+    // backend invalidGeometry rejection can never be reached from the UI.
+    if (!SiteGeo.isValidBoundary(_points)) {
+      return _Validation(false, l10n.fenceWizardGeometryInvalid);
+    }
     if (boundary == null) {
       return _Validation(_ackNoBoundary, l10n.fenceZoneNoBoundary);
     }

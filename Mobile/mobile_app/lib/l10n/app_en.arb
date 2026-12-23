@@ -7945,6 +7945,8 @@
   },
   "fenceWizardBoundaryMissing": "No safety boundary yet: only zone-level evaluation runs; you can add it later.",
   "@fenceWizardBoundaryMissing": {},
+  "fenceWizardGeometryInvalid": "Self-intersecting geometry: remove or drag apart the crossing vertices before continuing.",
+  "@fenceWizardGeometryInvalid": {},
   "fenceWizardOverlap": "Overlaps the \"{site}\" boundary by about {percent}%. Saving is allowed, but overlapping ownership may be ambiguous.",
   "@fenceWizardOverlap": {
     "placeholders": {

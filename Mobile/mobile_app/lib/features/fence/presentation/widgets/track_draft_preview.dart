@@ -532,29 +532,33 @@ class _HullMethodChips extends ConsumerWidget {
     if (state.hullCandidates.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final controller = ref.read(trackDraftControllerProvider.notifier);
+    // TODO #36 (2026-12-23): a self-intersecting tightening now falls back
+    // to the convex ring with an honest convex label, so two slots can
+    // carry the same method. Deduplicate by method: the user sees each
+    // algorithm once (the fallen-back concave slot merges into the convex
+    // chip — never a fake "concave" label, and no duplicate chip Keys).
+    final seen = <HullMethod>{};
+    final chips = <Widget>[];
+    for (final candidate in state.hullCandidates) {
+      if (!seen.add(candidate.method)) continue;
+      if (chips.isNotEmpty) chips.add(const SizedBox(width: AppSpacing.sm));
+      chips.add(
+        Expanded(
+          child: _HullChip(
+            key: Key(_chipKey(candidate.method)),
+            label:
+                hullMethodDisplayName(l10n, candidate.method.metadataKey) ??
+                    candidate.method.metadataKey,
+            selected: state.selectedHullMethod == candidate.method,
+            enabled: candidate.isAvailable,
+            onTap: () => controller.selectHullMethod(candidate.method),
+          ),
+        ),
+      );
+    }
     return Row(
       key: const Key('track-draft-hull-switcher'),
-      children: [
-        for (var i = 0; i < state.hullCandidates.length; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: _HullChip(
-              key: Key(_chipKey(state.hullCandidates[i].method)),
-              label: hullMethodDisplayName(
-                    l10n,
-                    state.hullCandidates[i].method.metadataKey,
-                  ) ??
-                  state.hullCandidates[i].method.metadataKey,
-              selected: state.selectedHullMethod ==
-                  state.hullCandidates[i].method,
-              enabled: state.hullCandidates[i].isAvailable,
-              onTap: () => controller.selectHullMethod(
-                state.hullCandidates[i].method,
-              ),
-            ),
-          ),
-        ],
-      ],
+      children: chips,
     );
   }
 }
