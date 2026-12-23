@@ -39,6 +39,8 @@
 ### 3.2 172.17.10.223 — ONPREM 离线验证机
 
 - [ ] TC-O-01 离线安装：断网/最小依赖下 images.tar.gz 导入 → install-release.sh 通过
+- [ ] TC-O-01b 空库基线（2026-12-23，`SMARTLIVESTOCK_EMPTY_BASELINE=true`）：安装日志出现 empty baseline 清理步骤；导入授权前 users=0、业务表 0 行、仅租户 1（改名 `Default`）与瓦片 Worker Key；导入授权后仅一个 SUPER_ADMIN（首登强制改密）
+- [ ] TC-O-01c 瓦片随包（2026-12-23）：全新安装不做任何手工瓦片导入，check-release-health tileserver healthy、`/tiles/` 可用
 - [ ] TC-O-02 PENDING_ACTIVATION：未导入授权时业务 API 全部 403 `LICENSE_REQUIRED`，登录/登记信息可达
 - [ ] TC-O-03 登记与签发：GET enrollment 取 installationId/fingerprint → issuer 按此签发 .sllicense
 - [ ] TC-O-04 授权导入：上传（file+confirm）→ VALID/TRIAL，effectiveTier=PREMIUM，业务 API 恢复

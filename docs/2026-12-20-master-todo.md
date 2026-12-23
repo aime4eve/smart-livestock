@@ -22,8 +22,16 @@
 - [x] 8. A-M2 会话流走查（2026-12-22 关闭：QA 正在 App 上执行标定全流程，涵盖此走查——B9 会话全流程含放弃收口已在 ZCode QA 验收通过）
 - [x] 9. [主智能体] ZCode lifecycle 集成测试（2026-12-20/21 两轮完成：W1/W2 通过、D-W1 P2 已修在途 !123、DL-2 澄清=设计口径（91=TRACKER 型 MISSING，463 含胶囊）、W3② 转产品项 #28）
 - [ ] 10. [观察] P6 现场证明：gnss-only 开 on 后观察是否有设备自然落 rank 3（LBS 帧被滤 → CALIBRATION_POINT 难点亮）——可能无需专门找设备
+  - 2026-12-22 基线（gnss-only 开关 ~06:45 UTC 生效，早于当日 03:20 重算，故次日重算才是首个带过滤窗口）：分布 SESSION=6（7,306,355,511,512,514）/ POINT=2（307 E=27.56、319 E=28.77）/ MODEL=6（191,255,277,282,317,454）/ REPORTED_ACCURACY=0；50/86 未安装不在表。**观察点：12-23 03:20 UTC 重算后 307/319 的 POINT 是否保住**——若 LBS 点被滤且 accuracy 帧充足则落 rank 3 = P6 现场证明
 
 - [ ] 28. [产品打磨·P3] M1 行增加"会话进行中"徽标 + M2 只读入口（O-UI；另：会话 liveStats 与 DB 持久列 frame_count 的差异曾致误读，入口设计时一并展示实时值）
+  - 2026-12-22 编码完成 `feat/m2-read-entry-and-badge`（e5c4e240）→ **MR !131 已建待 approve**（pipeline：unit-test 绿，mr-gates 唯一 FAIL=待非作者 approve 属预期）：M1 行琥珀徽标 + 行点击进 M2 只读（隐藏放弃、≥20 帧保留完成按钮）；后端无按设备查活跃会话端点 → 前端 `ActiveCalibrationSessionStore` 本地映射（create 记/终态删，跨安装降级进 M4）；校准套件 86/86 绿、precheck-ci.sh 全绿（前端 1284 测试）。主智能体评审三项声明独立核实通过。遗留登记：后端补 `GET /farms/{farmId}/calibration/devices/{deviceId}/active-session` 可彻底去掉本地映射（另立工单，非阻塞）
+  - 2026-12-22 **已合并部署 test（b944）**：MR !131（M1 行徽标 + M2 只读）→ 推 dev/test 双环境，容器 main.dart.js md5 与本地一致、含 `calibration.activeSession` 特征；deploy 探针 502 系启动窗口期（#23），19443/18443 登录 200 收口
+  - 2026-12-22 **部署后发现既有会话跨端不可完成**：旧 App（b922）picker 选进行中设备 → 锚点流 → create 409 无恢复分支；新 web（b944）本地映射按安装隔离，App 建的会话浏览器无映射 → 行点击降级 M4。三个会话全部经 API finish 收场（UI 同款端点）：**0fb9fb E=13.26m（273 帧）、0fba38 E=9.73m（72 帧）、0fb98e E=7.89m（32 帧，#21 监控到 20 帧后完成）**——三台全部 CALIBRATION_SESSION 就绪，供 12-23 围栏预警验证
+  - ⏰ 顺带核查记录：379 有 13.5h 零帧黑窗（#16 固件问题新证据）
+
+- [ ] 36. [修复·已批准 2026-12-23] 「新建预警区域」手机轨迹自交几何致保存 400（QA 12-22 test 实测截图在案）：①向导第 2 步/zone_form 实时校验 `SiteGeo.isSimpleRing`+`isValidBoundary`，自交→红提示（新 i18n 键）+禁「下一步」；②converter `_tightenHull` 自检回退凸包（hullMethod 如实记录）；③（可选）后端文案分拆 selfIntersect/zeroArea。不动 PolygonMapEditor/校验规则/采样算法。分支 `fix/wizard-geometry-self-intersect-guard`，独立 worktree 实施（主树留给 #35 并行线）
+- [ ] 35. [主智能体·新立 2026-12-23] 空库交付基线 + 超级用户随 license + tileserver 瓦片打包（背景：2026-12-10 223 全新 ONPREM 验收发现种子账号可登录/demo 数据残留/瓦片不在包内；用户四点确认：①保留 1 条空租户 Default 作部署租户 ②证书诞生 SUPER_ADMIN ③空库用安装器一次性清理脚本 ④批准编码）——empty-baseline.sql（保留 tenant 1+瓦片 Worker Key，清 demo）+ install-release.sh（EMPTY_BASELINE 开关 + tileserver 数据导入）+ build-release-package.sh（瓦片进包）+ verify-release-bundle.sh（瓦片校验）+ provisionAdmin 改 SUPER_ADMIN + AdminBootstrapWindow 同步 + issuer credentials 随包下载 + 安装指南/checklist 更新；223 用新项目名验证后替换现栈（旧卷保留回滚）
 - [x] 29. [设备侧观察] 355（2026-12-21 解除：设备在线、会话 #4 健康——"0 帧"系读 DB 持久列非实时统计的误读；实时 9/20 帧、P90 18.6 m、距锚 3.5 m，预计 10h 内达标）
 
 - [x] 30. picker 进行中标识（2026-12-21 !126：hasActiveSession 字段 + 橙色 pill + QA B7 验证通过；409 文案走既有 MessageSource 链路）
@@ -36,7 +44,7 @@
 - [x] 11. [用户] **B5 SLA 数字拍板**（2026-12-21：**P95 ≤ 5 分钟**——从越界 GPS 帧到首帧告警送达，95% 出栏事件 ≤5 min；用户确认）
 - [x] 12. [主智能体] #75 承诺表回填（2026-12-21：实测数据+分级时限+SLA 达成分析已发议题评语——平台侧 ~30s 远优于 5min，上行黑窗唯一超标 6-8×）（SLA 拍板后，把实测结果回填议题 #75）
 - [x] 13. [用户排期] 杠杆 B 设计文档（2026-12-21 完成：`docs/superpowers/specs/2026-12-21-leverage-b-push-ingestion-design.md`——两阶段：Phase 1 生产铺开 30s 节拍（配置即得，dev/test 已跑通）+ Phase 2 TB webhook 唤醒排空（单写者不变，§2 合规）；实测 P50 159s→16.9s（Phase 1）→<10s（Phase 2 目标）；OQ-1/OQ-2 待用户/平台团队裁决）
-- [x] 14. 512 恢复（2026-12-22 确认：17 帧/48h、hdop 100%、位置距簇 5.7-7.7 m；会话 #18 已建 @103 点，重标定中——帧率 0.35/h 约 50h 达标，E 预期从 48.77 降到 ~5-10 m）
+- [x] 14. 512 恢复（2026-12-22 **收口：重标定完成**——会话 #21（QA 10:06 建 @牧场锚点）13:17 API finish，32 帧、散布 P90 7.89 m、锚距 6.65 m，**E 48.77→7.89 m** 已写回 CALIBRATION_SESSION；前史：#18 用户裁决弃掉归 QA，17 帧/48h、hdop 100%）
 - [ ] 15. [用户转达→硬件团队] B2：新硬件静态误差重尾（P90 134–182 m、HDOP 失真 0.92/位置飘 283 m、512 TB 载荷缺 hdop 键）——数据在 `docs/testing/2026-12-19-p1a-verification-report.md` §1
 - [ ] 16. [设备团队] B6：上行黑窗固件问题（fb98e 两次出栏 30–40 min 零帧，SLA 第一阻断项）
 - [ ] 17. [用户指令] C4：86/223 生产发布（#141 全部 + lifecycle）——**建议等 #15 有结论**（否则新硬件 50 m 钳顶常态化上线）
@@ -44,6 +52,7 @@
 ## D · 排期批（P2 与后续）
 
 - [ ] 18. [语料积累后] C1：Web W1/W2（校准总览/详情桌面端）
+- [ ] 34. [P2·新立 2026-12-22] 后端补 `GET /farms/{farmId}/calibration/devices/{deviceId}/active-session`，前端 !131 的本地映射改为服务端解析——**当天实证痛点**：会话跨安装不可见（App 建的会话 web 打不开、反之亦然），QA 三台设备会话全部无法从界面完成，靠 API finish 收场；旧 App picker 选中进行中设备走 create 409 无恢复分支的问题一并评估（409 响应体带 sessionId 也可解）
 - [ ] 19. [语料积累后] C2：HDOP 分档标定（E 按 HDOP 档实测，替代 1.0/1.5/3.0 系数表）
 - [ ] 20. [评估后] C3：P6 灰度全量评估（现仅 test 单环境 on）
 - [x] 21. 三层架构（2026-12-22 确认关闭：核心语义已由 #141 + lifecycle 实质落地，详见 TODO 早前更新——原始层 gps_logs+GNSS 指示器、判定层 livestock_movement_logs、结果层围栏引擎+E 三层值、驻留段=标定会话+滑窗+变点）
