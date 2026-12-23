@@ -12,10 +12,12 @@ import org.springframework.stereotype.Component;
  * <p>
  * A fresh ONPREM install ships with zero accounts: nobody can log in to
  * enroll the machine or import the first certificate. While the deployment
- * has no active platform administrator and no accepted license yet, the
- * enrollment and first-import endpoints are reachable without
- * authentication. Safety is carried by the Ed25519 signature (only the
- * vendor issuing tool can produce an acceptable file), not by the session.
+ * has no active deployment administrator (SUPER_ADMIN since the 2026-12-23
+ * empty-baseline ruling, PLATFORM_ADMIN on earlier provisioning) and no
+ * accepted license yet, the enrollment and first-import endpoints are
+ * reachable without authentication. Safety is carried by the Ed25519
+ * signature (only the vendor issuing tool can produce an acceptable file),
+ * not by the session.
  * <p>
  * The window closes permanently once an administrator exists — every later
  * import (renewal) requires a logged-in platform admin.
@@ -32,7 +34,7 @@ public class AdminBootstrapWindow {
         if (!"ONPREM".equalsIgnoreCase(licenseModeGuard.modeName())) {
             return false;
         }
-        if (adminProvisioningPort.hasActivePlatformAdmin()) {
+        if (adminProvisioningPort.hasAnyActiveDeploymentAdmin()) {
             return false;
         }
         return stateRepository.findLatest()

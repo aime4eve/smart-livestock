@@ -25,8 +25,13 @@ public class DeploymentAdminProvisioningAdapter implements DeploymentAdminProvis
     private final SpringDataTenantRepository springDataTenants;
 
     @Override
-    public boolean hasActivePlatformAdmin() {
-        return springDataUsers.existsByRoleAndIsActive(Role.PLATFORM_ADMIN.name(), true);
+    public boolean hasAnyActiveDeploymentAdmin() {
+        // SUPER_ADMIN closes the window on empty-baseline deployments
+        // (2026-12-23 ruling); PLATFORM_ADMIN keeps pre-ruling deployments
+        // closed — either role means "an administrator already controls this
+        // installation".
+        return springDataUsers.existsByRoleAndIsActive(Role.SUPER_ADMIN.name(), true)
+                || springDataUsers.existsByRoleAndIsActive(Role.PLATFORM_ADMIN.name(), true);
     }
 
     @Override
@@ -45,7 +50,10 @@ public class DeploymentAdminProvisioningAdapter implements DeploymentAdminProvis
             // customer already controls.
             return existing.getId();
         }
-        User admin = new User(bcryptHash, ADMIN_NAME, Role.PLATFORM_ADMIN, null, mustChangePassword);
+        // Empty-baseline ruling 2026-12-23: the certificate-born deployment
+        // administrator is a SUPER_ADMIN (the only account on a delivered
+        // install); it enters business contexts through switch-context.
+        User admin = new User(bcryptHash, ADMIN_NAME, Role.SUPER_ADMIN, null, mustChangePassword);
         admin.setPhone(phone);
         return userRepository.save(admin).getId();
     }

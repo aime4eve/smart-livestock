@@ -151,6 +151,31 @@ if [[ -f "$COMPOSE" ]]; then
   fi
 fi
 
+# ── 9. Offline map tiles packaged ────────────────────────────────────────────
+# User ruling 2026-12-23: tiles ship inside the package; a fresh tileserver
+# volume without config.json restart-loops and map endpoints 404.
+TILE_DIR="$PKG_ABS/release/infrastructure/tileserver/data"
+if [[ -f "$TILE_DIR/config.json" ]]; then
+  pass "packaged tiles: config.json present"
+  MB_COUNT="$(find "$TILE_DIR" -type f -name '*.mbtiles' ! -name '._*' 2>/dev/null | wc -l | tr -d ' ')"
+  if (( MB_COUNT > 0 )); then
+    pass "packaged tiles: $MB_COUNT mbtiles file(s)"
+  else
+    bad "packaged tiles: config.json present but no .mbtiles files"
+  fi
+else
+  bad "packaged tiles missing (release/infrastructure/tileserver/data/config.json)"
+fi
+
+# ── 10. Empty-baseline script packaged ───────────────────────────────────────
+# install-release.sh runs it when SMARTLIVESTOCK_EMPTY_BASELINE=true; a
+# package without it cannot deliver the empty-database commercial baseline.
+if [[ -f "$PKG_ABS/release/scripts/empty-baseline.sql" ]]; then
+  pass "empty-baseline.sql present (empty-database delivery supported)"
+else
+  bad "release/scripts/empty-baseline.sql missing (SMARTLIVESTOCK_EMPTY_BASELINE would fail)"
+fi
+
 # ── Summary ──────────────────────────────────────────────────────────────────
 info "Result: $PASS_COUNT passed, $FAIL_COUNT failed."
 if (( FAIL_COUNT > 0 )); then
