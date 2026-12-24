@@ -11,10 +11,14 @@
 --
 -- Keeps   : tenant id=1 (renamed 'Default' — the deployment tenant the license
 --           binds to), the tile-worker API key (V36, required by tile-worker
---           container), device_profile_rules, feature_gates, tile_regions,
---           subscription_services, subscription_health_settings,
---           platform_display_settings, behavior_feature_contracts,
---           flyway_schema_history, deployment_* tables.
+--           container), the tenant-1 subscription skeleton row (re-seeded
+--           below — the first ACTIVE license import maps onto it; found on
+--           223 during TC-O-01b: a wiped subscriptions table makes import
+--           fail with SUBSCRIPTION_NOT_FOUND), device_profile_rules,
+--           feature_gates, tile_regions, subscription_services,
+--           subscription_health_settings, platform_display_settings,
+--           behavior_feature_contracts, flyway_schema_history, deployment_*
+--           tables.
 -- Wipes   : every demo/business row (all seeded users included — the
 --           deployment administrator is born from the first accepted
 --           certificate instead; NIX-191 window re-opens because no active
@@ -180,3 +184,15 @@ SET name = 'Default',
     contact_name = '',
     contact_phone = ''
 WHERE id = (SELECT MIN(id) FROM tenants);
+
+-- Subscription skeleton: the subscriptions row itself is deployment
+-- skeleton, not demo data — the first ACTIVE certificate import maps onto
+-- it (CommerceLicenseAdapter.applyActiveLicense → loadSubscription throws
+-- SUBSCRIPTION_NOT_FOUND when the row is missing; the TRIAL path creates
+-- the row but the ACTIVE path does not). Re-seed the V6 shape (idempotent)
+-- so an empty baseline + ACTIVE first license works end to end.
+INSERT INTO subscriptions (tenant_id, tier, billing_model, status, billing_cycle, started_at, trial_ends_at)
+SELECT (SELECT MIN(id) FROM tenants), 'basic', 'direct', 'trial', 'monthly', now(), now() + INTERVAL '30 days'
+WHERE NOT EXISTS (
+    SELECT 1 FROM subscriptions WHERE tenant_id = (SELECT MIN(id) FROM tenants)
+);
