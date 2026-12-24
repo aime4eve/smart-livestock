@@ -290,15 +290,19 @@ wait_health() {
 
 # ── 9.5 Offline map tiles (packaged since the empty-baseline delivery) ──────
 # The release compose maps a named tileserver-data volume; a fresh volume has
-# no config.json/mbtiles and tileserver-gl would keep restarting. The package
-# now carries infrastructure/tileserver/data/ — copy it into the volume-backed
-# container and restart (same approach as the dev deploy script).
+# no config.json/mbtiles and tileserver-gl crash-loops. docker cp refuses a
+# RESTARTING container (223 TC-O-01c: "Container ... is restarting"), so stop
+# the container first — docker cp works on a stopped container — then start,
+# clean macOS AppleDouble cruft and restart so tileserver-gl re-indexes.
 TILE_SRC="$RELEASE_DIR/infrastructure/tileserver/data"
 if [[ -f "$TILE_SRC/config.json" ]]; then
   info "Loading offline map tiles from the package..."
   TILE_CTR="$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q tileserver || true)"
   if [[ -n "$TILE_CTR" ]]; then
+    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop tileserver >/dev/null 2>&1 || true
     docker cp "$TILE_SRC/." "$TILE_CTR:/data/"
+    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" start tileserver >/dev/null
+    sleep 2
     docker exec -u root "$TILE_CTR" sh -c 'rm -f /data/._* && chmod -R a+rX /data'
     docker restart "$TILE_CTR" >/dev/null
     ok "tiles loaded into tileserver ($(du -sh "$TILE_SRC" | cut -f1))"
