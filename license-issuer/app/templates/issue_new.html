@@ -64,6 +64,23 @@
                value="{{ form.get('expiresAt', '') }}">
       </div>
     </div>
+    <p class="muted" style="margin-top:8px;">
+      ⚠️ 时间按 <strong>UTC</strong> 解析（2026-12-24 签发坑）：上方输入框提交的是浏览器本地时间，
+      后端不做时区换算——本地时间直接填会被当成 UTC，造成「未生效/提前过期」。
+      填写前按右侧实时 UTC 换算：<span id="utc-now" class="mono"></span>
+    </p>
+    <script>
+      // Live UTC reference for the issuance form (NIX-184 follow-up).
+      (function () {
+        var el = document.getElementById('utc-now');
+        function tick() {
+          var d = new Date();
+          el.textContent = '当前 UTC：' + d.toISOString().replace('T', ' ').slice(0, 19);
+        }
+        tick();
+        setInterval(tick, 1000);
+      })();
+    </script>
     <fieldset style="border:1px solid var(--color-border);border-radius:var(--radius);margin-top:16px;">
       <legend>配额（可留空）</legend>
       <div class="grid">

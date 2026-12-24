@@ -37,8 +37,9 @@
 
 - [x] MR !134 合并（2026-12-24 d1e40ab8，含两处脚本修复）
 - [x] 945 重建包复测（2026-12-24，见下节，零人工干预全过）
-- [ ] issuer 表单 UTC 提示（低优先挂账）
-- [ ] 旧栈 `fresh-onprem-20261210` 卷处置（保留回滚，用户裁决何时清）
+- [x] issuer 表单 UTC 提示（2026-12-24 MR !136：时间字段下加坑说明 + 实时 UTC 时钟；pytest 54 绿）
+- [x] 旧栈 `sl-onprem-fresh-20261210` 4 卷处置（2026-12-24 用户授权：删除前 pg_dump 最终快照 1.1M 入加密镜像 `fresh-20261210-final.sql.gz`；更早 `smart-livestock-release_*` 4 卷保留未动）
+- [x] 加密镜像补录 945 现役凭据（`hosts/223/sl-onprem-empty-945-credentials.md`：installationId `2131f33e…` / licenseId `30e31f42…` / 管理员 `13900000001` / env 副本 / 授权文件导出；管理员明文密码不入镜像，兜底 `reset-admin-password.sh`）
 
 ## 945 重建包复测（2026-12-24 下午，零人工干预）
 
