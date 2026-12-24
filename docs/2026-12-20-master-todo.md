@@ -21,7 +21,7 @@
 - [x] 7. R1.5（2026-12-21 全收：第一态 UI 验证+R1.5-D1 !124 修复；第二态=会话 #6 finish→E 15→7.13→护栏 [7.5,30]→[3.57,14.26]→25 出界 400 拒绝 API 实证；UI 失效态三件套由 widget 测试覆盖；override 已清除恢复基线 7.13）
 - [x] 8. A-M2 会话流走查（2026-12-22 关闭：QA 正在 App 上执行标定全流程，涵盖此走查——B9 会话全流程含放弃收口已在 ZCode QA 验收通过）
 - [x] 9. [主智能体] ZCode lifecycle 集成测试（2026-12-20/21 两轮完成：W1/W2 通过、D-W1 P2 已修在途 !123、DL-2 澄清=设计口径（91=TRACKER 型 MISSING，463 含胶囊）、W3② 转产品项 #28）
-- [ ] 10. [观察] P6 现场证明：gnss-only 开 on 后观察是否有设备自然落 rank 3（LBS 帧被滤 → CALIBRATION_POINT 难点亮）——可能无需专门找设备
+- [x] 10. [观察] P6 现场证明：gnss-only 开 on 后观察是否有设备自然落 rank 3（LBS 帧被滤 → CALIBRATION_POINT 难点亮）——可能无需专门找设备（**2026-12-24 关闭：12-23 重算后 307/319 保住 CALIBRATION_POINT（E_static 27.56/28.77m）；全体 SESSION=8/POINT=2/MODEL=6，无设备落 rank 3**——过滤生效且不伤害既有档位，P6 现场证明达成（否定性结论），后续随 #20 灰度评估一并看）
   - 2026-12-22 基线（gnss-only 开关 ~06:45 UTC 生效，早于当日 03:20 重算，故次日重算才是首个带过滤窗口）：分布 SESSION=6（7,306,355,511,512,514）/ POINT=2（307 E=27.56、319 E=28.77）/ MODEL=6（191,255,277,282,317,454）/ REPORTED_ACCURACY=0；50/86 未安装不在表。**观察点：12-23 03:20 UTC 重算后 307/319 的 POINT 是否保住**——若 LBS 点被滤且 accuracy 帧充足则落 rank 3 = P6 现场证明
 
 - [ ] 28. [产品打磨·P3] M1 行增加"会话进行中"徽标 + M2 只读入口（O-UI；另：会话 liveStats 与 DB 持久列 frame_count 的差异曾致误读，入口设计时一并展示实时值）
@@ -30,10 +30,13 @@
   - 2026-12-22 **部署后发现既有会话跨端不可完成**：旧 App（b922）picker 选进行中设备 → 锚点流 → create 409 无恢复分支；新 web（b944）本地映射按安装隔离，App 建的会话浏览器无映射 → 行点击降级 M4。三个会话全部经 API finish 收场（UI 同款端点）：**0fb9fb E=13.26m（273 帧）、0fba38 E=9.73m（72 帧）、0fb98e E=7.89m（32 帧，#21 监控到 20 帧后完成）**——三台全部 CALIBRATION_SESSION 就绪，供 12-23 围栏预警验证
   - ⏰ 顺带核查记录：379 有 13.5h 零帧黑窗（#16 固件问题新证据）
 
-- [ ] 36. [修复·已批准 2026-12-23] 「新建预警区域」手机轨迹自交几何致保存 400（QA 12-22 test 实测截图在案）：①向导第 2 步/zone_form 实时校验 `SiteGeo.isSimpleRing`+`isValidBoundary`，自交→红提示（新 i18n 键）+禁「下一步」；②converter `_tightenHull` 自检回退凸包（hullMethod 如实记录）；③（可选）后端文案分拆 selfIntersect/zeroArea。不动 PolygonMapEditor/校验规则/采样算法。分支 `fix/wizard-geometry-self-intersect-guard`，独立 worktree 实施（主树留给 #35 并行线）
+- [x] 36. [修复·已批准 2026-12-23] 「新建预警区域」手机轨迹自交几何致保存 400（QA 12-22 test 实测截图在案）：①向导第 2 步/zone_form 实时校验 `SiteGeo.isSimpleRing`+`isValidBoundary`，自交→红提示（新 i18n 键）+禁「下一步」；②converter `_tightenHull` 自检回退凸包（hullMethod 如实记录）；③（可选）后端文案分拆 selfIntersect/zeroArea。不动 PolygonMapEditor/校验规则/采样算法。分支 `fix/wizard-geometry-self-intersect-guard`，独立 worktree 实施（主树留给 #35 并行线）。
+  - 2026-12-23 **完成收口：MR !133 合并 12ffb0029**——i18n 键 `fenceWizardGeometryInvalid`；附带修复 hull chips 按 method 去重（回退槽标签 convex 与真凸包槽合并，消除 Key 重复/双高亮/假凹包标签）；探针证明 guard 下「挖空到 25㎡ 地板」场景不可达（挖空环必先自交回退），5 个既有测试按新契约对齐；precheck 全绿（1295 过/4 跳过）；dev 已部署；真机触摸走圈复测待 QA
+  - 2026-12-24 **test 已部署**（用户通知）：18443 登录 200 + 容器 main.dart.js md5=本地（4714d42f…）双验通过；#36 全部收口（余 QA 真机复测一项随下次测试做）
 - [ ] 35. [主智能体·新立 2026-12-23] 空库交付基线 + 超级用户随 license + tileserver 瓦片打包（背景：2026-12-10 223 全新 ONPREM 验收发现种子账号可登录/demo 数据残留/瓦片不在包内；用户四点确认：①保留 1 条空租户 Default 作部署租户 ②证书诞生 SUPER_ADMIN ③空库用安装器一次性清理脚本 ④批准编码）——empty-baseline.sql（保留 tenant 1+瓦片 Worker Key，清 demo）+ install-release.sh（EMPTY_BASELINE 开关 + tileserver 数据导入）+ build-release-package.sh（瓦片进包）+ verify-release-bundle.sh（瓦片校验）+ provisionAdmin 改 SUPER_ADMIN + AdminBootstrapWindow 同步 + issuer credentials 随包下载 + 安装指南/checklist 更新；223 用新项目名验证后替换现栈（旧卷保留回滚）
-  - 2026-12-23 编码完成：`feat/empty-baseline-delivery` → **MR !132 已建**；empty-baseline.sql 四次真库撞 FK 后改收敛式三段（动态循环兜住未来迁移新表）；precheck 全绿、issuer pytest 54 绿+冒烟、944 包 123 构建 verify 16/16（瓦片 787M/16 mbtiles 进包，包 1.7G→2.3G）；verify_claims FAIL 集合与 master 一致
-  - ⏳ **待办：223 端到端安装验证（TC-O-01b/01c）**——223 sshd 自 12-23 凌晨起 banner 超时（TCP 通 ping 丢包，86/123 正常，单机故障需宿主侧干预）；恢复后：传 944 包（Mac 两跳）→ 新项目名 sl-onprem-empty 安装 → 验证空库/瓦片/授权/SUPER_ADMIN → 替换 12-10 的 sl-onprem-fresh-20261210 栈 → merge MR → 加密镜像补备份
+  - 2026-12-23 编码完成：`feat/empty-baseline-delivery` → **MR !132 已建（用户已 approve，待合并）**；empty-baseline.sql 四次真库撞 FK 后改收敛式三段（动态循环兜住未来迁移新表）；precheck 全绿、issuer pytest 54 绿+冒烟、944 包 123 构建 verify 16/16（瓦片 787M/16 mbtiles 进包，包 1.7G→2.3G）；verify_claims FAIL 集合与 master 一致
+  - 2026-12-24 **223 端到端验证通过**（TC-O-01/01b/01c/03/04 五项，报告 `docs/testing/2026-12-24-223-empty-baseline-validation-report.md`）：安装→清库→瓦片→登记→签发→导入→SUPER_ADMIN 诞生→强制改密→业务 200 全闭环；许可证 `95109620-…` VALID/ACTIVE/PREMIUM（至 2027-12-24），管理员 13900000001。**发现并修复 2 分支缺陷**（empty-baseline.sql 订阅骨架行误删→ACTIVE 首签 `SUBSCRIPTION_NOT_FOUND`；§9.5 瓦片导入在全新 volume 上死锁）；**登记 2 包构建问题**（RELEASE_VERSION=beta≠944、包内 empty-baseline.sql 为旧 101 行版——944 包系陈旧构建）+ 1 issuer 使用坑（签发时间按 UTC，填本地时间=未来 issuedAt→`LICENSE_INVALID`）
+  - ⏳ 收口三件：①123 从分支 tip **重建发布包**并复测 01b/01c；②merge MR !132；③旧栈 `fresh-onprem-20261210` 卷处置等用户裁决（现保留回滚）；加密镜像补备份随重建包后做
 - [x] 29. [设备侧观察] 355（2026-12-21 解除：设备在线、会话 #4 健康——"0 帧"系读 DB 持久列非实时统计的误读；实时 9/20 帧、P90 18.6 m、距锚 3.5 m，预计 10h 内达标）
 
 - [x] 30. picker 进行中标识（2026-12-21 !126：hasActiveSession 字段 + 橙色 pill + QA B7 验证通过；409 文案走既有 MessageSource 链路）
