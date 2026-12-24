@@ -29,13 +29,26 @@
 
 1. **[分支缺陷·已修] 空库脚本误删订阅骨架行**：`subscriptions` 整表清空后，ACTIVE 首签导入在 DeploymentLicenseApplicationService 的 mapSubscription 步骤经 CommerceLicenseAdapter.loadSubscription 抛 `SUBSCRIPTION_NOT_FOUND`（TRIAL 路径 create-if-absent、ACTIVE 路径要求行已存在，设计 §9 映射）。修复：`smart-livestock-server/scripts/empty-baseline.sql` 末尾幂等重建租户 1 订阅骨架行（V6 种子形态 trial/basic）——同 tenant 1 本身一样属部署骨架而非 demo 数据。223 现场以同形 INSERT 实证：导入立即转 VALID。
 2. **[分支缺陷·已修] §9.5 瓦片导入死锁**：全新 tileserver-data volume 无 config.json → tileserver-gl 崩溃循环（restarts=9）→ `docker cp` 对 restarting 容器报 `Container … is restarting`。dev 未暴露是旧 volume 已有 config。修复：`install-release.sh` §9.5 改为 stop → cp（stopped 容器可 cp）→ start → 清 `._*` → restart。
-3. **[包构建问题·待重建] 包内文件陈旧 ×2**：①`.env.release` RELEASE_VERSION=beta ≠ 镜像 tag 944；②包内 empty-baseline.sql 为旧 101 行静态版（主树 182 行收敛版已合入分支）。判断 944 包构建自陈旧树——**正式交付前从分支 tip 重建并复测 TC-O-01b/01c**。
+3. **[包构建问题·已重建复测] 944 包构建树陈旧**：包内 empty-baseline.sql 为旧 101 行静态版（主树收敛版已合入）——构建树同步滞后所致。另一现象 RELEASE_VERSION=beta 系**继承旧栈 `.env.release` 所致**（包内只放 example + RELEASE_VERSION 文件，preflight 正确拦截），非包缺陷。处置：master tip（d1e40ab8）重建 945 包复测通过，见下节。
 4. **[issuer 使用坑·登记] 签发时间按 UTC**：`parse_issue_form` 朴素时间串经 `canonical_instant` 直接按 UTC 解析（`license-issuer/app/canonical.py:45`），填本地时间会造出未来 issuedAt → 导入端 `not valid yet` → 报 `LICENSE_INVALID`。本次首签即踩中（本地 10:30 填成 10:30Z，比 223 时钟晚 7 小时）。排查路径：本地 sha256/签名自验通过 + `Ed25519LicenseVerifier.java:107` 定位 + `date -u` 对表。后续可给 issuer 表单加 UTC 提示（挂账，未改）。
 5. **[排障记录] 导入拒绝不落库**：拒绝路径的审计写入（writeEvent / persistRejected）与业务异常同事务回滚，`deployment_license_events` 查不到 IMPORT_REJECTED——排障时别指望事件表，直接本地复现验证管线。
 
 ## 遗留
 
-- [ ] 分支 tip 重建发布包（123）→ 重装/复测 TC-O-01b（订阅骨架）+ TC-O-01c（自动瓦片导入）
-- [ ] MR !132 合并（用户已 approve；本报告两处脚本修复随分支推送入 MR）
+- [x] MR !134 合并（2026-12-24 d1e40ab8，含两处脚本修复）
+- [x] 945 重建包复测（2026-12-24，见下节，零人工干预全过）
 - [ ] issuer 表单 UTC 提示（低优先挂账）
 - [ ] 旧栈 `fresh-onprem-20261210` 卷处置（保留回滚，用户裁决何时清）
+
+## 945 重建包复测（2026-12-24 下午，零人工干预）
+
+master tip（d1e40ab8）在 123 重建：前端 Mac 构建（main.dart.js md5 `4714d42f…` 与本地/test 一致）+ 服务端树同步（排除瓦片/构建缓存）+ `--version 945 --skip-web` → 包 2.3G md5 `5697421b…`（tar 内 empty-baseline.sql 198 行、RELEASE_VERSION 945、16 mbtiles）。123→223 直传 md5 对账 → `down -v` 拆 944 栈 → 解包复用 env（预改 RELEASE_VERSION=945）+ 证书 → `MIN_MEM_GB=15 MIN_DISK_GB=50 SMARTLIVESTOCK_EMPTY_BASELINE=true ./install-release.sh`：
+
+| 复测项 | 结果 |
+| --- | --- |
+| §9.5 瓦片自动导入（修复回归） | `[OK] tiles loaded into tileserver (787M)`，tileserver healthy，区域路由 200 |
+| §10.5 空库清理（198 行版） | users=0、租户 `Default`、瓦片 Worker Key 唯一、**订阅骨架行 trial/basic 在位** |
+| ACTIVE 首签导入（修复回归） | 一次通过 `VALID`（licenseId `30e31f42-…`，ACTIVE/PREMIUM，至 2027-12-24），无任何 DB 手工干预 |
+| SUPER_ADMIN 闭环 | 一次性密码登录 200 → 业务 403 守卫 → 改密 200 → 业务 200；订阅映射 active/premium；前端 md5 双验一致 |
+
+备注：preflight 内存/磁盘门槛新版默认 16/100G，223 实况 15G/59G 按 #23 惯例 `df -h` 核实后覆盖；verify-release-bundle 2 条 FAIL = 继承宿主 TLS 证书被扫出（预期，同 12-10 经验）。

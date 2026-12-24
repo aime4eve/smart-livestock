@@ -38,9 +38,9 @@
 
 ### 3.2 172.17.10.223 — ONPREM 离线验证机
 
-- [x] TC-O-01 离线安装（2026-12-24 223 实测通过，包 944/md5 cb157f53…）：images.tar.gz 导入 + install-release.sh preflight 全过 → 栈起齐 26/26 healthy。⚠ 包内 `.env.release` 的 RELEASE_VERSION=beta 与镜像 tag 944 不符（构建陈旧），现场 sed 修正后过检——**发布包须从分支 tip 重建**
-- [x] TC-O-01b 空库基线（2026-12-24 223 实测通过）：EMPTY_BASELINE 清理执行；导入前 users=0、业务表 0 行、仅租户 1 `Default` + 瓦片 Worker Key；导入授权后仅一个 SUPER_ADMIN（id=7，13900000001），一次性密码登录 200 → 业务端点 403 PASSWORD_CHANGE_REQUIRED → PUT `/api/v1/me/password` 改密 200 → 业务端点 200，闭环全通。⚠ 期间发现并修复两缺陷：①空库脚本误删租户 1 订阅骨架行致 ACTIVE 首签导入 `SUBSCRIPTION_NOT_FOUND`（已在 empty-baseline.sql 补幂等重建）；②包内 empty-baseline.sql 为旧 101 行版（构建陈旧，同 RELEASE_VERSION）。详见 `docs/testing/2026-12-24-223-empty-baseline-validation-report.md`
-- [x] TC-O-01c 瓦片随包（2026-12-24 223 实测通过，带现场干预）：瓦片 787M 随包、`/tiles/` 13/6665/3426.png 200、tileserver healthy。⚠ 自动导入在全新 volume 上死锁（tileserver 无 config 崩溃循环 → docker cp 对 restarting 容器报错），现场手工 docker cp 解围；§9.5 已改为 stop→cp→start→清理→restart，**重建包后需复测本项**
+- [x] TC-O-01 离线安装（2026-12-24 223 两轮：944 包 md5 cb157f53… + **945 重建包 md5 5697421b…**）：images.tar.gz 导入 + install-release.sh preflight 全过 → 栈起齐 healthy。⚠ 944 轮包内 empty-baseline.sql 为陈旧 101 行版（构建树未同步，945 已修）；`.env.release` 若从旧栈继承会带 RELEASE_VERSION=beta，preflight 正确拦截（操作员应按包内 RELEASE_VERSION 文件设值）
+- [x] TC-O-01b 空库基线（2026-12-24 223 实测通过；**945 重建包复测零干预通过**）：EMPTY_BASELINE 清理执行；导入前 users=0、业务表 0 行、仅租户 1 `Default` + 瓦片 Worker Key + 订阅骨架行（trial/basic）；ACTIVE 首签导入一次通过 VALID；仅一个 SUPER_ADMIN（13900000001），一次性密码登录 200 → 业务端点 403 PASSWORD_CHANGE_REQUIRED → PUT `/api/v1/me/password` 改密 200 → 业务端点 200。944 轮曾发现两缺陷已在 945 修复验证：①空库脚本误删租户 1 订阅骨架行致 ACTIVE 首签 `SUBSCRIPTION_NOT_FOUND`；②包内脚本陈旧。详见 `docs/testing/2026-12-24-223-empty-baseline-validation-report.md`
+- [x] TC-O-01c 瓦片随包（2026-12-24 223 实测通过；**945 重建包复测零干预通过**）：瓦片 787M/16 mbtiles 随包，§9.5 自动导入 `[OK]`（stop→cp→start 修复后全新 volume 无死锁）、tileserver healthy、区域路由 `/tiles/changsha/13/6665/3426.png` 200（前端模板即区域前缀式）
 - [ ] TC-O-02 PENDING_ACTIVATION：未导入授权时业务 API 全部 403 `LICENSE_REQUIRED`，登录/登记信息可达
 - [x] TC-O-03 登记与签发（2026-12-24 223 实测通过）：GET enrollment 取 installationId `75a70f87-…` / fingerprint `c7b3fea0…` → issuer 按此签发 .sllicense（licenseId `95109620-…`）。⚠ 签发时区坑：issuer 表单朴素时间串按 UTC 解析，填本地时间会造出"未来 issuedAt"→ 导入报 `LICENSE_INVALID`（not valid yet），签发时必须按 UTC 填写
 - [x] TC-O-04 授权导入（2026-12-24 223 实测通过）：file+confirm 上传 → `runtimeStatus=VALID`、ACTIVE/PREMIUM、expiresAt 2027-12-24；订阅 trial/basic → active/premium；业务 API 恢复（farms 200）
