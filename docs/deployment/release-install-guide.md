@@ -8,7 +8,7 @@
 
 ## 1. 部署形态总览
 
-单主机离线部署：9 个容器服务（nginx / app / postgres / redis / rocketmq-namesrv / rocketmq-broker / ai-platform / tileserver / tile-worker），只有 **nginx 暴露宿主机 80/443**，其余服务仅限 compose 内网互访。所有镜像预构建并随包携带（`docker load` 离线导入），安装机**不需要任何构建上下文或外网**。
+单主机离线部署：9 个容器服务（nginx / app / postgres / redis / rocketmq-namesrv / rocketmq-broker / ai-platform / tileserver / tile-worker），只有 **nginx 暴露宿主机 80/443**，其余服务仅限 compose 内网互访。所有镜像预构建并随包携带（`docker load` 离线导入），离线地图瓦片同样随包携带（安装器自动载入 tileserver），安装机**不需要任何构建上下文或外网**。
 
 两种授权模式（互斥，安装前必须选定，见 §5.2）：
 
@@ -147,6 +147,7 @@ chmod 600 .env.release
 | `RELEASE_VERSION` | ✅ | 非空，且必须等于包内 `release/RELEASE_VERSION` | 镜像标签 `smart-livestock/<svc>:<version>`，不一致时安装器拒绝（避免 up 时镜像找不到） |
 | `HTTP_PORT` / `HTTPS_PORT` | ✅ | 非空，宿主机未占用 | 仅 nginx 使用，默认 80 / 443 |
 | `SMARTLIVESTOCK_LICENSE_MODE` | ✅ | 只允许 `HOSTED` 或 `ONPREM` | 授权模式（见 §5.2） |
+| `SMARTLIVESTOCK_EMPTY_BASELINE` | — | `true` / `false`（缺省按 `false`） | **空库交付开关**（2026-12-23 商用基线）：`true` 且库中尚无任何已接受授权时，安装器在迁移完成后执行一次 `release/scripts/empty-baseline.sql` 清除演示种子——保留租户 1（改名 `Default`）与瓦片 Worker Key，删除全部演示用户/牧场/牲畜/设备/遥测；部署管理员随首张证书诞生（SUPER_ADMIN）。商用交付设 `true`；演示/开发环境保持 `false` |
 | `SMARTLIVESTOCK_PILOT_LICENSE_ENABLED` | ✅ | 非空 | 365 天试点开关；ONPREM 下应为 `false`（`true` 会被警告：HOSTED 专属） |
 | `DATAGEN_ENABLED` | ✅ | 必须 `false` | 发布契约；compose 层还硬编码了一道 false（双保险） |
 | `TELEMETRY_SIMULATOR_ENABLED` | ✅ | 必须 `false` | 同上 |
@@ -193,8 +194,8 @@ cd /opt/smart-livestock-market-beta-<version>/release
 1. **Preflight**（§2 全部检查 + env 键校验 + 镜像标签一致性 + 端口空闲 + 证书有效期），问题一次性报齐后失败退出。
    - 首次运行若 `.env.release` 不存在，会从模板复制一份（`chmod 600`）并退出，提示填写后重跑。
 2. **docker load** 导入 `images.tar.gz`（几分钟）。
-3. **docker compose up -d** 启动 9 服务（app 会等 postgres/redis/rocketmq/ai-platform 健康后才启动）。
-4. **等待健康**：轮询 `https://localhost:<HTTPS_PORT>/health` 直至 200（默认 300 秒超时；超时会打印 app 最近 50 行日志辅助定位）。
+3. **docker compose up -d** 启动 9 服务（app 会等 postgres/redis/rocketmq/ai-platform 健康后才启动）。安装器随后把包内 `release/infrastructure/tileserver/data/` 的离线瓦片载入 tileserver 数据卷（2026-12-23 起瓦片随包携带，无需现场准备地图数据）。
+4. **等待健康**：轮询 `https://localhost:<HTTPS_PORT>/health` 直至 200（默认 300 秒超时；超时会打印 app 最近 50 行日志辅助定位）。若 `.env.release` 设了 `SMARTLIVESTOCK_EMPTY_BASELINE=true` 且库中尚无已接受授权，安装器会在此之后执行一次演示数据清理并再次等待健康（见 §5.1 表）。
 
 成功输出形如：
 
@@ -232,7 +233,7 @@ curl -ksS "$BASE/api/v1/admin/deployment-license/enrollment"
 3. `/issue/new` 填写绑定字段：`tenantId`、`installationId`、`fingerprintHash`（即 7.1 的三个值）；选择类型（首次建议 TRIAL 或按合同 ACTIVE）、档位、有效期、可选配额；
    **填写部署管理员手机号（首次签发必填）**——工具会生成 14 位一次性初始密码，仅在完成页显示一次，请通过电话/纸质等**单独渠道**交给客户（证书文件与密码分开交付）；
 4. `/issue/preview` 核对 canonical payload 摘要 → 确认签发；
-5. `/issue/{id}/done` 下载 `{licenseId}.sllicense`。
+5. `/issue/{id}/done` 下载 `{licenseId}.sllicense`；同一页可下载**管理员凭据文件**（`{licenseId}-credentials.txt`，含管理员手机号与一次性初始密码，2026-12-23 起随签发持久化，授权列表/详情页亦可随时补下）。两个文件仍须分开渠道交付：凭据文件绝不与授权文件同包传输。
 
 > issuer 侧初始化/密钥管理与独立部署（compose、合同关联配置）见 `docs/deployment/license-issuer-deploy.md` 与 `license-issuer/README.md`（私钥目录 0700/0600；生成新签名密钥用 `license-issuer/scripts/generate-license-key.sh <keyId>`，仅在 issuer 主机/安全操作机运行）。
 
@@ -244,7 +245,9 @@ curl -ksS -X POST "$BASE/api/v1/admin/deployment-license?confirm=true" \
   -F "confirm=true"
 ```
 
-首装窗口内**无需令牌**。成功返回 `data.runtimeStatus="VALID"`；同时系统按证书内的管理员手机号自动创建平台管理员账号（首登强制改密）。把一次性初始密码交给客户后，客户首次登录会被锁定在改密页，设置自己的密码后即可正常使用。
+首装窗口内**无需令牌**。成功返回 `data.runtimeStatus="VALID"`；同时系统按证书内的管理员手机号自动创建部署管理员账号（2026-12-23 空库基线裁决起为 **SUPER_ADMIN**——交付环境唯一的账号，首登强制改密；登录后经 `POST /api/v1/auth/switch-context` 切换平台管理员上下文执行管理操作）。把一次性初始密码交给客户后，客户首次登录会被锁定在改密页，设置自己的密码后即可正常使用。
+
+> **空库交付口径**（`SMARTLIVESTOCK_EMPTY_BASELINE=true`）：库中除空租户 `Default` 外无任何业务数据与演示账号；唯一的用户就是随首张证书诞生的 SUPER_ADMIN。空库授权绑定租户 1（`Default`），这是部署租户（瓦片 Worker Key 与授权状态机均以它为键）。
 
 常见拒绝：缺 `confirm=true`（400）、绑定不匹配（403 `LICENSE_BINDING_MISMATCH`）、已过期（403 `LICENSE_EXPIRED`）、**首张证书未携带管理员信息**（400，用签发工具重新签发）、证书重复导入（409）、用量超授权配额（403 `LICENSE_QUOTA_EXCEEDED`）——完整错误码表见 `docs/api-contracts/admin-api.md` §14。
 

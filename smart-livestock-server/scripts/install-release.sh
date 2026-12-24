@@ -5,7 +5,11 @@
 # Purpose : Preflight-checks the target host (Linux, docker >= 20, compose v2,
 #           CPU/mem/disk, free host ports, .env.release secrets, TLS certs),
 #           loads images.tar.gz via `docker load`, boots the release compose
-#           stack and waits until https://localhost:$HTTPS_PORT/health is 200.
+#           stack, loads the packaged offline map tiles into tileserver, and
+#           waits until https://localhost:$HTTPS_PORT/health is 200. When
+#           SMARTLIVESTOCK_EMPTY_BASELINE=true and no license has ever been
+#           accepted, wipes the Flyway demo seeds (scripts/empty-baseline.sql)
+#           for the empty-database commercial delivery and restarts app.
 # Usage   : ./scripts/install-release.sh
 #           Run from the extracted package's release/ directory; the script
 #           locates ../images.tar.gz (or ./images.tar.gz) by itself.
@@ -263,21 +267,76 @@ health_code() {
     die "neither curl nor wget available for the health probe"
   fi
 }
-info "Waiting for https://localhost:${HTTPS_PORT}/health to return 200 (timeout ${HEALTH_TIMEOUT_SECS}s)..."
-DEADLINE=$(( SECONDS + HEALTH_TIMEOUT_SECS ))
-while (( SECONDS < DEADLINE )); do
-  CODE="$(health_code)"
-  if [[ "$CODE" == "200" ]]; then
-    ok "/health returned 200"
-    break
-  fi
-  printf '.'
-  sleep 5
-done
-if [[ "${CODE:-000}" != "200" ]]; then
+
+# Reusable health gate: used after `up` and again after the empty-baseline
+# app restart. Dies with the app's last 50 log lines on timeout.
+wait_health() {
+  info "Waiting for https://localhost:${HTTPS_PORT}/health to return 200 (timeout ${HEALTH_TIMEOUT_SECS}s)..."
+  local deadline=$(( SECONDS + HEALTH_TIMEOUT_SECS ))
+  local code="000"
+  while (( SECONDS < deadline )); do
+    code="$(health_code)"
+    if [[ "$code" == "200" ]]; then
+      ok "/health returned 200"
+      return 0
+    fi
+    printf '.'
+    sleep 5
+  done
   info "Last 50 compose log lines for triage:"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail 50 app || true
   die "health check did not return 200 within ${HEALTH_TIMEOUT_SECS}s"
+}
+
+# ── 9.5 Offline map tiles (packaged since the empty-baseline delivery) ──────
+# The release compose maps a named tileserver-data volume; a fresh volume has
+# no config.json/mbtiles and tileserver-gl would keep restarting. The package
+# now carries infrastructure/tileserver/data/ — copy it into the volume-backed
+# container and restart (same approach as the dev deploy script).
+TILE_SRC="$RELEASE_DIR/infrastructure/tileserver/data"
+if [[ -f "$TILE_SRC/config.json" ]]; then
+  info "Loading offline map tiles from the package..."
+  TILE_CTR="$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q tileserver || true)"
+  if [[ -n "$TILE_CTR" ]]; then
+    docker cp "$TILE_SRC/." "$TILE_CTR:/data/"
+    docker exec -u root "$TILE_CTR" sh -c 'rm -f /data/._* && chmod -R a+rX /data'
+    docker restart "$TILE_CTR" >/dev/null
+    ok "tiles loaded into tileserver ($(du -sh "$TILE_SRC" | cut -f1))"
+  else
+    warn "tileserver container not found — tiles not loaded (map endpoints will 404)"
+  fi
+else
+  warn "no packaged tiles (release/infrastructure/tileserver/data/config.json missing) — map endpoints will 404"
+fi
+
+wait_health
+
+# ── 10.5 Empty-baseline delivery wipe (opt-in, fresh installs only) ──────────
+# SMARTLIVESTOCK_EMPTY_BASELINE=true wipes the Flyway demo seeds so the
+# deployment ships with an empty database: tenant 1 renamed 'Default', the
+# tile-worker API key kept, every demo user removed. The deployment
+# administrator is born from the first accepted certificate (NIX-191).
+# Gate: only when NO license has ever been accepted on this database —
+# running the wipe on an in-use deployment would destroy live data.
+EMPTY_BASELINE="$(value_of SMARTLIVESTOCK_EMPTY_BASELINE)"
+if [[ "$EMPTY_BASELINE" == "true" ]]; then
+  if [[ ! -f "$SCRIPT_DIR/empty-baseline.sql" ]]; then
+    warn "SMARTLIVESTOCK_EMPTY_BASELINE=true but release/scripts/empty-baseline.sql is missing — demo data left in place"
+  else
+    LIC_ROWS="$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres \
+      psql -U postgres -d smart_livestock -tAc 'select count(*) from deployment_licenses' 2>/dev/null | tr -d '[:space:]')"
+    if [[ "$LIC_ROWS" == "0" ]]; then
+      info "Empty-baseline wipe: removing demo seed data (license gate passed)..."
+      docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres \
+        psql -v ON_ERROR_STOP=1 -U postgres -d smart_livestock < "$SCRIPT_DIR/empty-baseline.sql"
+      info "Restarting app for a clean post-wipe state..."
+      docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" restart app >/dev/null
+      wait_health
+      ok "empty baseline applied: demo users/data removed, tenant 'Default' kept"
+    else
+      warn "SMARTLIVESTOCK_EMPTY_BASELINE=true but deployment_licenses is not empty ($LIC_ROWS row(s)) — wipe skipped"
+    fi
+  fi
 fi
 
 HOSTNAME_HINT="$(hostname -f 2>/dev/null || hostname)"

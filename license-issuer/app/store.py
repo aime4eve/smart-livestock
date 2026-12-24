@@ -32,7 +32,14 @@ CREATE TABLE IF NOT EXISTS licenses (
     issued_by        TEXT NOT NULL,
     reason           TEXT NOT NULL,
     created_at       TEXT NOT NULL,
-    envelope_json    TEXT NOT NULL
+    envelope_json    TEXT NOT NULL,
+    -- Empty-baseline delivery (2026-12-23): deployment administrator
+    -- credentials riding with the first certificate. The bcrypt hash goes
+    -- into the payload; the one-time plaintext lives only here so the
+    -- operator can hand the customer a credentials file alongside the
+    -- .sllicense (displayed once on the done page, downloadable afterwards).
+    admin_phone             TEXT NOT NULL DEFAULT '',
+    admin_one_time_password TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS audit (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -76,7 +83,22 @@ class IssuerStore:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(_SCHEMA)
+        self._migrate_admin_credential_columns()
         self._conn.commit()
+
+    def _migrate_admin_credential_columns(self) -> None:
+        """Idempotent ALTER for stores created before the admin-credential
+        columns existed (2026-12-23). SQLite has no ADD COLUMN IF NOT EXISTS,
+        so check PRAGMA table_info first."""
+        existing = {
+            row["name"]
+            for row in self._conn.execute("PRAGMA table_info(licenses)").fetchall()
+        }
+        for column in ("admin_phone", "admin_one_time_password"):
+            if column not in existing:
+                self._conn.execute(
+                    f"ALTER TABLE licenses ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
+                )
 
     def close(self) -> None:
         with self._lock:
@@ -128,6 +150,8 @@ class IssuerStore:
         issued_by: str,
         reason: str,
         envelope_json: str,
+        admin_phone: str = "",
+        admin_one_time_password: str = "",
     ) -> None:
         with self._lock:
             self._conn.execute(
@@ -136,14 +160,14 @@ class IssuerStore:
                     license_id, tenant_id, installation_id, fingerprint_hash,
                     key_id, license_type, tier, effective_tier, issued_at,
                     expires_at, payload_sha256, issued_by, reason, created_at,
-                    envelope_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    envelope_json, admin_phone, admin_one_time_password
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     license_id, tenant_id, installation_id, fingerprint_hash,
                     key_id, license_type, tier, effective_tier, issued_at,
                     expires_at, payload_sha256, issued_by, reason, utc_now_iso(),
-                    envelope_json,
+                    envelope_json, admin_phone, admin_one_time_password,
                 ),
             )
             self._conn.commit()

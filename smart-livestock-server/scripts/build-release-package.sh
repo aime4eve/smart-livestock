@@ -122,7 +122,7 @@ done
 info "[5/8] Saving images -> images.tar.gz (9 services / 8 unique images:"
 info "      apache/rocketmq:5.1.0 is shared by rocketmq-namesrv + rocketmq-broker)..."
 rm -rf "$PKG"
-mkdir -p "$PKG/release/scripts" "$PKG/release/docs" "$PKG/release/infrastructure/nginx"
+mkdir -p "$PKG/release/scripts" "$PKG/release/docs" "$PKG/release/infrastructure/nginx" "$PKG/release/infrastructure/tileserver/data"
 IMAGES=(
   "smart-livestock/app:$VERSION"
   "smart-livestock/nginx:$VERSION"
@@ -143,10 +143,20 @@ cp .env.release.example "$PKG/release/"
 cp infrastructure/nginx/nginx.release.conf "$PKG/release/infrastructure/nginx/"
 printf '%s\n' "$VERSION" > "$PKG/release/RELEASE_VERSION"
 # The target-host scripts (build-release-package.sh itself stays out —
-# the install host never builds anything).
-for s in install-release.sh check-release-health.sh backup-release.sh restore-release.sh verify-release-bundle.sh gen-tls-cert.sh reset-admin-password.sh; do
+# the install host never builds anything). empty-baseline.sql is executed by
+# install-release.sh when SMARTLIVESTOCK_EMPTY_BASELINE=true (fresh installs).
+for s in install-release.sh check-release-health.sh backup-release.sh restore-release.sh verify-release-bundle.sh gen-tls-cert.sh reset-admin-password.sh empty-baseline.sql; do
   cp "$SCRIPT_DIR/$s" "$PKG/release/scripts/"
 done
+# Offline map tiles (user ruling 2026-12-23: tiles ship inside the package so
+# a fresh tileserver volume never restart-loops on missing config.json).
+TILE_DATA="$SERVER_DIR/infrastructure/tileserver/data"
+if [[ -f "$TILE_DATA/config.json" ]]; then
+  info "      packaging offline map tiles ($(du -sh "$TILE_DATA" | cut -f1))..."
+  rsync -a --exclude='._*' --exclude='.DS_Store' "$TILE_DATA/" "$PKG/release/infrastructure/tileserver/data/"
+else
+  warn "infrastructure/tileserver/data/config.json missing — packaging WITHOUT map tiles"
+fi
 # Operator guides (owned by T9b — warn + continue when not written yet).
 # Living in docs/deployment/ (market-launch deployment doc center).
 for d in release-install-guide.md release-operations-guide.md release-checklist.md; do

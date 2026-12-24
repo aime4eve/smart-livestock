@@ -18,6 +18,7 @@ FastAPI + Jinja2 服务端渲染，SQLite 存储签发记录与审计，`cryptog
 | `/licenses` | GET | 授权列表 | |
 | `/licenses/{id}` | GET | 授权详情 | |
 | `/licenses/{id}/download` | GET | 下载 | `application/octet-stream`，`{licenseId}.sllicense`，记录审计 |
+| `/licenses/{id}/download/credentials` | GET | 下载管理员凭据 | `{licenseId}-credentials.txt`（管理员手机号 + 一次性初始密码），仅首次签发（带管理员引导）的证书有；须与授权文件**分开渠道**交付，记录审计（2026-12-23 空库交付基线） |
 | `/audit` | GET | 审计日志 | 登录成功/失败、签发、下载、退出 |
 | `/keys` | GET | 密钥状态 | 只显示 keyId、公钥指纹、active 标记；**永不显示私钥** |
 
