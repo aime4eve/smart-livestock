@@ -61,4 +61,39 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('audit-log-filter-action')), findsOneWidget);
   });
+
+  // Issue #123: showDateRangePicker returns local midnight for BOTH ends.
+  // Serializing the end day's midnight straight to UTC produced a zero-width
+  // window for single-day picks (start == end → backend returned 0 rows) and
+  // dropped the final picked day from multi-day ranges. The end bound must
+  // be the last instant of the picked local day.
+  group('endOfDayFilterUtc (#123)', () {
+    test('single-day pick yields a strictly positive-width window', () {
+      final day = DateTime(2026, 12, 20); // local midnight from the picker
+      final startIso = day.toUtc().toIso8601String();
+      final endIso = AuditLogPage.endOfDayFilterUtc(day);
+      final start = DateTime.parse(startIso);
+      final end = DateTime.parse(endIso);
+      expect(end.isAfter(start), isTrue,
+          reason: 'single-day range must not be a zero-width window');
+      expect(end.difference(start).inHours, greaterThan(22));
+      expect(end.difference(start).inHours, lessThan(25));
+    });
+
+    test('end bound is the last microsecond of the picked day', () {
+      // TZ-robust assertions (CI runners may be UTC; the dev Mac is CST):
+      // the bound must land on 23:59:59.999999 of the picked LOCAL day,
+      // not at the day's midnight.
+      final endIso = AuditLogPage.endOfDayFilterUtc(DateTime(2026, 12, 20));
+      expect(endIso.endsWith('59.999999Z'), isTrue,
+          reason: 'must serialize the full microsecond precision');
+      final localEnd = DateTime.parse(endIso).toLocal();
+      expect(localEnd.year, 2026);
+      expect(localEnd.month, 12);
+      expect(localEnd.day, 20);
+      expect(localEnd.hour, 23);
+      expect(localEnd.minute, 59);
+      expect(localEnd.second, 59);
+    });
+  });
 }
