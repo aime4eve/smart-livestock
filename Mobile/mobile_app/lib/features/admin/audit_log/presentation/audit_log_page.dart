@@ -41,6 +41,20 @@ class AuditLogPage extends ConsumerStatefulWidget {
     'PILOT_LICENSE_REJECTED',
   ];
 
+  // Issue #123: showDateRangePicker hands back LOCAL MIDNIGHT for both
+  // ends. Serializing the end day's midnight straight to UTC made a
+  // single-day range a zero-width window (start == end → always empty)
+  // and dropped the final picked day from every multi-day range. The
+  // filter upper bound must be the END of the picked local day; the
+  // backend compares occurredAt <= endTime (inclusive), so .999999 keeps
+  // the boundary inside the day.
+  @visibleForTesting
+  static String endOfDayFilterUtc(DateTime localDay) {
+    final endOfDay = localDay.copyWith(
+      hour: 23, minute: 59, second: 59, millisecond: 999, microsecond: 999,
+    );
+    return endOfDay.toUtc().toIso8601String();
+  }
 
   @override
   ConsumerState<AuditLogPage> createState() => _AuditLogPageState();
@@ -203,7 +217,9 @@ class _AuditLogPageState extends ConsumerState<AuditLogPage> {
       filter: AuditLogFilter(
         action: _selectedAction,
         startTime: _dateRange?.start.toUtc().toIso8601String(),
-        endTime: _dateRange?.end.toUtc().toIso8601String(),
+        endTime: _dateRange == null
+            ? null
+            : AuditLogPage.endOfDayFilterUtc(_dateRange!.end),
       ),
     );
   }
@@ -215,7 +231,9 @@ class _AuditLogPageState extends ConsumerState<AuditLogPage> {
       filter: AuditLogFilter(
         action: _selectedAction,
         startTime: _dateRange?.start.toUtc().toIso8601String(),
-        endTime: _dateRange?.end.toUtc().toIso8601String(),
+        endTime: _dateRange == null
+            ? null
+            : AuditLogPage.endOfDayFilterUtc(_dateRange!.end),
       ),
     );
   }
