@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>告警数字口径 UI 方案对比 · 2026-12-25</title>
+<style>
+:root {
+  /* ── Colors (AppColors 正本) ── */
+  --color-primary: #2F6B3B;
+  --color-primary-dark: #244F2D;
+  --color-primary-soft: #E3F0E4;
+  --color-surface: #F8F6F0;
+  --color-surface-alt: #FFFFFF;
+  --color-surface-muted: #F2F0EA;
+  --color-border: #D7D2C6;
+  --color-text-primary: #263126;
+  --color-text-secondary: #617061;
+  --color-text-tertiary: #8A948A;
+  --color-success: #4C9A5F;
+  --color-success-soft: #E4F3E8;
+  --color-success-strong: #2F7D44;
+  --color-warning: #D28A2D;
+  --color-warning-strong: #B36A16;
+  --color-warning-soft: #FFF2DE;
+  --color-danger: #C2564B;
+  --color-danger-strong: #B3352C;
+  --color-danger-soft: #FBE8E6;
+  --color-info: #4A7F9D;
+  --color-hero-g1: #1C3F25;
+  --color-hero-g2: #2F6B3B;
+  --color-hero-g3: #3E7F4C;
+  --color-tile-red-1: #B3453B;
+  --color-tile-red-2: #C9664F;
+  --color-tile-orange-1: #C07A22;
+  --color-tile-orange-2: #DB9C40;
+  --color-map-bg: #E8EBE2;
+  --color-map-road: #FFFFFF;
+  --color-map-green: #DCE8D5;
+  --color-shadow: rgba(38, 49, 38, 0.14);
+
+  /* ── Spacing / radius / typography ── */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.10);
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #ECEAE2;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  padding: 28px 20px 60px;
+}
+
+/* ── Page chrome ── */
+.page-head { max-width: 1240px; margin: 0 auto 18px; }
+.page-head h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: -0.2px; }
+.page-head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.65; }
+.page-head .facts {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+}
+.fact {
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill); padding: 5px 11px; font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.fact b { color: var(--color-text-primary); }
+
+.controls {
+  max-width: 1240px; margin: 0 auto 20px;
+  display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center;
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: 10px 14px;
+}
+.control-label { font-size: 12px; color: var(--color-text-secondary); margin-right: 2px; }
+.seg { display: inline-flex; background: var(--color-surface-muted); border-radius: var(--radius-pill); padding: 3px; gap: 2px; }
+.seg button {
+  border: 0; background: transparent; font-family: inherit; font-size: 12px;
+  padding: 6px 12px; border-radius: var(--radius-pill); cursor: pointer;
+  color: var(--color-text-secondary); font-weight: 600; white-space: nowrap;
+}
+.seg button.active { background: var(--color-primary); color: #fff; }
+
+.stage {
+  max-width: 1240px; margin: 0 auto;
+  display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 28px; align-items: start;
+}
+@media (max-width: 960px) {
+  .stage { grid-template-columns: 1fr; justify-items: center; }
+  .notes { width: 100%; max-width: 720px; }
+}
+
+/* ── Phone frame ── */
+.phone {
+  width: 390px; height: 844px; border-radius: 34px; overflow: hidden;
+  background: var(--color-surface); position: relative;
+  box-shadow: 0 18px 50px rgba(20, 30, 22, 0.22), 0 0 0 1px rgba(0,0,0,0.06);
+  display: flex; flex-direction: column;
+}
+.statusbar {
+  height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 18px 0; font-size: 12px; font-weight: 700; color: #111;
+  background: var(--color-surface-alt);
+}
+.appbar {
+  flex: none; height: 50px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; background: var(--color-surface-alt);
+  border-bottom: 1px solid rgba(215, 210, 198, 0.5);
+}
+.appbar-title { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+.farm-pill {
+  flex: 1; height: 30px; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--color-text-primary); background: #fff;
+  min-width: 0;
+}
+.farm-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Map placeholder ── */
+.map {
+  flex: 1 1 auto; min-height: 250px; position: relative; overflow: hidden;
+  background:
+    linear-gradient(120deg, transparent 0 46%, var(--color-map-road) 46% 50%, transparent 50% 100%) 0 38% / 100% 18% no-repeat,
+    linear-gradient(55deg, transparent 0 48%, var(--color-map-road) 48% 52%, transparent 52% 100%) 60% 10% / 90% 80% no-repeat,
+    var(--color-map-bg);
+}
+.map .green {
+  position: absolute; left: 8%; top: 14%; width: 74%; height: 74%;
+  background: var(--color-map-green); border: 2px solid rgba(47,107,59,.55); border-radius: 10px;
+  transform: rotate(-12deg); opacity: .92;
+}
+.map .road {
+  position: absolute; left: 46%; top: -10%; width: 34px; height: 130%;
+  background: #E3A84F; border-left: 6px solid #F2D38A; border-right: 6px solid #F2D38A;
+  transform: rotate(-8deg); opacity: .92;
+}
+.map .road-sign {
+  position: absolute; left: 49%; top: 57%; background: #2A7F52; color: #fff;
+  font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 4px; transform: rotate(-8deg);
+  letter-spacing: .4px;
+}
+.map .fence-label {
+  position: absolute; left: 50%; top: 66%; transform: translateX(-50%);
+  background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  font-size: 12px; font-weight: 700; padding: 7px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+  white-space: nowrap;
+}
+.map .amap-chip {
+  position: absolute; right: 10px; top: 10px; background: rgba(255,255,255,.85);
+  font-size: 10px; color: var(--color-text-secondary); padding: 3px 6px; border-radius: 4px;
+  border: 1px solid var(--color-border);
+}
+.map .dot {
+  position: absolute; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--color-success); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  color: #fff; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.map .dot.danger { background: var(--color-danger); }
+.map .dot.warn { background: var(--color-warning); }
+
+/* ── Bottom sheet ── */
+.sheet {
+  flex: none; background: var(--color-surface-alt); border-radius: 18px 18px 0 0;
+  margin-top: -18px; position: relative; z-index: 2;
+  box-shadow: 0 -4px 18px rgba(38, 49, 38, 0.12);
+  padding-bottom: 0;
+}
+.sheet-handle { width: 34px; height: 4px; border-radius: 2px; background: var(--color-border); margin: 8px auto 6px; }
+.tabs {
+  display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--color-border);
+}
+.tab {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 11px 0 12px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary);
+  position: relative; cursor: default;
+}
+.tab.active { color: var(--color-primary); }
+.tab.active::after {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 0; height: 3px;
+  background: var(--color-primary); border-radius: 2px 2px 0 0;
+}
+.tab-badge {
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
+  background: var(--color-danger); color: #fff; font-size: 9px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  white-space: nowrap; line-height: 1;
+}
+.tab-badge.hidden { display: none; }
+
+.overview { padding: 10px 12px 8px; background: var(--color-surface); }
+.hero {
+  border-radius: var(--radius-md); padding: 12px 12px 10px; color: #fff;
+  background: linear-gradient(135deg, var(--color-hero-g1), var(--color-hero-g2) 55%, var(--color-hero-g3));
+  box-shadow: var(--shadow-card);
+}
+.hero-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.hero-chip {
+  font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: var(--radius-pill);
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22);
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.hero-chip.strong { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.4); }
+.hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hero-stat {
+  background: rgba(255,255,255,.10); border-radius: var(--radius-sm); padding: 8px 10px;
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,.95);
+}
+.hero-stat b { font-size: 13px; }
+
+.section-head {
+  display: flex; align-items: center; gap: 6px; margin: 13px 0 7px;
+}
+.section-bar { width: 3px; height: 11px; border-radius: 2px; background: var(--color-danger); }
+.section-title { font-size: 12px; font-weight: 800; }
+.section-right {
+  margin-left: auto; font-size: 10px; color: var(--color-text-secondary);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.section-right .unread-pill {
+  background: var(--color-danger-soft); color: var(--color-danger-strong);
+  font-weight: 800; padding: 2px 6px; border-radius: var(--radius-pill); font-size: 10px;
+}
+.section-right .active-pill {
+  background: var(--color-surface-muted); color: var(--color-text-secondary);
+  font-weight: 700; padding: 2px 6px; border-radius: var(--radius-pill); font-size: 10px;
+}
+.tiles { display: flex; gap: 7px; }
+.tile {
+  flex: 1; min-width: 0; height: 76px; border-radius: var(--radius-md);
+  padding: 8px 10px; position: relative; overflow: hidden;
+  border: 1px solid var(--color-border); background: var(--color-surface-muted);
+}
+.tile.colored-red {
+  border-color: transparent; color: #fff; box-shadow: var(--shadow-card);
+  background: linear-gradient(135deg, var(--color-tile-red-1), var(--color-tile-red-2));
+}
+.tile.colored-orange {
+  border-color: transparent; color: #fff; box-shadow: var(--shadow-card);
+  background: linear-gradient(135deg, var(--color-tile-orange-1), var(--color-tile-orange-2));
+}
+.tile-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.tile-label { font-size: 12px; font-weight: 700; letter-spacing: .3px; line-height: 1.2; opacity: .9; }
+.tile-big { font-size: 18px; font-weight: 800; line-height: 1; margin-left: 4px; flex: none; }
+.tile-sub {
+  display: flex; flex-direction: column; gap: 1px; margin-top: 2px;
+}
+.tsub-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 8px; line-height: 1.4; white-space: nowrap;
+}
+.tsub-label { opacity: .85; overflow: hidden; text-overflow: ellipsis; }
+.tsub-n { font-weight: 800; margin-left: 6px; flex: none; }
+.tile:not(.colored-red):not(.colored-orange) .tile-label { color: var(--color-text-secondary); opacity: 1; }
+.tile:not(.colored-red):not(.colored-orange) .tsub-label,
+.tile:not(.colored-red):not(.colored-orange) .tsub-n { color: var(--color-text-secondary); }
+.tile:not(.colored-red):not(.colored-orange) .tsub-label { opacity: 1; }
+.tile-badge {
+  position: absolute; top: 5px; left: 6px; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 8px; background: #fff; color: var(--color-danger);
+  font-size: 9px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+}
+.tile-badge.hidden { display: none; }
+.tile-badge.dark { background: var(--color-text-primary); color: #fff; }
+.tsub-row-needs {
+  margin-top: 1px; padding-top: 1px;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  color: #FFE0A3;
+}
+.tile:not(.colored-red):not(.colored-orange) .tsub-row-needs {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-warning-strong);
+}
+.tile-note {
+  margin-top: 6px; font-size: 9px; color: var(--color-text-secondary);
+  display: flex; align-items: center; gap: 4px; line-height: 1.5;
+}
+.tile-note .dot-red {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--color-danger); flex: none;
+}
+.sub-note {
+  margin-top: 6px; padding: 6px 8px; border-radius: var(--radius-sm);
+  background: var(--color-surface-alt); border: 1px dashed var(--color-border);
+  font-size: 10px; color: var(--color-text-secondary); line-height: 1.55;
+}
+.sub-note b { color: var(--color-text-primary); }
+.sub-note.hidden { display: none; }
+
+.bottom-nav {
+  flex: none; display: flex; gap: 8px; padding: 9px 10px 14px;
+  background: var(--color-surface);
+}
+.nav-btn {
+  flex: 1; height: 42px; border-radius: var(--radius-pill); position: relative;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 13px; font-weight: 800;
+}
+.nav-btn.ranch { background: var(--color-primary); color: #fff; }
+.nav-btn.mine { background: #A5C58A; color: #1F3A1F; }
+.nav-badge {
+  position: absolute; top: -4px; right: -6px; min-width: 16px; height: 16px; padding: 1px 4px;
+  border-radius: 8px; background: var(--color-danger); color: #fff;
+  font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--color-surface); white-space: nowrap; line-height: 1;
+}
+.nav-badge.hidden { display: none; }
+
+
+.presence-row {
+  display: none; align-items: center; gap: 6px; margin-top: 7px;
+  padding: 7px 10px; border-radius: 10px;
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  box-shadow: 0 1px 3px rgba(38,49,38,.05);
+}
+.presence-row.show { display: flex; }
+.presence-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-warning-strong); flex: none; }
+.presence-label { font-size: 11px; font-weight: 800; color: var(--color-text-primary); }
+.presence-count { font-size: 14px; font-weight: 800; color: var(--color-warning-strong); line-height: 1; }
+.presence-sub { font-size: 9px; color: var(--color-text-secondary); }
+.presence-chev { margin-left: auto; font-size: 13px; color: var(--color-text-secondary); }
+
+/* ── Alert center mock (unread stays inside) ── */
+.ac-section {
+  max-width: 1240px; margin: 34px auto 0;
+  display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 28px; align-items: start;
+}
+@media (max-width: 960px) {
+  .ac-section { grid-template-columns: 1fr; justify-items: center; }
+  .ac-section .notes { width: 100%; max-width: 720px; }
+}
+.ac-phone .appbar { background: var(--color-primary); color: #fff; }
+.ac-phone .appbar-title { font-size: 15px; }
+.ac-actions { margin-left: auto; display: flex; gap: 12px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; }
+.ac-body { flex: 1 1 auto; background: var(--color-surface); padding: 10px 12px; overflow: hidden; }
+.ac-summary {
+  display: flex; align-items: baseline; gap: 8px;
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: 8px 12px; margin-bottom: 9px;
+}
+.ac-strip-text { font-size: 11px; color: var(--color-text-secondary); }
+.ac-strip-text b { font-size: 15px; font-weight: 800; color: var(--color-primary); }
+.ac-strip-text b.unread { color: var(--color-danger); }
+.ac-summary-val { display: none; }
+.ac-summary-note-inline { margin-left: auto; font-size: 9px; color: var(--color-text-tertiary); }
+.ac-buckets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 9px; }
+.ac-bucket {
+  position: relative; border-radius: var(--radius-md); padding: 7px 9px;
+  border: 1px solid var(--color-border); background: var(--color-surface-alt);
+  min-width: 0;
+}
+.ac-bucket.imm { border-color: transparent; background: linear-gradient(135deg, var(--color-tile-red-1), var(--color-tile-red-2)); color: #fff; }
+.ac-bucket.field { border-color: transparent; background: linear-gradient(135deg, var(--color-tile-orange-1), var(--color-tile-orange-2)); color: #fff; }
+.ac-bucket.observe { border-color: rgba(74,127,157,.28); }
+.ac-bucket.resolved { background: var(--color-surface-alt); }
+.ac-bucket-label { font-size: 8px; font-weight: 800; opacity: .9; }
+.ac-bucket-big { font-size: 19px; font-weight: 800; line-height: 1.2; margin-top: 1px; }
+.ac-bucket.observe .ac-bucket-big { color: var(--color-info); }
+.ac-bucket.resolved .ac-bucket-big { color: var(--color-success); }
+.ac-bucket-sub { font-size: 8px; opacity: .85; margin-top: 1px; }
+.ac-bucket-unread {
+  position: absolute; top: 4px; right: 5px; min-width: 15px; height: 15px; padding: 0 4px;
+  border-radius: 8px; background: #fff; color: var(--color-danger); font-size: 8px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ac-bucket-unread.hidden { display: none; }
+.ac-list { display: flex; flex-direction: column; gap: 7px; }
+.ac-item {
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: 9px 10px;
+}
+.ac-item-title-row { display: flex; align-items: center; gap: 6px; }
+.ac-item-title { font-size: 11px; font-weight: 800; color: var(--color-text-primary); }
+.ac-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--color-danger); flex: none; }
+.ac-dot.hidden { display: none; }
+.ac-item-chev { margin-left: auto; color: var(--color-text-secondary); font-size: 12px; }
+.ac-item-meta { margin-top: 3px; font-size: 9px; color: var(--color-text-secondary); }
+.ac-item-unread-text.hidden { display: none; }
+.ac-tags { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+.ac-tag { font-size: 8px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--color-surface-muted); color: var(--color-text-secondary); }
+.ac-tag.danger { background: var(--color-danger-soft); color: var(--color-danger-strong); }
+.ac-tag.warn { background: var(--color-warning-soft); color: var(--color-warning-strong); }
+.ac-footnote { margin-top: 9px; font-size: 9px; color: var(--color-text-secondary); text-align: center; }
+
+/* ── #34 entry points: fence tab + site management page (option C) ── */
+.ft-section {
+  max-width: 1240px; margin: 34px auto 0;
+  display: grid; grid-template-columns: 390px 390px minmax(0, 1fr); gap: 28px; align-items: start;
+}
+@media (max-width: 1100px) {
+  .ft-section { grid-template-columns: 390px; justify-items: center; }
+  .ft-section .notes { width: 100%; max-width: 720px; }
+}
+.only-ft .page-head, .only-ft .controls, .only-ft .stage, .only-ft .ac-section { display: none; }
+.only-ft { padding-top: 20px; }
+.ft-phone .map { flex: none; height: 120px; min-height: 120px; }
+.ft-map .zone {
+  position: absolute; border: 2px dashed rgba(47,107,59,.75); border-radius: 8px;
+  background: rgba(220,232,213,.55);
+}
+.ft-map .zone.z1 { left: 9%; top: 16%; width: 44%; height: 66%; transform: rotate(-7deg); }
+.ft-map .zone.z2 { left: 58%; top: 24%; width: 31%; height: 56%; transform: rotate(5deg); }
+.ft-map .zone-tag {
+  position: absolute; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  font-size: 10px; font-weight: 700; padding: 2px 7px; white-space: nowrap;
+}
+.ft-map .zone-tag.a { left: 15%; top: 36%; }
+.ft-map .zone-tag.b { left: 62%; top: 42%; }
+.ft-phone .sheet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.ft-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 9px 12px 8px; background: var(--color-surface); }
+.ft-sehead { display: flex; align-items: center; gap: 7px; margin: 0 0 7px; min-width: 0; }
+.ft-sehead.sites { margin-top: 13px; }
+.ft-bar { width: 3px; height: 14px; border-radius: 2px; background: var(--color-primary); flex: none; }
+.ft-title { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ft-sub { font-size: 10px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-readonly {
+  font-size: 9px; color: var(--color-text-secondary); background: var(--color-surface-muted);
+  border-radius: 4px; padding: 1px 6px; white-space: nowrap;
+}
+.ft-manage {
+  margin-left: auto; font-size: 10px; font-weight: 700; color: var(--color-primary);
+  border: 1px solid var(--color-primary); border-radius: var(--radius-pill); padding: 2px 10px; white-space: nowrap;
+}
+.tile.colored-green {
+  border-color: transparent; color: #fff; box-shadow: var(--shadow-card);
+  background: linear-gradient(135deg, var(--color-hero-g2), var(--color-hero-g3));
+}
+.tile.colored-green:not(.colored-red):not(.colored-orange) .tile-label { color: #fff; opacity: .9; }
+.tile.colored-green:not(.colored-red):not(.colored-orange) .tsub-label,
+.tile.colored-green:not(.colored-red):not(.colored-orange) .tsub-n { color: #fff; }
+.tile.colored-green:not(.colored-red):not(.colored-orange) .tsub-label { opacity: .85; }
+.tile.sub-ok:not(.colored-red):not(.colored-orange) .tsub-label { color: var(--color-success); opacity: 1; font-weight: 700; }
+.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .12s ease, transform .12s ease; }
+.tap:active { opacity: .72; transform: scale(.985); }
+.ft-card {
+  background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: 10px; margin-bottom: 8px;
+}
+.ft-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ft-home { color: var(--color-primary); font-size: 13px; line-height: 1; flex: none; }
+.ft-name { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill {
+  display: inline-flex; align-items: center; gap: 2px; border-radius: var(--radius-pill);
+  padding: 2px 7px; font-size: 9px; line-height: 1.3; white-space: nowrap;
+  background: var(--color-surface-muted); color: var(--color-text-secondary); flex: none;
+}
+.pill.status { background: var(--color-success-soft); color: var(--color-success-strong); }
+.pill.warn { background: var(--color-warning-soft); color: var(--color-warning-strong); }
+.pill.alerts { background: rgba(194,86,75,.10); color: var(--color-danger); font-weight: 700; padding: 2px 6px; }
+.pill-chev { font-size: 12px; line-height: 1; margin-left: 1px; }
+.ft-sub-line { margin-top: 3px; font-size: 9px; color: var(--color-text-secondary); }
+.ft-boundary {
+  margin-top: 6px; display: flex; align-items: center; gap: 7px; padding: 4px;
+  border-radius: var(--radius-sm); background: var(--color-surface);
+}
+.ft-boundary .ico, .ft-zone .ico { color: var(--color-text-secondary); font-size: 11px; flex: none; }
+.ft-boundary-t { font-size: 10px; font-weight: 600; color: var(--color-text-primary); }
+.ft-boundary-s { font-size: 9px; color: var(--color-text-secondary); }
+.ft-zonecount { margin-top: 6px; font-size: 9px; color: var(--color-text-secondary); }
+.ft-zone { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 20px; }
+.ft-zone-main { min-width: 0; flex: 1; }
+.ft-zone-name { font-size: 11px; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-zone-meta { font-size: 9px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-unassigned { font-size: 9px; color: var(--color-text-secondary); margin: 2px 0 0 2px; }
+.sm-body { flex: 1 1 auto; background: var(--color-surface); padding: 10px 12px; overflow: hidden; position: relative; }
+.sm-intro {
+  display: flex; gap: 7px; background: var(--color-primary-soft); border-radius: var(--radius-md);
+  padding: 9px 10px; font-size: 9px; line-height: 1.5; color: var(--color-text-secondary); margin-bottom: 9px;
+}
+.sm-intro .ico { color: var(--color-primary); flex: none; }
+.sm-card {
+  background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: 10px; margin-bottom: 8px;
+}
+.sm-card-head { display: flex; align-items: center; gap: 4px; }
+.sm-name { font-size: 12px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-chev { color: var(--color-text-secondary); font-size: 14px; line-height: 1; }
+.sm-sub { margin-top: 3px; font-size: 9px; color: var(--color-text-secondary); }
+.sm-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.sm-rule { font-size: 8px; line-height: 1.5; color: var(--color-text-secondary); margin-top: 4px; }
+.toast {
+  position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%) translateY(6px);
+  background: var(--color-text-primary); color: #fff; font-size: 10px; font-weight: 700;
+  padding: 6px 12px; border-radius: var(--radius-pill); white-space: nowrap; opacity: 0; pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease; z-index: 5; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+}
+.sm-phone .toast { bottom: 24px; }
+.toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+.probe { display: none; }
+
+/* ── Notes panel ── */
+.notes { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.note-card {
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: 14px 16px;
+}
+.note-card h2 { font-size: 14px; margin: 0 0 6px; }
+.note-card .tagline {
+  display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px;
+  border-radius: var(--radius-pill); margin-bottom: 8px;
+  background: var(--color-primary-soft); color: var(--color-primary-dark);
+}
+.note-card p { margin: 0 0 6px; font-size: 12px; line-height: 1.65; color: var(--color-text-secondary); }
+.note-card ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
+.note-card li b { color: var(--color-text-primary); }
+.diff-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.diff-table th, .diff-table td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--color-surface-muted); }
+.diff-table th { color: var(--color-text-secondary); font-weight: 600; }
+.diff-table td b { color: var(--color-text-primary); }
+.callout {
+  background: var(--color-warning-soft); border: 1px solid #F0D5A8; color: #6B4A15;
+  border-radius: var(--radius-sm); padding: 8px 10px; font-size: 11px; line-height: 1.55;
+}
+.legend-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.swatch { font-size: 10px; color: var(--color-text-secondary); display: flex; align-items: center; gap: 5px; }
+.swatch i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>告警数字口径 · UI 方案对比（牧场概览 + 角标）</h1>
+    <p>问题：底部「牧场」角标 / 牧场页「告警」页签角标 = 未读 11，而概览「需要处理」与三色瓷砖 = 活跃 14（含 3 条已读但未解除/未忽略的告警）。下面给出三种展示方案，可切换「当前态 / 全部已读态」对照。</p>
+    <div class="facts">
+      <span class="fact">当前告警（= 活跃 <b>14</b>：围栏 5 · 健康 0 · 设备 9）</span>
+      <span class="fact">口径 v2.7 定稿：当前告警 = ACTIVE + NEEDS_ON_SITE（待现场处理）</span>
+      <span class="fact">出场组（RETURN_HOME/OUTLIER）：&gt;0 时在瓷砖下方加一行「出场 n ›」，=0 不显示</span>
+      <span class="fact">瓷砖副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离），健康、设备按类型（Top3 降序）</span>
+      <span class="fact">未读 <b>11</b>（围栏 5 · 健康 0 · 设备 6）</span>
+      <span class="fact">已读未处理 <b>3</b>（设备离线 ×2 · 链路质量 ×1）</span>
+      <span class="fact">数据快照：2026-12-25 01:25（当时活跃 14 / 未读 11；现网活跃随实时变化）</span>
+      <span class="fact">#34 增补（页面底部两屏）：围栏页签「告警」瓷砖可点 · 站点卡「告警 {n}」胶囊可点（站点管理页）</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <span class="control-label">方案</span>
+      <span class="seg" id="optionSeg">
+        <button data-option="A">方案 A · 双口径显性化</button>
+        <button data-option="B">方案 B · 统一未读</button>
+        <button data-option="C" class="active">方案 C · 定稿（2026-12-25 v2.7）</button>
+      </span>
+    </div>
+    <div>
+      <span class="control-label">语言</span>
+      <span class="seg" id="langSeg">
+        <button data-lang="zh" class="active">中文</button>
+        <button data-lang="en">English</button>
+      </span>
+    </div>
+    <div>
+      <span class="control-label">状态</span>
+      <span class="seg" id="stateSeg">
+        <button data-state="current" class="active">当前态（未读 11 / 当前告警 14）</button>
+        <button data-state="allread">全部已读态（未读 0 / 当前 14）</button>
+        <button data-state="needs">待现场处理态（含 2 条）</button>
+        <button data-state="presence">出场告警态（出场 1 条）</button>
+        <button data-state="fence0">围栏解除态（围栏 0）</button>
+        <button data-state="health">健康告警态（健康 3）</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="phone" aria-label="手机原型">
+      <div class="statusbar"><span>07:12</span><span>5G ▮▮▮ 100%</span></div>
+      <div class="appbar">
+        <div class="appbar-title">HKT</div>
+        <div class="farm-pill"><span>HKT Main Ranch</span><span style="opacity:.55">▾</span></div>
+      </div>
+      <div class="map">
+        <div class="green"></div>
+        <div class="road"></div>
+        <div class="road-sign">G0401</div>
+        <div class="fence-label">高速旁边安全预警</div>
+        <div class="amap-chip">高德</div>
+        <div class="dot danger" style="left:16%; top:28%">牛</div>
+        <div class="dot danger" style="left:27%; top:20%">牛</div>
+        <div class="dot danger" style="left:24%; top:38%">牛</div>
+        <div class="dot warn" style="left:34%; top:45%">牛</div>
+        <div class="dot" style="left:13%; top:55%">牛</div>
+      </div>
+
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="tabs">
+          <div class="tab active">▦ <span id="tTabOverview">概览</span></div>
+          <div class="tab">▤ <span id="tTabFence">围栏</span></div>
+          <div class="tab">🔔 <span id="tTabAlerts">告警</span> <span class="tab-badge" id="tabBadge">11</span></div>
+        </div>
+
+        <div class="overview">
+          <div class="hero">
+            <div class="hero-chips">
+              <span class="hero-chip strong">◉ 5 头越栏</span>
+              <span class="hero-chip">△ 5 条严重告警</span>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat"><b>8</b> 头在养</div>
+              <div class="hero-stat"><b>99%</b> 设备在线</div>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <span class="section-bar"></span>
+            <span class="section-title" id="tSectionTitle">当前告警</span>
+            <span class="section-right" id="sectionRight"></span>
+          </div>
+
+          <div class="tiles">
+            <div class="tile" id="tileFence">
+              <div class="tile-head"><span class="tile-label" id="tTileFenceLabel">围栏</span><span class="tile-big" id="tileFenceBig">5</span></div>
+              <div class="tile-sub" id="tileFenceSub"></div>
+              <span class="tile-badge" id="tileFenceBadge">5</span>
+            </div>
+            <div class="tile" id="tileHealth">
+              <div class="tile-head"><span class="tile-label" id="tTileHealthLabel">健康</span><span class="tile-big" id="tileHealthBig">0</span></div>
+              <div class="tile-sub" id="tileHealthSub"></div>
+              <span class="tile-badge hidden" id="tileHealthBadge">0</span>
+            </div>
+            <div class="tile" id="tileDevice">
+              <div class="tile-head"><span class="tile-label" id="tTileDeviceLabel">设备</span><span class="tile-big" id="tileDeviceBig">9</span></div>
+              <div class="tile-sub" id="tileDeviceSub"></div>
+              <span class="tile-badge" id="tileDeviceBadge">6</span>
+            </div>
+          </div>
+
+          <div class="presence-row" id="presenceRow" title="出场组当前告警入口（仅 >0 时显示）">
+            <span class="presence-dot"></span>
+            <span class="presence-label" id="tPresenceLabel">出场</span>
+            <span class="presence-count" id="presenceCount">1</span>
+            <span class="presence-sub" id="tPresenceSub">离群 / 待归栏 · 点进告警中心</span>
+            <span class="presence-chev">›</span>
+          </div>
+
+          <div class="tile-note" id="tileLegend">
+            <span class="dot-red"></span><span id="tileLegendText"></span>
+          </div>
+          <div class="sub-note hidden" id="subNote"></div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-btn ranch">▣ <span id="tNavRanch">牧场</span> <span class="nav-badge" id="navBadge">11</span></div>
+        <div class="nav-btn mine">● <span id="tNavMine">我的</span></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note-card">
+        <span class="tagline" id="optTag">方案 A · 推荐</span>
+        <h2 id="optTitle">双口径显性化：角标=未读，概览=活跃，各画各的、写明各是各的</h2>
+        <p id="optDesc"></p>
+        <ul id="optList"></ul>
+        <div id="optCallout" class="callout" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="note-card">
+        <h2>三方案口径对照</h2>
+        <table class="diff-table">
+          <thead>
+            <tr><th>位置</th><th>方案 A（推荐）</th><th>方案 B</th><th>方案 C</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>底部「牧场」角标</td><td><b>未读 11</b></td><td>未读 11</td><td><b>活跃 14</b></td></tr>
+            <tr><td>「告警」页签角标</td><td><b>未读 11</b></td><td>未读 11</td><td><b>活跃 14</b></td></tr>
+            <tr><td>「需要处理」共 N 起</td><td><b>活跃 14</b>（旁标未读 11）</td><td>未读 11</td><td>活跃 14</td></tr>
+            <tr><td>三色瓷砖大数字</td><td><b>活跃 5 / 0 / 9</b></td><td>未读 5 / 0 / 6</td><td>活跃 5 / 0 / 9</td></tr>
+            <tr><td>瓷砖红点/角标</td><td><b>未读 5 / — / 6</b></td><td>不重复（大数字即未读）</td><td>不显示</td></tr>
+            <tr><td>全部已读后</td><td>角标 0；概览仍 14</td><td>角标 0；概览 0（活跃 14）</td><td>角标仍 14</td></tr>
+            <tr><td>与 9-16 spec</td><td><b>一致（三卡=活跃，角标=未读）</b></td><td>需改 spec</td><td>需改 spec</td></tr>
+            <tr><td>方案 C 定稿态（v2.7）</td><td colspan="3"><b>当前告警 = ACTIVE + NEEDS_ON_SITE；「当前告警」统一文案；忽略=静默到条件解除；恢复自动解除；出场&gt;0 条件入口</b></td></tr>
+          </tbody>
+        </table>
+        <div class="legend-swatches">
+          <span class="swatch"><i style="background:var(--color-danger)"></i>未读（角标/红点）</span>
+          <span class="swatch"><i style="background:var(--color-text-primary)"></i>活跃（三卡数字/需要处理）</span>
+          <span class="swatch"><i style="background:var(--color-surface-muted); border:1px solid var(--color-border)"></i>已读未处理 3 条</span>
+        </div>
+      </div>
+
+      <div class="note-card">
+        <h2>为什么会出现 11 与 14？</h2>
+        <p>告警有两条独立维度：<b>状态</b>（ACTIVE / 已忽略 / 已自动解除）与<b>已读</b>（当前账号是否点开过）。</p>
+        <p>当前 farm 1 的 14 条全部是 ACTIVE；其中 3 条已被当前账号读过，但还没被忽略、条件也没自动解除（设备离线 ×2：12658、12659；链路质量 ×1：12682），所以：<b>活跃 14、未读 11</b>。</p>
+        <p>「需要处理」按现行定义 = 还没解除/忽略的活跃告警（14）；角标按现行定义 = 还没看过的未读（11）。上一轮已把「告警」页签角标从分组求和改为总未读，两处角标已统一为 11；剩下的是活跃与未读的差异。</p>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="ac-section">
+    <div class="phone ac-phone" aria-label="告警中心手机原型">
+      <div class="statusbar"><span>07:12</span><span>5G ▮▮▮ 100%</span></div>
+      <div class="appbar">
+        <div class="appbar-title">‹ 告警中心</div>
+        <div class="ac-actions"><span>全部已读</span><span>批量管理</span></div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-summary">
+          <span class="ac-summary-val" id="acActive" style="display:none">14</span>
+          <span class="ac-strip-text" id="tAcStrip"><b id="acActiveNum">14</b> <span id="tAcCurrent">当前告警</span> · <b class="unread" id="acUnreadNum">11</b> <span id="tAcUnread">未读</span></span>
+          <span class="ac-summary-note-inline" id="acSummaryNote">未读只在告警中心内部</span>
+        </div>
+
+        <div class="ac-buckets">
+          <div class="ac-bucket imm">
+            <div class="ac-bucket-label">立即处置</div>
+            <div class="ac-bucket-big" id="acBigImm">5</div>
+            <div class="ac-bucket-sub">越界 · 疫病 · 拆卸</div>
+            <span class="ac-bucket-unread" id="acUnreadImm">5</span>
+          </div>
+          <div class="ac-bucket field">
+            <div class="ac-bucket-label">现场巡检</div>
+            <div class="ac-bucket-big" id="acBigField">9</div>
+            <div class="ac-bucket-sub">接近 · 低电 · 离线</div>
+            <span class="ac-bucket-unread" id="acUnreadField">6</span>
+          </div>
+          <div class="ac-bucket observe">
+            <div class="ac-bucket-label">持续观察</div>
+            <div class="ac-bucket-big">0</div>
+            <div class="ac-bucket-sub">AI 留意 · 未开单</div>
+            <span class="ac-bucket-unread hidden" id="acUnreadObserve">0</span>
+          </div>
+          <div class="ac-bucket resolved">
+            <div class="ac-bucket-label">今日已处理</div>
+            <div class="ac-bucket-big">0</div>
+            <div class="ac-bucket-sub">今日关单</div>
+          </div>
+        </div>
+
+        <div class="ac-list">
+          <div class="ac-item" id="acItemFence">
+            <div class="ac-item-title-row">
+              <span class="ac-dot" id="acDot1"></span>
+              <span class="ac-item-title">木子-64f9 · 已经远离围栏</span>
+              <span class="ac-item-chev">›</span>
+            </div>
+            <div class="ac-item-meta">1号安全边界 · 刚刚 <span class="ac-item-unread-text" id="acUnreadText1">· 未读</span></div>
+            <div class="ac-tags"><span class="ac-tag danger">严重</span><span class="ac-tag">已经远离围栏</span></div>
+          </div>
+          <div class="ac-item">
+            <div class="ac-item-title-row">
+              <span class="ac-dot" id="acDot2"></span>
+              <span class="ac-item-title">设备离线 · 设备 1264f9</span>
+              <span class="ac-item-chev">›</span>
+            </div>
+            <div class="ac-item-meta">134 分钟前 <span class="ac-item-unread-text" id="acUnreadText2">· 未读</span></div>
+            <div class="ac-tags"><span class="ac-tag warn">警告</span><span class="ac-tag">设备离线</span></div>
+          </div>
+          <div class="ac-item">
+            <div class="ac-item-title-row">
+              <span class="ac-dot hidden" id="acDot3"></span>
+              <span class="ac-item-title">设备离线 · 设备 0fba16</span>
+              <span class="ac-item-chev">›</span>
+            </div>
+            <div class="ac-item-meta">昨天 09:05 · 已读</div>
+            <div class="ac-tags"><span class="ac-tag warn">警告</span><span class="ac-tag">设备离线</span></div>
+          </div>
+          <div class="ac-item hidden" id="acItemNeeds">
+            <div class="ac-item-title-row">
+              <span class="ac-dot"></span>
+              <span class="ac-item-title">设备离线 · 设备 0fb992</span>
+              <span class="ac-item-chev">›</span>
+            </div>
+            <div class="ac-item-meta">已静默 7 天 · <span id="tOnSiteMeta">待现场处理</span></div>
+            <div class="ac-tags"><span class="ac-tag warn">警告</span><span class="ac-tag" id="tOnSiteTag">待现场处理</span></div>
+          </div>
+        </div>
+        <div class="ac-footnote" id="acFootnote">告警中心内部：当前告警 / 未读 两套数字并列展示；未读不回流到牧场页</div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note-card">
+        <span class="tagline">方案 C · 告警中心内部保留未读区</span>
+        <h2>牧场页统一为“当前告警”，未读只在告警中心内部展示</h2>
+        <p>牧场页（左屏）：底部「牧场」角标、牧场页「告警」页签角标、「当前告警」共 N 起、三色瓷砖大数字——全部 = <b>当前告警数</b>（14，= ACTIVE + NEEDS_ON_SITE − 牧场静默）。三张瓷砖右上角的未读角标全部去掉，不再出现未读红点。</p>
+        <p>告警中心（本屏）：未读能力完整保留——顶部紧凑一行「14 当前告警 · 11 未读」，分桶卡右上角未读角标（立即处置 5、现场巡检 6），条目未读红点与「未读」标识，AppBar 的「全部已读」「批量管理」「批量已读」。点「全部已读」只把这里的未读清到 0，当前告警仍是 14；牧场页角标/瓷砖/当前告警仍是 14。</p>
+        <ul>
+          <li><b>不再出现：</b>牧场页任何未读角标、未读数字；</li>
+          <li><b>仍然保留：</b>告警中心的未读大数、分桶未读角标、条目未读标记、全部已读/批量已读；</li>
+          <li><b>数量变化：</b>新告警 +1，忽略 −1，自动解除 −1；点开已读、全部已读不变。</li>
+        </ul>
+        <div class="callout" style="margin-top:10px;">可从上方切换「全部已读态」：未读区归 0、分桶角标与未读点消失；牧场页两处角标仍显示 14。</div>
+      </div>
+      <div class="note-card">
+        <h2>本次改动的边界（待写进 spec）</h2>
+        <table class="diff-table">
+          <thead><tr><th>位置</th><th>统一后口径</th><th>数据源</th></tr></thead>
+          <tbody>
+            <tr><td>底部「牧场」角标</td><td>当前告警总数</td><td>active.total</td></tr>
+            <tr><td>「告警」页签角标</td><td>当前告警总数</td><td>active.total</td></tr>
+            <tr><td>概览「当前告警」共 N 起</td><td>当前告警总数</td><td>active.total + needsOnSite</td></tr>
+            <tr><td>三色瓷砖大数字</td><td>围栏 / 健康 / 设备当前告警数</td><td>active.byGroup.* + needsOnSiteByGroup</td></tr>
+            <tr><td>三色瓷砖副标</td><td>构成拆解：围栏按阶段、健康/设备按类型（Top3）</td><td>breakdown 子计数</td></tr>
+            <tr><td>瓷砖未读角标</td><td><b>移除</b></td><td>—</td></tr>
+            <tr><td>告警中心未读区</td><td>顶部「当前告警 · 未读」一行 + 分桶未读角标 + 条目未读点</td><td>active.unread + needsOnSiteUnread / 桶 unread</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="ft-section" id="ftSection">
+    <div class="phone ft-phone" id="ftPhone" aria-label="围栏页签手机原型">
+      <div class="statusbar"><span>07:12</span><span>5G ▮▮▮ 100%</span></div>
+      <div class="appbar">
+        <div class="appbar-title">HKT</div>
+        <div class="farm-pill"><span>HKT Main Ranch</span><span style="opacity:.55">▾</span></div>
+      </div>
+      <div class="map ft-map">
+        <div class="road"></div>
+        <div class="zone z1"></div>
+        <div class="zone z2"></div>
+        <div class="zone-tag a" id="ftMapTagA"></div>
+        <div class="zone-tag b" id="ftMapTagB"></div>
+        <div class="amap-chip">高德</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="tabs">
+          <div class="tab">▦ <span id="ftTabOverview">概览</span></div>
+          <div class="tab active">▤ <span id="ftTabFence">围栏</span></div>
+          <div class="tab">🔔 <span id="ftTabAlerts">告警</span> <span class="tab-badge" id="ftTabBadge">14</span></div>
+        </div>
+        <div class="ft-body" id="ftBody">
+          <div class="ft-sehead"><span class="ft-bar"></span><span class="ft-title" id="ftStatusTitle">围栏状态</span><span class="ft-sub" id="ftStatusSub"></span></div>
+          <div class="tiles">
+            <div class="tile colored-green" id="ftTileSites">
+              <div class="tile-head"><span class="tile-label" id="ftTileSitesLabel">预警区域</span><span class="tile-big" id="ftTileSitesBig">3</span></div>
+              <div class="tile-sub" id="ftTileSitesSub"></div>
+            </div>
+            <div class="tile sub-ok" id="ftTileLivestock">
+              <div class="tile-head"><span class="tile-label" id="ftTileLivestockLabel">在养</span><span class="tile-big" id="ftTileLivestockBig">8</span></div>
+              <div class="tile-sub" id="ftTileLivestockSub"></div>
+            </div>
+            <div class="tile colored-red tap" id="ftTileAlerts" data-goto="alerts?asset=fence" role="button" tabindex="0">
+              <div class="tile-head"><span class="tile-label" id="ftTileAlertsLabel">告警</span><span class="tile-big" id="ftTileAlertsBig">5</span></div>
+              <div class="tile-sub" id="ftTileAlertsSub"></div>
+            </div>
+          </div>
+          <div class="ft-sehead sites"><span class="ft-bar"></span><span class="ft-title" id="ftSiteTitle">围栏预警区域</span><span class="ft-readonly" id="ftReadOnly">只读监控</span><span class="ft-manage" id="ftManage">管理 ›</span></div>
+          <div id="ftSiteCards"></div>
+          <div class="ft-unassigned" id="ftUnassigned"></div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-btn ranch">▣ <span id="ftNavRanch">牧场</span> <span class="nav-badge" id="ftNavBadge">14</span></div>
+        <div class="nav-btn mine">● <span id="ftNavMine">我的</span></div>
+      </div>
+      <div class="toast" id="ftToast" role="status"></div>
+    </div>
+
+    <div class="phone ac-phone sm-phone" id="smPhone" aria-label="站点管理页手机原型">
+      <div class="statusbar"><span>07:12</span><span>5G ▮▮▮ 100%</span></div>
+      <div class="appbar">
+        <div class="appbar-title">‹ <span id="smTitle">围栏预警区域</span></div>
+        <div class="ac-actions"><span id="smAdd">＋ 新建</span></div>
+      </div>
+      <div class="sm-body">
+        <div class="sm-intro"><span class="ico">ⓘ</span><span id="smIntro"></span></div>
+        <div id="smCards"></div>
+        <div class="sm-rule" id="smRule"></div>
+      </div>
+      <div class="toast" id="smToast" role="status"></div>
+    </div>
+
+    <div class="notes">
+      <div class="note-card">
+        <span class="tagline">#34 增补 · 方案 C · 围栏告警的三处入口</span>
+        <h2>围栏页签「告警」瓷砖可点（全部角色）；站点卡「告警 {n}」胶囊可点（仅站点管理页）</h2>
+        <p>左屏 = 牧场页的「围栏」页签；右屏 = 从左屏「管理 ›」进入的站点管理页（标题「围栏预警区域」）。两屏的数字与上方概览屏同源，由同一份告警构成数据推算，切换状态与语言时一起变。</p>
+        <ul>
+          <li><b>「告警」瓷砖（左屏，红）：</b>数字 = 概览围栏瓷砖的数字；副标同样是“接近 / 刚离开 / 远离”三行；<b>整块可点</b>，进入告警中心只看围栏类告警；右上角不再有未读角标。牧场主与牧工都能点。</li>
+          <li><b>区域行徽标（左屏，“⚠ {count} 条告警”）：</b>现状保持——本来就可点，进入告警中心只看该围栏。牧场主与牧工都能点。</li>
+          <li><b>站点卡胶囊（右屏，“告警 {n} ›”）：</b>只在 n &gt; 0 时显示，显示即可点，末尾加右尖括号；进入告警中心只看围栏类告警。<b>只有牧场主与 B2B 管理员进得了这个页面</b>，牧工看不到「管理 ›」按钮。</li>
+          <li><b>对牧工的意义：</b>#34 的“牧工无入口”由瓷砖与区域行徽标解决；胶囊是给管理者的补充入口。</li>
+        </ul>
+        <div class="callout" style="margin-top:10px;">可点击的元素在原型里点了会弹出一行去往哪里的提示（黑底）。数字为 2026-12-25 快照示意，不是验收硬值。</div>
+      </div>
+      <div class="note-card">
+        <h2>数字之间的恒等关系</h2>
+        <table class="diff-table">
+          <thead><tr><th>位置</th><th>当前态</th><th>围栏解除态</th></tr></thead>
+          <tbody>
+            <tr><td>概览围栏瓷砖</td><td><b>5</b></td><td>0 / 无越界</td></tr>
+            <tr><td>围栏页签「告警」瓷砖</td><td><b>5</b>（接近 1 / 刚离开 1 / 远离 3）</td><td>0 / 无越界</td></tr>
+            <tr><td>各站点告警之和</td><td>4 + 1 + 0 = <b>5</b></td><td>0</td></tr>
+            <tr><td>各区域行徽标之和</td><td>3 + 1 + 1 + 0 = <b>5</b></td><td>徽标全部消失</td></tr>
+            <tr><td>站点卡「告警 {n}」胶囊</td><td>告警 4 ›、告警 1 ›（第三个站点没有胶囊）</td><td>胶囊全部消失</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:8px;">页面里的隐藏自检（导出 DOM 时可见）会核对：两块瓷砖数字相等、三行之和等于大数字、各站点之和等于大数字、中英文都没有文字被截断。</p>
+      </div>
+      <div class="note-card">
+        <h2>本屏不改动的部分</h2>
+        <ul>
+          <li>「预警区域」「在养」两块瓷砖的数字、颜色、副标都保持现状，只因为共用同一个瓷砖组件而跟着换成“首行标签 + 右上大数字”的结构。</li>
+          <li>分组卡、区域行、「管理 ›」按钮、站点状态标签的样式都沿用现有站点监控样式，<b>不新增颜色与尺寸令牌</b>。</li>
+          <li>原型为控制高度省略了分组卡里的“设备质量”一行；实现里这一行不变。</li>
+        </ul>
+      </div>
+    </div>
+    <pre class="probe" id="probe"></pre>
+  </div>
+
+
+
+<script>
+const I18N = {
+  zh: {
+    section: '当前告警', fence: '围栏', health: '健康', device: '设备',
+    fApproach: '接近', fJustLeft: '刚离开', fFar: '远离',
+    hFever: '发热', hDigest: '消化', hEstrus: '发情', hEpidemic: '疫病', hAi: 'AI', hCalving: '分娩',
+    dOffline: '离线', dLowBattery: '低电', dTamper: '防拆', dClock: '时钟', dLink: '链路',
+    fenceEmpty: '无越界', healthEmpty: '暂无异常', deviceEmpty: '查看告警',
+    needs: (n) => `待现场处理 ${n}`, presence: '出场', presenceSub: '离群 / 待归栏',
+    legend: '副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离）· 健康、设备按类型',
+    curUnreadLabelCurrent: '当前告警', curUnreadLabelUnread: '未读',
+    curUnread: (a, u) => `${a} 当前告警 · ${u} 未读`,
+    sectionRight: (n) => `共 ${n} 起 · 点击进入`,
+    tabOverview: '概览', tabFence: '围栏', tabAlerts: '告警', navRanch: '牧场', navMine: '我的',
+    onSiteTag: '待现场处理',
+  },
+  en: {
+    section: 'Current alerts', fence: 'Fence', health: 'Health', device: 'Devices',
+    fApproach: 'Near', fJustLeft: 'Just left', fFar: 'Far',
+    hFever: 'Fever', hDigest: 'Digest', hEstrus: 'Estrus', hEpidemic: 'Epidemic', hAi: 'AI', hCalving: 'Calving',
+    dOffline: 'Offline', dLowBattery: 'Battery', dTamper: 'Tamper', dClock: 'Clock', dLink: 'Link',
+    fenceEmpty: 'No breaches', healthEmpty: 'No anomalies', deviceEmpty: 'View alerts',
+    needs: (n) => `On-site ${n}`, presence: 'Presence', presenceSub: 'Outliers / return pending',
+    legend: 'Sub = breakdown: fence by stage (near / just left / far) · health & devices by type',
+    curUnreadLabelCurrent: 'current alerts', curUnreadLabelUnread: 'unread',
+    curUnread: (a, u) => `${a} current · ${u} unread`,
+    sectionRight: (n) => `${n} in total · tap to view`,
+    tabOverview: 'Overview', tabFence: 'Fence', tabAlerts: 'Alerts', navRanch: 'Ranch', navMine: 'Mine',
+    onSiteTag: 'On-site',
+  },
+};
+let lang = 'zh';
+
+const DATA = {
+  active: { fence: 5, health: 0, device: 9, total: 14 },
+  unreadCurrent: { fence: 5, health: 0, device: 6, total: 11 },
+  readCount: 3,
+  // Breakdowns drive the tile sublabels (business-meaningful split).
+  fenceBreakdown: { approach: 1, justLeft: 1, far: 3 },           // sums to fence big
+  deviceBreakdown: { offline: 7, lowBattery: 0, tamper: 0, clock: 0, link: 2 }, // sums to device big
+  healthBreakdown: { fever: 0, digestive: 0, estrus: 0, epidemic: 0, ai: 0, calving: 0 },
+};
+
+let option = 'C';
+let state = 'current';
+
+const OPTIONS = {
+  A: {
+    tag: '方案 A · 推荐',
+    title: '双口径显性化：角标=未读，概览=活跃，各画各的、写明各是各的',
+    desc: '保持 9-16 锁定 spec 的三处口径不变；只在「需要处理」标题旁同时给出「活跃 14 · 未读 11」，并在三张瓷砖右上角统一用白色小角标标未读（原来只有围栏卡有），下面加一行图例说明。用户一眼看懂两个数的差异，不会误以为漏告警。',
+    list: [
+      '<b>角标：</b>底部「牧场」与「告警」页签都显示未读 11，全部已读后归零；',
+      '<b>概览：</b>「需要处理」共 14 起（活跃总数）旁标「未读 11」；三卡大数字维持活跃 5 / 0 / 9；',
+      '<b>瓷砖角标：</b>三张卡右上角都显示各自未读（围栏 5 / 健康隐藏 / 设备 6），补齐现行只有围栏卡有角标的缺口；',
+      '<b>图例：</b>瓷砖下方一行小字「数字=活跃告警 · 右上角标=未读」。'
+    ],
+    callout: '结果：屏幕上 11 与 14 同时存在，但每组数字都有明确标签；符合现行 spec，改动最小（只动文案 + 角标 + 图例），无需 App 发版以外的后端改动。'
+  },
+  B: {
+    tag: '方案 B · 统一未读',
+    title: '全部统一为未读口径：所有大数字与角标都显示 11',
+    desc: '把「需要处理」和三张瓷砖的大数字都改为未读口径，全屏只出现 11；活跃总数 14 退到副标题小字。优点是一个数字走天下；代价是已读但未处理完的 3 条不再出现在「需要处理」主数字里，与现行 spec“三卡数字=活跃”冲突。',
+    list: [
+      '<b>角标：</b>未读 11（不变）；',
+      '<b>需要处理：</b>「未读 11 起 · 点击进入」，下方小字「活跃共 14 起（含已读 3）」；',
+      '<b>三卡大数字：</b>未读 5 / 0 / 6（合计 11）；不再重复放角标；',
+      '<b>全部已读态：</b>三卡变 0 / 0 / 0，但副标题仍显示活跃 14——会出现“0 起需要处理但实际有 14 条活跃”的观感。'
+    ],
+    callout: '需同步修改 9-16 锁定 spec（三卡数字=活跃 → 未读）并把瓷砖副标题“待处理”改为“未读”。'
+  },
+  C: {
+    tag: '方案 C · 定稿（2026-12-25 v2.7）',
+    title: '统一为“当前告警”：牧场页只认当前告警数，未读留在告警中心内部',
+    desc: '底部「牧场」角标、牧场页「告警」页签角标、「当前告警」共 N 起、三色瓷砖大数字全部显示“当前告警数”（ACTIVE + NEEDS_ON_SITE − 牧场静默）。牧场页不再出现未读角标/红点；未读能力完整保留在告警中心内部（下方第二屏：顶部“当前告警 · 未读”一行 + 分桶未读角标 + 条目未读点 + 全部已读/批量已读）。',
+    list: [
+      '<b>角标：</b>底部「牧场」与「告警」页签统一显示当前告警 14；点开已读不变，忽略/自动解除才减；全部已读后仍 14；',
+      '<b>当前告警：</b>标题“当前告警”（原“需要处理”下线）；「共 14 起 · 点击进入」；三色瓷砖大数字 5 / 0 / 9；',
+      '<b>待现场处理：</b>设备瓷砖副标末尾追加琥珀分隔行“待现场处理 2”（不计入类型求和；切到待现场处理态可见）；告警中心该条带「待现场处理」标签；',
+      '<b>出场条件入口（M3）：</b>出场 &gt; 0 时在三色瓷砖下方显示一行「出场 {n} ›」（切到「出场告警态」查看：瓷砖 5/0/9 + 出场 1 = 当前告警 15）；出场 = 0 不占位；',
+      '<b>副标 = 告警构成拆解：</b>三行迷你行（标签左、数字右）：围栏“接近 1 / 刚离开 1 / 远离 3”（三档合计 = 大数字）；健康按类型“发热 2 / 发情 1”（健康告警态）；设备按类型“离线 7 / 链路 2”；围栏清零 →“无越界”；',
+      '<b>去掉未读角标：</b>概览围栏卡与围栏页告警卡的右上角未读角标一并移除；牧场页不再混用未读；',
+      '<b>告警中心：</b>顶部紧凑一行「14 当前告警 · 11 未读」（workbenchCurrentUnread），分桶未读角标、条目未读点/「未读」、全部已读/批量已读全部保留；出场告警同样进当前桶与未读。'
+    ],
+    callout: '2026-12-25 高保真定稿（spec v2.7）：当前告警含 NEEDS_ON_SITE；忽略=静默到条件解除（压重复不压升级）；低电/防拆/时钟异常补恢复自动解除；出场>0 时概览加条件入口行；瓷砖首行标签 12px + 右上大数字 18px，副标三行迷你行完整显示。'
+  }
+};
+
+function el(id) { return document.getElementById(id); }
+
+function render() {
+  const allRead = state === 'allread';
+  const needsState = state === 'needs';
+  const presenceState = state === 'presence';
+  const fence0State = state === 'fence0';
+  const healthState = state === 'health';
+  const needsOnSite = needsState ? 2 : 0;
+  const presence = presenceState ? 1 : 0;
+  const healthBreakdown = healthState ? { fever: 2, estrus: 1 } : DATA.healthBreakdown;
+  const activeBase = fence0State
+    ? { fence: 0, health: 0, device: 9, total: 9 }
+    : { ...DATA.active, health: healthState ? 3 : DATA.active.health };
+  const unreadBase = fence0State
+    ? { fence: 0, health: 0, device: 6, total: 6 }
+    : { ...DATA.unreadCurrent, health: healthState ? 3 : DATA.unreadCurrent.health };
+  const uBase = allRead ? { fence: 0, health: 0, device: 0, total: 0 } : unreadBase;
+  const u = { ...uBase, presence: allRead ? 0 : presence, total: uBase.total + (healthState ? 3 : 0) + (allRead ? 0 : presence) };
+  const a = { ...activeBase, presence, total: activeBase.total + (healthState ? 3 : 0) + presence };
+  // Business-meaningful sublabels: fence splits by phase, health/device by type.
+  const t = I18N[lang];
+  // Mini-row list: one segment per line (label left, count right) — never wraps,
+  // so Chinese and English stay aligned and clean inside the tile.
+  const row = (label, n) =>
+    `<div class="tsub-row"><span class="tsub-label">${label}</span>` +
+    (n === '' ? '' : `<span class="tsub-n">${n}</span>`) + `</div>`;
+  const rows = (segments, emptyLabel) =>
+    segments.length === 0 ? row(emptyLabel, '') : segments.map(([l, n]) => row(l, n)).join('');
+  const overflowLabel = lang === 'zh' ? '类' : 'more';
+  const fenceSubHtml = ((total) => {
+    if (total <= 0) return rows([], t.fenceEmpty);
+    const p = DATA.fenceBreakdown;
+    return rows([[t.fApproach, p.approach], [t.fJustLeft, p.justLeft], [t.fFar, p.far]], t.fenceEmpty);
+  })(option === 'B' ? u.fence : a.fence);
+  const healthSubHtml = ((total) => {
+    if (total <= 0) return rows([], t.healthEmpty);
+    const h = healthBreakdown;
+    const parts = [[t.hFever, h.fever], [t.hDigest, h.digestive], [t.hEstrus, h.estrus],
+                   [t.hEpidemic, h.epidemic], [t.hAi, h.ai], [t.hCalving, h.calving]]
+      .filter(([, n]) => n > 0);
+    const shown = parts.slice(0, 3);
+    if (parts.length > 3) shown.push([`+${parts.length - 3} ${overflowLabel}`, '']);
+    return rows(shown, t.healthEmpty);
+  })(a.health);
+  const deviceSubHtml = ((total) => {
+    if (total <= 0) return rows([], t.deviceEmpty);
+    const d = DATA.deviceBreakdown;
+    const parts = [[t.dOffline, d.offline], [t.dLowBattery, d.lowBattery], [t.dTamper, d.tamper],
+                   [t.dClock, d.clock], [t.dLink, d.link]]
+      .filter(([, n]) => n > 0);
+    const shown = parts.slice(0, 3);
+    if (parts.length > 3) shown.push([`+${parts.length - 3} ${overflowLabel}`, '']);
+    let html = rows(shown, t.deviceEmpty);
+    if (needsOnSite > 0) {
+      html += `<div class="tsub-row tsub-row-needs"><span class="tsub-label">${t.onSiteTag}</span><span class="tsub-n">${needsOnSite}</span></div>`;
+    }
+    return html;
+  })(a.device);
+
+  // Apply language to static labels
+  el('tSectionTitle').textContent = t.section;
+  el('tTabOverview').textContent = t.tabOverview;
+  el('tTabFence').textContent = t.tabFence;
+  el('tTabAlerts').textContent = t.tabAlerts;
+  el('tTileFenceLabel').textContent = t.fence;
+  el('tTileHealthLabel').textContent = t.health;
+  el('tTileDeviceLabel').textContent = t.device;
+  el('tPresenceLabel').textContent = t.presence;
+  el('tPresenceSub').textContent = `${t.presenceSub} · ${lang === 'zh' ? '点进告警中心' : 'tap to view'}`;
+  el('tNavRanch').textContent = t.navRanch;
+  el('tNavMine').textContent = t.navMine;
+  el('tOnSiteTag').textContent = t.onSiteTag;
+  el('tOnSiteMeta').textContent = t.onSiteTag;
+
+  // Presence conditional row (only when presence > 0)
+  el('presenceRow').classList.toggle('show', presence > 0);
+  el('presenceCount').textContent = presence;
+  el('presenceRow').style.display = presence > 0 ? 'flex' : 'none';
+
+  // Tab / nav badges
+  const badgeVal = option === 'C' ? a.total : (allRead ? 0 : uBase.total);
+  el('tabBadge').textContent = badgeVal;
+  el('tabBadge').classList.toggle('hidden', badgeVal <= 0);
+  el('navBadge').textContent = badgeVal;
+  el('navBadge').classList.toggle('hidden', badgeVal <= 0);
+
+  // Tiles base
+  const tiles = {
+    fence: { big: el('tileFenceBig'), badge: el('tileFenceBadge'), sub: el('tileFenceSub'), box: el('tileFence') },
+    health: { big: el('tileHealthBig'), badge: el('tileHealthBadge'), sub: el('tileHealthSub'), box: el('tileHealth') },
+    device: { big: el('tileDeviceBig'), badge: el('tileDeviceBadge'), sub: el('tileDeviceSub'), box: el('tileDevice') },
+  };
+  const show = { fence: true, health: true, device: true };
+
+  if (option === 'B') {
+    tiles.fence.big.textContent = u.fence;
+    tiles.health.big.textContent = u.health;
+    tiles.device.big.textContent = u.device;
+    tiles.fence.badge.classList.add('hidden');
+    tiles.health.badge.classList.add('hidden');
+    tiles.device.badge.classList.add('hidden');
+    tiles.fence.sub.innerHTML = fenceSubHtml;
+    tiles.health.sub.innerHTML = row(lang === 'zh' ? '未读' : 'Unread', '');
+    tiles.device.sub.innerHTML = row(lang === 'zh' ? '未读' : 'Unread', '');
+    el('tileLegend').style.display = 'none';
+    el('subNote').classList.remove('hidden');
+    el('subNote').innerHTML = `未读口径 · 另有 <b>${a.total - u.total}</b> 条已读未处理（活跃共 ${a.total} 条）`;
+  } else if (option === 'A') {
+    tiles.fence.big.textContent = a.fence;
+    tiles.health.big.textContent = a.health;
+    tiles.device.big.textContent = a.device;
+    tiles.fence.badge.textContent = u.fence; tiles.fence.badge.classList.toggle('hidden', u.fence <= 0);
+    tiles.health.badge.textContent = u.health; tiles.health.badge.classList.toggle('hidden', u.health <= 0);
+    tiles.device.badge.textContent = u.device; tiles.device.badge.classList.toggle('hidden', u.device <= 0);
+    tiles.fence.sub.innerHTML = fenceSubHtml;
+    tiles.health.sub.innerHTML = healthSubHtml;
+    tiles.device.sub.innerHTML = deviceSubHtml;
+    el('tileLegend').style.display = 'flex';
+    el('tileLegendText').textContent = '大数字 = 活跃告警 · 右上角标 = 未读';
+    if (allRead) {
+      el('subNote').classList.remove('hidden');
+      el('subNote').innerHTML = '已读 <b>14</b> 条，仍为活跃（待处理/解除）· 未读 <b>0</b>';
+    } else {
+      el('subNote').classList.remove('hidden');
+      el('subNote').innerHTML = `已读未处理 <b>${DATA.readCount}</b> 条仍计入活跃；点「需要处理」可查看全部 ${a.total} 条`;
+    }
+  } else { // C
+    // Legend: make the big/sub rule visible in every C state.
+    el('tileLegend').style.display = 'flex';
+    el('tileLegendText').textContent = t.legend;
+    tiles.fence.big.textContent = a.fence;
+    tiles.health.big.textContent = a.health;
+    tiles.device.big.textContent = a.device;
+    tiles.fence.badge.classList.add('hidden');
+    tiles.health.badge.classList.add('hidden');
+    tiles.device.badge.classList.add('hidden');
+    tiles.fence.sub.innerHTML = fenceSubHtml;
+    tiles.health.sub.innerHTML = healthSubHtml;
+    tiles.device.sub.innerHTML = deviceSubHtml;
+    el('tileLegend').style.display = 'none';
+    el('subNote').classList.add('hidden');
+  }
+
+  // Colored tiles: A/C colored by active, B colored by unread (but use active-ish look: >0)
+  const colored = {
+    fence: option === 'B' ? u.fence : a.fence,
+    health: option === 'B' ? u.health : a.health,
+    device: option === 'B' ? u.device : a.device,
+  };
+  tiles.fence.box.className = 'tile' + (colored.fence > 0 ? ' colored-red' : '');
+  tiles.health.box.className = 'tile' + (colored.health > 0 ? ' colored-orange' : '');
+  tiles.device.box.className = 'tile' + (colored.device > 0 ? ' colored-orange' : '');
+
+  // Section header right
+  el('sectionRight').innerHTML = option === 'A'
+    ? `<span class="active-pill">活跃 ${a.total}</span><span class="unread-pill">未读 ${u.total}</span><span>›</span>`
+    : option === 'B'
+      ? `未读 ${u.total} 起 · 点击进入 ›`
+      : t.sectionRight(a.total);
+
+  // Alert center unread area (kept inside alert center; follows the state toggle)
+  el('acActiveNum').textContent = a.total;
+  el('acUnreadNum').textContent = u.total;
+  el('acUnreadNum').style.opacity = u.total === 0 ? '0.55' : '1';
+  el('tAcCurrent').textContent = t.curUnreadLabelCurrent;
+  el('tAcUnread').textContent = t.curUnreadLabelUnread;
+  el('acBigImm').textContent = a.fence;
+  el('acBigField').textContent = a.device + a.presence;
+  for (const [id, val] of [['acUnreadImm', u.fence], ['acUnreadField', u.device + u.presence], ['acUnreadObserve', 0]]) {
+    const node = el(id);
+    node.textContent = val;
+    node.classList.toggle('hidden', val <= 0);
+  }
+  for (const id of ['acDot1', 'acDot2']) el(id).classList.toggle('hidden', allRead);
+  for (const id of ['acUnreadText1', 'acUnreadText2']) el(id).classList.toggle('hidden', allRead);
+  el('acItemNeeds').classList.toggle('hidden', needsOnSite === 0);
+  // needs-on-site is rendered as an amber row inside the device tile sub (no pill).
+  el('acItemFence').classList.toggle('hidden', fence0State);
+  el('acSummaryNote').textContent = allRead
+    ? '全部已读：未读归 0；当前告警仍 14，牧场页角标仍 14'
+    : '未读只在告警中心内部';
+  el('acFootnote').textContent = allRead
+    ? '全部已读后：本页未读 0 · 当前告警 14；牧场页角标仍 14'
+    : '告警中心内部：活跃 / 未读 两套数字并列展示；未读不回流到牧场页';
+
+  // #34 screens (fence tab + site management page)
+  renderFenceTab(a);
+
+  // Notes
+  const o = OPTIONS[option];
+  el('optTag').textContent = o.tag;
+  el('optTitle').textContent = o.title;
+  el('optDesc').textContent = o.desc;
+  el('optList').innerHTML = o.list.map(x => `<li>${x}</li>`).join('');
+  el('optCallout').textContent = o.callout;
+}
+
+document.querySelectorAll('#optionSeg button').forEach(b => {
+  b.addEventListener('click', () => {
+    option = b.dataset.option;
+    document.querySelectorAll('#optionSeg button').forEach(x => x.classList.toggle('active', x === b));
+    render();
+  });
+});
+document.querySelectorAll('#stateSeg button').forEach(b => {
+  b.addEventListener('click', () => {
+    state = b.dataset.state;
+    document.querySelectorAll('#stateSeg button').forEach(x => x.classList.toggle('active', x === b));
+    render();
+  });
+});
+document.querySelectorAll('#langSeg button').forEach(b => {
+  b.addEventListener('click', () => {
+    lang = b.dataset.lang;
+    document.querySelectorAll('#langSeg button').forEach(x => x.classList.toggle('active', x === b));
+    render();
+  });
+});
+// ── #34: fence tab + site management page (option C semantics) ──
+const FT = {
+  zh: {
+    statusTitle: '围栏状态', statusSummary: (f, l) => `${f} 个围栏 · ${l} 头在养`,
+    sitesLabel: '预警区域', sitesSub: (n) => `含 ${n} 个区域`,
+    livestockLabel: '在养', livestockOk: '全部已定位',
+    siteTitle: '围栏预警区域', readOnly: '只读监控', manage: '管理 ›',
+    active: '启用', boundarySub: (a) => `安全边界 · ${a} ha`, livestockCount: (n) => `牲畜 ${n} 头`,
+    boundaryScope: '安全边界 · 预警区域范围', boundaryLine: (a) => `${a} ha · D=50m · 正常`,
+    zoneCount: (n) => `区域（${n} 个）`, zoneArea: (a) => `${a} 公顷`, zoneHint: '区域告警开', zoneMode: '参与预警',
+    alertCount: (n) => `${n} 条告警`,
+    unassigned: (n, m) => `未归属围栏：${n} 个 · 未分配预警区域牲畜：${m} 头`,
+    pillZones: (n) => `区域 ${n}`, pillLivestock: (n) => `牲畜 ${n}`, pillAlerts: (n) => `告警 ${n}`,
+    pillBoundaryOk: '边界正常', pillNoAdjacency: '未配置相邻',
+    add: '＋ 新建',
+    intro: '每个预警区域 = 1 条安全边界（预警区域范围）+ 0..N 个区域。先建预警区域，再配置安全边界和区域。',
+    rule: '删除约束：预警区域需无区域、无牲畜归属才可删除；安全边界有区域时不可删，只能“移除边界降级为无边界预警区域”。',
+    toastFence: '→ 告警中心 · 围栏类告警', toastZone: (name) => `→ 告警中心 · ${name}`,
+    navRanch: '牧场', navMine: '我的', tabOverview: '概览', tabFence: '围栏', tabAlerts: '告警',
+  },
+  en: {
+    statusTitle: 'Fence status', statusSummary: (f, l) => `${f} fences · ${l} livestock`,
+    sitesLabel: 'Alert areas', sitesSub: (n) => `${n} zones`,
+    livestockLabel: 'Livestock', livestockOk: 'All located',
+    siteTitle: 'Fence alert areas', readOnly: 'Read-only monitoring', manage: 'Manage ›',
+    active: 'Active', boundarySub: (a) => `Safety boundary · ${a} ha`, livestockCount: (n) => `${n} livestock`,
+    boundaryScope: 'Safety boundary · site extent', boundaryLine: (a) => `${a} ha · D=50m · OK`,
+    zoneCount: (n) => `Zones (${n})`, zoneArea: (a) => `${a} ha`, zoneHint: 'Zone alerts on', zoneMode: 'Alerting',
+    alertCount: (n) => `${n} alerts`,
+    unassigned: (n, m) => `Unassigned fences: ${n} · Unassigned livestock: ${m}`,
+    pillZones: (n) => `Zones ${n}`, pillLivestock: (n) => `Livestock ${n}`, pillAlerts: (n) => `Alerts ${n}`,
+    pillBoundaryOk: 'Boundary OK', pillNoAdjacency: 'No adjacency',
+    add: '+ New',
+    intro: 'Each area = one safety boundary + 0..N zones. Create the area first, then its boundary and zones.',
+    rule: 'Delete rule: an area needs zero zones and zero livestock. A boundary with zones cannot be deleted; remove it to downgrade to a boundary-less area.',
+    toastFence: '→ Alert center · fence alerts', toastZone: (name) => `→ Alert center · ${name}`,
+    navRanch: 'Ranch', navMine: 'Mine', tabOverview: 'Overview', tabFence: 'Fence', tabAlerts: 'Alerts',
+  },
+};
+
+DATA.fenceSites = [
+  // Zones' phase counts add up to DATA.fenceBreakdown (1 / 1 / 3), so the
+  // fence-tab tile, the site cards and the zone badges stay in lock-step
+  // with the overview fence tile.
+  { id: 's1', zh: '高速旁边安全预警', en: 'Highway safety alert area', areaHa: 5.5, livestock: 4, zones: [
+    { id: 'f1', zh: '预警区域', en: 'Alert zone', areaHa: 2.4, phases: { far: 3 } },
+    { id: 'f2', zh: '缓冲区', en: 'Buffer zone', areaHa: 1.1, phases: { approach: 1 } },
+  ] },
+  { id: 's2', zh: '北侧放牧区', en: 'North grazing area', areaHa: 3.2, livestock: 2, zones: [
+    { id: 'f3', zh: '北区', en: 'North zone', areaHa: 1.8, phases: { justLeft: 1 } },
+  ] },
+  { id: 's3', zh: '南侧放牧区', en: 'South grazing area', areaHa: 4.0, livestock: 2, zones: [
+    { id: 'f4', zh: '南区', en: 'South zone', areaHa: 2.2, phases: {} },
+  ] },
+];
+
+function renderFenceTab(a) {
+  const t = I18N[lang], f = FT[lang];
+  const fence0 = state === 'fence0';
+  const sites = DATA.fenceSites;
+  const zoneAlerts = (z) => (fence0 ? 0 : Object.values(z.phases).reduce((x, y) => x + y, 0));
+  const siteAlerts = (s) => s.zones.reduce((n, z) => n + zoneAlerts(z), 0);
+  const row = (label, n) =>
+    `<div class="tsub-row"><span class="tsub-label">${label}</span>` +
+    (n === '' ? '' : `<span class="tsub-n">${n}</span>`) + `</div>`;
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+  // Static labels
+  el('ftTabOverview').textContent = f.tabOverview;
+  el('ftTabFence').textContent = f.tabFence;
+  el('ftTabAlerts').textContent = f.tabAlerts;
+  el('ftNavRanch').textContent = f.navRanch;
+  el('ftNavMine').textContent = f.navMine;
+  el('ftStatusTitle').textContent = f.statusTitle;
+  el('ftSiteTitle').textContent = f.siteTitle;
+  el('ftReadOnly').textContent = f.readOnly;
+  el('ftManage').textContent = f.manage;
+  el('ftMapTagA').textContent = sites[0][lang];
+  el('ftMapTagB').textContent = sites[1][lang];
+  el('smTitle').textContent = f.siteTitle;
+  el('smAdd').textContent = f.add;
+  el('smIntro').textContent = f.intro;
+  el('smRule').textContent = f.rule;
+
+  // Badges follow the overview phone: current alerts total.
+  for (const id of ['ftTabBadge', 'ftNavBadge']) {
+    el(id).textContent = a.total;
+    el(id).classList.toggle('hidden', a.total <= 0);
+  }
+
+  // Tile row: alert areas / livestock / alerts (same tile component as the overview).
+  const zoneTotal = sites.reduce((n, s) => n + s.zones.length, 0);
+  const livestockTotal = sites.reduce((n, s) => n + s.livestock, 0);
+  el('ftStatusSub').textContent = f.statusSummary(sites.length + zoneTotal, livestockTotal);
+  el('ftTileSitesLabel').textContent = f.sitesLabel;
+  el('ftTileSitesBig').textContent = sites.length;
+  el('ftTileSitesSub').innerHTML = row(f.sitesSub(zoneTotal), '');
+  el('ftTileSites').className = 'tile' + (sites.length > 0 ? ' colored-green' : '');
+  el('ftTileLivestockLabel').textContent = f.livestockLabel;
+  el('ftTileLivestockBig').textContent = livestockTotal;
+  el('ftTileLivestockSub').innerHTML = row(f.livestockOk, '');
+  const p = DATA.fenceBreakdown;
+  el('ftTileAlertsLabel').textContent = f.tabAlerts;
+  el('ftTileAlertsBig').textContent = a.fence;
+  el('ftTileAlertsSub').innerHTML = a.fence <= 0
+    ? row(t.fenceEmpty, '')
+    : [row(t.fApproach, p.approach), row(t.fJustLeft, p.justLeft), row(t.fFar, p.far)].join('');
+  el('ftTileAlerts').className = 'tile tap' + (a.fence > 0 ? ' colored-red' : '');
+  el('ftTileAlerts').dataset.toast = f.toastFence;
+
+  // Fence tab: read-only site group cards with zone rows.
+  el('ftSiteCards').innerHTML = sites.map((s) => {
+    const ha = s.areaHa.toFixed(1);
+    const zones = s.zones.map((z) => {
+      const n = zoneAlerts(z);
+      const badge = n > 0
+        ? `<span class="pill alerts tap" data-goto="alerts?asset=fence&amp;fenceId=${z.id}" data-toast="${esc(f.toastZone(z[lang]))}" data-count="${n}">⚠ ${f.alertCount(n)}</span>`
+        : '';
+      return `<div class="ft-zone"><span class="ico">▣</span><div class="ft-zone-main">` +
+        `<div class="ft-zone-name">${z[lang]}</div>` +
+        `<div class="ft-zone-meta">${f.zoneArea(z.areaHa.toFixed(1))} · ${f.zoneHint}</div></div>` +
+        badge + `<span class="pill">${f.zoneMode}</span></div>`;
+    }).join('');
+    return `<div class="ft-card"><div class="ft-card-head"><span class="ft-home">⌂</span>` +
+      `<span class="ft-name">${s[lang]}</span><span class="pill status">${f.active}</span></div>` +
+      `<div class="ft-sub-line">${f.boundarySub(ha)} · ${f.livestockCount(s.livestock)}</div>` +
+      `<div class="ft-boundary"><span class="ico">▢</span><div><div class="ft-boundary-t">${f.boundaryScope}</div>` +
+      `<div class="ft-boundary-s">${f.boundaryLine(ha)}</div></div></div>` +
+      `<div class="ft-zonecount">${f.zoneCount(s.zones.length)}</div>${zones}</div>`;
+  }).join('');
+  el('ftUnassigned').textContent = f.unassigned(0, 0);
+
+  // Site management page: summary cards with meta pills.
+  el('smCards').innerHTML = sites.map((s) => {
+    const n = siteAlerts(s);
+    const alertsPill = n > 0
+      ? `<span class="pill warn tap" data-goto="alerts?asset=fence" data-toast="${esc(f.toastFence)}" data-count="${n}">` +
+        `${f.pillAlerts(n)}<span class="pill-chev">›</span></span>`
+      : '';
+    return `<div class="sm-card"><div class="sm-card-head"><span class="sm-name">${s[lang]}</span>` +
+      `<span class="pill status">${f.active}</span><span class="sm-chev">›</span></div>` +
+      `<div class="sm-sub">${f.boundarySub(s.areaHa.toFixed(1))}</div>` +
+      `<div class="sm-pills"><span class="pill">${f.pillZones(s.zones.length)}</span>` +
+      `<span class="pill">${f.pillLivestock(s.livestock)}</span>${alertsPill}` +
+      `<span class="pill">${f.pillBoundaryOk}</span><span class="pill">${f.pillNoAdjacency}</span></div></div>`;
+  }).join('');
+
+  // Hidden self-check, read back from a DOM dump (see the note card).
+  const visible = (node) => !!node.offsetParent;
+  const truncated = [];
+  document.querySelectorAll('#ftSection .tsub-label').forEach((n) => {
+    if (visible(n) && n.scrollWidth > n.clientWidth + 0.5) truncated.push(n.textContent);
+  });
+  const bodyRect = el('ftBody').getBoundingClientRect();
+  const cardsVisible = [...document.querySelectorAll('#ftSiteCards .ft-card')]
+    .filter((c) => c.getBoundingClientRect().bottom <= bodyRect.bottom + 0.5).length;
+  const nav = document.querySelector('#ftPhone .bottom-nav').getBoundingClientRect();
+  const phone = el('ftPhone').getBoundingClientRect();
+  const zoneBadgeVals = [...document.querySelectorAll('#ftSiteCards .pill.alerts')].map((n) => +n.dataset.count);
+  const pillVals = [...document.querySelectorAll('#smCards .pill.warn')].map((n) => +n.dataset.count);
+  el('probe').textContent = JSON.stringify({
+    lang, state,
+    overviewFenceBig: el('tileFenceBig').textContent,
+    ftAlertsBig: el('ftTileAlertsBig').textContent,
+    ftAlertsRows: [...document.querySelectorAll('#ftTileAlertsSub .tsub-n')].map((n) => +n.textContent),
+    ftTabBadge: el('ftTabBadge').textContent, ftNavBadge: el('ftNavBadge').textContent,
+    ftTileHasBadge: !!el('ftTileAlerts').querySelector('.tile-badge'),
+    ftAlertsLabel: el('ftTileAlertsLabel').textContent,
+    ftSitesLabel: el('ftTileSitesLabel').textContent, ftLivestockLabel: el('ftTileLivestockLabel').textContent,
+    ftTileTappable: el('ftTileAlerts').dataset.goto,
+    siteAlerts: sites.map(siteAlerts), sumSiteAlerts: sites.reduce((n, s) => n + siteAlerts(s), 0),
+    zoneBadgeVals, sumZoneBadgeVals: zoneBadgeVals.reduce((x, y) => x + y, 0),
+    pillVals, pillChevrons: document.querySelectorAll('#smCards .pill.warn .pill-chev').length,
+    truncated, cardsVisible,
+    navPinned: nav.bottom <= phone.bottom + 0.5 && nav.top >= bodyRect.bottom - 0.5,
+  });
+}
+
+document.getElementById('ftSection').addEventListener('click', (e) => {
+  const target = e.target.closest('[data-goto]');
+  if (!target) return;
+  const toast = target.closest('.phone').querySelector('.toast');
+  toast.textContent = target.dataset.toast;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 1600);
+});
+
+const hash = (location.hash || '').replace('#', '');
+if (hash.startsWith('A') || hash.startsWith('B') || hash.startsWith('C')) {
+  option = hash[0];
+}
+if (hash.includes('allread')) state = 'allread';
+if (hash.includes('needs')) state = 'needs';
+if (hash.includes('presence')) state = 'presence';
+if (hash.includes('fence0')) state = 'fence0';
+if (hash.includes('health')) state = 'health';
+if (hash.split('-').includes('en')) lang = 'en';
+if (hash.split('-').includes('ft')) document.body.classList.add('only-ft');
+document.querySelectorAll('#optionSeg button').forEach(x => x.classList.toggle('active', x.dataset.option === option));
+document.querySelectorAll('#stateSeg button').forEach(x => x.classList.toggle('active', x.dataset.state === state));
+render();
+</script>
+</body>
+</html>
