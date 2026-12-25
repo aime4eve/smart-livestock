@@ -55,6 +55,17 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
   @override
   void initState() {
     super.initState();
+    // GitLab #96: the keep-alive worker-management snapshot may predate a
+    // farm created this session (creation only invalidates the dashboard
+    // controller), which made this page resolve the farm against a stale
+    // list and render the whole-page empty state. Refetch on entry (post
+    // frame: invalidating during the first build phase is not allowed) so
+    // the snapshot always covers farms created just before navigation.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.invalidate(b2bWorkerManagementControllerProvider);
+      }
+    });
     _loadAll();
   }
 
@@ -305,6 +316,17 @@ class _B2bWorkerDetailPageState extends ConsumerState<B2bWorkerDetailPage> {
         final farm =
             data.subFarms.where((f) => f.id == widget.farmId).firstOrNull;
         if (farm == null) {
+          // While a refetch (triggered by the initState invalidate) is in
+          // flight the data branch still serves the previous snapshot; show
+          // the loading state instead of a premature empty view (#96).
+          if (asyncData.isRefreshing) {
+            return const Scaffold(
+              body: Center(
+                key: Key('b2b-worker-detail-loading'),
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
           return const Scaffold(
               body: B2bEmptyView(key: Key('b2b-worker-detail-not-found')));
         }
