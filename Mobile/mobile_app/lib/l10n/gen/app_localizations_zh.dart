@@ -4389,12 +4389,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alertSummaryPending => '待处理';
 
   @override
-  String get alertSumActive => '活跃告警 · 待处理事项';
-
-  @override
-  String get alertSumUnread => '未读 · 尚未查看';
-
-  @override
   String get alertSumInfo => '提示';
 
   @override
@@ -4758,14 +4752,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceTileLivestockSubOk => '全部已定位';
-
-  @override
-  String fenceTileAlertSub(int n) {
-    return '$n 个围栏涉及';
-  }
-
-  @override
-  String get fenceTileAlertClear => '无告警';
 
   @override
   String get fenceListHint => '点击展开仪表盘';
@@ -6691,30 +6677,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tileDevice => '设备';
 
   @override
-  String tileFenceSub(int n) {
-    return '$n 个围栏越界';
-  }
-
-  @override
   String get tileFenceSubClear => '无越界';
-
-  @override
-  String get tileHealthSubFever => '发热为主';
-
-  @override
-  String get tileHealthSubDigestive => '消化为主';
-
-  @override
-  String get tileHealthSubEstrus => '发情提醒';
 
   @override
   String get tileHealthSubNone => '暂无异常';
 
   @override
   String get tileDeviceNormal => '正常';
-
-  @override
-  String get tileDeviceAbnormal => '待处理';
 
   @override
   String get secHealthMgmt => '健康管理';
@@ -6839,11 +6808,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workbenchDevice => '设备';
-
-  @override
-  String workbenchActiveUnread(int active, int unread) {
-    return '$active 活跃 · $unread 未读';
-  }
 
   @override
   String get workbenchContextOverview => '概览：牧场现状';

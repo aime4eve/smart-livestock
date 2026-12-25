@@ -3523,10 +3523,6 @@
   "@alertSummaryWarning": {},
   "alertSummaryPending": "待处理",
   "@alertSummaryPending": {},
-  "alertSumActive": "活跃告警 · 待处理事项",
-  "@alertSumActive": {},
-  "alertSumUnread": "未读 · 尚未查看",
-  "@alertSumUnread": {},
   "alertSumInfo": "提示",
   "@alertSumInfo": {},
   "alertSumReconcile": "{critical} + {warning} + {info} ＝ {total} 活跃",
@@ -3883,16 +3879,6 @@
   },
   "fenceTileLivestockSubOk": "全部已定位",
   "@fenceTileLivestockSubOk": {},
-  "fenceTileAlertSub": "{n} 个围栏涉及",
-  "@fenceTileAlertSub": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "fenceTileAlertClear": "无告警",
-  "@fenceTileAlertClear": {},
   "fenceListHint": "点击展开仪表盘",
   "@fenceListHint": {},
   "fenceNearBoundary": "{n} 头临近边界",
@@ -5492,21 +5478,9 @@
   "tileFence": "围栏",
   "tileHealth": "健康",
   "tileDevice": "设备",
-  "tileFenceSub": "{n} 个围栏越界",
-  "@tileFenceSub": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "tileFenceSubClear": "无越界",
-  "tileHealthSubFever": "发热为主",
-  "tileHealthSubDigestive": "消化为主",
-  "tileHealthSubEstrus": "发情提醒",
   "tileHealthSubNone": "暂无异常",
   "tileDeviceNormal": "正常",
-  "tileDeviceAbnormal": "待处理",
   "secHealthMgmt": "健康管理",
   "secHealthAll": "全部 ›",
   "pillSteady": "平稳",
@@ -5635,17 +5609,6 @@
   "@workbenchFence": {},
   "workbenchDevice": "设备",
   "@workbenchDevice": {},
-  "workbenchActiveUnread": "{active} 活跃 · {unread} 未读",
-  "@workbenchActiveUnread": {
-    "placeholders": {
-      "active": {
-        "type": "int"
-      },
-      "unread": {
-        "type": "int"
-      }
-    }
-  },
   "workbenchContextOverview": "概览：牧场现状",
   "@workbenchContextOverview": {},
   "workbenchContextFence": "围栏：空间资产",

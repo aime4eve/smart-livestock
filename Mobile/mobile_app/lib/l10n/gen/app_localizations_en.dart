@@ -4498,12 +4498,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertSummaryPending => 'Pending';
 
   @override
-  String get alertSumActive => 'Active · To handle';
-
-  @override
-  String get alertSumUnread => 'Unread · Not viewed';
-
-  @override
   String get alertSumInfo => 'Info';
 
   @override
@@ -4868,14 +4862,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fenceTileLivestockSubOk => 'All located';
-
-  @override
-  String fenceTileAlertSub(int n) {
-    return '$n fences involved';
-  }
-
-  @override
-  String get fenceTileAlertClear => 'No alerts';
 
   @override
   String get fenceListHint => 'Tap for dashboard';
@@ -6865,30 +6851,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tileDevice => 'Device';
 
   @override
-  String tileFenceSub(int n) {
-    return '$n fences breached';
-  }
-
-  @override
   String get tileFenceSubClear => 'No breaches';
-
-  @override
-  String get tileHealthSubFever => 'fever mainly';
-
-  @override
-  String get tileHealthSubDigestive => 'digestive mainly';
-
-  @override
-  String get tileHealthSubEstrus => 'estrus';
 
   @override
   String get tileHealthSubNone => 'No anomalies';
 
   @override
   String get tileDeviceNormal => 'normal';
-
-  @override
-  String get tileDeviceAbnormal => 'pending';
 
   @override
   String get secHealthMgmt => 'Health Management';
@@ -7014,11 +6983,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workbenchDevice => 'Device';
-
-  @override
-  String workbenchActiveUnread(int active, int unread) {
-    return '$active active · $unread unread';
-  }
 
   @override
   String get workbenchContextOverview => 'Overview: ranch state';

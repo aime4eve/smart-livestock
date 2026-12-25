@@ -8201,18 +8201,6 @@ abstract class AppLocalizations {
   /// **'待处理'**
   String get alertSummaryPending;
 
-  /// No description provided for @alertSumActive.
-  ///
-  /// In zh, this message translates to:
-  /// **'活跃告警 · 待处理事项'**
-  String get alertSumActive;
-
-  /// No description provided for @alertSumUnread.
-  ///
-  /// In zh, this message translates to:
-  /// **'未读 · 尚未查看'**
-  String get alertSumUnread;
-
   /// No description provided for @alertSumInfo.
   ///
   /// In zh, this message translates to:
@@ -8866,18 +8854,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'全部已定位'**
   String get fenceTileLivestockSubOk;
-
-  /// No description provided for @fenceTileAlertSub.
-  ///
-  /// In zh, this message translates to:
-  /// **'{n} 个围栏涉及'**
-  String fenceTileAlertSub(int n);
-
-  /// No description provided for @fenceTileAlertClear.
-  ///
-  /// In zh, this message translates to:
-  /// **'无告警'**
-  String get fenceTileAlertClear;
 
   /// No description provided for @fenceListHint.
   ///
@@ -12395,35 +12371,11 @@ abstract class AppLocalizations {
   /// **'设备'**
   String get tileDevice;
 
-  /// No description provided for @tileFenceSub.
-  ///
-  /// In zh, this message translates to:
-  /// **'{n} 个围栏越界'**
-  String tileFenceSub(int n);
-
   /// No description provided for @tileFenceSubClear.
   ///
   /// In zh, this message translates to:
   /// **'无越界'**
   String get tileFenceSubClear;
-
-  /// No description provided for @tileHealthSubFever.
-  ///
-  /// In zh, this message translates to:
-  /// **'发热为主'**
-  String get tileHealthSubFever;
-
-  /// No description provided for @tileHealthSubDigestive.
-  ///
-  /// In zh, this message translates to:
-  /// **'消化为主'**
-  String get tileHealthSubDigestive;
-
-  /// No description provided for @tileHealthSubEstrus.
-  ///
-  /// In zh, this message translates to:
-  /// **'发情提醒'**
-  String get tileHealthSubEstrus;
 
   /// No description provided for @tileHealthSubNone.
   ///
@@ -12436,12 +12388,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正常'**
   String get tileDeviceNormal;
-
-  /// No description provided for @tileDeviceAbnormal.
-  ///
-  /// In zh, this message translates to:
-  /// **'待处理'**
-  String get tileDeviceAbnormal;
 
   /// No description provided for @secHealthMgmt.
   ///
@@ -12646,12 +12592,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设备'**
   String get workbenchDevice;
-
-  /// No description provided for @workbenchActiveUnread.
-  ///
-  /// In zh, this message translates to:
-  /// **'{active} 活跃 · {unread} 未读'**
-  String workbenchActiveUnread(int active, int unread);
 
   /// No description provided for @workbenchContextOverview.
   ///
