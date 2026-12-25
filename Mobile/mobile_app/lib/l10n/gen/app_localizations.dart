@@ -10718,7 +10718,7 @@ abstract class AppLocalizations {
   /// No description provided for @tbWizardLivestockSearchHint.
   ///
   /// In zh, this message translates to:
-  /// **'搜索编号、设备或性别'**
+  /// **'搜索编号或设备'**
   String get tbWizardLivestockSearchHint;
 
   /// No description provided for @tbWizardFilterAll.

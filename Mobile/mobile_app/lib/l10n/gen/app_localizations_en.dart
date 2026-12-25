@@ -5893,7 +5893,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Operation failed. Try again later or contact an administrator.';
 
   @override
-  String get tbWizardLivestockSearchHint => 'Search code, device, or gender';
+  String get tbWizardLivestockSearchHint => 'Search code or device';
 
   @override
   String get tbWizardFilterAll => 'All';

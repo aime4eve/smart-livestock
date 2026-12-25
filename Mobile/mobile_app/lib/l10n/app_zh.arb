@@ -4639,7 +4639,7 @@
   "@tbWizardResultPending": {},
   "tbWizardErrorGeneric": "操作失败，请稍后重试或联系管理员。",
   "@tbWizardErrorGeneric": {},
-  "tbWizardLivestockSearchHint": "搜索编号、设备或性别",
+  "tbWizardLivestockSearchHint": "搜索编号或设备",
   "@tbWizardLivestockSearchHint": {},
   "tbWizardFilterAll": "全部",
   "@tbWizardFilterAll": {},
