@@ -44,7 +44,13 @@ public class AlertApplicationService {
     private static final Set<String> GROUP_HEALTH = Set.of(
             "TEMPERATURE_ABNORMAL", "DIGESTIVE_ABNORMAL", "ESTRUS", "EPIDEMIC", "AI_ANOMALY",
             "CALVING_WARNING");
-    private static final Set<String> GROUP_DEVICE = Set.of("DEVICE_TAMPER", "DEVICE_LOW_BATTERY", "DEVICE_OFFLINE");
+    // Every AlertType must belong to one of the four groups so the group
+    // sums reconcile with the farm-wide active/unread totals (LINK_QUALITY
+    // and DEVICE_CLOCK_ABNORMAL were missing, leaving badges off by their
+    // unread count).
+    private static final Set<String> GROUP_DEVICE = Set.of(
+            "DEVICE_TAMPER", "DEVICE_LOW_BATTERY", "DEVICE_OFFLINE",
+            "LINK_QUALITY", "DEVICE_CLOCK_ABNORMAL");
     private static final Set<String> GROUP_PRESENCE = Set.of("RETURN_HOME", "OUTLIER");
 
     private final AlertRepository alertRepository;
