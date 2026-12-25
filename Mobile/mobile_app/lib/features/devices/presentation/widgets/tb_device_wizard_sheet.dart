@@ -644,10 +644,14 @@ class _LivestockPickerState extends State<_LivestockPicker> {
         return false;
       }
       if (query.isEmpty) return true;
+      // GitLab #83 (ruling in issue note 3621): gender search is not
+      // provided. The haystack matched only the raw MALE/FEMALE value, so a
+      // localized term like「公」never hit while the hint advertised gender
+      // search. Drop gender from matching; the hint now promises code and
+      // device only.
       final haystack = [
         item.livestockCode,
         item.id,
-        item.gender ?? '',
         for (final code in item.deviceCodes) code,
       ].join(' ').toLowerCase();
       return haystack.contains(query);

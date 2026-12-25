@@ -4642,7 +4642,7 @@
   "@tbWizardResultPending": {},
   "tbWizardErrorGeneric": "Operation failed. Try again later or contact an administrator.",
   "@tbWizardErrorGeneric": {},
-  "tbWizardLivestockSearchHint": "Search code, device, or gender",
+  "tbWizardLivestockSearchHint": "Search code or device",
   "@tbWizardLivestockSearchHint": {},
   "tbWizardFilterAll": "All",
   "@tbWizardFilterAll": {},

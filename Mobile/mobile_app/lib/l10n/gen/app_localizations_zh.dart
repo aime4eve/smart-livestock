@@ -5749,7 +5749,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tbWizardErrorGeneric => '操作失败，请稍后重试或联系管理员。';
 
   @override
-  String get tbWizardLivestockSearchHint => '搜索编号、设备或性别';
+  String get tbWizardLivestockSearchHint => '搜索编号或设备';
 
   @override
   String get tbWizardFilterAll => '全部';
