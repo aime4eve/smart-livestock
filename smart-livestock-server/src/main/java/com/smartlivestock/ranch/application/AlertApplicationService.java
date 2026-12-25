@@ -6,6 +6,7 @@ import com.smartlivestock.ranch.application.dto.AlertSummaryDto.AlertSummaryResp
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.ActiveSummary;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.TypeGroupCounts;
 import com.smartlivestock.ranch.application.service.AlertMessageLocalizer;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.AlertType;
@@ -61,6 +62,7 @@ public class AlertApplicationService {
     private final RedisCacheService redisCacheService;
     private final ObjectMapper objectMapper;
     private final SignalRevisionService signalRevisionService;
+    private final AlertSuppressionService alertSuppressionService;
 
     // ── Create ──
 
@@ -307,11 +309,24 @@ public class AlertApplicationService {
 
     // ── Dismiss / Auto-resolve ──
 
+    /**
+     * Dismiss entry (notification center). ACTIVE rows dismiss as before and
+     * now also register an active suppression (dismiss = silence until the
+     * condition clears, spec §2.2); NEEDS_ON_SITE rows are the ranch
+     * confirmation of the on-site to-do — the status stays NEEDS_ON_SITE
+     * (platform view keeps it) and the suppression records the row id. Any
+     * other status still throws STATE_CONFLICT via the domain guards.
+     */
     @Transactional
     public AlertDto dismiss(Long alertId, Long userId) {
         Alert alert = getAlertDomain(alertId);
-        alert.dismiss(userId);
+        if (alert.getStatus() == AlertStatus.NEEDS_ON_SITE) {
+            alert.confirmNeedsOnSite(userId);
+        } else {
+            alert.dismiss(userId);
+        }
         Alert saved = alertRepository.save(alert);
+        alertSuppressionService.register(saved, userId);
         evictSummaryCache(saved.getFarmId(), userId);
         signalRevisionService.bumpStatus(
                 saved.getFarmId(), SignalEventType.ALERT_CHANGED, "ALERT", saved.getId());

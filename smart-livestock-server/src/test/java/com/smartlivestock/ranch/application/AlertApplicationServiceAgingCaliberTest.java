@@ -52,6 +52,8 @@ class AlertApplicationServiceAgingCaliberTest {
     private RedisCacheService redisCacheService;
     @Mock
     private SignalRevisionService signalRevisionService;
+    @Mock
+    private com.smartlivestock.ranch.application.service.AlertSuppressionService alertSuppressionService;
 
     private AlertApplicationService service;
 
@@ -59,7 +61,7 @@ class AlertApplicationServiceAgingCaliberTest {
     void setUp() {
         service = new AlertApplicationService(alertRepository, readStatusRepository,
                 alertMessageLocalizer, eventPublisher, ioTQueryPort, redisCacheService,
-                new ObjectMapper(), signalRevisionService);
+                new ObjectMapper(), signalRevisionService, alertSuppressionService);
     }
 
     @SuppressWarnings("unchecked")

@@ -50,6 +50,8 @@ class AlertApplicationServiceTest {
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
     @Mock
     private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
+    @Mock
+    private com.smartlivestock.ranch.application.service.AlertSuppressionService alertSuppressionService;
 
     @InjectMocks
     private AlertApplicationService service;

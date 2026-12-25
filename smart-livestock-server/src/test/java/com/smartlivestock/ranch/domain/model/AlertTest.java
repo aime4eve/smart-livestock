@@ -178,4 +178,65 @@ class AlertTest {
             .isInstanceOf(ApiException.class);
         assertThat(archived.getResolvedAt()).isEqualTo(AGING_AT);
     }
+
+    // ── Ranch confirmation of NEEDS_ON_SITE (dismiss = confirm, spec §2.2) ──
+
+    @Test
+    void shouldConfirmNeedsOnSiteWithoutChangingStatus() {
+        Alert alert = createActiveAlert();
+        alert.markNeedsOnSite("OFFLINE_AGING", AGING_AT);
+
+        alert.confirmNeedsOnSite(200L);
+
+        // Status stays NEEDS_ON_SITE so the platform device-alert view keeps it.
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.NEEDS_ON_SITE);
+        assertThat(alert.getAcknowledgedBy()).isEqualTo(200L);
+        assertThat(alert.getAcknowledgedAt()).isNotNull();
+        // Aging stamp untouched.
+        assertThat(alert.getResolvedType()).isEqualTo("OFFLINE_AGING");
+        assertThat(alert.getResolvedAt()).isEqualTo(AGING_AT);
+    }
+
+    @Test
+    void shouldRejectConfirmNeedsOnSiteOnActive() {
+        Alert alert = createActiveAlert();
+
+        assertThatThrownBy(() -> alert.confirmNeedsOnSite(200L))
+            .isInstanceOf(ApiException.class)
+            .hasMessageContaining("NEEDS_ON_SITE");
+        assertThat(alert.getAcknowledgedBy()).isNull();
+        assertThat(alert.getAcknowledgedAt()).isNull();
+    }
+
+    @Test
+    void shouldRejectConfirmNeedsOnSiteOnDismissed() {
+        Alert alert = createActiveAlert();
+        alert.dismiss(200L);
+
+        assertThatThrownBy(() -> alert.confirmNeedsOnSite(300L))
+            .isInstanceOf(ApiException.class)
+            .hasMessageContaining("NEEDS_ON_SITE");
+    }
+
+    // ── Direct-build factory for the offline escalation path ──
+
+    @Test
+    void shouldBuildNeedsOnSiteRowDirectlyWithoutActiveStop() {
+        Alert alert = Alert.needsOnSite(
+            1L, null, null, 20L,
+            AlertType.DEVICE_OFFLINE,
+            Severity.WARNING,
+            "Device offline beyond needs-attention threshold",
+            "OFFLINE_AGING", AGING_AT);
+
+        // Born NEEDS_ON_SITE — never passed through ACTIVE.
+        assertThat(alert.getStatus()).isEqualTo(AlertStatus.NEEDS_ON_SITE);
+        assertThat(alert.getFarmId()).isEqualTo(1L);
+        assertThat(alert.getDeviceId()).isEqualTo(20L);
+        assertThat(alert.getType()).isEqualTo(AlertType.DEVICE_OFFLINE);
+        assertThat(alert.getSeverity()).isEqualTo(Severity.WARNING);
+        assertThat(alert.getResolvedType()).isEqualTo("OFFLINE_AGING");
+        assertThat(alert.getResolvedAt()).isEqualTo(AGING_AT);
+        assertThat(alert.getAcknowledgedBy()).isNull();
+    }
 }

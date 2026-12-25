@@ -370,4 +370,30 @@ class AlertControllerTest {
         alert.setFarmId(farmId);
         return alert;
     }
+
+    // ── NEEDS_ON_SITE dismiss (alert-count-unification spec §2.2): the ──
+    // ── ranch-side confirm path must answer 200, not a 4xx skip.      ──
+
+    @Nested
+    class NeedsOnSiteDismiss {
+
+        @Test
+        void dismissEndpointAnswersOkForNeedsOnSiteRow() throws Exception {
+            loginAs();
+            givenAlert(ALERT_ID, FARM_ID);
+            Alert row = alertOf(ALERT_ID, FARM_ID);
+            row.setStatus(com.smartlivestock.ranch.domain.model.AlertStatus.NEEDS_ON_SITE);
+            row.setType(com.smartlivestock.ranch.domain.model.AlertType.DEVICE_OFFLINE);
+            row.setSeverity(com.smartlivestock.ranch.domain.model.Severity.WARNING);
+            when(alertApplicationService.dismiss(ALERT_ID, USER_ID))
+                    .thenReturn(com.smartlivestock.ranch.application.dto.AlertDto.from(row, "msg", null));
+
+            mvc.perform(post(BASE + "/" + ALERT_ID + "/dismiss"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("OK"))
+                    .andExpect(jsonPath("$.data.status").value("NEEDS_ON_SITE"));
+
+            verify(alertApplicationService).dismiss(ALERT_ID, USER_ID);
+        }
+    }
 }

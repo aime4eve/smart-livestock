@@ -52,6 +52,8 @@ class AlertSummaryTest {
     private RedisCacheService redisCacheService;
     @Mock
     private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
+    @Mock
+    private com.smartlivestock.ranch.application.service.AlertSuppressionService alertSuppressionService;
 
     private AlertApplicationService service;
 
@@ -60,7 +62,8 @@ class AlertSummaryTest {
         // Real ObjectMapper: the summary is serialized into the Redis cache
         service = new AlertApplicationService(
                 alertRepository, readStatusRepository, alertMessageLocalizer,
-                event -> { }, ioTQueryPort, redisCacheService, new ObjectMapper(), signalRevisionService);
+                event -> { }, ioTQueryPort, redisCacheService, new ObjectMapper(), signalRevisionService,
+                alertSuppressionService);
     }
 
     @Test
