@@ -22,6 +22,7 @@ import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.application.service.AlertSuppressionService;
+import com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.shared.common.ApiException;
@@ -39,6 +40,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Unified telemetry ingestion service (Phase 3 upgrade — 分流+透传 mode).
@@ -78,6 +80,24 @@ public class TelemetryIngestionService {
 
     /** Outcome of a dedup-gated ingest (NIX-370). */
     public enum DedupIngestOutcome { INGESTED, DUPLICATE }
+
+    // ── Task 4 (spec §2.3): recovery thresholds ──────────────────────────
+
+    /**
+     * Battery recovery threshold. Creation stays at &lt;20; the 20–25 band is
+     * deliberate hysteresis where nothing happens.
+     */
+    static final int BATTERY_RECOVERY_THRESHOLD = 25;
+
+    /** Consecutive clear (tamper) / normal (clock) frames that fire a recovery. */
+    static final int RECOVERY_FRAME_THRESHOLD = 3;
+
+    /**
+     * Task 4: per-device consecutive tamper-clear (0) frame counter, same
+     * in-memory approach as the clock defense counters — a restart merely
+     * re-counts, it can never falsely recover.
+     */
+    private final Map<Long, Integer> tamperClearStreaks = new ConcurrentHashMap<>();
 
     /**
      * Dedup-gated ingest for the THINGSBOARD REST channel (NIX-370, parking
@@ -173,6 +193,21 @@ public class TelemetryIngestionService {
             return;
         }
 
+        // Task 4 (spec §2.3): recovery inputs for the two live sources only.
+        // previousBattery is the device entity's PERSISTED battery — it must
+        // be read before updateDeviceRuntimeStatus overwrites it with this
+        // frame's value, so the "<25 → >=25" jump-frame check works with no
+        // extra query and still works after a service restart (the old value
+        // lives in the DB). The clock streak counts normal-stamped frames;
+        // recordRejection above already reset it for rejected frames.
+        Integer previousBattery = device.getBatteryLevel();
+        boolean liveSource = source == TelemetrySource.AGENTIC_PLATFORM
+                || source == TelemetrySource.THINGSBOARD;
+        int consecutiveNormalFrames = 0;
+        if (liveSource) {
+            consecutiveNormalFrames = deviceClockDefenseService.recordNormalFrame(deviceId);
+        }
+
         // 0. Data governance (NIX-220): flag invalid frames. Raw rows are still
         // persisted unchanged; geometric consumers must skip coord-flagged frames.
         gpsDataGovernanceService.evaluateAndFlag(
@@ -201,7 +236,12 @@ public class TelemetryIngestionService {
         enqueueGps(device, readings, effectiveRecordedAt, source);
 
         // 6. Keep device alerts aligned for the two live platform channels.
-        if (source == TelemetrySource.AGENTIC_PLATFORM || source == TelemetrySource.THINGSBOARD) {
+        if (liveSource) {
+            // Task 4: recovery auto-resolve runs before the creation checks —
+            // a recovering frame must clear suppressions before anything can
+            // consult them again (package-visible for the replay test).
+            evaluateDeviceAlertRecovery(device, farmId, previousBattery, readings,
+                    consecutiveNormalFrames);
             detectDeviceAlerts(device, farmId, readings);
             // F3 link quality tiering against the receiving gateway (NIX-219).
             Object gatewayId = readings.get("gatewayId");
@@ -509,6 +549,120 @@ public class TelemetryIngestionService {
                     "alert.device.lowBattery.v2",
                     List.of(device.getDeviceCode(), device.getBatteryLevel()));
         }
+    }
+
+    // ── Task 4 (spec §2.3): recovery auto-resolve for the three
+    //    telemetry-triggered device alerts ─────────────────────────────────
+
+    /**
+     * Package-visible so the replay test can feed the real 2026-12-16
+     * incident frames through the exact recovery logic ingest() runs — no
+     * reflection. Called from ingest() for the two live sources only.
+     * {@code previousBattery} is the device entity's persisted value read
+     * before this frame overwrote it; {@code consecutiveNormalFrames} is the
+     * clock defense streak (0 when the source is not live or the frame was
+     * rejected).
+     */
+    void evaluateDeviceAlertRecovery(Device device, Long farmId, Integer previousBattery,
+                                     Map<String, Object> readings, int consecutiveNormalFrames) {
+        evaluateBatteryRecovery(device, farmId, previousBattery,
+                getInteger(readings, "battery"));
+        evaluateTamperRecovery(device, farmId, getInteger(readings, "antiDisassemblyStatus"));
+        evaluateClockRecovery(device, farmId, consecutiveNormalFrames);
+    }
+
+    /**
+     * Battery recovery fires on the jump frame only — previous &lt;
+     * {@link #BATTERY_RECOVERY_THRESHOLD} AND now &ge; it. Reading the
+     * previous level off the device entity (before the frame overwrites it)
+     * means: no DB query on frames where the level stays &ge; 25 (the common
+     * case, a hard requirement on this high-frequency path), and the check
+     * still works after a restart because the old value persists in the DB.
+     * The 20–25 band does nothing; a missing level does nothing.
+     */
+    void evaluateBatteryRecovery(Device device, Long farmId,
+                                 Integer previousBattery, Integer currentBattery) {
+        if (farmId == null || previousBattery == null || currentBattery == null) {
+            return;
+        }
+        if (previousBattery >= BATTERY_RECOVERY_THRESHOLD
+                || currentBattery < BATTERY_RECOVERY_THRESHOLD) {
+            return;
+        }
+        resolveRecoveredAlerts(device.getId(), farmId, AlertType.DEVICE_LOW_BATTERY,
+                DeviceAlertLifecycleService.RESOLVED_BATTERY_RECOVERED,
+                AlertSuppressionService.REASON_BATTERY_RECOVERED);
+    }
+
+    /**
+     * Tamper recovery: {@link #RECOVERY_FRAME_THRESHOLD} consecutive frames
+     * reporting 0 (the re-assembled housing reports 0 — spec §9 assumption,
+     * firmware latch behaviour still to be confirmed). A non-zero reading
+     * restarts the streak; a missing field is "unknown" — it neither counts
+     * nor resets. The recovery write fires on exactly the frame where the
+     * streak reaches 3; after that the streak keeps counting without
+     * re-querying.
+     */
+    void evaluateTamperRecovery(Device device, Long farmId, Integer tamperReading) {
+        if (farmId == null) {
+            return;
+        }
+        if (tamperReading == null) {
+            return;
+        }
+        if (tamperReading != 0) {
+            tamperClearStreaks.put(device.getId(), 0);
+            return;
+        }
+        int streak = tamperClearStreaks.merge(device.getId(), 1, Integer::sum);
+        if (streak == RECOVERY_FRAME_THRESHOLD) {
+            resolveRecoveredAlerts(device.getId(), farmId, AlertType.DEVICE_TAMPER,
+                    DeviceAlertLifecycleService.RESOLVED_TAMPER_CLEARED,
+                    AlertSuppressionService.REASON_TAMPER_CLEARED);
+        }
+    }
+
+    /**
+     * Clock recovery: {@link #RECOVERY_FRAME_THRESHOLD} consecutive frames
+     * with a normal stamp. The streak lives in
+     * {@link DeviceClockDefenseService} (recordRejection resets it); this
+     * method fires on the frame where the caller's count equals the
+     * threshold exactly — later frames carry larger counts and do nothing.
+     */
+    void evaluateClockRecovery(Device device, Long farmId, int consecutiveNormalFrames) {
+        if (farmId == null || consecutiveNormalFrames != RECOVERY_FRAME_THRESHOLD) {
+            return;
+        }
+        resolveRecoveredAlerts(device.getId(), farmId, AlertType.DEVICE_CLOCK_ABNORMAL,
+                DeviceAlertLifecycleService.RESOLVED_CLOCK_SYNCED,
+                AlertSuppressionService.REASON_CLOCK_SYNCED);
+    }
+
+    /**
+     * Shared recovery write. Resolves the type's ACTIVE rows with the
+     * recovery reason, then clears the type's suppressions whenever rows
+     * were resolved OR an ACTIVE suppression exists — a dismissed alert has
+     * no ACTIVE row to resolve, so gating the clear on resolved rows alone
+     * would leave the next episode silenced forever (plan Task 4: clear must
+     * ride along with the resolve).
+     */
+    private void resolveRecoveredAlerts(Long deviceId, Long farmId, AlertType type,
+                                        String resolvedType, String clearReason) {
+        int resolvedCount = 0;
+        for (Alert alert : alertRepository.findByDeviceIdAndTypeAndStatus(
+                deviceId, type, AlertStatus.ACTIVE)) {
+            alert.autoResolve(resolvedType);
+            Alert saved = alertRepository.save(alert);
+            signalRevisionService.bumpStatus(
+                    saved.getFarmId(), SignalEventType.ALERT_CHANGED, "ALERT", saved.getId());
+            resolvedCount++;
+        }
+        if (resolvedCount > 0
+                || suppressionService.shouldSuppressDeviceAlert(farmId, deviceId, type)) {
+            suppressionService.clearDeviceScopes(deviceId, type, clearReason);
+        }
+        log.info("Device [{}] {}: recovered, resolved {} active row(s), suppressions cleared",
+                deviceId, type, resolvedCount);
     }
 
     private void createDeviceAlertIfNotExists(Device device, Long farmId,

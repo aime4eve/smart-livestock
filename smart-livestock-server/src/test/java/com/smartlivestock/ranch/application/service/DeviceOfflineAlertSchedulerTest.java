@@ -163,6 +163,41 @@ class DeviceOfflineAlertSchedulerTest {
         verify(alertRepository, never()).save(any());
     }
 
+    // ── recovery clears the silence (plan Task 4, spec §2.2) ─────────────
+
+    @Test
+    void recoveryClearsTheSuppressionEvenWhenNoRowIsOpen() {
+        // A dismissed episode leaves no open row to resolve; the device
+        // reporting again must still clear the suppression or the next
+        // outage would stay silenced forever.
+        DeviceSignalPort.DeviceSignal fresh = signal(Instant.now().minusSeconds(60));
+        when(deviceSignalPort.findInstalledDeviceSignals()).thenReturn(List.of(fresh));
+        stubOpenRows(); // no open row
+
+        schedulerAtSystemTime().reconcile();
+
+        verify(suppressionService).clearDeviceScopes(21L, AlertType.DEVICE_OFFLINE,
+                AlertSuppressionService.REASON_DEVICE_RECOVERED);
+        verify(alertRepository, never()).save(any());
+    }
+
+    @Test
+    void recoveryClearsTheSuppressionAlongsideTheOpenRows() {
+        DeviceSignalPort.DeviceSignal fresh = signal(Instant.now().minusSeconds(60));
+        when(deviceSignalPort.findInstalledDeviceSignals()).thenReturn(List.of(fresh));
+        Alert active = openRow(31L, AlertStatus.ACTIVE);
+        Alert todo = openRow(32L, AlertStatus.NEEDS_ON_SITE);
+        stubOpenRows(active, todo);
+        when(alertRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        schedulerAtSystemTime().reconcile();
+
+        assertThat(active.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(todo.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        verify(suppressionService).clearDeviceScopes(21L, AlertType.DEVICE_OFFLINE,
+                AlertSuppressionService.REASON_DEVICE_RECOVERED);
+    }
+
     // ── Issue #126 aging ──
 
     @Test

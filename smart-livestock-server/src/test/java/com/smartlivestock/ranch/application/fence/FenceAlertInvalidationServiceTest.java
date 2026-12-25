@@ -48,6 +48,8 @@ class FenceAlertInvalidationServiceTest {
     @Mock private AlertRepository alertRepository;
     @Mock private LivestockRepository livestockRepository;
     @Mock private FenceAlertLifecycleService lifecycleService;
+    @Mock private com.smartlivestock.ranch.application.service.AlertSuppressionService
+            suppressionService;
 
     private FenceAlertInvalidationService service;
     private Fence fence;
@@ -56,7 +58,7 @@ class FenceAlertInvalidationServiceTest {
     void setUp() {
         service = new FenceAlertInvalidationService(
                 alertRepository, livestockRepository, new SignedDistanceService(),
-                new FenceStateClassifier(), lifecycleService);
+                new FenceStateClassifier(), lifecycleService, suppressionService);
         fence = square(100L, 100);
         when(alertRepository.findByFenceIdAndStatus(100L, AlertStatus.ACTIVE))
                 .thenReturn(List.of());
@@ -125,6 +127,44 @@ class FenceAlertInvalidationServiceTest {
         int resolved = service.invalidateGeometry(fence);
 
         assertThat(resolved).isEqualTo(1);
+    }
+
+    // ── dismiss = silence clears (plan Task 4, spec §2.2) ────────────────
+
+    @Test
+    void geometryChangeClearsTheSuppressionsEvenWithNoActiveRows() {
+        // Every row of the fence was dismissed, so the resolve loop below is
+        // empty — the clear must still fire. This is exactly why the clear
+        // hangs at METHOD level instead of the per-row resolve.
+        givenAlerts(); // no ACTIVE rows at all
+
+        service.invalidateGeometry(fence);
+
+        verify(suppressionService).clearFenceScopes(100L,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_FENCE_CHANGED);
+    }
+
+    @Test
+    void resolveAllClearsTheSuppressionsToo() {
+        givenAlerts(); // nothing active — a dismissed fence must still clear
+
+        service.resolveAll(100L, "FENCE_DISABLED");
+
+        verify(suppressionService).clearFenceScopes(100L,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_FENCE_CHANGED);
+    }
+
+    @Test
+    void livestockSiteChangeClearsItsSuppressionsAcrossAllFences() {
+        when(alertRepository.findActiveFenceAlerts(10L)).thenReturn(List.of());
+
+        service.invalidateLivestockSiteChange(10L);
+
+        verify(suppressionService).clearLivestockFenceScopes(10L,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_LIVESTOCK_SITE_CHANGED);
     }
 
     private void givenAlerts(Alert... alerts) {

@@ -10,6 +10,7 @@ import com.smartlivestock.ranch.application.dto.FenceDeletionResult;
 import com.smartlivestock.ranch.application.dto.FenceDto;
 import com.smartlivestock.ranch.application.fence.FenceAlertInvalidationService;
 import com.smartlivestock.ranch.application.fence.FenceAssociationService;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.application.service.FenceValidationApplicationService;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
@@ -58,6 +59,8 @@ public class FenceApplicationService {
     private final FenceGeometryValidator fenceGeometryValidator;
     private final FenceAssociationService fenceAssociationService;
     private final FenceLivestockAssociationRepository fenceLivestockAssociationRepository;
+    /** Task 4: deleting a fence must not leave its suppressions behind. */
+    private final AlertSuppressionService suppressionService;
     private final com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository
             livestockLocationSnapshotRepository;
     private final com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
@@ -472,6 +475,12 @@ public class FenceApplicationService {
             }
             alertRepository.clearFenceReference(id);
         }
+        // Task 4: the fence is going away — its suppressions must not outlive
+        // it. Both branches clear here: the legacy-ranch path never reaches
+        // resolveAll, and the deleteAlerts branch removes rows outright (the
+        // suppressions would otherwise dangle with no alert to key off).
+        suppressionService.clearFenceScopes(id,
+                AlertSuppressionService.REASON_FENCE_CHANGED);
         fenceZoneRepository.deleteByFenceId(id);
         fenceLivestockAssociationRepository.deleteByFenceId(id);
         fenceRepository.deleteById(id);

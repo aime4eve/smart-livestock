@@ -1,5 +1,6 @@
 package com.smartlivestock.ranch.application.fence;
 
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.Fence;
@@ -35,10 +36,17 @@ public class FenceAlertInvalidationService {
     private final SignedDistanceService signedDistanceService;
     private final FenceStateClassifier classifier;
     private final FenceAlertLifecycleService lifecycleService;
+    /** Task 4: the fence/livestock change also releases its suppressions. */
+    private final AlertSuppressionService suppressionService;
 
     /** Resolves the ACTIVE rows of the fence that the new geometry invalidates. */
     @Transactional
     public int invalidateGeometry(Fence fence) {
+        // Cleared at METHOD level on purpose: this service iterates ACTIVE rows
+        // only, so a fully-dismissed fence would leave the loop empty and the
+        // suppressions would never clear if this hung off the per-row resolve.
+        suppressionService.clearFenceScopes(fence.getId(),
+                AlertSuppressionService.REASON_FENCE_CHANGED);
         int resolved = 0;
         for (Alert alert : alertRepository.findByFenceIdAndStatus(
                 fence.getId(), AlertStatus.ACTIVE)) {
@@ -57,6 +65,10 @@ public class FenceAlertInvalidationService {
     /** P4: home-site change resolves the animal's ACTIVE fence rows as SITE_CHANGED. */
     @Transactional
     public int invalidateLivestockSiteChange(Long livestockId) {
+        // Method-level clear (see invalidateGeometry): the row loop below may
+        // be empty when every row was dismissed, the suppressions must go.
+        suppressionService.clearLivestockFenceScopes(livestockId,
+                AlertSuppressionService.REASON_LIVESTOCK_SITE_CHANGED);
         int resolved = 0;
         for (Alert alert : alertRepository.findActiveFenceAlerts(livestockId)) {
             lifecycleService.resolveWithReason(alert, "SITE_CHANGED");
@@ -68,6 +80,8 @@ public class FenceAlertInvalidationService {
     /** Resolves every ACTIVE row of the fence with an explicit reason. */
     @Transactional
     public int resolveAll(Long fenceId, String resolvedType) {
+        suppressionService.clearFenceScopes(fenceId,
+                AlertSuppressionService.REASON_FENCE_CHANGED);
         int resolved = 0;
         for (Alert alert : alertRepository.findByFenceIdAndStatus(fenceId, AlertStatus.ACTIVE)) {
             lifecycleService.resolveWithReason(alert, resolvedType);

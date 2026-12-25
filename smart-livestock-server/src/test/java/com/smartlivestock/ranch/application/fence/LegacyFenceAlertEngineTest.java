@@ -34,7 +34,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -155,6 +157,20 @@ class LegacyFenceAlertEngineTest {
         assertThat(store).hasSize(1);
         assertThat(store.get(0).getType()).isEqualTo(AlertType.FENCE_BREACH);
         assertThat(store.get(0).getMessageKey()).isEqualTo("alert.fence.breach");
+    }
+
+    // ── back inside clears the silence (plan Task 4, spec §2.2) ──────────
+
+    @Test
+    void returningInsideTheFenceClearsTheLivestockSuppressionsAcrossAllFences() {
+        // autoResolveFenceAlerts releases the animal's rows across ALL fences
+        // when a fix lands back inside; the clear must match that scope —
+        // per-livestock, not per-fence. No ACTIVE row needed either: a fully
+        // dismissed episode must still clear (the fix landed inside).
+        engine.onFix(context(openGround(), inside()));
+
+        verify(suppressionRepository).clearByLivestock(
+                eq(LIVESTOCK_ID), eq(AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE), any());
     }
 
     // ── fixtures ─────────────────────────────────────────────────────────

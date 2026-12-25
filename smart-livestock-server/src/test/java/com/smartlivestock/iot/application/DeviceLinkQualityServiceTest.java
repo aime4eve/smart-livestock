@@ -94,6 +94,24 @@ class DeviceLinkQualityServiceTest {
         verify(alertRepository, never()).save(any());
     }
 
+    @Test
+    void stableRecoveryClearsTheSuppressionEvenWithoutAnActiveRow() {
+        // STABLE tier, no ACTIVE row (the ranch dismissed the episode):
+        // the suppression must clear or the next EDGE would stay silent.
+        when(deviceTelemetryLogRepository.recentLinkQuality(
+                eq(DEVICE_ID), eq(GATEWAY), any(Instant.class), anyInt()))
+                .thenReturn(Optional.of(new LinkQualityStats(-70.0, null, 30)));
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                DEVICE_ID, AlertType.LINK_QUALITY, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        service.evaluate(device(), FARM_ID, GATEWAY);
+
+        verify(suppressionService).clearDeviceScopes(DEVICE_ID, AlertType.LINK_QUALITY,
+                AlertSuppressionService.REASON_LINK_STABLE);
+        verify(alertRepository, never()).save(any());
+    }
+
     // ── fixtures ─────────────────────────────────────────────────────────
 
     private Device device() {

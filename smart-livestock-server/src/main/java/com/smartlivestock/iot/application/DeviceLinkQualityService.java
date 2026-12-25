@@ -115,6 +115,10 @@ public class DeviceLinkQualityService {
                             alert.getFarmId(), SignalEventType.ALERT_CHANGED,
                             "ALERT", alert.getId());
                 });
+        // Task 4: STABLE clears the suppression even when no active row
+        // existed (a dismissed episode must not silence the next one).
+        suppressionService.clearDeviceScopes(device.getId(), AlertType.LINK_QUALITY,
+                AlertSuppressionService.REASON_LINK_STABLE);
     }
 
     private String toJson(List<?> args) {

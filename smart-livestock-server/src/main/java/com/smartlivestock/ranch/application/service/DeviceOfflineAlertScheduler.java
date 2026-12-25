@@ -116,6 +116,14 @@ public class DeviceOfflineAlertScheduler {
                         ));
                         resolved++;
                     }
+                    // Task 4: recovery also clears the device's offline
+                    // suppressions regardless of open rows — a dismissed
+                    // episode leaves no open row to resolve, and without the
+                    // clear the next outage would stay silenced forever. One
+                    // type covers both scopes (active + needs-on-site).
+                    suppressionService.clearDeviceScopes(signal.deviceId(),
+                            AlertType.DEVICE_OFFLINE,
+                            AlertSuppressionService.REASON_DEVICE_RECOVERED);
                 }
             }
             if (opened > 0 || resolved > 0 || aged > 0 || escalated > 0) {

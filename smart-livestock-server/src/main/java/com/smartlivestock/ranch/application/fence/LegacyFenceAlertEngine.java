@@ -170,6 +170,13 @@ public class LegacyFenceAlertEngine implements FenceAlertEngine {
     }
 
     private void autoResolveFenceAlerts(Long livestockId, Long farmId) {
+        // Task 4 (spec §2.2): the clear scope must match the resolved rows —
+        // this method releases the livestock's rows across ALL fences, so it
+        // clears the livestock's suppressions across all fences too. Done
+        // unconditionally: a dismissed episode leaves no ACTIVE row here but
+        // its suppression must still clear once the animal is back inside.
+        suppressionService.clearLivestockFenceScopes(livestockId,
+                AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
         List<Alert> breachAlerts = alertRepository.findByLivestockIdAndTypeAndStatus(
                 livestockId, AlertType.FENCE_BREACH, AlertStatus.ACTIVE);
         List<Alert> approachAlerts = alertRepository.findByLivestockIdAndTypeAndStatus(

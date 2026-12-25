@@ -162,6 +162,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             lifecycleService.resolvePhases(
                     context.livestock().getId(), fence.getId(), decision.toResolve());
         }
+        if (to == FenceState.SAFE) {
+            // Task 4 (spec §2.2): only the return to SAFE clears the episode's
+            // suppressions, all scenes at once. Falling back to APPROACHING
+            // clears nothing and re-opens nothing (spec M2).
+            suppressionService.clearFenceScopes(context.livestock().getId(), fence.getId(),
+                    AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
+        }
         if (boundary && to != FenceState.APPROACHING
                 && !decision.toResolve().contains(FenceState.APPROACHING)) {
             // Issue #132: decide() only reports the from-phase, so a boundary
@@ -281,6 +288,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 if (to != FenceState.APPROACHING) {
                     lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
                             List.of(FenceState.APPROACHING));
+                    if (to == FenceState.SAFE) {
+                        // Task 4: rebaseline landing SAFE counts as back-to-safe;
+                        // suppressions (incl. the aggregate scenes that live on
+                        // the home boundary) clear with the resolved rows.
+                        suppressionService.clearFenceScopes(context.livestock().getId(), fence.getId(),
+                                AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
+                    }
                 }
                 continue;
             }
@@ -297,6 +311,12 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             } else {
                 lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
                         List.of(FenceState.JUST_LEFT, FenceState.FAR));
+                if (to == FenceState.SAFE) {
+                    // Zone rebaseline landing SAFE (the else branch also covers
+                    // APPROACHING — a fallback there must NOT clear, spec M2).
+                    suppressionService.clearFenceScopes(context.livestock().getId(), fence.getId(),
+                            AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
+                }
             }
         }
         applyAggregate(context, fences, rebased);
