@@ -8,6 +8,7 @@ import com.smartlivestock.ranch.application.dto.AlertSummaryDto.DeviceBreakdown;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.FenceBreakdown;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.HealthBreakdown;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.TypeGroupCounts;
+import com.smartlivestock.ranch.application.service.AlertFenceNameResolver;
 import com.smartlivestock.ranch.application.service.AlertMessageLocalizer;
 import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.domain.model.Alert;
@@ -66,6 +67,8 @@ public class AlertApplicationService {
     private final ObjectMapper objectMapper;
     private final SignalRevisionService signalRevisionService;
     private final AlertSuppressionService alertSuppressionService;
+    // #154: detail-only fence-name enrichment (single new dependency).
+    private final AlertFenceNameResolver fenceNameResolver;
 
     // ── Create ──
 
@@ -102,7 +105,10 @@ public class AlertApplicationService {
     public AlertDto getAlertWithReadStatus(Long id, Long userId) {
         Alert alert = getAlertDomain(id);
         boolean read = readStatusRepository.existsByAlertIdAndUserId(id, userId);
-        return fromLocalized(alert, deviceCodes(List.of(alert))).withRead(read);
+        // #154: enrich only the detail view — the list endpoints stay unchanged.
+        return fromLocalized(alert, deviceCodes(List.of(alert)))
+                .withFenceName(fenceNameResolver.resolve(alert))
+                .withRead(read);
     }
 
     @Transactional(readOnly = true)

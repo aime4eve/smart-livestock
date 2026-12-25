@@ -59,7 +59,8 @@ class AlertApplicationServiceListFilterTest {
     void setUp() {
         service = new AlertApplicationService(alertRepository, readStatusRepository,
                 alertMessageLocalizer, eventPublisher, ioTQueryPort, redisCacheService,
-                new ObjectMapper(), signalRevisionService, alertSuppressionService);
+                new ObjectMapper(), signalRevisionService, alertSuppressionService,
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.AlertFenceNameResolver.class));
     }
 
     @Test

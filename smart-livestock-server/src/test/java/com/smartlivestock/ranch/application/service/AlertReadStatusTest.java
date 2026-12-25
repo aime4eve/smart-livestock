@@ -60,6 +60,9 @@ class AlertReadStatusTest {
     @Mock
     private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
 
+    @Mock
+    private com.smartlivestock.ranch.application.service.AlertFenceNameResolver fenceNameResolver;
+
     @InjectMocks
     private AlertApplicationService service;
 

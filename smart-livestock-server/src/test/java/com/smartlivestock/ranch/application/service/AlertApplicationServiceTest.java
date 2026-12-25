@@ -52,6 +52,8 @@ class AlertApplicationServiceTest {
     private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
     @Mock
     private com.smartlivestock.ranch.application.service.AlertSuppressionService alertSuppressionService;
+    @Mock
+    private com.smartlivestock.ranch.application.service.AlertFenceNameResolver fenceNameResolver;
 
     @InjectMocks
     private AlertApplicationService service;
@@ -119,6 +121,32 @@ class AlertApplicationServiceTest {
 
         assertThat(result.read()).isTrue();
         verify(readStatusRepository).insertOnConflictDoNothing(1L, 200L);
+    }
+
+    @Test
+    @DisplayName("getAlertWithReadStatus — 详情返回解析出的围栏名称（#154）")
+    void shouldEnrichDetailWithFenceName() {
+        Alert alert = createActiveAlert();
+        when(alertRepository.findById(1L)).thenReturn(Optional.of(alert));
+        when(readStatusRepository.existsByAlertIdAndUserId(1L, 200L)).thenReturn(true);
+        when(fenceNameResolver.resolve(alert)).thenReturn("North Boundary");
+
+        AlertDto result = service.getAlertWithReadStatus(1L, 200L);
+
+        assertThat(result.fenceName()).isEqualTo("North Boundary");
+        assertThat(result.read()).isTrue();
+    }
+
+    @Test
+    @DisplayName("getAlertWithReadStatus — 围栏名解析不出时为 null")
+    void detailKeepsNullFenceNameWhenUnresolvable() {
+        Alert alert = createActiveAlert();
+        when(alertRepository.findById(1L)).thenReturn(Optional.of(alert));
+        when(readStatusRepository.existsByAlertIdAndUserId(1L, 200L)).thenReturn(false);
+
+        AlertDto result = service.getAlertWithReadStatus(1L, 200L);
+
+        assertThat(result.fenceName()).isNull();
     }
 
     @Test

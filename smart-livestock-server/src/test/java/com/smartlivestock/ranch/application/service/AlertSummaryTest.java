@@ -63,7 +63,8 @@ class AlertSummaryTest {
         service = new AlertApplicationService(
                 alertRepository, readStatusRepository, alertMessageLocalizer,
                 event -> { }, ioTQueryPort, redisCacheService, new ObjectMapper(), signalRevisionService,
-                alertSuppressionService);
+                alertSuppressionService,
+                org.mockito.Mockito.mock(com.smartlivestock.ranch.application.service.AlertFenceNameResolver.class));
     }
 
     @Test
