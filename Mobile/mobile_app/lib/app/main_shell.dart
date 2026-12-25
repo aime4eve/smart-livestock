@@ -116,8 +116,12 @@ class MainShell extends ConsumerWidget {
                   child: _NavButton(
                     item: navItems[i],
                     selected: selectedIndex == i,
-                    // NIX-246 F19：牧场按钮带未读红点（summary 同源）
-                    badge: navItems[i].route == AppRoute.ranch ? _ranchUnread(ref) : 0,
+                    // NIX-246 F19: ranch button carries a badge fed by the
+                    // alert summary — now the current-alert scope
+                    // (ACTIVE + NEEDS_ON_SITE), not the unread count.
+                    badge: navItems[i].route == AppRoute.ranch
+                        ? _ranchCurrentAlerts(ref)
+                        : 0,
                     onTap: () => context.go(navItems[i].route.path),
                   ),
                 ),
@@ -129,10 +133,12 @@ class MainShell extends ConsumerWidget {
   }
 
 
-  /// NIX-246 F19：牧场导航未读数（告警 summary 同源；加载失败不显示）。
-  int _ranchUnread(WidgetRef ref) {
+  /// NIX-246 F19 / alert-count unification: the ranch navigation badge
+  /// shows the current-alert total (ACTIVE + NEEDS_ON_SITE, same source as
+  /// the ranch-page alert tab); hidden while the summary is unavailable.
+  int _ranchCurrentAlerts(WidgetRef ref) {
     final v = ref.watch(alertSummaryControllerProvider).value;
-    return v?.unread ?? 0;
+    return v?.currentTotal ?? 0;
   }
 
   List<_NavItem> _buildBusinessNavItems(UserRole role, BuildContext context) {

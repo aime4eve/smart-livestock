@@ -34,7 +34,6 @@ class RanchFenceTab extends ConsumerStatefulWidget {
     required this.outsideFenceCount,
     required this.noPositionCodes,
     required this.totalLivestock,
-    required this.fenceUnread,
     required this.fenceStatusMap,
     required this.livestockMarkers,
     required this.selectedFenceId,
@@ -57,9 +56,6 @@ class RanchFenceTab extends ConsumerStatefulWidget {
 
   /// Total livestock on the farm (livestock summary tile).
   final int totalLivestock;
-
-  /// Unread fence alerts (summary tile badge).
-  final int fenceUnread;
 
   /// Per-livestock fence status (SAFE / APPROACH / BREACH), built by
   /// RanchPage and shared with the map markers.
@@ -202,7 +198,6 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
                     subColor: involvedFences > 0
                         ? AppColors.textSecondary
                         : AppColors.success,
-                    badge: widget.fenceUnread,
                   ),
                 ),
               ],

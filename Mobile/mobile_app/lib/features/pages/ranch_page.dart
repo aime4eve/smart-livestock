@@ -636,12 +636,11 @@ class _RanchPageState extends ConsumerState<RanchPage>
     required int signalLivestockTotal,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    // Badge = UNREAD active alerts (per-user), not the raw active total —
-    // it drops to zero once everything is handled and grows with new alerts.
-    // Use the server's unread total (same source as the bottom-nav badge);
-    // summing byGroupUnread misses types outside the four groups.
+    // Badge = current alerts (ACTIVE + NEEDS_ON_SITE, farm-visible scope),
+    // the same source as the bottom-nav badge. Marking everything read must
+    // not change it; only resolving/dismissing alerts does.
     final summary = ref.watch(alertSummaryControllerProvider).value;
-    final unreadAlerts = summary?.unread ?? 0;
+    final currentAlerts = summary?.currentTotal ?? 0;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 280),
@@ -727,7 +726,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
                 _SheetTab(
                   icon: Icons.notifications,
                   label: l10n.ranchTabAlerts,
-                  badge: unreadAlerts,
+                  badge: currentAlerts,
                   isActive: _sheetTab == 2,
                   onTap: () => setState(() => _sheetTab = 2),
                 ),
@@ -752,7 +751,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
                     outsideFenceCount: outsideFenceCount,
                     noPositionCodes: noPositionCodes,
                     totalLivestock: signalLivestockTotal,
-                    fenceUnread: summary?.byGroupUnread.fence ?? 0,
                     fenceStatusMap: fenceStatusMap,
                     livestockMarkers: overview.livestockMarkers,
                     selectedFenceId: _selectedFenceId,
@@ -820,7 +818,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
         summary?.byGroup.health ?? _clientGroupCount(overview, 'health');
     final deviceAlerts =
         summary?.byGroup.device ?? _clientGroupCount(overview, 'device');
-    final fenceUnread = summary?.byGroupUnread.fence ?? 0;
 
     final twinAsync = ref.watch(twinOverviewControllerProvider);
     final stats = twinAsync.value?.stats;
@@ -873,7 +870,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
           _buildNeedsAttentionSection(
             context,
             fenceTotal: fenceTotal,
-            fenceUnread: fenceUnread,
             healthTotal: healthTotal,
             deviceAlerts: deviceAlerts,
             breachedFences: breachedFences,
@@ -1741,7 +1737,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
   Widget _buildNeedsAttentionSection(
     BuildContext context, {
     required int fenceTotal,
-    required int fenceUnread,
     required int healthTotal,
     required int deviceAlerts,
     required int breachedFences,
@@ -1806,7 +1801,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
                       ? l10n.tileFenceSub(breachedFences)
                       : l10n.tileFenceSubClear,
                   subColor: AppColors.success,
-                  badge: fenceUnread,
                   onTap: () => context.push(
                     '${AppRoute.alerts.path}?asset=fence&source=overview',
                   ),
@@ -1994,10 +1988,18 @@ class _RanchPageState extends ConsumerState<RanchPage>
   }
 
   /// Fallback grouping of overview alerts while the summary endpoint loads.
-  /// The health set mirrors backend AlertApplicationService.GROUP_HEALTH.
+  /// The health set mirrors backend AlertApplicationService.GROUP_HEALTH;
+  /// the device set mirrors GROUP_DEVICE (5 types) so the fallback matches
+  /// the server summary, including LINK_QUALITY and DEVICE_CLOCK_ABNORMAL.
   int _clientGroupCount(RanchOverview overview, String group) {
     const fenceTypes = {'FENCE_BREACH', 'FENCE_APPROACH', 'ZONE_APPROACH'};
-    const deviceTypes = {'DEVICE_TAMPER', 'DEVICE_LOW_BATTERY'};
+    const deviceTypes = {
+      'DEVICE_TAMPER',
+      'DEVICE_LOW_BATTERY',
+      'DEVICE_OFFLINE',
+      'LINK_QUALITY',
+      'DEVICE_CLOCK_ABNORMAL',
+    };
     final groups = <String, Set<String>>{
       'fence': fenceTypes,
       'device': deviceTypes,
