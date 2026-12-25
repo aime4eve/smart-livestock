@@ -339,6 +339,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                    category: category,
                    fenceId: fenceId,
                    source: state.uri.queryParameters['source'],
+                   // Comma-separated alert type filter (plan T10, e.g. the
+                   // presence entry link ?types=RETURN_HOME,OUTLIER).
+                   types: state.uri.queryParameters['types'],
                  );
                 },
               ),

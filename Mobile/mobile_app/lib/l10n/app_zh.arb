@@ -9516,5 +9516,24 @@
   "tilePresenceSub": "离群 / 待归栏",
   "@tilePresenceSub": {},
   "workbenchNeedsOnSite": "待现场处理",
-  "@workbenchNeedsOnSite": {}
+  "@workbenchNeedsOnSite": {},
+  "workbenchCurrentUnread": "{current} 当前告警 · {unread} 未读",
+  "@workbenchCurrentUnread": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "unread": {
+        "type": "Object"
+      }
+    }
+  },
+  "alertTypeDeviceOffline": "设备离线",
+  "@alertTypeDeviceOffline": {},
+  "alertTypeLinkQuality": "链路质量",
+  "@alertTypeLinkQuality": {},
+  "alertTypeOutlier": "离群",
+  "@alertTypeOutlier": {},
+  "alertTypeReturnHome": "待归栏",
+  "@alertTypeReturnHome": {}
 }

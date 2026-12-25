@@ -119,6 +119,10 @@ class AlertsApiRepository implements AlertsRepository {
       'active' => AlertStage.active,
       'dismissed' => AlertStage.dismissed,
       'auto_resolved' => AlertStage.autoResolved,
+      // NEEDS_ON_SITE is a current-alert state (plan T10): the legacy
+      // list/detail UI has no dedicated stage, so it renders as active
+      // ("in handling") instead of falling into the default branch blind.
+      'needs_on_site' => AlertStage.active,
       // Legacy compatibility
       'pending' => AlertStage.active,
       'acknowledged' => AlertStage.active,

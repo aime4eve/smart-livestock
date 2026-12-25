@@ -29,6 +29,7 @@ import 'package:hkt_livestock_agentic/features/twin_overview/presentation/twin_o
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_controller.dart';
 import 'package:hkt_livestock_agentic/features/farm_switcher/farm_switcher_widget.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_summary.dart';
+import 'package:hkt_livestock_agentic/features/alerts/domain/alert_type_labels.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/alerts_controller.dart';
 import 'package:hkt_livestock_agentic/features/alerts/data/alerts_api_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
@@ -1650,9 +1651,11 @@ class _RanchPageState extends ConsumerState<RanchPage>
       alert: AlertItem(
         id: alert.id,
         title: alert.message,
+        // Health-specific short label first; codes it does not cover fall
+        // back to the single full-name mapping instead of the raw enum (#154).
         subtitle:
             _criticalAlertLabel(alert.type, AppLocalizations.of(context)!) ??
-            alert.type,
+            alertTypeLabel(AppLocalizations.of(context)!, alert.type),
         priority: alert.severity,
         type: alert.type,
         // The sheet expects the lowercase wire-format stage (same values the

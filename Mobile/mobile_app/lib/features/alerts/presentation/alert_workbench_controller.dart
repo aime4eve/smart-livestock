@@ -14,19 +14,27 @@ class AlertWorkbenchController
   String _bucket = 'all';
   Set<String> _asset = {'all'};
   String? _fenceId;
+  String? _types;
   int _page = 1;
   int _generation = 0;
 
   String get bucket => _bucket;
   Set<String> get asset => _asset;
   String? get fenceId => _fenceId;
+  String? get types => _types;
 
   bool get canLoadMore => state.value?.canLoadMore ?? false;
 
   Future<AlertWorkbenchData> _fetch(int page) {
     return ref
         .read(alertWorkbenchRepositoryProvider)
-        .load(bucket: _bucket, asset: _asset, fenceId: _fenceId, page: page);
+        .load(
+          bucket: _bucket,
+          asset: _asset,
+          fenceId: _fenceId,
+          types: _types,
+          page: page,
+        );
   }
 
   @override
@@ -85,10 +93,12 @@ class AlertWorkbenchController
     String? bucket,
     Set<String>? asset,
     String? fenceId,
+    String? types,
   }) async {
     _bucket = bucket ?? 'all';
     _asset = asset == null || asset.isEmpty ? {'all'} : asset;
     _fenceId = fenceId;
+    _types = (types == null || types.isEmpty) ? null : types;
     await refresh();
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/models/core_models.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/features/alerts/domain/alert_type_labels.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
@@ -410,21 +411,9 @@ class _TypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final label = switch (type) {
-      'FENCE_BREACH' => l10n.alertTypeFenceBreach,
-      'FENCE_APPROACH' => l10n.alertTypeFenceApproach,
-      'ZONE_APPROACH' => l10n.alertTypeZoneApproach,
-      'TEMPERATURE_ABNORMAL' => l10n.alertTypeTemperatureAbnormal,
-      'DIGESTIVE_ABNORMAL' => l10n.alertTypeDigestiveAbnormal,
-      'ESTRUS' => l10n.alertTypeEstrus,
-      'CALVING_WARNING' => l10n.alertTypeCalvingWarning,
-      'EPIDEMIC' => l10n.alertTypeEpidemic,
-      'AI_ANOMALY' => l10n.alertTypeAiAnomaly,
-      'DEVICE_TAMPER' => l10n.alertTypeDeviceTamper,
-      'DEVICE_CLOCK_ABNORMAL' => l10n.alertTypeDeviceClockAbnormal,
-      'DEVICE_LOW_BATTERY' => l10n.alertTypeDeviceLowBattery,
-      _ => type,
-    };
+    // Single type-name mapping (issue #154): every backend type gets a
+    // localized badge label instead of the raw enum code.
+    final label = alertTypeLabel(l10n, type);
     final (bg, fg) = isResolved
         ? (AppColors.success.withValues(alpha: 0.1), AppColors.success)
         : switch (type) {

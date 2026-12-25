@@ -20533,6 +20533,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'待现场处理'**
   String get workbenchNeedsOnSite;
+
+  /// No description provided for @workbenchCurrentUnread.
+  ///
+  /// In zh, this message translates to:
+  /// **'{current} 当前告警 · {unread} 未读'**
+  String workbenchCurrentUnread(Object current, Object unread);
+
+  /// No description provided for @alertTypeDeviceOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备离线'**
+  String get alertTypeDeviceOffline;
+
+  /// No description provided for @alertTypeLinkQuality.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路质量'**
+  String get alertTypeLinkQuality;
+
+  /// No description provided for @alertTypeOutlier.
+  ///
+  /// In zh, this message translates to:
+  /// **'离群'**
+  String get alertTypeOutlier;
+
+  /// No description provided for @alertTypeReturnHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'待归栏'**
+  String get alertTypeReturnHome;
 }
 
 class _AppLocalizationsDelegate

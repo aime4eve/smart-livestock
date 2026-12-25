@@ -11645,4 +11645,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workbenchNeedsOnSite => 'On-site';
+
+  @override
+  String workbenchCurrentUnread(Object current, Object unread) {
+    return '$current current alerts · $unread unread';
+  }
+
+  @override
+  String get alertTypeDeviceOffline => 'Device offline';
+
+  @override
+  String get alertTypeLinkQuality => 'Link quality';
+
+  @override
+  String get alertTypeOutlier => 'Outlier';
+
+  @override
+  String get alertTypeReturnHome => 'Return home';
 }

@@ -29,6 +29,7 @@ class AlertsPage extends ConsumerStatefulWidget {
     this.category,
     this.fenceId,
     this.source,
+    this.types,
   });
 
   final UserRole role;
@@ -37,6 +38,11 @@ class AlertsPage extends ConsumerStatefulWidget {
   final String? category;
   final String? fenceId;
   final String? source;
+
+  /// Comma-separated backend alert type filter (plan T10): deep links such
+  /// as the presence entry (`?source=presence&types=RETURN_HOME,OUTLIER`)
+  /// scope the workbench list to the given types. Null/empty = no filtering.
+  final String? types;
 
   @override
   ConsumerState<AlertsPage> createState() => _AlertsPageState();
@@ -75,6 +81,7 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
             bucket: widget.bucket ?? 'all',
             asset: _initialAsset,
             fenceId: widget.fenceId,
+            types: widget.types,
           );
       // #77: opening the alert center forces a silent refresh of the
       // /alerts/summary badge counters, so the ranch badges realign with the
@@ -93,7 +100,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     if (oldWidget.bucket != widget.bucket ||
         oldWidget.asset != widget.asset ||
         oldWidget.category != widget.category ||
-        oldWidget.fenceId != widget.fenceId) {
+        oldWidget.fenceId != widget.fenceId ||
+        oldWidget.types != widget.types) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         ref
@@ -102,6 +110,7 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
               bucket: widget.bucket ?? 'all',
               asset: _initialAsset,
               fenceId: widget.fenceId,
+              types: widget.types,
             );
       });
     }
@@ -112,6 +121,9 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     final l10n = AppLocalizations.of(context)!;
     final asyncData = ref.watch(alertWorkbenchControllerProvider);
     final controller = ref.read(alertWorkbenchControllerProvider.notifier);
+    // Summary row source (plan T10): the /alerts/summary current-alert and
+    // unread counters, NOT the aggregated workbench bucket rows.
+    final summary = ref.watch(alertSummaryControllerProvider).value;
     // Mark-as-source is a manager action (spec §5.4): non-manager roles get
     // no trigger at all.
     final markSourceHandler = isEpidemicManagerRole(widget.role)
@@ -133,17 +145,20 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
             onRefresh: controller.refresh,
             child: AlertWorkbenchView(
               data: data,
+              summary: summary,
               selectedBucket: controller.bucket,
               selectedAsset: controller.asset,
               onBucket: (bucket) => controller.setFilters(
                 bucket: bucket,
                 asset: controller.asset,
                 fenceId: controller.fenceId,
+                types: controller.types,
               ),
               onAsset: (asset) => controller.setFilters(
                 bucket: controller.bucket,
                 asset: asset,
                 fenceId: controller.fenceId,
+                types: controller.types,
               ),
               onItem: (item) => _openDetail(context, item),
               onLoadMore: _loadMore,
@@ -329,6 +344,10 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
       }
     }
     await ref.read(alertWorkbenchControllerProvider.notifier).refresh();
+    // Plan T10 refresh linkage: dismissals move alerts out of the current
+    // scope, so the /alerts/summary counters (ranch badges) must re-fetch
+    // immediately instead of waiting for the next poll.
+    await ref.read(alertSummaryControllerProvider.notifier).silentRefresh();
   }
 
   /// Mark-as-source handler for EPIDEMIC alert entries (spec §5.2 ③): the
@@ -367,8 +386,16 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
         onMarkRead: (detail) => ref
             .read(alertWorkbenchControllerProvider.notifier)
             .markRead(detail),
-        onDismiss: (detail) =>
-            ref.read(alertWorkbenchControllerProvider.notifier).dismiss(detail),
+        onDismiss: (detail) async {
+          await ref
+              .read(alertWorkbenchControllerProvider.notifier)
+              .dismiss(detail);
+          // Plan T10 refresh linkage: realign the summary counters (ranch
+          // badges) right after the sheet's dismiss, same as batch dismiss.
+          await ref
+              .read(alertSummaryControllerProvider.notifier)
+              .silentRefresh();
+        },
         onNavigate: (route) => context.push(route),
         onTrajectory: (detail) => showTrajectorySheet(
           context,

@@ -9387,5 +9387,24 @@
   "tilePresenceSub": "Outliers / return pending",
   "@tilePresenceSub": {},
   "workbenchNeedsOnSite": "On-site",
-  "@workbenchNeedsOnSite": {}
+  "@workbenchNeedsOnSite": {},
+  "workbenchCurrentUnread": "{current} current alerts · {unread} unread",
+  "@workbenchCurrentUnread": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "unread": {
+        "type": "Object"
+      }
+    }
+  },
+  "alertTypeDeviceOffline": "Device offline",
+  "@alertTypeDeviceOffline": {},
+  "alertTypeLinkQuality": "Link quality",
+  "@alertTypeLinkQuality": {},
+  "alertTypeOutlier": "Outlier",
+  "@alertTypeOutlier": {},
+  "alertTypeReturnHome": "Return home",
+  "@alertTypeReturnHome": {}
 }

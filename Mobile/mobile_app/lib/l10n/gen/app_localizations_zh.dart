@@ -11283,4 +11283,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workbenchNeedsOnSite => '待现场处理';
+
+  @override
+  String workbenchCurrentUnread(Object current, Object unread) {
+    return '$current 当前告警 · $unread 未读';
+  }
+
+  @override
+  String get alertTypeDeviceOffline => '设备离线';
+
+  @override
+  String get alertTypeLinkQuality => '链路质量';
+
+  @override
+  String get alertTypeOutlier => '离群';
+
+  @override
+  String get alertTypeReturnHome => '待归栏';
 }

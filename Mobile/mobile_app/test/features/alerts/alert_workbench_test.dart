@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
+import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/features/alerts/domain/alert_summary.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/alert_workbench_detail_sheet.dart';
@@ -14,6 +16,7 @@ WorkbenchItem _item({
   bool unread = true,
   String reasonType = 'FENCE_BREACH',
   String reasonAlertId = '101',
+  String? status,
 }) {
   return WorkbenchItem(
     id: id,
@@ -31,6 +34,7 @@ WorkbenchItem _item({
     occurredAt: DateTime.parse('2026-09-25T01:00:00Z'),
     resolvedAt: null,
     resolvedType: null,
+    status: status,
     reasons: [
       WorkbenchReason(
         alertId: reasonAlertId,
@@ -47,7 +51,7 @@ WorkbenchItem _item({
   );
 }
 
-AlertWorkbenchData _data() {
+AlertWorkbenchData _data([List<WorkbenchItem>? items]) {
   return AlertWorkbenchData(
     summary: const WorkbenchSummary(
       buckets: [
@@ -63,7 +67,7 @@ AlertWorkbenchData _data() {
         WorkbenchAssetCount(key: 'device', total: 1, unread: 0),
       ],
     ),
-    items: [_item()],
+    items: items ?? [_item()],
     page: 1,
     pageSize: 50,
     total: 1,
@@ -127,6 +131,7 @@ void main() {
           'title': '3 breached',
           'severity': 'CRITICAL',
           'unread': true,
+          'status': 'NEEDS_ON_SITE',
           'reasons': [
             {
               'alertId': 101,
@@ -154,6 +159,8 @@ void main() {
     expect(data.summary.immediate, 5);
     expect(data.summary.unreadTotal, 5);
     expect(data.items.single.reasons.single.alertId, '101');
+    // Plan T10: the item-level lifecycle status is parsed off the entry.
+    expect(data.items.single.status, 'NEEDS_ON_SITE');
     expect(data.items.single.phase, 'FAR');
     expect(data.items.single.phaseConfidence, 'LOW');
     // Fence items group several animals, so no single distance is shown.
@@ -415,5 +422,150 @@ void main() {
     await pumpDetailSheet(tester, _item());
     expect(find.text('确认发情'), findsNothing);
     expect(find.text('不是发情'), findsNothing);
+  });
+
+  // ── Plan T10: NEEDS_ON_SITE tag, summary row, status parsing ──
+
+  RanchAlertSummary summary({int unread = 3, int needsOnSite = 0}) =>
+      RanchAlertSummary(
+        activeTotal: 14,
+        unread: unread,
+        critical: 0,
+        warning: 0,
+        info: 0,
+        byGroup: const GroupCounts(),
+        byGroupUnread: const GroupCounts(),
+        resolved: 0,
+        needsOnSite: needsOnSite,
+      );
+
+  Future<void> pumpView(
+    WidgetTester tester, {
+    Locale locale = const Locale('zh'),
+    RanchAlertSummary? summary,
+    bool compact = false,
+    List<WorkbenchItem>? items,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: AlertWorkbenchView(
+            data: _data(items),
+            summary: summary,
+            compact: compact,
+            selectedBucket: 'all',
+            selectedAsset: const {'all'},
+            onBucket: (_) {},
+            onAsset: (_) {},
+            onItem: (_) {},
+            onLoadMore: () {},
+            onRanking: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Text summaryText(WidgetTester tester) => tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('alert-workbench-summary')),
+          matching: find.byType(Text),
+        ).first,
+      );
+
+  testWidgets('NEEDS_ON_SITE item shows the on-site tag', (tester) async {
+    await pumpView(tester, items: [_item(status: 'NEEDS_ON_SITE')]);
+    expect(find.text('待现场处理'), findsOneWidget);
+  });
+
+  testWidgets('items without NEEDS_ON_SITE status show no on-site tag',
+      (tester) async {
+    // AI observation row: no status at all.
+    await pumpView(tester, items: [_item()]);
+    expect(find.text('待现场处理'), findsNothing);
+    // Plain ACTIVE row.
+    await pumpView(tester, items: [_item(status: 'ACTIVE')]);
+    expect(find.text('待现场处理'), findsNothing);
+  });
+
+  testWidgets('summary row renders current/unread counters (zh)', (
+    tester,
+  ) async {
+    // currentTotal = 14 active + 1 needsOnSite = 15.
+    await pumpView(tester, summary: summary(unread: 3, needsOnSite: 1));
+    expect(find.byKey(const Key('alert-workbench-summary')), findsOneWidget);
+    expect(summaryText(tester).textSpan!.toPlainText(), '15 当前告警 · 3 未读');
+  });
+
+  testWidgets('summary row renders current/unread counters (en)', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      locale: const Locale('en'),
+      summary: summary(unread: 3, needsOnSite: 1),
+    );
+    expect(
+      summaryText(tester).textSpan!.toPlainText(),
+      '15 current alerts · 3 unread',
+    );
+  });
+
+  testWidgets('unread counter dims to 55% opacity when zero', (
+    tester,
+  ) async {
+    await pumpView(tester, summary: summary(unread: 0));
+    final spans = (summaryText(tester).textSpan! as TextSpan)
+        .children!
+        .whereType<TextSpan>()
+        .toList();
+    final unreadSpan = spans.firstWhere((span) => span.text == '0');
+    expect(unreadSpan.style!.color, AppColors.danger.withValues(alpha: 0.55));
+    // The current counter keeps the full primary color.
+    final currentSpan = spans.firstWhere((span) => span.text == '14');
+    expect(currentSpan.style!.color, AppColors.primary);
+  });
+
+  testWidgets('unread counter uses full danger color when nonzero', (
+    tester,
+  ) async {
+    await pumpView(tester, summary: summary(unread: 3));
+    final spans = (summaryText(tester).textSpan! as TextSpan)
+        .children!
+        .whereType<TextSpan>()
+        .toList();
+    final unreadSpan = spans.firstWhere((span) => span.text == '3');
+    expect(unreadSpan.style!.color, AppColors.danger);
+  });
+
+  testWidgets('compact mode never renders the summary row', (tester) async {
+    await pumpView(
+      tester,
+      compact: true,
+      summary: summary(unread: 3),
+      items: [_item(status: 'NEEDS_ON_SITE')],
+    );
+    expect(find.byKey(const Key('alert-workbench-summary')), findsNothing);
+    // The on-site tag itself renders in compact mode too.
+    expect(find.text('待现场处理'), findsOneWidget);
+  });
+
+  test('AI observation rows without a status parse with null status', () {
+    final data = AlertWorkbenchJson.fromMap(const {
+      'items': [
+        {
+          'id': 'obs-1',
+          'bucket': 'observe',
+          'title': 'AI observation',
+          'asset': {'kind': 'livestock', 'id': '7', 'name': 'SL-9'},
+          'reasons': <Map<String, dynamic>>[],
+        },
+      ],
+    });
+    expect(data.items.single.status, isNull);
   });
 }

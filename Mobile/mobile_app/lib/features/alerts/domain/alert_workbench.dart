@@ -139,6 +139,7 @@ class WorkbenchItem {
     required this.ai,
     required this.actions,
     required this.targetRoute,
+    this.status,
   });
 
   final String id;
@@ -151,6 +152,11 @@ class WorkbenchItem {
   final DateTime? occurredAt;
   final DateTime? resolvedAt;
   final String? resolvedType;
+
+  /// Backend lifecycle status of the underlying alert row (ACTIVE /
+  /// NEEDS_ON_SITE / DISMISSED / AUTO_RESOLVED / ARCHIVED). AI observation
+  /// rows have no status (null) — plan T10 / spec §3.2.
+  final String? status;
   final List<WorkbenchReason> reasons;
   final WorkbenchAi? ai;
   final List<String> actions;
@@ -318,6 +324,7 @@ extension AlertWorkbenchJson on AlertWorkbenchData {
       occurredAt: _date(map['occurredAt']),
       resolvedAt: _date(map['resolvedAt']),
       resolvedType: map['resolvedType'] as String?,
+      status: map['status'] as String?,
       reasons: (map['reasons'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
           .map((reason) => WorkbenchReason(

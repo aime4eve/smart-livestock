@@ -9,6 +9,7 @@ import 'package:hkt_livestock_agentic/core/permissions/role_permission.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/alerts/domain/alert_type_labels.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alerts_repository.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/alerts_controller.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/estrus_feedback_actions.dart';
@@ -781,23 +782,9 @@ class _AlertDetailSheetState extends ConsumerState<AlertDetailSheet> {
     };
   }
 
-  String _typeLabel(AppLocalizations l10n) {
-    return switch (_alert.type) {
-      'FENCE_BREACH' => l10n.alertTypeFenceBreach,
-      'FENCE_APPROACH' => l10n.alertTypeFenceApproach,
-      'ZONE_APPROACH' => l10n.alertTypeZoneApproach,
-      'TEMPERATURE_ABNORMAL' => l10n.alertTypeTemperatureAbnormal,
-      'DIGESTIVE_ABNORMAL' => l10n.alertTypeDigestiveAbnormal,
-      'ESTRUS' => l10n.alertTypeEstrus,
-      'CALVING_WARNING' => l10n.alertTypeCalvingWarning,
-      'EPIDEMIC' => l10n.alertTypeEpidemic,
-      'AI_ANOMALY' => l10n.alertTypeAiAnomaly,
-      'DEVICE_TAMPER' => l10n.alertTypeDeviceTamper,
-      'DEVICE_CLOCK_ABNORMAL' => l10n.alertTypeDeviceClockAbnormal,
-      'DEVICE_LOW_BATTERY' => l10n.alertTypeDeviceLowBattery,
-      _ => _alert.type,
-    };
-  }
+  // Single type-name mapping (issue #154): all backend types resolve to a
+  // localized label, never the raw enum code.
+  String _typeLabel(AppLocalizations l10n) => alertTypeLabel(l10n, _alert.type);
 
   String _severityLabel(AppLocalizations l10n) {
     return switch (_alert.severity) {

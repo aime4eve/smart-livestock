@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/app/app_route.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/alerts/domain/alert_summary.dart';
 import 'package:hkt_livestock_agentic/features/alerts/domain/alert_workbench.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
@@ -17,6 +18,7 @@ class AlertWorkbenchView extends StatelessWidget {
     required this.onItem,
     required this.onLoadMore,
     required this.onRanking,
+    this.summary,
     this.compact = false,
     this.loadingMore = false,
     this.batchMode = false,
@@ -27,6 +29,12 @@ class AlertWorkbenchView extends StatelessWidget {
   });
 
   final AlertWorkbenchData data;
+
+  /// Farm summary counters for the header line above the bucket tiles
+  /// (plan T10). The full alert center passes the /alerts/summary value;
+  /// the compact ranch tab passes null (no summary row). Null hides the
+  /// row instead of showing zeros — bucket rows ≠ alert counts.
+  final RanchAlertSummary? summary;
   final String selectedBucket;
   final Set<String> selectedAsset;
   final ValueChanged<String> onBucket;
@@ -52,6 +60,8 @@ class AlertWorkbenchView extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: _buildContext(l10n)),
+        if (!compact && summary != null)
+          SliverToBoxAdapter(child: _buildSummaryRow(l10n)),
         SliverToBoxAdapter(child: _buildTiles(l10n)),
         SliverToBoxAdapter(child: _buildAssetChips(l10n)),
         if (compact) ..._compactLists(l10n) else ..._fullList(l10n),
@@ -129,6 +139,72 @@ class AlertWorkbenchView extends StatelessWidget {
       ),
     ),
   );
+
+  /// Compact summary line above the bucket tiles (plan T10, token doc
+  /// §1.3 C): white card, 1px border, radius 12, padding 8×12, bottom gap 9.
+  /// Text reads "{current} current alerts · {unread} unread" from the
+  /// summary endpoint — NOT the aggregated workbench bucket rows. The two
+  /// counters render 15/w800 (current = primary; unread = danger, dimmed to
+  /// 55% opacity when zero).
+  Widget _buildSummaryRow(AppLocalizations l10n) {
+    final current = summary!.currentTotal;
+    final unread = summary!.currentUnread;
+    // Render the localized template with sentinel tokens, then split it so
+    // each counter carries its own style without hardcoding per-locale
+    // word order.
+    const currentToken = '{current}';
+    const unreadToken = '{unread}';
+    final template = l10n.workbenchCurrentUnread(currentToken, unreadToken);
+    const plain = TextStyle(fontSize: 11, color: AppColors.textSecondary);
+    TextStyle counterStyle(bool isCurrent) => TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          color: isCurrent
+              ? AppColors.primary
+              : AppColors.danger
+                  .withValues(alpha: unread == 0 ? 0.55 : 1),
+        );
+    final spans = <InlineSpan>[];
+    var rest = template;
+    while (rest.isNotEmpty) {
+      final idxCurrent = rest.indexOf(currentToken);
+      final idxUnread = rest.indexOf(unreadToken);
+      if (idxCurrent == -1 && idxUnread == -1) {
+        spans.add(TextSpan(text: rest, style: plain));
+        break;
+      }
+      final takeCurrent = idxUnread == -1 ||
+          (idxCurrent != -1 && idxCurrent < idxUnread);
+      final token = takeCurrent ? currentToken : unreadToken;
+      final idx = rest.indexOf(token);
+      if (idx > 0) {
+        spans.add(TextSpan(text: rest.substring(0, idx), style: plain));
+      }
+      spans.add(TextSpan(
+        text: takeCurrent ? '$current' : '$unread',
+        style: counterStyle(takeCurrent),
+      ));
+      rest = rest.substring(idx + token.length);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Container(
+        key: const Key('alert-workbench-summary'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text.rich(
+          TextSpan(children: spans),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
 
   Widget _buildTiles(AppLocalizations l10n) {
     final definitions = [
@@ -515,6 +591,12 @@ class AlertWorkbenchView extends StatelessWidget {
                               _bucketLabel(l10n, item.bucket),
                               _bucketColor(item.bucket),
                             ),
+                            // NEEDS_ON_SITE rows render alongside the other
+                            // tags (plan T10 / spec §3.2); AI observation
+                            // rows have no status and show nothing.
+                            if (item.status == 'NEEDS_ON_SITE')
+                              _tag(l10n.workbenchNeedsOnSite,
+                                  AppColors.warningStrong),
                             if (phase != null)
                               _tag(
                                 FencePhaseStyle.label(l10n, phase),

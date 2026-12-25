@@ -124,6 +124,15 @@ void main() {
       expect(a.stage, 'auto_resolved');
     });
 
+    test('status NEEDS_ON_SITE maps to active (in-handling, plan T10)', () {
+      final a = AlertsApiRepository.alertItemFromMapForTest({
+        'id': '1',
+        'severity': 'WARNING',
+        'status': 'NEEDS_ON_SITE',
+      });
+      expect(a.stage, 'active');
+    });
+
     test('unknown status defaults to active', () {
       final a = AlertsApiRepository.alertItemFromMapForTest({
         'id': '1',
