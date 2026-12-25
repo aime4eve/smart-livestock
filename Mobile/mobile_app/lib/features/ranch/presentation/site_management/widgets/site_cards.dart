@@ -481,9 +481,16 @@ class SiteSummaryCard extends StatelessWidget {
                       label: l10n.fenceSitePillLivestock('${summary.livestockCount}'),
                     ),
                     if (summary.activeAlertCount > 0)
+                      // GitLab #34: the alerts pill is tappable (site
+                      // management page is owner/B2B-only) and opens the
+                      // alert center filtered by fence assets.
                       _MetaPill(
                         label: l10n.fenceSitePillAlerts('${summary.activeAlertCount}'),
                         warning: true,
+                        trailingChevron: true,
+                        onTap: () => context.push(
+                          '${AppRoute.alerts.path}?asset=fence&source=fence',
+                        ),
                       ),
                     _MetaPill(
                       label: area == null
@@ -508,25 +515,61 @@ class SiteSummaryCard extends StatelessWidget {
 }
 
 class _MetaPill extends StatelessWidget {
-  const _MetaPill({required this.label, this.warning = false});
+  const _MetaPill({
+    required this.label,
+    this.warning = false,
+    this.onTap,
+    this.trailingChevron = false,
+  });
 
   final String label;
   final bool warning;
 
+  /// Optional tap (GitLab #34): only the alerts pill is tappable today.
+  final VoidCallback? onTap;
+
+  /// Trailing "›" chevron (12sp, same colour as the pill text, 1px left
+  /// gap) marking the pill as tappable.
+  final bool trailingChevron;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: warning ? AppColors.warningSoft : AppColors.surfaceMuted,
         borderRadius: AppRadius.pillAll,
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: warning ? AppColors.warningStrong : AppColors.textSecondary,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color:
+                      warning ? AppColors.warningStrong : AppColors.textSecondary,
+                ),
+          ),
+          if (trailingChevron) ...[
+            const SizedBox(width: 1),
+            Text(
+              '›',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 12,
+                    color: warning
+                        ? AppColors.warningStrong
+                        : AppColors.textSecondary,
+                  ),
             ),
+          ],
+        ],
       ),
+    );
+    if (onTap == null) return pill;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: pill,
     );
   }
 }

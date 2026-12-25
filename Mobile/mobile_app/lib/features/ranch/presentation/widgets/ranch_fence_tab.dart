@@ -38,11 +38,24 @@ class RanchFenceTab extends ConsumerStatefulWidget {
     required this.livestockMarkers,
     required this.selectedFenceId,
     required this.onFenceSelected,
+    required this.fenceAlertCount,
+    required this.fenceAlertRows,
     this.canManage = false,
   });
 
   final List<RanchFenceData> fences;
   final List<RanchAlertData> alerts;
+
+  /// Current fence-group alert count (plan T9 / #34): same source as the
+  /// overview fence tile — the summary endpoint's fence group, with a
+  /// client-side fallback that counts all fence-type alerts (not just rows
+  /// carrying a fence id). Drives the alert tile number.
+  final int fenceAlertCount;
+
+  /// Breakdown mini rows for the alert tile subtitle (stage composition,
+  /// same rows as the overview fence tile; a single "no breaches" row at
+  /// zero).
+  final List<RanchTileMiniRow> fenceAlertRows;
 
   /// Livestock without a GPS fix — counted in no fence. Together with
   /// [outsideFenceCount] this reconciles the per-fence counts with the
@@ -72,31 +85,15 @@ class RanchFenceTab extends ConsumerStatefulWidget {
   ConsumerState<RanchFenceTab> createState() => _RanchFenceTabState();
 }
 
-class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
-    with SingleTickerProviderStateMixin {
-  /// Shared 22.8s master loop (Spec §3.2/§6): scan 6 cycles, watch 12,
-  /// alert 19 — integer phases so nothing jumps at the wrap.
-  late final AnimationController _sandboxClock = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 22800),
-  )..repeat();
-
+class _RanchFenceTabState extends ConsumerState<RanchFenceTab> {
   static const Color _tileGreen1 = Color(0xFF2F6B3B);
   static const Color _tileGreen2 = Color(0xFF3E7F4C);
-  static const Color _tileRed1 = Color(0xFFB3453B);
-  static const Color _tileRed2 = Color(0xFFC9664F);
 
   static const Set<String> _fenceAlertTypes = {
     'FENCE_BREACH',
     'FENCE_APPROACH',
     'ZONE_APPROACH',
   };
-
-  @override
-  void dispose() {
-    _sandboxClock.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +103,10 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
         ? null
         : widget.fences.where((f) => f.id == selectedId).firstOrNull;
 
-    // Per-fence active fence alert counts drive the alert tile and chips.
+    // Per-fence active fence alert counts feed the zone-row badges
+    // (SiteMonitorList). The alert tile number itself now comes from
+    // [widget.fenceAlertCount] — the farm-level fence-group current count,
+    // which includes rows without a fence id.
     final activeByFence = <String, int>{};
     for (final alert in widget.alerts) {
       if (alert.status != 'ACTIVE' ||
@@ -116,8 +116,6 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
       }
       activeByFence[alert.fenceId!] = (activeByFence[alert.fenceId!] ?? 0) + 1;
     }
-    final fenceAlertTotal = activeByFence.values.fold(0, (a, b) => a + b);
-    final involvedFences = activeByFence.length;
     final siteData = ref.watch(siteManagementControllerProvider).value;
     final siteCount = siteData?.sites.length ?? 0;
     final activeFenceCount = widget.fences.where((f) => f.active).length;
@@ -185,19 +183,20 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab>
                   ),
                 ),
                 const SizedBox(width: 7),
+                // GitLab #34: the alert tile is tappable for every role and
+                // opens the alert center filtered by fence assets — same
+                // route shape as the overview fence tile.
                 Expanded(
                   child: RanchSummaryTile(
-                    colored: fenceAlertTotal > 0,
-                    c1: _tileRed1,
-                    c2: _tileRed2,
+                    colored: widget.fenceAlertCount > 0,
+                    c1: AppColors.tileRed1,
+                    c2: AppColors.tileRed2,
                     label: l10n.ranchTabAlerts,
-                    big: '$fenceAlertTotal',
-                    sub: involvedFences > 0
-                        ? l10n.fenceTileAlertSub(involvedFences)
-                        : l10n.fenceTileAlertClear,
-                    subColor: involvedFences > 0
-                        ? AppColors.textSecondary
-                        : AppColors.success,
+                    big: '${widget.fenceAlertCount}',
+                    miniRows: widget.fenceAlertRows,
+                    onTap: () => context.push(
+                      '${AppRoute.alerts.path}?asset=fence&source=fence',
+                    ),
                   ),
                 ),
               ],

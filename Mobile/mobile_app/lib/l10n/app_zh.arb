@@ -5480,7 +5480,7 @@
   "heroRingLabel": "健康率",
   "heroChipHead": "头在养",
   "heroChipDevice": "设备在线",
-  "secNeedsAttention": "需要处理",
+  "secNeedsAttention": "当前告警",
   "secNeedsAttentionTotal": "共 {n} 起 · 点击进入",
   "@secNeedsAttentionTotal": {
     "placeholders": {
@@ -9470,5 +9470,51 @@
     }
   },
   "calibrationExpiredHint": "标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。",
-  "@calibrationExpiredHint": {}
+  "@calibrationExpiredHint": {},
+  "tileDeviceSubView": "查看告警",
+  "@tileDeviceSubView": {},
+  "tileFencePhaseApproach": "接近",
+  "@tileFencePhaseApproach": {},
+  "tileFencePhaseJustLeft": "刚离开",
+  "@tileFencePhaseJustLeft": {},
+  "tileFencePhaseFar": "远离",
+  "@tileFencePhaseFar": {},
+  "tileHealthTypeFever": "发热",
+  "@tileHealthTypeFever": {},
+  "tileHealthTypeDigestive": "消化",
+  "@tileHealthTypeDigestive": {},
+  "tileHealthTypeEstrus": "发情",
+  "@tileHealthTypeEstrus": {},
+  "tileHealthTypeEpidemic": "疫病",
+  "@tileHealthTypeEpidemic": {},
+  "tileHealthTypeAi": "AI",
+  "@tileHealthTypeAi": {},
+  "tileHealthTypeCalving": "分娩",
+  "@tileHealthTypeCalving": {},
+  "tileDeviceTypeOffline": "离线",
+  "@tileDeviceTypeOffline": {},
+  "tileDeviceTypeLowBattery": "低电",
+  "@tileDeviceTypeLowBattery": {},
+  "tileDeviceTypeTamper": "防拆",
+  "@tileDeviceTypeTamper": {},
+  "tileDeviceTypeClock": "时钟",
+  "@tileDeviceTypeClock": {},
+  "tileDeviceTypeLink": "链路",
+  "@tileDeviceTypeLink": {},
+  "tileBreakdownMore": "+{n} 类",
+  "@tileBreakdownMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tileBreakdownLegend": "副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离）· 健康、设备按类型",
+  "@tileBreakdownLegend": {},
+  "tilePresenceLabel": "出场",
+  "@tilePresenceLabel": {},
+  "tilePresenceSub": "离群 / 待归栏",
+  "@tilePresenceSub": {},
+  "workbenchNeedsOnSite": "待现场处理",
+  "@workbenchNeedsOnSite": {}
 }

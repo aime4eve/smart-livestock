@@ -747,6 +747,17 @@ class _RanchPageState extends ConsumerState<RanchPage>
                   child: RanchFenceTab(
                     fences: fences,
                     alerts: overview.alerts,
+                    // Fence-group current count + stage rows (plan T9):
+                    // same source as the overview fence tile.
+                    fenceAlertCount: summary?.currentByGroup.fence ??
+                        _clientGroupCount(overview, 'fence'),
+                    fenceAlertRows: _fenceBreakdownRows(
+                      l10n,
+                      summary?.currentByGroup.fence ??
+                          _clientGroupCount(overview, 'fence'),
+                      summary,
+                      overview,
+                    ),
                     noGpsCount: noPositionCodes.length,
                     outsideFenceCount: outsideFenceCount,
                     noPositionCodes: noPositionCodes,
@@ -799,10 +810,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
   static const Color _heroGrad2 = Color(0xFF2F6B3B);
   static const Color _heroGrad3 = Color(0xFF3E7F4C);
   static const Color _heroRing = Color(0xFF8FD694);
-  static const Color _tileRed1 = Color(0xFFB3453B);
-  static const Color _tileRed2 = Color(0xFFC9664F);
-  static const Color _tileOrange1 = Color(0xFFC07A22);
-  static const Color _tileOrange2 = Color(0xFFDB9C40);
 
   Widget _buildOverviewTab(
     BuildContext context,
@@ -810,43 +817,51 @@ class _RanchPageState extends ConsumerState<RanchPage>
     RanchAlertSummary? summary, {
     required int outsideFenceCount,
   }) {
+    final l10n = AppLocalizations.of(context)!;
     // Card numbers come from the shared summary endpoint (same source as the
     // alert center); client-side grouping is only the fallback until it loads.
+    // Current-alert scope (ACTIVE + NEEDS_ON_SITE, farm-visible): the
+    // presence group feeds the conditional entry row below the tiles.
+    final byGroup = summary?.currentByGroup;
     final fenceTotal =
-        summary?.byGroup.fence ?? _clientGroupCount(overview, 'fence');
+        byGroup?.fence ?? _clientGroupCount(overview, 'fence');
     final healthTotal =
-        summary?.byGroup.health ?? _clientGroupCount(overview, 'health');
+        byGroup?.health ?? _clientGroupCount(overview, 'health');
     final deviceAlerts =
-        summary?.byGroup.device ?? _clientGroupCount(overview, 'device');
+        byGroup?.device ?? _clientGroupCount(overview, 'device');
+    final presenceAlerts =
+        byGroup?.presence ?? _clientPresenceCount(overview);
+    final currentAlertsTotal = summary?.currentTotal ??
+        fenceTotal + healthTotal + deviceAlerts + presenceAlerts;
 
     final twinAsync = ref.watch(twinOverviewControllerProvider);
     final stats = twinAsync.value?.stats;
     final scene = twinAsync.value?.sceneSummary;
     final farmName = ref.watch(farmSwitcherControllerProvider).activeFarmName;
 
-    // 围栏去重数与"持续超 6 小时"发热单：同一份活跃告警列表派生（不加查询）
+    // Hero severe-alert count and the "fever over 6 hours" singles derive
+    // from the same active alert list (no extra query).
     final now = DateTime.now();
     final activeAlerts = overview.alerts
         .where((a) => a.status == 'ACTIVE')
         .toList();
-    final breachedFences = activeAlerts
-        .where(
-          (a) =>
-              (a.fenceId ?? '').isNotEmpty &&
-              const {
-                'FENCE_BREACH',
-                'FENCE_APPROACH',
-                'ZONE_APPROACH',
-              }.contains(a.type),
-        )
-        .map((a) => a.fenceId)
-        .toSet()
-        .length;
-    final feverOver6h = activeAlerts.where((a) {
-      if (a.type != 'TEMPERATURE_ABNORMAL') return false;
+    final feverOver6h = overview.alerts.where((a) {
+      if (a.status != 'ACTIVE' || a.type != 'TEMPERATURE_ABNORMAL') {
+        return false;
+      }
       final t = DateTime.tryParse(a.occurredAt ?? '');
       return t != null && now.difference(t).inHours >= 6;
     }).length;
+
+    // Breakdown mini rows inside the three tiles (plan T9): server summary
+    // breakdown when loaded, client-side fallback from the alert list
+    // otherwise.
+    final fenceRows = _fenceBreakdownRows(l10n, fenceTotal, summary, overview);
+    final healthRows =
+        _healthBreakdownRows(l10n, healthTotal, summary, overview);
+    final deviceRows =
+        _deviceBreakdownRows(l10n, deviceAlerts, summary, overview);
+    final deviceNeedsOnSite = summary?.deviceBreakdown.needsOnSite ?? 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
@@ -872,8 +887,12 @@ class _RanchPageState extends ConsumerState<RanchPage>
             fenceTotal: fenceTotal,
             healthTotal: healthTotal,
             deviceAlerts: deviceAlerts,
-            breachedFences: breachedFences,
-            scene: scene,
+            presenceAlerts: presenceAlerts,
+            currentTotal: currentAlertsTotal,
+            fenceRows: fenceRows,
+            healthRows: healthRows,
+            deviceRows: deviceRows,
+            deviceNeedsOnSite: deviceNeedsOnSite,
           ),
           if (scene != null) ...[
             _buildSceneSection(
@@ -1739,22 +1758,14 @@ class _RanchPageState extends ConsumerState<RanchPage>
     required int fenceTotal,
     required int healthTotal,
     required int deviceAlerts,
-    required int breachedFences,
-    required dynamic scene,
+    required int presenceAlerts,
+    required int currentTotal,
+    required List<RanchTileMiniRow> fenceRows,
+    required List<RanchTileMiniRow> healthRows,
+    required List<RanchTileMiniRow> deviceRows,
+    required int deviceNeedsOnSite,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    final total = fenceTotal + healthTotal + deviceAlerts;
-
-    String healthSub = l10n.tileHealthSubNone;
-    if (scene != null) {
-      if (scene.fever.abnormalCount > 0) {
-        healthSub = l10n.tileHealthSubFever;
-      } else if (scene.digestive.abnormalCount > 0) {
-        healthSub = l10n.tileHealthSubDigestive;
-      } else if (scene.estrus.highScoreCount > 0) {
-        healthSub = l10n.tileHealthSubEstrus;
-      }
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1777,7 +1788,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
             ),
             const Spacer(),
             Text(
-              l10n.secNeedsAttentionTotal(total),
+              l10n.secNeedsAttentionTotal(currentTotal),
               style: const TextStyle(
                 fontSize: 9,
                 color: AppColors.textSecondary,
@@ -1793,14 +1804,11 @@ class _RanchPageState extends ConsumerState<RanchPage>
               Expanded(
                 child: RanchSummaryTile(
                   colored: fenceTotal > 0,
-                  c1: _tileRed1,
-                  c2: _tileRed2,
+                  c1: AppColors.tileRed1,
+                  c2: AppColors.tileRed2,
                   label: l10n.tileFence,
                   big: '$fenceTotal',
-                  sub: fenceTotal > 0
-                      ? l10n.tileFenceSub(breachedFences)
-                      : l10n.tileFenceSubClear,
-                  subColor: AppColors.success,
+                  miniRows: fenceRows,
                   onTap: () => context.push(
                     '${AppRoute.alerts.path}?asset=fence&source=overview',
                   ),
@@ -1810,12 +1818,11 @@ class _RanchPageState extends ConsumerState<RanchPage>
               Expanded(
                 child: RanchSummaryTile(
                   colored: healthTotal > 0,
-                  c1: _tileOrange1,
-                  c2: _tileOrange2,
+                  c1: AppColors.tileOrange1,
+                  c2: AppColors.tileOrange2,
                   label: l10n.tileHealth,
                   big: '$healthTotal',
-                  sub: healthSub,
-                  subColor: AppColors.textSecondary,
+                  miniRows: healthRows,
                   onTap: () => context.push(
                     '${AppRoute.alerts.path}?asset=health&source=overview',
                   ),
@@ -1825,16 +1832,15 @@ class _RanchPageState extends ConsumerState<RanchPage>
               Expanded(
                 child: RanchSummaryTile(
                   colored: deviceAlerts > 0,
-                  c1: _tileOrange1,
-                  c2: _tileOrange2,
+                  c1: AppColors.tileOrange1,
+                  c2: AppColors.tileOrange2,
                   label: l10n.tileDevice,
                   big: '$deviceAlerts',
-                  sub: deviceAlerts > 0
-                      ? l10n.tileDeviceAbnormal
-                      : l10n.tileDeviceNormal,
-                  subColor: deviceAlerts > 0
-                      ? AppColors.textSecondary
-                      : AppColors.success,
+                  miniRows: deviceRows,
+                  amberRow: deviceNeedsOnSite > 0
+                      ? RanchTileMiniRow(
+                          l10n.workbenchNeedsOnSite, '$deviceNeedsOnSite')
+                      : null,
                   onTap: () => context.push(
                     '${AppRoute.alerts.path}?asset=device&source=overview',
                   ),
@@ -1843,7 +1849,116 @@ class _RanchPageState extends ConsumerState<RanchPage>
             ],
           ),
         ),
+        // Presence entry row (M3): only when the presence group has current
+        // alerts; zero takes no space. Taps into the alert center filtered
+        // by the two presence types.
+        if (presenceAlerts > 0) ...[
+          const SizedBox(height: 7),
+          _buildPresenceEntryRow(context, presenceAlerts),
+        ],
+        // Legend under the tiles (prototype `.tile-note`).
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: AppColors.danger,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                l10n.tileBreakdownLegend,
+                style: const TextStyle(
+                  fontSize: 9,
+                  height: 1.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  /// Presence entry row ("presence {n} ›", prototype `.presence-row`):
+  /// white surface, 1px border, radius 10, shadow 0/1/3 rgba(38,49,38,.05).
+  Widget _buildPresenceEntryRow(BuildContext context, int presenceAlerts) {
+    final l10n = AppLocalizations.of(context)!;
+    return InkWell(
+      onTap: () => context.push(
+        '${AppRoute.alerts.path}?source=presence&types=RETURN_HOME,OUTLIER',
+      ),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [
+            BoxShadow(
+              offset: Offset(0, 1),
+              blurRadius: 3,
+              color: Color.fromRGBO(38, 49, 38, 0.05),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: AppColors.warningStrong,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              l10n.tilePresenceLabel,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$presenceAlerts',
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1,
+                fontWeight: FontWeight.w800,
+                color: AppColors.warningStrong,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.tilePresenceSub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 9,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            const Text(
+              '›',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -2011,11 +2126,264 @@ class _RanchPageState extends ConsumerState<RanchPage>
         'AI_ANOMALY',
         'CALVING_WARNING',
       },
+      'presence': const {'RETURN_HOME', 'OUTLIER'},
     };
     final types = groups[group]!;
     return overview.alerts
         .where((a) => a.status == 'ACTIVE' && types.contains(a.type))
         .length;
+  }
+
+  int _clientPresenceCount(RanchOverview overview) =>
+      _clientGroupCount(overview, 'presence');
+
+  /// Picks the source of a tile's breakdown segments: the server segments
+  /// only when their sum equals the tile's group total (the server-side
+  /// invariant, spec §3.1 "各行之和 = 大数字"); otherwise the whole set falls
+  /// back to the client-side segments. A server (or a cached response) that
+  /// reports group counts without — or with all-zero — breakdown fields must
+  /// not render a big number over rows summing to zero.
+  List<int> _pickBreakdownSegments({
+    required int total,
+    required List<int> server,
+    required List<int> fallback,
+  }) {
+    final sum = server.fold(0, (a, b) => a + b);
+    return sum == total ? server : fallback;
+  }
+
+  /// Client-side fence phase breakdown while the summary loads (same row
+  /// shape as the server `fenceBreakdown`): rows with a phase go into that
+  /// stage; legacy rows without one fall back by type — FENCE_BREACH → far,
+  /// the other fence types → approaching (plan §0.2 / spec §3.1).
+  (int, int, int) _clientFenceBreakdown(RanchOverview overview) {
+    const fenceTypes = {'FENCE_BREACH', 'FENCE_APPROACH', 'ZONE_APPROACH'};
+    var approaching = 0;
+    var justLeft = 0;
+    var far = 0;
+    for (final a in overview.alerts) {
+      if (a.status != 'ACTIVE' || !fenceTypes.contains(a.type)) continue;
+      switch (a.phase) {
+        case 'APPROACHING':
+          approaching++;
+        case 'JUST_LEFT':
+          justLeft++;
+        case 'FAR':
+          far++;
+        default:
+          a.type == 'FENCE_BREACH' ? far++ : approaching++;
+      }
+    }
+    return (approaching, justLeft, far);
+  }
+
+  /// Fence tile rows: three fixed stage rows (including zeros, sum == big
+  /// number); a single numberless "no breaches" row at zero.
+  List<RanchTileMiniRow> _fenceBreakdownRows(
+    AppLocalizations l10n,
+    int fenceTotal,
+    RanchAlertSummary? summary,
+    RanchOverview overview,
+  ) {
+    if (fenceTotal <= 0) {
+      return [RanchTileMiniRow(l10n.tileFenceSubClear, '')];
+    }
+    final sb = summary?.fenceBreakdown;
+    final fb = _clientFenceBreakdown(overview);
+    final segments = _pickBreakdownSegments(
+      total: fenceTotal,
+      server: sb == null
+          ? const []
+          : [sb.approaching, sb.justLeft, sb.far],
+      fallback: [fb.$1, fb.$2, fb.$3],
+    );
+    return [
+      RanchTileMiniRow(l10n.tileFencePhaseApproach, '${segments[0]}'),
+      RanchTileMiniRow(l10n.tileFencePhaseJustLeft, '${segments[1]}'),
+      RanchTileMiniRow(l10n.tileFencePhaseFar, '${segments[2]}'),
+    ];
+  }
+
+  /// Top-three breakdown rows by type: non-zero types sorted by count desc,
+  /// ties in the fixed order of [counts]; more than three types appends a
+  /// numberless "+N more" row; a single numberless [emptyLabel] row at zero.
+  List<RanchTileMiniRow> _typeBreakdownRows(
+    AppLocalizations l10n, {
+    required int total,
+    required List<(String label, int count)> counts,
+    required String emptyLabel,
+  }) {
+    if (total <= 0) return [RanchTileMiniRow(emptyLabel, '')];
+    final nonZero = counts.indexed.where((e) => e.$2.$2 > 0).toList()
+      ..sort((a, b) {
+        final byCount = b.$2.$2.compareTo(a.$2.$2);
+        return byCount != 0 ? byCount : a.$1.compareTo(b.$1);
+      });
+    final rows = nonZero
+        .take(3)
+        .map((e) => RanchTileMiniRow(e.$2.$1, '${e.$2.$2}'))
+        .toList();
+    if (nonZero.length > 3) {
+      rows.add(RanchTileMiniRow(l10n.tileBreakdownMore(nonZero.length - 3), ''));
+    }
+    return rows;
+  }
+
+  /// Health tile rows from the server breakdown, or the client fallback.
+  List<RanchTileMiniRow> _healthBreakdownRows(
+    AppLocalizations l10n,
+    int healthTotal,
+    RanchAlertSummary? summary,
+    RanchOverview overview,
+  ) {
+    if (healthTotal <= 0) {
+      return [RanchTileMiniRow(l10n.tileHealthSubNone, '')];
+    }
+    final hb = summary?.healthBreakdown;
+    final fb = _clientHealthBreakdown(overview);
+    final segments = _pickBreakdownSegments(
+      total: healthTotal,
+      server: hb == null
+          ? const []
+          : [hb.fever, hb.digestive, hb.estrus, hb.epidemic, hb.ai, hb.calving],
+      fallback: [
+        fb.fever,
+        fb.digestive,
+        fb.estrus,
+        fb.epidemic,
+        fb.ai,
+        fb.calving,
+      ],
+    );
+    return _typeBreakdownRows(
+      l10n,
+      total: healthTotal,
+      // Fixed tie-break order: fever, digestive, estrus, epidemic, AI,
+      // calving (plan T9).
+      counts: [
+        (l10n.tileHealthTypeFever, segments[0]),
+        (l10n.tileHealthTypeDigestive, segments[1]),
+        (l10n.tileHealthTypeEstrus, segments[2]),
+        (l10n.tileHealthTypeEpidemic, segments[3]),
+        (l10n.tileHealthTypeAi, segments[4]),
+        (l10n.tileHealthTypeCalving, segments[5]),
+      ],
+      emptyLabel: l10n.tileHealthSubNone,
+    );
+  }
+
+  /// Device tile rows from the server breakdown, or the client fallback.
+  /// The amber "needs on-site" row is appended by the section, not here.
+  List<RanchTileMiniRow> _deviceBreakdownRows(
+    AppLocalizations l10n,
+    int deviceTotal,
+    RanchAlertSummary? summary,
+    RanchOverview overview,
+  ) {
+    if (deviceTotal <= 0) {
+      return [RanchTileMiniRow(l10n.tileDeviceSubView, '')];
+    }
+    final db = summary?.deviceBreakdown;
+    final fb = _clientDeviceBreakdown(overview);
+    final segments = _pickBreakdownSegments(
+      total: deviceTotal,
+      server: db == null
+          ? const []
+          : [db.offline, db.lowBattery, db.tamper, db.clockAbnormal,
+              db.linkQuality],
+      fallback: [
+        fb.offline,
+        fb.lowBattery,
+        fb.tamper,
+        fb.clockAbnormal,
+        fb.linkQuality,
+      ],
+    );
+    return _typeBreakdownRows(
+      l10n,
+      total: deviceTotal,
+      // Fixed tie-break order: offline, low battery, tamper, clock, link
+      // (plan T9). needsOnSite is not part of the per-type sum.
+      counts: [
+        (l10n.tileDeviceTypeOffline, segments[0]),
+        (l10n.tileDeviceTypeLowBattery, segments[1]),
+        (l10n.tileDeviceTypeTamper, segments[2]),
+        (l10n.tileDeviceTypeClock, segments[3]),
+        (l10n.tileDeviceTypeLink, segments[4]),
+      ],
+      emptyLabel: l10n.tileDeviceSubView,
+    );
+  }
+
+  /// Client-side health breakdown while the summary loads (same six types
+  /// as the server healthBreakdown).
+  ({int fever, int digestive, int estrus, int epidemic, int ai, int calving})
+      _clientHealthBreakdown(
+    RanchOverview overview,
+  ) {
+    var fever = 0, digestive = 0, estrus = 0, epidemic = 0, ai = 0, calving = 0;
+    for (final a in overview.alerts) {
+      if (a.status != 'ACTIVE') continue;
+      switch (a.type) {
+        case 'TEMPERATURE_ABNORMAL':
+          fever++;
+        case 'DIGESTIVE_ABNORMAL':
+          digestive++;
+        case 'ESTRUS':
+          estrus++;
+        case 'EPIDEMIC':
+          epidemic++;
+        case 'AI_ANOMALY':
+          ai++;
+        case 'CALVING_WARNING':
+          calving++;
+      }
+    }
+    return (
+      fever: fever,
+      digestive: digestive,
+      estrus: estrus,
+      epidemic: epidemic,
+      ai: ai,
+      calving: calving,
+    );
+  }
+
+  /// Client-side device breakdown while the summary loads (same five types
+  /// as the server deviceBreakdown; needsOnSite stays 0 — aged rows are not
+  /// in the overview alert list).
+  ({
+    int offline,
+    int lowBattery,
+    int tamper,
+    int clockAbnormal,
+    int linkQuality,
+  }) _clientDeviceBreakdown(
+    RanchOverview overview,
+  ) {
+    var offline = 0, lowBattery = 0, tamper = 0, clock = 0, link = 0;
+    for (final a in overview.alerts) {
+      if (a.status != 'ACTIVE') continue;
+      switch (a.type) {
+        case 'DEVICE_OFFLINE':
+          offline++;
+        case 'DEVICE_LOW_BATTERY':
+          lowBattery++;
+        case 'DEVICE_TAMPER':
+          tamper++;
+        case 'DEVICE_CLOCK_ABNORMAL':
+          clock++;
+        case 'LINK_QUALITY':
+          link++;
+      }
+    }
+    return (
+      offline: offline,
+      lowBattery: lowBattery,
+      tamper: tamper,
+      clockAbnormal: clock,
+      linkQuality: link,
+    );
   }
 
   Widget _buildAlertsTab(

@@ -139,7 +139,7 @@ class AlertWorkbenchView extends StatelessWidget {
         count: data.summary.immediate,
         unread: data.summary.unreadFor('immediate'),
         background: const LinearGradient(
-          colors: [Color(0xFFB3453B), Color(0xFFC9664F)],
+          colors: [AppColors.tileRed1, AppColors.tileRed2],
         ),
         foreground: Colors.white,
       ),
@@ -150,7 +150,7 @@ class AlertWorkbenchView extends StatelessWidget {
         count: data.summary.field,
         unread: data.summary.unreadFor('field'),
         background: const LinearGradient(
-          colors: [Color(0xFFC07A22), Color(0xFFDB9C40)],
+          colors: [AppColors.tileOrange1, AppColors.tileOrange2],
         ),
         foreground: Colors.white,
       ),

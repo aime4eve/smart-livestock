@@ -12368,7 +12368,7 @@ abstract class AppLocalizations {
   /// No description provided for @secNeedsAttention.
   ///
   /// In zh, this message translates to:
-  /// **'需要处理'**
+  /// **'当前告警'**
   String get secNeedsAttention;
 
   /// No description provided for @secNeedsAttentionTotal.
@@ -20413,6 +20413,126 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。'**
   String get calibrationExpiredHint;
+
+  /// No description provided for @tileDeviceSubView.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看告警'**
+  String get tileDeviceSubView;
+
+  /// No description provided for @tileFencePhaseApproach.
+  ///
+  /// In zh, this message translates to:
+  /// **'接近'**
+  String get tileFencePhaseApproach;
+
+  /// No description provided for @tileFencePhaseJustLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚离开'**
+  String get tileFencePhaseJustLeft;
+
+  /// No description provided for @tileFencePhaseFar.
+  ///
+  /// In zh, this message translates to:
+  /// **'远离'**
+  String get tileFencePhaseFar;
+
+  /// No description provided for @tileHealthTypeFever.
+  ///
+  /// In zh, this message translates to:
+  /// **'发热'**
+  String get tileHealthTypeFever;
+
+  /// No description provided for @tileHealthTypeDigestive.
+  ///
+  /// In zh, this message translates to:
+  /// **'消化'**
+  String get tileHealthTypeDigestive;
+
+  /// No description provided for @tileHealthTypeEstrus.
+  ///
+  /// In zh, this message translates to:
+  /// **'发情'**
+  String get tileHealthTypeEstrus;
+
+  /// No description provided for @tileHealthTypeEpidemic.
+  ///
+  /// In zh, this message translates to:
+  /// **'疫病'**
+  String get tileHealthTypeEpidemic;
+
+  /// No description provided for @tileHealthTypeAi.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI'**
+  String get tileHealthTypeAi;
+
+  /// No description provided for @tileHealthTypeCalving.
+  ///
+  /// In zh, this message translates to:
+  /// **'分娩'**
+  String get tileHealthTypeCalving;
+
+  /// No description provided for @tileDeviceTypeOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get tileDeviceTypeOffline;
+
+  /// No description provided for @tileDeviceTypeLowBattery.
+  ///
+  /// In zh, this message translates to:
+  /// **'低电'**
+  String get tileDeviceTypeLowBattery;
+
+  /// No description provided for @tileDeviceTypeTamper.
+  ///
+  /// In zh, this message translates to:
+  /// **'防拆'**
+  String get tileDeviceTypeTamper;
+
+  /// No description provided for @tileDeviceTypeClock.
+  ///
+  /// In zh, this message translates to:
+  /// **'时钟'**
+  String get tileDeviceTypeClock;
+
+  /// No description provided for @tileDeviceTypeLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路'**
+  String get tileDeviceTypeLink;
+
+  /// No description provided for @tileBreakdownMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'+{n} 类'**
+  String tileBreakdownMore(int n);
+
+  /// No description provided for @tileBreakdownLegend.
+  ///
+  /// In zh, this message translates to:
+  /// **'副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离）· 健康、设备按类型'**
+  String get tileBreakdownLegend;
+
+  /// No description provided for @tilePresenceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'出场'**
+  String get tilePresenceLabel;
+
+  /// No description provided for @tilePresenceSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'离群 / 待归栏'**
+  String get tilePresenceSub;
+
+  /// No description provided for @workbenchNeedsOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'待现场处理'**
+  String get workbenchNeedsOnSite;
 }
 
 class _AppLocalizationsDelegate

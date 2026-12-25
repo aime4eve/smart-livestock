@@ -5483,7 +5483,7 @@
   "heroRingLabel": "healthy",
   "heroChipHead": "head",
   "heroChipDevice": "devices online",
-  "secNeedsAttention": "Needs attention",
+  "secNeedsAttention": "Current Alerts",
   "secNeedsAttentionTotal": "{n} in total · tap to view",
   "@secNeedsAttentionTotal": {
     "placeholders": {
@@ -5503,11 +5503,11 @@
       }
     }
   },
-  "tileFenceSubClear": "no breach",
+  "tileFenceSubClear": "No breaches",
   "tileHealthSubFever": "fever mainly",
   "tileHealthSubDigestive": "digestive mainly",
   "tileHealthSubEstrus": "estrus",
-  "tileHealthSubNone": "nothing pending",
+  "tileHealthSubNone": "No anomalies",
   "tileDeviceNormal": "normal",
   "tileDeviceAbnormal": "pending",
   "secHealthMgmt": "Health Management",
@@ -9341,5 +9341,51 @@
     }
   },
   "calibrationExpiredHint": "The calibration has expired — the error value now comes from automatic estimation and may be less accurate than a calibrated value. Recalibrate to restore accuracy.",
-  "@calibrationExpiredHint": {}
+  "@calibrationExpiredHint": {},
+  "tileDeviceSubView": "View alerts",
+  "@tileDeviceSubView": {},
+  "tileFencePhaseApproach": "Near",
+  "@tileFencePhaseApproach": {},
+  "tileFencePhaseJustLeft": "Just left",
+  "@tileFencePhaseJustLeft": {},
+  "tileFencePhaseFar": "Far",
+  "@tileFencePhaseFar": {},
+  "tileHealthTypeFever": "Fever",
+  "@tileHealthTypeFever": {},
+  "tileHealthTypeDigestive": "Digest",
+  "@tileHealthTypeDigestive": {},
+  "tileHealthTypeEstrus": "Estrus",
+  "@tileHealthTypeEstrus": {},
+  "tileHealthTypeEpidemic": "Epidemic",
+  "@tileHealthTypeEpidemic": {},
+  "tileHealthTypeAi": "AI",
+  "@tileHealthTypeAi": {},
+  "tileHealthTypeCalving": "Calving",
+  "@tileHealthTypeCalving": {},
+  "tileDeviceTypeOffline": "Offline",
+  "@tileDeviceTypeOffline": {},
+  "tileDeviceTypeLowBattery": "Battery",
+  "@tileDeviceTypeLowBattery": {},
+  "tileDeviceTypeTamper": "Tamper",
+  "@tileDeviceTypeTamper": {},
+  "tileDeviceTypeClock": "Clock",
+  "@tileDeviceTypeClock": {},
+  "tileDeviceTypeLink": "Link",
+  "@tileDeviceTypeLink": {},
+  "tileBreakdownMore": "+{n} more",
+  "@tileBreakdownMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tileBreakdownLegend": "Sub = breakdown: fence by stage (near / just left / far) · health & devices by type",
+  "@tileBreakdownLegend": {},
+  "tilePresenceLabel": "Presence",
+  "@tilePresenceLabel": {},
+  "tilePresenceSub": "Outliers / return pending",
+  "@tilePresenceSub": {},
+  "workbenchNeedsOnSite": "On-site",
+  "@workbenchNeedsOnSite": {}
 }

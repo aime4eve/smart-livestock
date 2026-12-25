@@ -6848,7 +6848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heroChipDevice => 'devices online';
 
   @override
-  String get secNeedsAttention => 'Needs attention';
+  String get secNeedsAttention => 'Current Alerts';
 
   @override
   String secNeedsAttentionTotal(int n) {
@@ -6870,7 +6870,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tileFenceSubClear => 'no breach';
+  String get tileFenceSubClear => 'No breaches';
 
   @override
   String get tileHealthSubFever => 'fever mainly';
@@ -6882,7 +6882,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tileHealthSubEstrus => 'estrus';
 
   @override
-  String get tileHealthSubNone => 'nothing pending';
+  String get tileHealthSubNone => 'No anomalies';
 
   @override
   String get tileDeviceNormal => 'normal';
@@ -11582,4 +11582,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calibrationExpiredHint =>
       'The calibration has expired — the error value now comes from automatic estimation and may be less accurate than a calibrated value. Recalibrate to restore accuracy.';
+
+  @override
+  String get tileDeviceSubView => 'View alerts';
+
+  @override
+  String get tileFencePhaseApproach => 'Near';
+
+  @override
+  String get tileFencePhaseJustLeft => 'Just left';
+
+  @override
+  String get tileFencePhaseFar => 'Far';
+
+  @override
+  String get tileHealthTypeFever => 'Fever';
+
+  @override
+  String get tileHealthTypeDigestive => 'Digest';
+
+  @override
+  String get tileHealthTypeEstrus => 'Estrus';
+
+  @override
+  String get tileHealthTypeEpidemic => 'Epidemic';
+
+  @override
+  String get tileHealthTypeAi => 'AI';
+
+  @override
+  String get tileHealthTypeCalving => 'Calving';
+
+  @override
+  String get tileDeviceTypeOffline => 'Offline';
+
+  @override
+  String get tileDeviceTypeLowBattery => 'Battery';
+
+  @override
+  String get tileDeviceTypeTamper => 'Tamper';
+
+  @override
+  String get tileDeviceTypeClock => 'Clock';
+
+  @override
+  String get tileDeviceTypeLink => 'Link';
+
+  @override
+  String tileBreakdownMore(int n) {
+    return '+$n more';
+  }
+
+  @override
+  String get tileBreakdownLegend =>
+      'Sub = breakdown: fence by stage (near / just left / far) · health & devices by type';
+
+  @override
+  String get tilePresenceLabel => 'Presence';
+
+  @override
+  String get tilePresenceSub => 'Outliers / return pending';
+
+  @override
+  String get workbenchNeedsOnSite => 'On-site';
 }
