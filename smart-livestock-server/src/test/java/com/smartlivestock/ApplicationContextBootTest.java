@@ -7,6 +7,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.annotation.DirtiesContext;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -25,12 +26,20 @@ import static org.assertj.core.api.Assertions.assertThat;
  * remote test set runs every Testcontainers class outside that package, so
  * this is the per-change context-startup evidence required by AGENTS §5b.
  * Machines without Docker skip it.
+ * <p>
+ * The context is closed as soon as this class is done ({@link DirtiesContext}
+ * AFTER_CLASS). Left in the context cache it kept every scheduler and
+ * connection pool of the live application alive until the worker exited,
+ * which exhausted the default 512 MB test-worker heap during a full run
+ * (2026-12-26: OutOfMemoryError across the Hikari and scheduler threads).
  */
-// RANDOM_PORT, not NONE: some controllers inject the request-scoped
-// HttpServletRequest, which only exists with a web environment.
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// A web environment is required (some controllers inject the request-scoped
+// HttpServletRequest) but no server is started: MOCK keeps Tomcat out of the
+// test worker.
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
 @Testcontainers(disabledWithoutDocker = true)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class ApplicationContextBootTest {
 
     // Same Redis sidecar as the journey tests: login throttling and the rate

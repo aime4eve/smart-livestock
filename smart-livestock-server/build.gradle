@@ -127,6 +127,12 @@ tasks.named('test') {
     systemProperty 'spring.classformat.ignore', 'true'
     // Docker 29+ requires minimum API 1.40; docker-java defaults to 1.32
     systemProperty 'docker.api.version', '1.40'
+    // Bound the Spring test context cache. The default keeps every distinct
+    // context alive until the worker exits; with the 512 MB default test
+    // heap that tipped the full suite into OutOfMemoryError once the number
+    // of context-booting test classes grew (2026-12-26). Evicted contexts
+    // are closed, so memory stays bounded; re-boots only cost time.
+    systemProperty 'spring.test.context.cache.maxSize', '4'
     testLogging {
         events 'failed'
         exceptionFormat 'full'
