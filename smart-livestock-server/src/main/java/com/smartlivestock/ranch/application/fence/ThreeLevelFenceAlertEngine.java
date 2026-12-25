@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.application.fence;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
 import com.smartlivestock.ranch.application.quality.QualityEstimate;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
@@ -65,6 +66,8 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     private final FenceAlertLifecycleService lifecycleService;
     private final DeviceQualityProvider qualityProvider;
     private final ObjectMapper objectMapper;
+    /** Dismiss = silence (spec §2.2): consulted before every episode write. */
+    private final AlertSuppressionService suppressionService;
 
     @Override
     public String mode() {
@@ -233,6 +236,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             // re-creating them here produced a ghost boundaryApproach row (N1).
             return;
         }
+        // Pre-check before the history lookup: a suppressed phase is never
+        // re-created, so the latest-row query below would be wasted work.
+        if (suppressionService.shouldSuppressFenceEpisode(context.farmId(),
+                context.livestock().getId(), fence, phase, messageKey(fence, phase),
+                Severity.WARNING)) {
+            return;
+        }
         Alert latest = alertRepository
                 .findByLivestockIdAndFenceId(context.livestock().getId(), fence.getId()).stream()
                 .filter(alert -> phase.name().equals(alert.getPhase()))
@@ -358,6 +368,15 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                                String messageKey, AlertType type, Severity severity) {
         Long livestockId = context.livestock().getId();
         if (phase == null || phase == FenceState.SAFE) {
+            return;
+        }
+        // Dismiss = silence (spec §2.2): every creation path funnels through
+        // here, so one check covers state transitions, persistent-outside
+        // opens, dismissed re-creations, rebaseline opens and aggregate rows.
+        // The service suppresses repeats and regressions only — a higher
+        // phase or severity (escalation) still creates.
+        if (suppressionService.shouldSuppressFenceEpisode(
+                context.farmId(), livestockId, fence, phase, messageKey, severity)) {
             return;
         }
         Confidence confidence = confidence(fence, context.deviceId());

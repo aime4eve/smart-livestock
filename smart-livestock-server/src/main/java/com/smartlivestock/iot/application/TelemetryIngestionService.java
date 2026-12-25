@@ -21,6 +21,7 @@ import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.shared.common.ApiException;
@@ -72,6 +73,8 @@ public class TelemetryIngestionService {
     private final SignalRevisionService signalRevisionService;
     private final TelemetryDedupApplicationService telemetryDedupService;
     private final DeviceClockDefenseService deviceClockDefenseService;
+    /** Dismiss = silence (spec §2.2): gates tamper / battery / clock re-raises. */
+    private final AlertSuppressionService suppressionService;
 
     /** Outcome of a dedup-gated ingest (NIX-370). */
     public enum DedupIngestOutcome { INGESTED, DUPLICATE }
@@ -514,6 +517,14 @@ public class TelemetryIngestionService {
         List<Alert> existing = alertRepository.findByDeviceIdAndTypeAndStatus(
                 device.getId(), type, AlertStatus.ACTIVE);
         if (!existing.isEmpty()) return;
+
+        // Dismiss = silence (spec §2.2): a suppressed device alert is not
+        // rebuilt while the condition persists — tamper, low battery and
+        // clock-abnormal all funnel through this one helper. The suppression
+        // clears when the condition recovers (Task 4).
+        if (suppressionService.shouldSuppressDeviceAlert(farmId, device.getId(), type)) {
+            return;
+        }
 
         Alert alert = new Alert(farmId, null, null, device.getId(), type, severity, message);
         alert.setMessageKey(messageKey);

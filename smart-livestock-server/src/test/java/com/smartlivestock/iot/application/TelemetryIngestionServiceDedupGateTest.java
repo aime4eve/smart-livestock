@@ -64,6 +64,8 @@ class TelemetryIngestionServiceDedupGateTest {
     private SignalRevisionService signalRevisionService;
     @Mock
     private TelemetryDedupApplicationService telemetryDedupService;
+    @Mock
+    private com.smartlivestock.ranch.application.service.AlertSuppressionService suppressionService;
 
     private TelemetryIngestionService service;
 
@@ -74,7 +76,7 @@ class TelemetryIngestionServiceDedupGateTest {
                 ranchQueryPort, gpsIngestionTaskRepository, alertRepository, eventPublisher,
                 gpsDistanceDerivationService, gpsDataGovernanceService, deviceLinkQualityService,
                 new ObjectMapper(), signalRevisionService, telemetryDedupService,
-                new DeviceClockDefenseService());
+                new DeviceClockDefenseService(), suppressionService);
     }
 
     private Observation observation(Result result) {

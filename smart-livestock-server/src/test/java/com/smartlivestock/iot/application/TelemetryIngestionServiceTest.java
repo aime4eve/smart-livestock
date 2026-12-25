@@ -56,6 +56,7 @@ class TelemetryIngestionServiceTest {
     @Mock private DeviceLinkQualityService deviceLinkQualityService;
     @Mock private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
     @Mock private TelemetryDedupApplicationService telemetryDedupService;
+    @Mock private com.smartlivestock.ranch.application.service.AlertSuppressionService suppressionService;
 
     private TelemetryIngestionService service;
 
@@ -68,7 +69,7 @@ class TelemetryIngestionServiceTest {
                 gpsDataGovernanceService, deviceLinkQualityService,
                 new com.fasterxml.jackson.databind.ObjectMapper(),
                 signalRevisionService, telemetryDedupService,
-                new DeviceClockDefenseService());
+                new DeviceClockDefenseService(), suppressionService);
     }
 
     private Device createCapsuleDevice(Long id) {
@@ -526,6 +527,24 @@ class TelemetryIngestionServiceTest {
         ArgumentCaptor<Alert> alertCaptor = ArgumentCaptor.forClass(Alert.class);
         verify(alertRepository).save(alertCaptor.capture());
         assertEquals("alert.device.tamper", alertCaptor.getValue().getMessageKey());
+    }
+
+    @Test
+    void ingest_suppressedDeviceFault_skipsAlert() {
+        // Dismiss = silence (plan Task 3): a tamper alert whose scope the
+        // ranch dismissed is not rebuilt while the condition persists.
+        Device device = createTrackerDevice(7L);
+        device.setDeviceCode("TRK-7");
+        when(deviceRepository.findById(7L)).thenReturn(Optional.of(device));
+        stubFarmAssignment(7L);
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                com.smartlivestock.ranch.domain.model.AlertType.DEVICE_TAMPER))
+                .thenReturn(true);
+
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 1),
+                Instant.now(), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(alertRepository, never()).save(any());
     }
 
     private void stubFarmAssignment(Long deviceId) {

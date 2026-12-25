@@ -60,7 +60,9 @@ class GpsAlertFlowTest {
                 com.smartlivestock.ranch.application.signal.SignalRevisionService.class);
         var legacyEngine = new com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine(
                 fenceRepository, alertRepository, event -> { }, signalRevisionService,
-                fenceBreachDetector, objectMapper);
+                fenceBreachDetector, objectMapper,
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.service.AlertSuppressionService.class));
         consumer = new GpsLogEventConsumer(objectMapper, ioTQueryPort,
                 livestockRepository,
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.port.IdentityQueryPort.class),
