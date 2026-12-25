@@ -12,6 +12,7 @@ import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/domain/b2b_repository.dart';
 import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_controller.dart';
+import 'package:hkt_livestock_agentic/features/b2b_admin/presentation/b2b_worker_management_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 import 'package:hkt_livestock_agentic/core/api/error_message.dart';
 
@@ -158,6 +159,11 @@ class _B2bFarmCreationPageState extends ConsumerState<B2bFarmCreationPage> {
     setState(() => _creating = false);
 
     if (ok) {
+      // GitLab #96: createFarm only invalidates the dashboard controller,
+      // so the keep-alive worker-management snapshot kept serving a stale
+      // farm list and the detail page of the freshly created farm rendered
+      // the whole-page empty state. Invalidate it here as well.
+      ref.invalidate(b2bWorkerManagementControllerProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.b2bFarmCreationSuccess(_nameCtrl.text.trim())),
