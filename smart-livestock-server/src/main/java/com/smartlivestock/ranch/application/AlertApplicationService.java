@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.dto.AlertDto;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.AlertSummaryResponse;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.ActiveSummary;
+import com.smartlivestock.ranch.application.dto.AlertSummaryDto.DeviceBreakdown;
+import com.smartlivestock.ranch.application.dto.AlertSummaryDto.FenceBreakdown;
+import com.smartlivestock.ranch.application.dto.AlertSummaryDto.HealthBreakdown;
 import com.smartlivestock.ranch.application.dto.AlertSummaryDto.TypeGroupCounts;
 import com.smartlivestock.ranch.application.service.AlertMessageLocalizer;
 import com.smartlivestock.ranch.application.service.AlertSuppressionService;
@@ -122,7 +125,11 @@ public class AlertApplicationService {
     /**
      * True pagination with real total (replaces the former recent-200 window).
      *
-     * @param status     null = all; ACTIVE / RESOLVED (DISMISSED+AUTO_RESOLVED) / single status
+     * @param status     null = all current + resolved farm statuses (ACTIVE /
+     *                   NEEDS_ON_SITE / DISMISSED / AUTO_RESOLVED); ACTIVE /
+     *                   NEEDS_ON_SITE / RESOLVED (DISMISSED+AUTO_RESOLVED) /
+     *                   single status; suppressed NEEDS_ON_SITE rows are
+     *                   excluded regardless
      * @param severity   null = all
      * @param types      null/empty = all alert types
      * @param fenceId    null = no fence filter
@@ -175,9 +182,11 @@ public class AlertApplicationService {
 
         int activeTotal = 0, critical = 0, warning = 0, info = 0, resolved = 0;
         Map<String, Long> activeByType = new HashMap<>();
-        // Farm caliber (#126): only V26's three statuses participate. The
-        // aging states NEEDS_ON_SITE / ARCHIVED are platform-ops semantics —
-        // never farm ACTIVE, never farm resolved.
+        // Farm caliber (#126 + alert-count-unification): ACTIVE rows feed the
+        // legacy active fields; NEEDS_ON_SITE joins the current-alert caliber
+        // through the suppressed-aware query below; ARCHIVED stays pure
+        // history (excluded from both); DISMISSED / AUTO_RESOLVED remain
+        // farm resolved.
         Set<String> resolvedStatuses = Set.of(
                 AlertStatus.DISMISSED.name(), AlertStatus.AUTO_RESOLVED.name());
         for (AlertRepository.StatusSeverityTypeCount row : alertRepository.countByFarmGrouped(farmId, types)) {
@@ -204,10 +213,83 @@ public class AlertApplicationService {
             unreadByType.put(row.type(), row.count());
         }
 
+        // Current-alert caliber (spec §2.1): ACTIVE + NEEDS_ON_SITE minus
+        // ranch-suppressed rows, provided by countCurrentGrouped; suppressed
+        // NEEDS_ON_SITE rows are the farm-confirmed on-site to-dos.
+        int needsOnSiteTotal = 0;
+        int needsOnSiteUnreadTotal = 0;
+        Map<String, Long> needsOnSiteByType = new HashMap<>();
+        int fenceApproaching = 0, fenceJustLeft = 0, fenceFar = 0;
+        int healthFever = 0, healthDigestive = 0, healthEstrus = 0;
+        int healthEpidemic = 0, healthAi = 0, healthCalving = 0;
+        int deviceOffline = 0, deviceLowBattery = 0, deviceTamper = 0;
+        int deviceClockAbnormal = 0, deviceLinkQuality = 0, deviceNeedsOnSite = 0;
+        for (AlertRepository.StatusTypePhaseCount row : alertRepository.countCurrentGrouped(farmId, types)) {
+            int c = (int) row.count();
+            String type = row.type();
+            boolean onSite = AlertStatus.NEEDS_ON_SITE.name().equals(row.status());
+            if (onSite) {
+                needsOnSiteTotal += c;
+                needsOnSiteByType.merge(type, row.count(), Long::sum);
+            }
+            if (GROUP_FENCE.contains(type)) {
+                // Three-level rows carry phase; legacy-engine rows (null)
+                // fall back by type: breach → far, other fence types → near.
+                String phase = row.phase() == null
+                        ? ("FENCE_BREACH".equals(type) ? "FAR" : "APPROACHING")
+                        : row.phase();
+                switch (phase) {
+                    case "JUST_LEFT" -> fenceJustLeft += c;
+                    case "FAR" -> fenceFar += c;
+                    // APPROACHING plus anything unexpected bins to near so the
+                    // three cells always reconcile with the fence group count
+                    default -> fenceApproaching += c;
+                }
+            } else if (GROUP_HEALTH.contains(type)) {
+                switch (type) {
+                    case "TEMPERATURE_ABNORMAL" -> healthFever += c;
+                    case "DIGESTIVE_ABNORMAL" -> healthDigestive += c;
+                    case "ESTRUS" -> healthEstrus += c;
+                    case "EPIDEMIC" -> healthEpidemic += c;
+                    case "AI_ANOMALY" -> healthAi += c;
+                    // default bins CALVING_WARNING (and anything unexpected)
+                    default -> healthCalving += c;
+                }
+            } else if (GROUP_DEVICE.contains(type)) {
+                switch (type) {
+                    case "DEVICE_OFFLINE" -> {
+                        // offline spans both current statuses; needsOnSite is
+                        // its NEEDS_ON_SITE subset (reported separately and
+                        // never summed into the type cells)
+                        deviceOffline += c;
+                        if (onSite) deviceNeedsOnSite += c;
+                    }
+                    case "DEVICE_LOW_BATTERY" -> deviceLowBattery += c;
+                    case "DEVICE_TAMPER" -> deviceTamper += c;
+                    case "DEVICE_CLOCK_ABNORMAL" -> deviceClockAbnormal += c;
+                    // default bins LINK_QUALITY (and anything unexpected)
+                    default -> deviceLinkQuality += c;
+                }
+            }
+        }
+        for (AlertRepository.TypeCount row
+                : alertRepository.countNeedsOnSiteUnreadGroupedByType(farmId, userId, types)) {
+            needsOnSiteUnreadTotal += (int) row.count();
+        }
+
         AlertSummaryResponse response = new AlertSummaryResponse(
                 new ActiveSummary(activeTotal, unreadTotal, critical, warning, info,
                         groupCounts(activeByType), groupCounts(unreadByType)),
-                resolved);
+                resolved,
+                needsOnSiteTotal,
+                groupCounts(needsOnSiteByType),
+                needsOnSiteUnreadTotal,
+                new FenceBreakdown(fenceApproaching, fenceJustLeft, fenceFar),
+                new HealthBreakdown(
+                        healthFever, healthDigestive, healthEstrus, healthEpidemic, healthAi, healthCalving),
+                new DeviceBreakdown(
+                        deviceOffline, deviceLowBattery, deviceTamper, deviceClockAbnormal,
+                        deviceLinkQuality, deviceNeedsOnSite));
 
         try {
             redisCacheService.set(cacheKey, objectMapper.writeValueAsString(response), Duration.ofSeconds(10));
@@ -233,16 +315,22 @@ public class AlertApplicationService {
     }
 
     /**
-     * Farm-side status filter (#126): a blank filter keeps the V26 farm model
-     * (ACTIVE / DISMISSED / AUTO_RESOLVED) — the aging states NEEDS_ON_SITE /
-     * ARCHIVED are platform-only and must never leak into a farm's alert list.
+     * Farm-side status filter (alert-count-unification spec §6): a blank
+     * filter resolves to the four current-caliber farm statuses — ACTIVE +
+     * NEEDS_ON_SITE (the current alerts) + DISMISSED + AUTO_RESOLVED; the
+     * list query suppresses ranch-silenced NEEDS_ON_SITE rows. ARCHIVED
+     * stays platform/history-only and never leaks into a farm's alert list.
+     * NEEDS_ON_SITE is the only added filter value — no combined "current"
+     * value exists (workbench consumers use the workbench endpoint).
      */
     private List<AlertStatus> resolveStatuses(String status) {
         if (status == null || status.isBlank()) {
-            return List.of(AlertStatus.ACTIVE, AlertStatus.DISMISSED, AlertStatus.AUTO_RESOLVED);
+            return List.of(AlertStatus.ACTIVE, AlertStatus.NEEDS_ON_SITE,
+                    AlertStatus.DISMISSED, AlertStatus.AUTO_RESOLVED);
         }
         return switch (status.toUpperCase()) {
             case "ACTIVE" -> List.of(AlertStatus.ACTIVE);
+            case "NEEDS_ON_SITE" -> List.of(AlertStatus.NEEDS_ON_SITE);
             case "RESOLVED" -> List.of(AlertStatus.DISMISSED, AlertStatus.AUTO_RESOLVED);
             case "DISMISSED" -> List.of(AlertStatus.DISMISSED);
             case "AUTO_RESOLVED" -> List.of(AlertStatus.AUTO_RESOLVED);

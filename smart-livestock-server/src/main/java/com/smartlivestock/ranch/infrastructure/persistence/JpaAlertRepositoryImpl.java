@@ -90,9 +90,25 @@ public class JpaAlertRepositoryImpl implements AlertRepository {
     }
 
     @Override
+    public List<StatusTypePhaseCount> countCurrentGrouped(Long farmId, Collection<String> types) {
+        List<String> typeNames = resolveTypeNames(types);
+        return springDataRepo.countCurrentGrouped(farmId, typeNames).stream()
+                .map(p -> new StatusTypePhaseCount(p.getStatus(), p.getType(), p.getPhase(), p.getCnt()))
+                .toList();
+    }
+
+    @Override
     public List<TypeCount> countActiveUnreadGroupedByType(Long farmId, Long userId, Collection<String> types) {
         List<String> typeNames = resolveTypeNames(types);
         return springDataRepo.countActiveUnreadGroupedByType(farmId, userId, typeNames).stream()
+                .map(p -> new TypeCount(p.getType(), p.getCnt()))
+                .toList();
+    }
+
+    @Override
+    public List<TypeCount> countNeedsOnSiteUnreadGroupedByType(Long farmId, Long userId, Collection<String> types) {
+        List<String> typeNames = resolveTypeNames(types);
+        return springDataRepo.countNeedsOnSiteUnreadGroupedByType(farmId, userId, typeNames).stream()
                 .map(p -> new TypeCount(p.getType(), p.getCnt()))
                 .toList();
     }

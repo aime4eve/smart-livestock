@@ -172,6 +172,8 @@ class AlertSummaryTest {
     void emptyFarm_allZero() {
         when(alertRepository.countByFarmGrouped(1L, List.of())).thenReturn(List.of());
         when(alertRepository.countActiveUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of());
+        when(alertRepository.countCurrentGrouped(1L, List.of())).thenReturn(List.of());
+        when(alertRepository.countNeedsOnSiteUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of());
 
         AlertSummaryResponse summary = service.getAlertSummary(1L, 200L, List.of());
 
@@ -181,6 +183,156 @@ class AlertSummaryTest {
         assertThat(summary.active().critical()
                 + summary.active().warning()
                 + summary.active().info()).isZero();
+        assertThat(summary.needsOnSite()).isZero();
+        assertThat(summary.needsOnSiteUnread()).isZero();
+        assertThat(summary.needsOnSiteByGroup()).isEqualTo(
+                com.smartlivestock.ranch.application.dto.AlertSummaryDto.TypeGroupCounts.zero());
+        assertThat(summary.fenceBreakdown()).isEqualTo(
+                com.smartlivestock.ranch.application.dto.AlertSummaryDto.FenceBreakdown.zero());
+        assertThat(summary.healthBreakdown()).isEqualTo(
+                com.smartlivestock.ranch.application.dto.AlertSummaryDto.HealthBreakdown.zero());
+        assertThat(summary.deviceBreakdown()).isEqualTo(
+                com.smartlivestock.ranch.application.dto.AlertSummaryDto.DeviceBreakdown.zero());
+    }
+
+    @Test
+    @DisplayName("当前告警口径：NEEDS_ON_SITE 计入、拆解按 phase/类型映射、恒等式成立")
+    void currentCaliber_needsOnSiteCountedAndBreakdownsReconcile() {
+        // ACTIVE + resolved rows as seen by the legacy (status,severity,type) query.
+        when(alertRepository.countByFarmGrouped(1L, List.of())).thenReturn(List.of(
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "CRITICAL", "FENCE_APPROACH", 2),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "WARNING", "FENCE_APPROACH", 1),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "WARNING", "FENCE_BREACH", 3),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "INFO", "ZONE_APPROACH", 1),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "WARNING", "TEMPERATURE_ABNORMAL", 1),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "INFO", "ESTRUS", 2),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "WARNING", "DEVICE_LOW_BATTERY", 4),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "CRITICAL", "DEVICE_OFFLINE", 5),
+                new AlertRepository.StatusSeverityTypeCount("DISMISSED", "WARNING", "TEMPERATURE_ABNORMAL", 23),
+                new AlertRepository.StatusSeverityTypeCount("AUTO_RESOLVED", "CRITICAL", "FENCE_BREACH", 100)
+        ));
+        when(alertRepository.countActiveUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of(
+                new AlertRepository.TypeCount("FENCE_BREACH", 2),
+                new AlertRepository.TypeCount("TEMPERATURE_ABNORMAL", 1)
+        ));
+        // Current-caliber rows (ACTIVE + NEEDS_ON_SITE, suppressed excluded —
+        // the NOT EXISTS filter lives in the query and is proven by the
+        // persistence integration test, so the mock simply omits the
+        // suppressed NEEDS_ON_SITE row).
+        when(alertRepository.countCurrentGrouped(1L, List.of())).thenReturn(List.of(
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "FENCE_APPROACH", "APPROACHING", 2),
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "FENCE_APPROACH", "FAR", 1),
+                // legacy-engine rows: phase null, mapped by type
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "FENCE_BREACH", null, 3),
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "ZONE_APPROACH", null, 1),
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "TEMPERATURE_ABNORMAL", null, 1),
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "ESTRUS", null, 2),
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "DEVICE_LOW_BATTERY", null, 4),
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "DEVICE_OFFLINE", null, 5),
+                new AlertRepository.StatusTypePhaseCount("NEEDS_ON_SITE", "DEVICE_OFFLINE", null, 2)
+        ));
+        when(alertRepository.countNeedsOnSiteUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of(
+                new AlertRepository.TypeCount("DEVICE_OFFLINE", 1)
+        ));
+
+        AlertSummaryResponse summary = service.getAlertSummary(1L, 200L, List.of());
+
+        // NEEDS_ON_SITE counts into the current caliber (and only there).
+        assertThat(summary.needsOnSite()).isEqualTo(2);
+        assertThat(summary.needsOnSiteByGroup().device()).isEqualTo(2);
+        assertThat(summary.needsOnSiteByGroup().fence()).isZero();
+        assertThat(summary.needsOnSiteByGroup().health()).isZero();
+        assertThat(summary.needsOnSiteByGroup().presence()).isZero();
+        assertThat(summary.needsOnSiteUnread()).isEqualTo(1);
+        // unread two-part sum (alert-center caliber)
+        assertThat(summary.active().unread() + summary.needsOnSiteUnread()).isEqualTo(4);
+        // legacy active/resolved fields unchanged
+        assertThat(summary.active().total()).isEqualTo(19);
+        assertThat(summary.resolved()).isEqualTo(123);
+
+        // Fence breakdown: 2 APPROACHING + 1 legacy ZONE_APPROACH = 3 near;
+        // 1 FAR phase + 3 legacy FENCE_BREACH = 4 far.
+        assertThat(summary.fenceBreakdown().approaching()).isEqualTo(3);
+        assertThat(summary.fenceBreakdown().justLeft()).isZero();
+        assertThat(summary.fenceBreakdown().far()).isEqualTo(4);
+        assertThat(summary.healthBreakdown().fever()).isEqualTo(1);
+        assertThat(summary.healthBreakdown().digestive()).isZero();
+        assertThat(summary.healthBreakdown().estrus()).isEqualTo(2);
+        assertThat(summary.healthBreakdown().epidemic()).isZero();
+        assertThat(summary.healthBreakdown().ai()).isZero();
+        assertThat(summary.healthBreakdown().calving()).isZero();
+        assertThat(summary.deviceBreakdown().offline()).isEqualTo(7); // 5 ACTIVE + 2 NEEDS_ON_SITE
+        assertThat(summary.deviceBreakdown().lowBattery()).isEqualTo(4);
+        assertThat(summary.deviceBreakdown().tamper()).isZero();
+        assertThat(summary.deviceBreakdown().clockAbnormal()).isZero();
+        assertThat(summary.deviceBreakdown().linkQuality()).isZero();
+        assertThat(summary.deviceBreakdown().needsOnSite()).isEqualTo(2); // subset of offline
+
+        // Identities: breakdown sums ≡ current group counts (active.byGroup + needsOnSiteByGroup).
+        var fenceNow = summary.active().byGroup().fence() + summary.needsOnSiteByGroup().fence();
+        assertThat(summary.fenceBreakdown().approaching()
+                + summary.fenceBreakdown().justLeft()
+                + summary.fenceBreakdown().far()).isEqualTo(fenceNow);
+        var healthNow = summary.active().byGroup().health() + summary.needsOnSiteByGroup().health();
+        assertThat(summary.healthBreakdown().fever() + summary.healthBreakdown().digestive()
+                + summary.healthBreakdown().estrus() + summary.healthBreakdown().epidemic()
+                + summary.healthBreakdown().ai() + summary.healthBreakdown().calving()).isEqualTo(healthNow);
+        var deviceNow = summary.active().byGroup().device() + summary.needsOnSiteByGroup().device();
+        assertThat(summary.deviceBreakdown().offline() + summary.deviceBreakdown().lowBattery()
+                + summary.deviceBreakdown().tamper() + summary.deviceBreakdown().clockAbnormal()
+                + summary.deviceBreakdown().linkQuality()).isEqualTo(deviceNow);
+    }
+
+    @Test
+    @DisplayName("响应 JSON 锁定：新增字段名一字不差地出现在序列化输出里")
+    void serializedJsonCarriesTheExactNewFieldNames() throws Exception {
+        when(alertRepository.countByFarmGrouped(1L, List.of())).thenReturn(List.of());
+        when(alertRepository.countActiveUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of());
+        when(alertRepository.countCurrentGrouped(1L, List.of())).thenReturn(List.of(
+                new AlertRepository.StatusTypePhaseCount("ACTIVE", "FENCE_APPROACH", "JUST_LEFT", 1)
+        ));
+        when(alertRepository.countNeedsOnSiteUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of());
+
+        AlertSummaryResponse summary = service.getAlertSummary(1L, 200L, List.of());
+
+        String json = new ObjectMapper().writeValueAsString(summary);
+        assertThat(json).contains("\"needsOnSite\":");
+        assertThat(json).contains("\"needsOnSiteByGroup\":");
+        assertThat(json).contains("\"needsOnSiteUnread\":");
+        assertThat(json).contains("\"fenceBreakdown\":");
+        assertThat(json).contains("\"justLeft\":1");
+        assertThat(json).contains("\"healthBreakdown\":");
+        assertThat(json).contains("\"lowBattery\":");
+        assertThat(json).contains("\"deviceBreakdown\":");
+        assertThat(json).contains("\"clockAbnormal\":");
+        assertThat(json).contains("\"linkQuality\":");
+    }
+
+    @Test
+    @DisplayName("旧缓存 JSON（不含新字段）可反序列化：内嵌对象非 null、数值为 0")
+    void legacyCacheJson_deserializesWithZeroedNewFields() throws Exception {
+        // Pre-expansion cache payload: only the legacy active/resolved shape.
+        String legacyJson = "{\"active\":{\"total\":3,\"unread\":1,\"critical\":1,\"warning\":1,\"info\":1,"
+                + "\"byGroup\":{\"fence\":2,\"health\":1,\"device\":0,\"presence\":0},"
+                + "\"byGroupUnread\":{\"fence\":1,\"health\":0,\"device\":0,\"presence\":0}},"
+                + "\"resolved\":7}";
+        AlertSummaryResponse response = new ObjectMapper().readValue(legacyJson, AlertSummaryResponse.class);
+
+        assertThat(response.active().total()).isEqualTo(3);
+        assertThat(response.resolved()).isEqualTo(7);
+        // Missing primitives deserialize as 0 …
+        assertThat(response.needsOnSite()).isZero();
+        assertThat(response.needsOnSiteUnread()).isZero();
+        // … and missing embedded objects must never surface as null.
+        assertThat(response.needsOnSiteByGroup()).isNotNull();
+        assertThat(response.needsOnSiteByGroup().fence()).isZero();
+        assertThat(response.fenceBreakdown()).isNotNull();
+        assertThat(response.fenceBreakdown().approaching()).isZero();
+        assertThat(response.healthBreakdown()).isNotNull();
+        assertThat(response.healthBreakdown().fever()).isZero();
+        assertThat(response.deviceBreakdown()).isNotNull();
+        assertThat(response.deviceBreakdown().offline()).isZero();
+        assertThat(response.deviceBreakdown().needsOnSite()).isZero();
     }
 
     @Test
