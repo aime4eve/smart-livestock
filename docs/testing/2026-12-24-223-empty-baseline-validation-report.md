@@ -39,6 +39,7 @@
 - [x] 945 重建包复测（2026-12-24，见下节，零人工干预全过）
 - [x] issuer 表单 UTC 提示（2026-12-24 MR !136：时间字段下加坑说明 + 实时 UTC 时钟；pytest 54 绿）
 - [x] 旧栈 `sl-onprem-fresh-20261210` 4 卷处置（2026-12-24 用户授权：删除前 pg_dump 最终快照 1.1M 入加密镜像 `fresh-20261210-final.sql.gz`；更早 `smart-livestock-release_*` 4 卷保留未动）
+- [x] 更早原始栈 `smart-livestock-release_*` 4 卷处置（2026-12-25 用户授权：删除前 pg_dump 最终快照 2.3M 入加密镜像 `release-893-final.sql.gz`，120 表含原始授权与旧 installationId `c2ba94b9…`；tileserver/behavior-models/exports 经核实无独有数据。至此 223 仅剩现役 `sl-onprem-empty_*` 4 卷，893 栈重建 = dump 导入 + `smart-livestock-market-beta-893` 目录）
 - [x] 加密镜像补录 945 现役凭据（`hosts/223/sl-onprem-empty-945-credentials.md`：installationId `2131f33e…` / licenseId `30e31f42…` / 管理员 `13900000001` / env 副本 / 授权文件导出；管理员明文密码不入镜像，兜底 `reset-admin-password.sh`）
 
 ## 945 重建包复测（2026-12-24 下午，零人工干预）

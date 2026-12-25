@@ -8,7 +8,7 @@
 - [x] 1（2026-12-20 完成）. [主智能体] T15 标定总览改造（A3 数据源切换 + A3 遗留优化合流 + 失效警示）——执行中
 - [x] 2（2026-12-20 完成）. [主智能体] T16 端到端走查（Playwright 需会话重启加载 MCP；或人工走 dev）+ verify_claims 零 FAIL
 - [x] 3（2026-12-20 完成：T15 !121 / T16 冒烟+走查顺延重启 / T17 precheck🟢+合并 fa258385）. [主智能体] T17 收尾：precheck → MR（P1b）→ 合并 → dev 部署；含 A5/A6 两个小 commit
-  - A5：#142 fence PUT expectedVersion 装箱缺陷（一行 Objects.equals 级）
+  - A5：#142 fence PUT expectedVersion 装箱缺陷（一行 Objects.equals 级）——**2026-12-25 更正：装箱缺陷证伪**（`Fence.getVersion()` 返回 int，`int != Integer` 必然拆箱值比较；test 实测匹配 version PUT 200、过期 409 均正常），#142 以"无法复现+疑点证伪"关闭（note 5909）；遗留线索=`FenceMapper.java:47` 对 @Version 实体手工 setVersion 属坏味道
   - A6：DEFAULT 行 `eStaticM=null` 但 source=MODEL_DEFAULT 的展示口径微瑕
 
 ## B · test 部署批（T17 完成后，等用户通知部署）
@@ -36,7 +36,16 @@
 - [x] 35（2026-12-24 收口）. [主智能体·新立 2026-12-23] 空库交付基线 + 超级用户随 license + tileserver 瓦片打包（背景：2026-12-10 223 全新 ONPREM 验收发现种子账号可登录/demo 数据残留/瓦片不在包内；用户四点确认：①保留 1 条空租户 Default 作部署租户 ②证书诞生 SUPER_ADMIN ③空库用安装器一次性清理脚本 ④批准编码）——empty-baseline.sql（保留 tenant 1+瓦片 Worker Key+订阅骨架行，清 demo）+ install-release.sh（EMPTY_BASELINE 开关 + tileserver 数据导入）+ build-release-package.sh（瓦片进包）+ verify-release-bundle.sh（瓦片校验）+ provisionAdmin 改 SUPER_ADMIN + AdminBootstrapWindow 同步 + issuer credentials 随包下载 + 安装指南/checklist 更新；223 用新项目名验证后替换现栈（旧卷保留回滚）
   - 2026-12-23 编码完成：`feat/empty-baseline-delivery` → **MR !132 已建（用户已 approve，待合并）**；empty-baseline.sql 四次真库撞 FK 后改收敛式三段（动态循环兜住未来迁移新表）；precheck 全绿、issuer pytest 54 绿+冒烟、944 包 123 构建 verify 16/16（瓦片 787M/16 mbtiles 进包，包 1.7G→2.3G）；verify_claims FAIL 集合与 master 一致
   - 2026-12-24 **223 端到端验证通过 → 两缺陷修复（MR !134 合并 d1e40ab8）→ 945 重建包复测零干预全过，#35 收口**：TC-O-01/01b/01c/03/04 首轮（944 包）暴露 2 分支缺陷（订阅骨架误删致 ACTIVE 首签 `SUBSCRIPTION_NOT_FOUND`；§9.5 全新 volume 瓦片导入死锁）+ 944 包构建树陈旧（empty-baseline.sql 旧 101 行版）→ 修复入 !134 → 123 重建 945 包（前端 4714d42f… 与 test 一致，md5 5697421b…）→ 223 `down -v` 全新安装复测：瓦片自动导入 OK、订阅骨架在位、**ACTIVE 首签一次导入 VALID**、SUPER_ADMIN 闭环（登录 200→守卫 403→改密 200→业务 200）。报告 `docs/testing/2026-12-24-223-empty-baseline-validation-report.md`（含 945 复测节）。issuer 使用坑备忘：签发时间按 UTC。剩余外部项：旧栈 `fresh-onprem-20261210` 卷处置等用户裁决；加密镜像补录凭据
+  - 2026-12-25 **原始栈 4 卷清账（用户授权）**：`smart-livestock-release_*` 4 卷删除（最终 dump 2.3M 入加密镜像 `release-893-final.sql.gz`；tileserver/behavior-models/exports 无独有数据）——223 现仅剩现役 `sl-onprem-empty_*` 4 卷；MR !136 已合并（a426f69b，PUT /merge 路由坑：该 GitLab 18.4.2 实例合并端点收 PUT 不收 POST，合并走全局 gitlab.token）
   - 2026-12-24 **遗留三项清账（用户"剩余挂账你来完成"授权）**：①issuer 签发表单加实时 UTC 提示 + 坑说明（MR !136，pytest 54 绿 + 模板渲染配衡）；②`sl-onprem-fresh-20261210` 4 卷已删（删除前 pg_dump 最终快照 1.1M 入加密镜像 `fresh-20261210-final.sql.gz`；更早 `smart-livestock-release_*` 4 卷保留未动）；③加密镜像补录 945 现役凭据集（`hosts/223/sl-onprem-empty-945-credentials.md`：installationId `2131f33e…`、licenseId `30e31f42…`、管理员 `13900000001`、env 副本、授权文件导出；管理员明文密码不入镜像，兜底 = `reset-admin-password.sh`）。本会话 223 残留（empty-baseline-20261224 目录 + 944.tar.gz）已清，磁盘恢复 60G
+- [ ] 37. [主智能体·新立 2026-12-25] 告警数量口径统一为“当前告警”（spec v2.7 定稿，高保真已定稿）——基线 MR !139（`7edd13f2`，牧场角标 11 vs 告警 10 的分组对账修复，已批准）；spec `docs/superpowers/specs/2026-12-25-alert-count-unification-spec.md`（verify_claims 21/0）；原型 `docs/prototypes/2026-12-25-alert-count-ui-design.html`（方案 C 定稿）。**当前：实施 plan 编写中 → 待用户批准 → 编码（含 Flyway 迁移 `alert_suppressions`，须用户确认）**
+  - 2026-12-25 MR !139 **已合并**（合并提交 `7a3412be`；hkt1251 批准 → mr-gates 重试转绿 → sha 钉定合并）
+  - 2026-12-25 **六议题对账**（围栏告警域，用户指令）：#34 部分修复（区域行徽标可点进告警中心；围栏页签「告警」瓷砖与站点卡告警胶囊仍不可点）｜#154 部分修复（严重告警单副标题仍可能显示枚举码、旧详情单「所在围栏」恒“-”）→ 两项建议小修并入本 plan；#78、#132 代码已修待关单；#135 固件外部依赖（见 #15/#16）；#140 **未修**（7 天关联 + rebaseline 开案不查是否进过围栏），保留独立工单
+- [ ] 38. [主智能体·新立 2026-12-25] **非告警/非 GPS bug 单核验批次 A**（用户 2026-12-25 指令：告警/GPS 域单暂缓，按 #142 模式逐单"读单→定位→test 实测→留证关闭或评估修复"，串行）：
+  - 顺序：**#101 设备离线 i18n → #96 B 端牧场跳转 → #83 按性别查设备为空 → #45 API KEY 启用无提示 → #110 iOS 杀进程停重设密码页**（#110 iOS 真机行为受限，预期结论=代码推演+web 对照+待现场复验）
+  - 2026-12-25 前置收口：#123 审计日志日期范围已修（!137 ca79b8b3，dev 浏览器实测 + test 部署双验，issue note 5897，证据 `docs/testing/evidence/issue-123-2026-12-24/` 归档 MR !138）；#142 已关闭（见 #3 A5 更正）
+- [ ] 39. [分析立项·批次 B，批次 A 后] #155 NIX-202 设备统计 KPI 恒 0 口径断层诊断（KPI 数据源 vs 设备页数据源）｜#156 NIX-203 web 首访空白——与 #4 重复，先用户裁决去重再立项
+- [ ] 40. [挂起·等外部] #123 等 QA 在 test 复验后关闭（单已就绪）｜#31 扫码绑定建议——产品增强非 bug，等用户裁决是否立项
 - [x] 29. [设备侧观察] 355（2026-12-21 解除：设备在线、会话 #4 健康——"0 帧"系读 DB 持久列非实时统计的误读；实时 9/20 帧、P90 18.6 m、距锚 3.5 m，预计 10h 内达标）
 
 - [x] 30. picker 进行中标识（2026-12-21 !126：hasActiveSession 字段 + 橙色 pill + QA B7 验证通过；409 文案走既有 MessageSource 链路）
