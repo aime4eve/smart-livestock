@@ -638,8 +638,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
     final l10n = AppLocalizations.of(context)!;
     // Badge = UNREAD active alerts (per-user), not the raw active total —
     // it drops to zero once everything is handled and grows with new alerts.
+    // Use the server's unread total (same source as the bottom-nav badge);
+    // summing byGroupUnread misses types outside the four groups.
     final summary = ref.watch(alertSummaryControllerProvider).value;
-    final unreadAlerts = summary?.unreadTotal ?? 0;
+    final unreadAlerts = summary?.unread ?? 0;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 280),
@@ -2491,6 +2493,7 @@ class _SheetTab extends StatelessWidget {
               if (badge != null && badge! > 0) ...[
                 const SizedBox(width: 3),
                 Container(
+                  key: const ValueKey('ranch-alert-tab-badge'),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   constraints: const BoxConstraints(minWidth: 12),
                   decoration: BoxDecoration(

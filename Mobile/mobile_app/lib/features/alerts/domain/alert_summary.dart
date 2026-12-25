@@ -39,18 +39,13 @@ class RanchAlertSummary {
     );
   }
 
-  /// Total unread across all type groups (ranch bottom-tab badge).
-  int get unreadTotal =>
-      byGroupUnread.fence +
-      byGroupUnread.health +
-      byGroupUnread.device +
-      byGroupUnread.presence;
 }
 
 /// fence = FENCE_BREACH+FENCE_APPROACH+ZONE_APPROACH,
 /// health = TEMPERATURE_ABNORMAL+DIGESTIVE_ABNORMAL+ESTRUS+EPIDEMIC+AI_ANOMALY
 ///   +CALVING_WARNING,
-/// device = DEVICE_TAMPER+DEVICE_LOW_BATTERY.
+/// device = DEVICE_TAMPER+DEVICE_LOW_BATTERY+DEVICE_OFFLINE+LINK_QUALITY
+///   +DEVICE_CLOCK_ABNORMAL,
 /// presence = RETURN_HOME+OUTLIER.
 class GroupCounts {
   const GroupCounts({

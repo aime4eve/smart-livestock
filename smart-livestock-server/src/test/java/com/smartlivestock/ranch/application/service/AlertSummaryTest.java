@@ -105,6 +105,66 @@ class AlertSummaryTest {
     }
 
     @Test
+    @DisplayName("设备组覆盖 LINK_QUALITY 与 DEVICE_CLOCK_ABNORMAL，四组未读之和 ≡ 总未读")
+    void deviceGroup_coversLinkQualityAndClockAbnormal() {
+        when(alertRepository.countByFarmGrouped(1L, List.of())).thenReturn(List.of(
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "WARNING", "LINK_QUALITY", 1),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "CRITICAL", "DEVICE_CLOCK_ABNORMAL", 1),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "WARNING", "DEVICE_OFFLINE", 1),
+                new AlertRepository.StatusSeverityTypeCount("ACTIVE", "CRITICAL", "FENCE_BREACH", 1)
+        ));
+        when(alertRepository.countActiveUnreadGroupedByType(1L, 200L, List.of())).thenReturn(List.of(
+                new AlertRepository.TypeCount("LINK_QUALITY", 1),
+                new AlertRepository.TypeCount("DEVICE_CLOCK_ABNORMAL", 1),
+                new AlertRepository.TypeCount("DEVICE_OFFLINE", 1),
+                new AlertRepository.TypeCount("FENCE_BREACH", 1)
+        ));
+
+        AlertSummaryResponse summary = service.getAlertSummary(1L, 200L, List.of());
+
+        assertThat(summary.active().byGroup().device()).isEqualTo(3);
+        assertThat(summary.active().byGroupUnread().device()).isEqualTo(3);
+        assertThat(summary.active().unread()).isEqualTo(4);
+        // The ranch alert-tab badge sums byGroupUnread; it must now equal the
+        // farm-wide unread total for every AlertType (all types are grouped).
+        var unread = summary.active().byGroupUnread();
+        assertThat(unread.fence() + unread.health() + unread.device() + unread.presence())
+                .isEqualTo(summary.active().unread());
+        var active = summary.active().byGroup();
+        assertThat(active.fence() + active.health() + active.device() + active.presence())
+                .isEqualTo(summary.active().total());
+    }
+
+    @Test
+    @DisplayName("枚举守卫：AlertType.values() 每个类型都必须归入四组之一")
+    void everyAlertTypeBelongsToAGroup() {
+        List<AlertRepository.StatusSeverityTypeCount> activeRows = new java.util.ArrayList<>();
+        List<AlertRepository.TypeCount> unreadRows = new java.util.ArrayList<>();
+        for (AlertType type : AlertType.values()) {
+            activeRows.add(new AlertRepository.StatusSeverityTypeCount(
+                    "ACTIVE", "WARNING", type.name(), 1));
+            unreadRows.add(new AlertRepository.TypeCount(type.name(), 1));
+        }
+        when(alertRepository.countByFarmGrouped(1L, List.of())).thenReturn(activeRows);
+        when(alertRepository.countActiveUnreadGroupedByType(1L, 200L, List.of()))
+                .thenReturn(unreadRows);
+
+        AlertSummaryResponse summary = service.getAlertSummary(1L, 200L, List.of());
+
+        int expected = AlertType.values().length;
+        var active = summary.active().byGroup();
+        var unread = summary.active().byGroupUnread();
+        assertThat(summary.active().total()).isEqualTo(expected);
+        assertThat(active.fence() + active.health() + active.device() + active.presence())
+                .as("a new AlertType was added without a summary group")
+                .isEqualTo(expected);
+        assertThat(summary.active().unread()).isEqualTo(expected);
+        assertThat(unread.fence() + unread.health() + unread.device() + unread.presence())
+                .as("a new AlertType was added without a summary group")
+                .isEqualTo(expected);
+    }
+
+    @Test
     @DisplayName("空牧场：全 0 且加总恒等式成立")
     void emptyFarm_allZero() {
         when(alertRepository.countByFarmGrouped(1L, List.of())).thenReturn(List.of());
