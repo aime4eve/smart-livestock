@@ -2,7 +2,7 @@
 
 > 触发：用户指令“要核查代码质量，确保高保真完全无偏差实现”（分支 `feat/alert-count-unification`，评审时代码截至 `addf71ed`）。
 > 规程：按用户裁决的“实现类任务独立只读评审”——评审员 = 未参与实现的独立子智能体，只读（只许读文件、grep、git 只读命令；不改文件、不跑构建与测试、不登服务器）；只报真错（运行错误、数据错误、安全漏洞、契约违反、违反规格），不报风格；断言即核实，每条给出亲自读到的 `文件:行号`；拿不准的标 ⚠；结论原样转述给用户，不消化、不改写。
-> 分工：三个互不相干的评审员并行——A 查前端实现与高保真原型逐项是否一致；B 查后端代码质量；C 查前端代码质量。主智能体另用数值测量（无头浏览器量原型、组件测试量实现）独立复核评审批出的每一项，再决定改不改。
+> 分工：三个互不相干的评审员并行——A 查前端实现与高保真原型逐项是否一致；B 查后端代码质量；C 查前端代码质量；用户裁决后追加的 D 查 #34 围栏筛选修正（提交 2f21b630）。主智能体另用数值测量（无头浏览器量原型、组件测试量实现）独立复核评审批出的每一项，再决定改不改。
 > 本文第一部分是三位评审员的报告原文；第二部分是主智能体的逐条复核与处置。
 > 体例说明：评审原文里的代码标识符（方法名、文件名等）去掉了行内代码标记——核验工具会把带反引号的标识符当成文案键而误报；文字、结论、文件与行号均未改动。
 
@@ -197,6 +197,48 @@
 
 改动整体质量高：口径统一、类型映射、#34/#154 入口、l10n 与测试均与 spec/plan 对齐且断言扎实；仅有"已读后顶部未读数不刷新"（中）与既有 `refresh()` 代际检查顺序问题（低）两处状态一致性缺陷需要关注。
 
+### 评审 D · #34 围栏筛选修正（提交 2f21b630，原文）
+
+评审完成。以下为独立只读评审结论（对象：提交 2f21b630，分支 feat/alert-count-unification；已确认该提交即分支 HEAD、工作区与提交内容一致）。
+
+#### 问题清单
+
+**1.（低）AlertWorkbenchService.java:329-330 — 新注释过度声明**
+注释称 chip total "always equals what the filtered list shows"，但 chip 计数排除 resolved 桶（第 334 行，既有口径），而默认 bucket=all 的列表包含 resolved 条目。存在今日已处理的围栏条目时两者不等——本次新增的测试 fenceScopeWithFenceIdKeepsOnlyThatFenceAndExcludesHandledRowsFromTheChip 自身就断言了 fence3.total()==2 而 assetTotal(fence3,"fence")==1（AlertWorkbenchServiceTest.java:458、462），即测试注释（"never enter the chip counters"，第 439-440 行）与行为一致，唯独 buildSummary 这句 "always equals" 与行为不符。行为本身是既有口径、非本提交引入，仅注释措辞问题。
+
+**2.（低）AlertWorkbenchServiceTest.java:127-129 — 既有用例注释残留旧语义**
+"需求注释"写 "fence-scoped queries still match it via fenceId presence"，这是旧实现的描述（旧 AlertAssetClassifier 注释原文）；新实现按“组内含围栏类型告警”匹配、与 fenceId 字段是否存在无关（新注释 AlertAssetClassifier.java:10-12 已改）。不影响行为，属旧说法未随语义更新。
+
+除以上两条注释问题外，未发现会导致运行错误、数据错误、状态错误、安全漏洞、契约违反或违反裁决的问题。**本轮无阻断问题**。
+
+#### 逐项检查结论
+
+| 检查项 | 结论 |
+|---|---|
+| 正确性：新语义与裁决一致 | 通过——inAssetScope（AlertWorkbenchService.java:351-356）fence 分支按 reasons 含 FENCE_TYPES 判定，其余 kind 仍按主资产，与“选甲”裁决及提交说明一致 |
+| 正确性：fenceId 非空时行为 | 通过——fenceId 在 alertItems 分组前过滤（AlertWorkbenchService.java:140），当前行与 resolved 两次调用均传入（第 96-100 行），组内 reasons 只含该围栏告警，测试 fenceId=3 用例断言到位 |
+| 正确性：“今日已处理”叠加围栏筛选 | 合理——resolved 条目同样构建 reasons、含围栏类型即保留；chip 排除 resolved 为既有口径，未改 |
+| 正确性：observe 桶在围栏筛选下排除 | 通过——observe 条目 reasons=List.of()（第 292 行）→ fence 谓词恒 false，如预期排除；asset=livestock 下 observe 仍按主资产显示（未变） |
+| 计数一致性：fence chip 与列表口径 | 通过（附注）——谓词同一方法；chip 排除 resolved、默认列表含 resolved 的差异为既有口径，见问题 1 |
+| 计数一致性：其它三种资产不受影响 | 通过——livestock/herd/device 谓词退化为与旧内联代码完全相同的 kind.equals(item.asset().kind())；测试 livestockScope 断言佐证（Test:429-430） |
+| 计数一致性：同一牲畜双计入两卡、总和≠总数 | 合理——是“fence=范围而非互斥归类”裁决语义的自然结果；**前端不展示也不求和这些数字**：chips 仅渲染文字标签无计数（alert_workbench_view.dart:377-401），全仓 grep .assets 仅 domain 解析（alert_workbench.dart:23、286-291），无 UI 误导 |
+| 契约与兼容：响应结构不变 | 通过——DTO 未动（AlertWorkbenchDto.java 全字段不变），仅过滤语义变化，正是裁决内容 |
+| 契约与兼容：前端按 kind 分支 | 通过——前端对四种 kind + default 均有分支：列表图标（alert_workbench_view.dart:816-823）、详情图标/类型标签（alert_workbench_detail_sheet.dart:408-421）、详情主按钮路由（同文件 1134-1148， livestock→/livestock/{id}?section=health）、推荐语（491-497），无按钮缺失/错误跳转；后端 actions 列表前端仅解析不消费渲染；围栏筛选下出现 livestock 行点击进牲畜健康页是行级既有路由，REQ-LVS-002.1 锚定语义，非四处入口行为 |
+| 性能 | 通过——全内存线性：过滤 O(items×kinds≤4×reasons)、buildSummary 4 kinds×2 遍与旧版同量级；pageSize 上限 200（第 123 行）；告警按农场全量加载为既有行为；无新增 IO |
+| 边界：all+fence 同传 | 通过——requestedAssets.contains("all") 短路（第 108 行），语义=无筛选，与旧一致 |
+| 边界：大小写 | 不适用理由成立度修正——控制器实际**没有**对 asset 做大小写归一（AlertWorkbenchController.java:49-56 用原值对小写集合校验，"FENCE" 直接 400）；仅 types 有 toUpperCase（第 78 行）。属既有行为，非本提交引入；service normalize 幂等兜底 |
+| 边界：空 reasons | 通过——见 observe 项；告警组 reasons 至少 1 条（groupingBy 组非空） |
+| 边界：requestedAssets 空集 | 通过——service 第 103-105 行 Set.of("all") 兜底，控制器第 53 行也有兜底 |
+| 边界：null 安全 | 通过——item/asset/reason.type 均不可能为 null（toItem 第 220 行对 null type 会先 NPE，为既有不变量） |
+| 语义收窄风险（自查项） | 通过——全仓告警创建点核实：设备告警 fenceId 实参全为 null（DeviceOfflineAlertScheduler.java:256、276；TelemetryIngestionService.java:683），不存在“主资产 fence 而类型非围栏”的组，新谓词不会丢掉任何旧可见行 |
+| 测试质量 | 通过——两个新用例为真行为测试：断言列表内容（kind:id）、chip total/unread、其它 kind 不变、all 不变、fenceId 过滤、resolved 排除；断言数值经我逐条推演全部自洽（immediate 桶=1、fence3 total=2 等）；Mockito 集合返回默认空集合，无 NPE 风险；既有用例行为均不受语义变化影响（唯注释过时，见问题 2） |
+| 鉴权/事务/敏感信息/种子数据/i18n | 不适用——未触碰鉴权与 farm 归属（findByFarmId 既有）、@Transactional(readOnly=true) 未变、无 DDL/种子、无新增用户文案（reasons 文案仍走 messageLocalizer） |
+| 死代码与注释 | 有问题（指向清单 1、2）——旧内联 kind.equals(...) 逻辑已被 inAssetScope 收编，无死代码残留；但两处注释与新行为不一致 |
+
+#### 总结
+
+实现与 2026-12-26 用户裁决（选甲）逐点吻合，前端四处入口（asset=fence 带/不带 fenceId，ranch_page.dart:1825、ranch_fence_tab.dart:198/503、site_cards.dart:339）在新语义下均落到非空列表且列表条目在各 kind 分支下渲染完整；仅两处注释与行为不符（buildSummary 的 "always equals" 过度声明、一处测试注释残留旧语义），可顺手修掉，不构成合入障碍——**一行总结：修法正确、口径自洽、测试到位，本轮无阻断问题，仅两处低危注释失真。**
+
 ---
 
 ## 二、主智能体逐条复核与处置
@@ -224,5 +266,8 @@
 | C | 已读后摘要行未读数不刷新（中） | 属实：读代码确认两条已读路径都没刷摘要；首轮走查看到的“归零”是牧场页实时信号监听顺手刷的 | 已补刷新，两个新测试锁定；红绿对照成立 |
 | C | `refresh()` 代际检查顺序（低） | 属实：主干既有 | 已改为先检查后写入，新测试用乱序响应锁定；红绿对照成立 |
 | C | 两条 ⚠ 标注 | 不构成现行错误：服务端按整数输出；拆解回退逻辑常规路径有测试 | 不改 |
+| D | 计数卡注释说得过满（低） | 属实：计数卡沿用既有口径，不计“今日已处理”的行，而默认列表包含 | 已改注释 |
+| D | 旧测试注释残留旧判定方式（低） | 属实 | 已改注释 |
+| D | 控制器对资产筛选值不做大小写归一（检查项附注） | 属实，既有行为，不在裁决范围 | 不改，记录备查 |
 
 数值测试结果：修正前，当前态 18 项不等；修正后，三个状态共 114 项逐项相等。文字行高因 Flutter 渲染引擎取整到整像素，与原型有 0.2–0.4 像素差，这类项按半个像素容差核对。
