@@ -1,6 +1,6 @@
 # #110 杀进程重进仍停重设密码页 — dev web 对照留证（2026-12-25）
 
-环境：dev https://172.22.1.123:19443 ，构建 v1.0.1-b946（origin/master）。测试账号：平台管理员经 POST /api/v1/admin/users 建的 OWNER（tenant 1，must_change_password=true；测后已停用清理）。
+环境：dev https://<内网地址>:19443 ，构建 v1.0.1-b946（origin/master）。测试账号：平台管理员经 POST /api/v1/admin/users 建的 OWNER（tenant 1，must_change_password=true；测后已停用清理）。
 
 | # | 截图 | 场景 | 结论 |
 | --- | --- | --- | --- |

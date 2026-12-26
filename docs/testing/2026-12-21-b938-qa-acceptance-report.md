@@ -1,6 +1,6 @@
 # v1.1.0-b938 QA 正式验收报告
 
-> 日期：2026-12-21。环境：test `https://172.22.1.123:18443`（自签证书）。
+> 日期：2026-12-21。环境：test `https://<内网地址>:18443`（自签证书）。
 > 基线：origin/master `76fe064e`，含 !126（picker 搜索+进行中标识）、!127（健康通道白名单+WATCH 橙色）、!128（#134 顶点拖动修复）、farm 8 时区修正。
 > 部署一致性：test 前端 `main.dart.js` md5 = `32d026a156240f56ed52ce0e1b2bc905`，与本地同参重建（build_web.sh）**完全一致**——test 跑的确实是含三个修复的 master 构建。
 > 验收执行：ZCode（Playwright + CDP 触摸事件 + 像素级取证 + API 交叉验证）。证据截图在 `docs/testing/evidence/b938-qa-acceptance/`。

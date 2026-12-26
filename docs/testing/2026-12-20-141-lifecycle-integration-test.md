@@ -1,7 +1,7 @@
 # 标定生命周期功能 集成测试报告（#141 后继 P1a+P1b）
 
 - 日期：2026-12-20
-- 基线：master `fa258385`（!120 P1a + !121 P1b）；test=`https://172.22.1.123:18443`（三开关默认 off/rolling/off）
+- 基线：master `fa258385`（!120 P1a + !121 P1b）；test=`https://<内网地址>:18443`（三开关默认 off/rolling/off）
 - 提示词：`docs/testing/zcode-lifecycle-test-prompt-2026-12-20.md`
 - 执行者：ZCode（只读优先；实际写操作仅 A6 信任起点对 306 一次并已置 NULL 恢复）
 - 证据：`docs/testing/evidence/lifecycle-zcode-2026-12-20/`（ui/ 9 张截图 + api/ 10 份响应原文）

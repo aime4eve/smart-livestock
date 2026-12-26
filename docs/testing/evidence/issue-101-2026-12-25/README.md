@@ -4,7 +4,7 @@
 
 ## 数据条件
 
-test 172.22.1.123:18443，test-muchang 牧场（牧场主账号）：牲畜 48（livestockId 102）挂设备 7（EUI `0095690a00008c93`，尾 6 位 `8c93`），ACTIVE 告警 12662（DEVICE_OFFLINE）。
+test <内网地址>:18443，test-muchang 牧场（牧场主账号）：牲畜 48（livestockId 102）挂设备 7（EUI `0095690a00008c93`，尾 6 位 `8c93`），ACTIVE 告警 12662（DEVICE_OFFLINE）。
 
 ## 走查序列（Chrome CDP 无头）
 

@@ -1,6 +1,6 @@
 # 告警数量口径统一 · dev 端到端走查报告
 
-> 日期：2026-12-26（北京时间 05:56–06:47） ｜ 执行：主智能体 ｜ 环境：dev（`https://172.22.1.123:19443`）
+> 日期：2026-12-26（北京时间 05:56–06:47） ｜ 执行：主智能体 ｜ 环境：dev（`https://<内网地址>:19443`）
 > 依据：plan Task 12（`docs/superpowers/plans/2026-12-25-alert-count-unification-plan.md`）、spec §8 验收标准
 > 被测版本：分支 `feat/alert-count-unification`。首轮截至 `3264c2ac`；2026-12-26 零偏差核对后修正并重新部署（提交 `9e3965c2`，构建 b948）；两项裁决执行后又部署一次（提交 `2f21b630`，构建 b949）。截图 01、02、08 为零偏差修正后重拍，12–16 为裁决执行后新拍
 > 证据：截图在 `docs/testing/evidence/2026-12-26-alert-count-unification-dev-walkthrough/`（01–16；01、02、08、11 为零偏差修正后重拍，12–16 为裁决执行后新拍；05 是修正前的空列表，留作对照）
@@ -122,10 +122,10 @@
 - 第 4 组（三级）：告警 1719211（APPROACHING，忽略）→ 同点两帧无新行 → 1719213（JUST_LEFT）→ 忽略后静默 rank 1→2（仍一行）→ 1719214（FAR）→ 忽略后 rank 3 → 回栏内 SUPPR 1 cleared=FENCE_BACK_TO_SAFE → 1719215（APPROACHING 重新告警）。旧引擎：1719216（alert.fence.approach）忽略后同点无重建 → 回栏内 SUPPR 4 cleared → 1719217 重新告警 → 从栏内直接越出 1719218（FENCE_BREACH）。
 - 第 5 组：22:22:27 开单 1719220 → 22:25:57 忽略（SUPPR 5 `DEVICE_OFFLINE|d158`）→ 22:32:28 日志 `Device [158] offline 10d with no open row: created a NEEDS_ON_SITE escalation`，行 1719221（OFFLINE_AGING）→ 忽略后状态仍 NEEDS_ON_SITE、acknowledged_by=2、SUPPR 6 `NEEDS_ON_SITE|d158`；摘要 needsOnSite 1→0；`/admin/device-alerts?status=needs_on_site&deviceId=158`（PLATFORM_ADMIN 上下文）仍返回该行 → HTTP 遥测帧后 22:42:28 行 AUTO_RESOLVED，两条静默 cleared=DEVICE_RECOVERED。
 - 第 9 组：工作台接口 types=return_home,outlier（小写）→ 200（total 35）；types=NOT_A_TYPE → 400（错误码 validation.types.invalid）；出场行点击触发的请求是同一工作台接口，带 types=RETURN_HOME,OUTLIER。
-- 待决事项 2：`docker exec sl-dev-app-1 env` 无 `SMARTLIVESTOCK_DEVICEHUB_MQ_NAME_SERVER`，取 application 配置里的默认值 172.17.10.206:9876；订阅 `topic=DEVICEHUB_TELEMETRY_FRAME tag LIVESTOCK`；发到 dev 本地 broker 的两帧（需 `-c LIVESTOCK`）未被消费。test 应用未启用 DeviceHub 消费者，但 EUI 00956906001264ef 在 test 库有绑定。
+- 待决事项 2：`docker exec sl-dev-app-1 env` 无 `SMARTLIVESTOCK_DEVICEHUB_MQ_NAME_SERVER`，取 application 配置里的默认值 <内网地址>:9876；订阅 `topic=DEVICEHUB_TELEMETRY_FRAME tag LIVESTOCK`；发到 dev 本地 broker 的两帧（需 `-c LIVESTOCK`）未被消费。test 应用未启用 DeviceHub 消费者，但 EUI 00956906001264ef 在 test 库有绑定。
 
 - 第 3 组复验（农场 2，接口）：工作台接口带 asset=fence 由 total 0 变 1（条目为牲畜 51，原因 FENCE_BREACH）；带 asset=fence 与 fenceId=6 同样 1 条；asset=livestock 仍为 2 条、asset=all 为 3 条；资产卡 fence 由 (0, 0) 变 (1, 1)。
 - 第 6 组（农场 1，设备 158）：低电 1719229（忽略后静默 8，电量回到 30 时清除，原因 BATTERY_RECOVERED）、1719230（自动解除，BATTERY_RECOVERED）；防拆 1719231（忽略后静默 9，第 3 帧上报 0 时清除，TAMPER_CLEARED）、1719232（自动解除，TAMPER_CLEARED）；时钟 1719233（第 3 条未来时间戳帧建出，忽略后静默 10，3 帧正常后清除，CLOCK_SYNCED）、1719234（自动解除，CLOCK_SYNCED）。帧经 DeviceHub 消费者入库，来源记为 THINGSBOARD。
-- 发帧方式：在 dev 的消息队列容器里用管理工具把消息直接发到共享总线（名称服务器 172.17.10.206:9876，主题 DEVICEHUB_TELEMETRY_FRAME，标签 LIVESTOCK），回执 SEND_OK。
+- 发帧方式：在 dev 的消息队列容器里用管理工具把消息直接发到共享总线（名称服务器 <内网地址>:9876，主题 DEVICEHUB_TELEMETRY_FRAME，标签 LIVESTOCK），回执 SEND_OK。
 
 </details>

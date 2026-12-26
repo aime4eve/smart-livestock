@@ -10,7 +10,7 @@
 > ③ **E 计算支持指定起点时间或滑动窗口——历史大误差不得影响当前 E**，引入数学统计方法；
 > ④ **栏舍有顶棚无 GPS——栏舍帧多为 LBS/降级定位，GNSS/LBS 需区分对待**。
 > 前置：#141 已上线（MR !111 服务端 + !112 P0/P1a + !117/!118/!119 P1b 及复测收章）；正本链：`2026-12-18-e-estimation-recalibration-design.md`（语义）→ `2026-12-18-device-static-calibration-feature-spec.md` v1.2（产品化）→ `2026-12-18-device-static-calibration-plan.md`（实施）。关联：`2026-12-13-gps-drift-governance-design.md`、`2026-12-16-exit-alert-sla-roadmap.md`。
-> 本文断言来源：2026-12-19 三路只读研究（绑定流程 / E 估算时间语义 / GNSS 判别，含 test 库 172.22.1.123 SQL 实测），file:line 均已抽查核对；凡研究未覆盖处显式标注**待验证**。
+> 本文断言来源：2026-12-19 三路只读研究（绑定流程 / E 估算时间语义 / GNSS 判别，含 test 库 <内网地址> SQL 实测），file:line 均已抽查核对；凡研究未覆盖处显式标注**待验证**。
 
 ## 0. 范围与不做范围
 
