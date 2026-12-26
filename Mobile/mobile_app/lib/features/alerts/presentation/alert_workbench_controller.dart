@@ -50,9 +50,12 @@ class AlertWorkbenchController
   Future<void> refresh() async {
     final generation = ++_generation;
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() => _fetch(1));
-    _page = 1;
+    final next = await AsyncValue.guard(() => _fetch(1));
+    // A newer request (filter change, silent refresh) owns the state now;
+    // this response must not overwrite it.
     if (generation != _generation) return;
+    _page = 1;
+    state = next;
   }
 
   Future<void> silentRefresh() async {

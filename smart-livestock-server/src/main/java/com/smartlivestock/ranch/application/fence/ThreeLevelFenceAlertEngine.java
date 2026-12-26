@@ -184,8 +184,10 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         }
         if (from == to && to != FenceState.SAFE && decision.toCreate().isEmpty()) {
             if (!openPersistentOutsideEpisode(context, fence, to)) {
-                // §4.8 rule 4: DISMISS is not permanent silence; the next credible
-                // fix re-creates the episode (review M1).
+                // No open episode while the state holds: re-create the
+                // dismissed one — unless the farm's suppression still covers
+                // this phase/severity (dismiss = silence until the condition
+                // clears, spec §2.2); escalation still creates.
                 recreateIfDismissed(context, fence, to);
             }
         }

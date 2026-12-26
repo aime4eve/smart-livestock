@@ -11236,14 +11236,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get tileBreakdownLegend =>
-      '副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离）· 健康、设备按类型';
-
-  @override
   String get tilePresenceLabel => '出场';
 
   @override
-  String get tilePresenceSub => '离群 / 待归栏';
+  String get tilePresenceSub => '离群 / 待归栏 · 点进告警中心';
 
   @override
   String get workbenchNeedsOnSite => '待现场处理';

@@ -31,7 +31,6 @@ class RanchSummaryTile extends StatelessWidget {
     this.subColor,
     this.miniRows = const <RanchTileMiniRow>[],
     this.amberRow,
-    this.badge,
     this.onTap,
   })  : _c1 = c1,
         _c2 = c2;
@@ -58,7 +57,6 @@ class RanchSummaryTile extends StatelessWidget {
   /// "needs on-site {n}"). Drawn with a 1px top border.
   final RanchTileMiniRow? amberRow;
 
-  final int? badge;
   final VoidCallback? onTap;
 
   TextStyle _labelStyle() {
@@ -140,7 +138,10 @@ class RanchSummaryTile extends StatelessWidget {
       color: colored ? amber : AppColors.warningStrong,
     );
     return Container(
-      margin: const EdgeInsets.only(top: 1),
+      // 2 above the previous row: the 1px list gap (prototype `.tile-sub`
+      // gap) + the row's own 1px margin-top; then 1px border + 1px padding
+      // before the text.
+      margin: const EdgeInsets.only(top: 2),
       padding: const EdgeInsets.only(top: 1),
       decoration: BoxDecoration(
         border: Border(
@@ -176,6 +177,10 @@ class RanchSummaryTile extends StatelessWidget {
         end: Alignment.bottomRight,
         colors: [_c1, _c2],
       ),
+      // The prototype keeps the 1px box border on colored tiles and only
+      // makes it transparent, so colored and plain tiles share the same
+      // content box (inset 1 + 8 / 10).
+      border: Border.all(color: Colors.transparent),
       borderRadius: BorderRadius.circular(12),
       boxShadow: [
         BoxShadow(
@@ -231,13 +236,15 @@ class RanchSummaryTile extends StatelessWidget {
                   if (amberRow != null) _amberSeparatorRow(amberRow!),
                 ] else if (sub != null) ...[
                   const SizedBox(height: 2),
+                  // Numberless single row (prototype `.tsub-row` with a
+                  // label only): same 8px / 1.4 line as the mini rows.
                   Text(
                     sub!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 8,
-                      height: 1.3,
+                      height: 1.4,
                       fontWeight: !colored &&
                               subColor == AppColors.success
                           ? FontWeight.w700
@@ -251,25 +258,6 @@ class RanchSummaryTile extends StatelessWidget {
               ],
             ),
           ),
-          // The unread badge overlays the corner instead of taking a layout
-          // slot, so tiles with and without a badge keep identical text rows.
-          if (badge != null && badge! > 0)
-            Positioned(
-              top: 5,
-              right: 6,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(7)),
-                child: Text('$badge',
-                    style: const TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.danger)),
-              ),
-            ),
         ],
       ),
     );

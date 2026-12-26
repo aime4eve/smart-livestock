@@ -1,6 +1,6 @@
 # 告警数量口径统一为“当前告警” · 令牌映射与组件-原型对照清单（Task 0 产物）
 
-> 日期：2026-12-25 ｜ 状态：**待用户确认**（plan T0 门禁：本表与原型的围栏页签、站点管理页两屏经用户确认后，才进入 T9）
+> 日期：2026-12-25 ｜ 状态：**已确认（2026-12-25），2026-12-26 按零偏差核对更正**——B 节的图例行与小节标题行两行、A 节补彩色态描边与琥珀行间距、出场入口行副标文案，均改为原型的实测值；小节标题行原写“已有、只换文案”是错的，现值与原型不符，已随 T9 修正
 > 依据：plan Task 0（`docs/superpowers/plans/2026-12-25-alert-count-unification-plan.md`）
 > 视觉真源：原型 `docs/prototypes/2026-12-25-alert-count-ui-design.html`（`:root` 第 8–54 行；四块手机屏 = 概览 / 告警中心 / 围栏页签 / 站点管理页）
 > 规格锚点：spec §5.1 设计令牌表、§5.4 概览与三色瓷砖、§5.5 告警中心（`docs/superpowers/specs/2026-12-25-alert-count-unification-spec.md`）
@@ -35,7 +35,7 @@
 | `--color-surface-muted`（:15） | `#F2F0EA` | AppColors.surfaceMuted（`Mobile/mobile_app/lib/core/theme/app_colors.dart:20`） | 数值为 0 的瓷砖底（见 1.3 的 A-8）、标签底 |
 | `--color-border`（:16） | `#D7D2C6` | AppColors.border（`Mobile/mobile_app/lib/core/theme/app_colors.dart:21`） | 瓷砖描边、琥珀分隔线（未着色瓷砖）、摘要行描边 |
 | `--color-text-primary`（:17） | `#263126` | AppColors.textPrimary（`Mobile/mobile_app/lib/core/theme/app_colors.dart:27`） | 主文字 |
-| `--color-text-secondary`（:18） | `#617061` | AppColors.textSecondary（`Mobile/mobile_app/lib/core/theme/app_colors.dart:28`） | 次文字、图例、迷你行（未着色瓷砖） |
+| `--color-text-secondary`（:18） | `#617061` | AppColors.textSecondary（`Mobile/mobile_app/lib/core/theme/app_colors.dart:28`） | 次文字、迷你行（未着色瓷砖） |
 | `--color-text-tertiary`（:19） | `#8A948A` | **无对应常量** | 原型里只用于告警中心摘要行右侧的说明小字，属原型注释，不进实现 |
 | `--color-success`（:20） | `#4C9A5F` | AppColors.success（`Mobile/mobile_app/lib/core/theme/app_colors.dart:30`） | 围栏页签「在养」瓷砖的副标「全部已定位」 |
 | `--color-success-soft`（:21） | `#E4F3E8` | AppColors.successSoft（`Mobile/mobile_app/lib/core/theme/app_colors.dart:32`） | 站点状态标签（既有，不改） |
@@ -43,7 +43,7 @@
 | `--color-warning`（:23） | `#D28A2D` | AppColors.warning（`Mobile/mobile_app/lib/core/theme/app_colors.dart:33`） | 既有元素，不改 |
 | `--color-warning-strong`（:24） | `#B36A16` | AppColors.warningStrong（`Mobile/mobile_app/lib/core/theme/app_colors.dart:34`） | 琥珀分隔行文字（未着色瓷砖）、出场入口的圆点与数字、站点卡告警胶囊的字 |
 | `--color-warning-soft`（:25） | `#FFF2DE` | AppColors.warningSoft（`Mobile/mobile_app/lib/core/theme/app_colors.dart:35`） | 站点卡告警胶囊的底 |
-| `--color-danger`（:26） | `#C2564B` | AppColors.danger（`Mobile/mobile_app/lib/core/theme/app_colors.dart:36`） | 两处角标、区域行徽标、摘要行未读数、图例红点 |
+| `--color-danger`（:26） | `#C2564B` | AppColors.danger（`Mobile/mobile_app/lib/core/theme/app_colors.dart:36`） | 两处角标、区域行徽标、摘要行未读数、概览小节标题红竖条 |
 | `--color-danger-strong`（:27） | `#B3352C` | AppColors.dangerStrong（`Mobile/mobile_app/lib/core/theme/app_colors.dart:37`） | 既有元素，不改 |
 | `--color-danger-soft`（:28） | `#FBE8E6` | AppColors.dangerSoft（`Mobile/mobile_app/lib/core/theme/app_colors.dart:38`） | 区域行徽标的底（半透明）、既有标签 |
 | `--color-info`（:29） | `#4A7F9D` | AppColors.info（`Mobile/mobile_app/lib/core/theme/app_colors.dart:39`） | 告警中心“持续观察”桶（不改） |
@@ -68,7 +68,8 @@
 | A-4 | 首行标签 | 12 号 / w700 / 字距 0.3 / 行高 1.2（:253） | 9 号 / w600 / 字距 0.3（`Mobile/mobile_app/lib/features/ranch/presentation/widgets/ranch_summary_tile.dart:70`），单独一行 | T9 |
 | A-5 | 大数字 | 18 号 / w800 / 行高 1，首行右对齐，与标签间距 4（:254） | 19 号 / w800 / 行高 1.15，纵排第二行（`Mobile/mobile_app/lib/features/ranch/presentation/widgets/ranch_summary_tile.dart:79`） | T9 |
 | A-6 | 构成迷你行 | 8 号 / 行高 1.4 / 不换行，行距 1，数字 w800、与标签间距 6（:255–:263） | 副标单行，8 号 / 行高 1.3（`Mobile/mobile_app/lib/features/ranch/presentation/widgets/ranch_summary_tile.dart:87`） | T9 |
-| A-7 | 琥珀分隔行 | 上边线 1：彩色瓷砖为白 35%、未着色为描边色；文字彩色为 `#FFE0A3`、未着色为 warning-strong（:275–:281） | 无 | T9；仅设备瓷砖有待现场处理时出现 |
+| A-7 | 琥珀分隔行 | 上边线 1：彩色瓷砖为白 35%、未着色为描边色；文字彩色为 `#FFE0A3`、未着色为 warning-strong（:275–:281）；与上一行间距 2 = 列表间距 1（:256）+ 上外边距 1（:276），其后依次为分隔线 1、内边距 1 | 无 | T9；仅设备瓷砖有待现场处理时出现（间距 2026-12-26 按实测更正） |
+| A-11 | 彩色态描边 | 保留 1px 透明描边（:242、:245），内容区距左 11、距上 9，与未着色瓷砖一致 | T9 首版彩色态没有描边（内容区距左 10、距上 8） | 2026-12-26 修正 |
 | A-8 | 未着色底 | surface-muted + 描边（:239–:241） | AppColors.surface + 描边（`Mobile/mobile_app/lib/features/ranch/presentation/widgets/ranch_summary_tile.dart:49`） | T9：改为 surfaceMuted（spec §5.4“0 为 muted 底+描边”） |
 | A-9 | 未读角标 | 不显示 | 概览与围栏页签两处调用传入未读数（`Mobile/mobile_app/lib/features/pages/ranch_page.dart:1809`） | T8：不再传入 |
 | A-10 | 彩色态投影 | shadow-card | 同值（`Mobile/mobile_app/lib/features/ranch/presentation/widgets/ranch_summary_tile.dart:44`） | 不变 |
@@ -77,9 +78,9 @@
 
 | 元素 | 原型值（CSS 行号） | 现状实现 | 落点 |
 |---|---|---|---|
-| 图例行 | 上距 6；9 号、text-secondary；红点 6（:284–:288） | 无 | T9 |
-| 出场入口行 | 上距 7；圆角 10；内边距 7 × 10；白底、1px 描边、投影 0 1 3 rgba(38,49,38,.05)；圆点 6 warning-strong；标签 11 号 / w800；数字 14 号 / w800 warning-strong；副标 9 号 text-secondary；右侧尖括号 13 号 text-secondary（:319–:330） | 无 | T9；仅出场大于 0 时显示 |
-| 小节标题行 | 红竖条 3 × 11、标题 12 号 / w800、右侧 10 号（:221–:227） | 已有 | 只换文案（T0.3、T9） |
+| 图例行 | 样式表里有（:284–:288），但方案 C 的渲染脚本把它隐藏（:1146），定稿截图均无图例 | T9 首版恒显示 | **不实现**；2026-12-26 移除并删除文案键 |
+| 出场入口行 | 上距 7；圆角 10；内边距 7 × 10；白底、1px 描边、投影 0 1 3 rgba(38,49,38,.05)；圆点 6 warning-strong；标签 11 号 / w800；数字 14 号 / w800 warning-strong；副标 9 号 text-secondary，文案为副标加后缀“点进告警中心”（英文 tap to view，:1075）；右侧尖括号 13 号 text-secondary（:319–:330） | 无 | T9；仅出场大于 0 时显示（副标后缀 2026-12-26 按实测补上） |
+| 小节标题行 | 红竖条 3 × 11、与标题间距 6、标题 12 号 / w800、右侧 10 号（:221–:227） | 已有，但数值是 3 × 10、间距 5、11 号 / w700、9 号——与本表写的原型值不符 | T9 首版只换了文案；2026-12-26 补正为原型值 |
 
 **C. 告警中心**
 
@@ -132,6 +133,6 @@
 
 ## 第四部分　覆盖与待确认
 
-- **覆盖**：概览三色瓷砖（含琥珀分隔行）、图例行、出场入口行、告警中心摘要行与“待现场处理”标签、围栏页签「告警」瓷砖、站点卡「告警 {n}」胶囊。
+- **覆盖**：概览三色瓷砖（含琥珀分隔行）、小节标题行、出场入口行、告警中心摘要行与“待现场处理”标签、围栏页签「告警」瓷砖、站点卡「告警 {n}」胶囊。
 - **不在本次改动内、比对时排除**：地图、手机框、页面说明卡、底部导航样式、站点分组卡内部。
 - **待用户确认（plan T0 门禁）**：原型的围栏页签与站点管理页两屏（截图 -C-fencetab 与 -C-fencetab-en）、本表。

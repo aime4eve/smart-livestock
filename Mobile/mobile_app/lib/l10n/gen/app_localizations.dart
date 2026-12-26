@@ -20450,12 +20450,6 @@ abstract class AppLocalizations {
   /// **'+{n} 类'**
   String tileBreakdownMore(int n);
 
-  /// No description provided for @tileBreakdownLegend.
-  ///
-  /// In zh, this message translates to:
-  /// **'副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离）· 健康、设备按类型'**
-  String get tileBreakdownLegend;
-
   /// No description provided for @tilePresenceLabel.
   ///
   /// In zh, this message translates to:
@@ -20465,7 +20459,7 @@ abstract class AppLocalizations {
   /// No description provided for @tilePresenceSub.
   ///
   /// In zh, this message translates to:
-  /// **'离群 / 待归栏'**
+  /// **'离群 / 待归栏 · 点进告警中心'**
   String get tilePresenceSub;
 
   /// No description provided for @workbenchNeedsOnSite.

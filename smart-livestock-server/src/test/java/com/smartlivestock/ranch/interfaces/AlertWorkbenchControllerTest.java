@@ -151,8 +151,23 @@ class AlertWorkbenchControllerTest {
 
         mvc.perform(get(BASE).param("types", "NOT_A_TYPE"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                // The key must resolve to a localized sentence, never leak
+                // as the raw key (AGENTS §4.1).
+                .andExpect(jsonPath("$.message").value("Invalid type filter"));
 
         verifyNoInteractions(workbenchService);
+    }
+
+    @Test
+    void unknownTypeValidationMessageIsLocalizedInChinese() throws Exception {
+        loginAs();
+
+        // The request locale drives the message lookup inside the servlet.
+        mvc.perform(get(BASE).param("types", "NOT_A_TYPE")
+                        .locale(Locale.SIMPLIFIED_CHINESE))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("非法类型筛选"));
     }
 }

@@ -1,7 +1,7 @@
 # 告警数量口径统一为“当前告警” 实施计划（T0–T13）
 
-> 状态：**v1.2（2026-12-25 二审终评回填，明细见文末两份回填记录；Task 0 已完成——令牌表与原型两屏待用户确认；Task 1 起的编码等用户明确批准，批准前不编码）**
-> 依据：spec v2.10（`docs/superpowers/specs/2026-12-25-alert-count-unification-spec.md`，高保真已定稿，#34 / #154 已并入；v2.9、v2.10 为两轮评审回填，v2.10 更正了 #34 胶囊的位置）。
+> 状态：**v1.3（2026-12-26 零偏差核对回填，明细见文末 v1.3 记录；T1–T12 已完成，T13 等合并与 test 部署通知）**
+> 依据：spec v2.11（`docs/superpowers/specs/2026-12-25-alert-count-unification-spec.md`，高保真已定稿，#34 / #154 已并入；v2.9、v2.10 为两轮评审回填，v2.10 更正了 #34 胶囊的位置，v2.11 为零偏差核对回填）。
 > 惯例范本：`docs/superpowers/plans/2026-12-19-calibration-lifecycle-plan.md`（T0 起的分 Task 结构）。
 > 执行准则（AGENTS 2026-09-29 裁决）：子智能体**串行**逐 Task 实施，每个 Task 先过本计划的验证步骤再进下一个；主智能体逐 Task 评审（对照 spec 验收、AGENTS 规范、lessons-learned），评审意见由子智能体先评估再执行；全部 Task 完成后由主智能体用内建浏览器完成端到端走查（T12），通过后才进入合并与部署。
 > 分支：`feat/alert-count-unification`（自 master 拉出，master 已含 MR !139）。
@@ -33,7 +33,7 @@
   - 颜色：瓷砖渐变现在在三个文件里各写一份私有常量（`Mobile/mobile_app/lib/features/pages/ranch_page.dart:804`、`Mobile/mobile_app/lib/features/ranch/presentation/widgets/ranch_fence_tab.dart:88`、`Mobile/mobile_app/lib/features/alerts/presentation/widgets/alert_workbench_view.dart:142`），本次收编为 AppColors 令牌：tileRed1 #B3453B、tileRed2 #C9664F、tileOrange1 #C07A22、tileOrange2 #DB9C40、tileGreen1 #2F6B3B、tileGreen2 #3E7F4C；其余沿用 `Mobile/mobile_app/lib/core/theme/app_colors.dart:6` 起的现有令牌（对照原型 ：root）。
   - 字级与间距：瓷砖标签 12 / w700 / 行高 1.2；右上大数字 18 / w800；迷你行 8 / 行高 1.4 / 不换行，标签左、数字右，数字与标签间距 6，行距 1；琥珀分隔线上边线 1px（彩色瓷砖白色 35% 透明度，未着色瓷砖用描边色），文字 #FFE0A3（彩色）/ warningStrong（未着色）；图例 9px；出场行 11 / 14 / 9px；站点卡胶囊尺寸颜色不变，右尖括号与文字同色。
 - **0.2 原型两屏“围栏页签”与“站点管理页”（#34）**：在 `docs/prototypes/2026-12-25-alert-count-ui-design.html` 页面底部增加第三个分区，并排两块手机屏，支持中英切换、随既有状态切换联动——左屏是牧场页的「围栏」页签（三块瓷砖沿用同一瓷砖样式：「预警区域」「在养」保持现状，「告警」瓷砖显示围栏组当前告警数与阶段构成三行、整块可点、无未读角标；下方是“围栏预警区域”分组卡与区域行的「{count} 条告警」徽标），右屏是从「管理 ›」进入的站点管理页（站点卡的「告警 {n}」胶囊末尾带右尖括号，大于 0 才显示）。数字全部由脚本从同一份告警构成数据推算，页面内置隐藏自检。用无头浏览器逐状态导出 DOM 核对，截图存为同目录的 -C-fencetab.png、-C-fencetab-en.png、-C-fencetab-fence0.png、-C-fencetab-en-fence0.png，并回填 spec §12 对应行的实测值。
-- **0.3 l10n 键表**：下表新增到两份 arb 末尾（`Mobile/mobile_app/lib/l10n/app_zh.arb`、`Mobile/mobile_app/lib/l10n/app_en.arb`，两文件行号不同步，各自追加）。既有键里，secNeedsAttention 的取值由旧叫法“需要处理”改为“当前告警”/“Current Alerts”，另有两个键只改英文取值（见表中标注）；alertSumActive、alertSumUnread、workbenchActiveUnread、tileDeviceAbnormal、tileFenceSub、tileHealthSubFever、tileHealthSubDigestive、tileHealthSubEstrus、fenceTileAlertSub、fenceTileAlertClear 不再引用，引用清零后在 T11 删除。
+- **0.3 l10n 键表**：下表新增到两份 arb 末尾（`Mobile/mobile_app/lib/l10n/app_zh.arb`、`Mobile/mobile_app/lib/l10n/app_en.arb`，两文件行号不同步，各自追加）。既有键里，secNeedsAttention 的取值由旧叫法“需要处理”改为“当前告警”/“Current alerts”（v1.3：英文大小写按原型更正），另有 tileDevice 的英文取值由 Device 改 Devices、两个键只改英文取值（见表中标注）；alertSumActive、alertSumUnread、workbenchActiveUnread、tileDeviceAbnormal、tileFenceSub、tileHealthSubFever、tileHealthSubDigestive、tileHealthSubEstrus、fenceTileAlertSub、fenceTileAlertClear 不再引用，引用清零后在 T11 删除。
 
 | 键 | 中文 | English |
 |---|---|---|
@@ -44,9 +44,9 @@
 | tileHealthTypeFever / Digestive / Estrus / Epidemic / Ai / Calving | 发热 / 消化 / 发情 / 疫病 / AI / 分娩 | Fever / Digest / Estrus / Epidemic / AI / Calving |
 | tileDeviceTypeOffline / LowBattery / Tamper / Clock / Link | 离线 / 低电 / 防拆 / 时钟 / 链路 | Offline / Battery / Tamper / Clock / Link |
 | tileBreakdownMore | +{n} 类 | +{n} more |
-| tileBreakdownLegend | 副标 = 告警构成拆解：围栏按阶段（接近 / 刚离开 / 远离）· 健康、设备按类型 | Sub = breakdown: fence by stage (near / just left / far) · health & devices by type |
+| tileBreakdownLegend（v1.3 删除：原型的方案 C 隐藏图例，键已从两份 arb 移除） | — | — |
 | tilePresenceLabel | 出场 | Presence |
-| tilePresenceSub | 离群 / 待归栏 | Outliers / return pending |
+| tilePresenceSub（v1.3 按原型补后缀） | 离群 / 待归栏 · 点进告警中心 | Outliers / return pending · tap to view |
 | workbenchCurrentUnread | {current} 当前告警 · {unread} 未读 | {current} current alerts · {unread} unread |
 | workbenchNeedsOnSite | 待现场处理 | On-site |
 | alertTypeDeviceOffline / LinkQuality / Outlier / ReturnHome | 设备离线 / 链路质量 / 离群 / 待归栏 | Device offline / Link quality / Outlier / Return home |
@@ -334,3 +334,44 @@ T0 完成情况（2026-12-25）：
 - 原型新增围栏页签、站点管理页两屏与四张截图；页面内置隐藏自检，六个状态下数字恒等、中英文无文字截断；已定稿的两屏在 12 个状态下前后逐字一致。
 - verify_claims：令牌表、spec v2.10、本计划均 0 FAIL。
 - 待办：两屏与令牌表等用户确认（T0 门禁）；Task 1 起的编码等用户明确批准。
+
+---
+
+## v1.3 零偏差核对回填记录（2026-12-26）
+
+用户指令：核查代码质量，确保高保真完全无偏差实现。做法：三个独立只读子智能体分别评审后端代码、前端代码、前端与原型的逐项一致性；主智能体用无头浏览器读出原型 16 个状态下每个元素的位置与计算样式，再用组件测试把真实页面按同一份数据渲染出来量同样的数，逐条复核评审批出的每一项后才改。下列修正全部已在分支上落地并验证。
+
+**原型与实现不符、已按原型修正（均属 T9 / T10 范围）**
+
+| 项 | 原型实测 | 修正前实现 | 修正后 |
+|---|---|---|---|
+| 概览小节标题红竖条 | 3×11 | 3×10 | 3×11 |
+| 竖条与标题间距 | 6 | 5 | 6 |
+| 标题字号 / 字重 / 颜色 | 12 / w800 / text-primary | 11 / w700 / 继承主题默认色 | 12 / w800 / text-primary |
+| 右侧总数字号 | 10 | 9 | 10 |
+| 彩色瓷砖描边 | 保留 1px（透明），内容区左 11 / 上 9 | 无描边，内容区左 10 / 上 8 | 加 1px 透明描边 |
+| 琥珀分隔行与上一行间距 | 2（列表间距 1 + 上外边距 1） | 1 | 2 |
+| 瓷砖下方图例行 | 方案 C 下隐藏 | 恒显示 | 移除，并删除文案键 |
+| 出场入口副标 | 离群 / 待归栏 · 点进告警中心（英文带 tap to view） | 离群 / 待归栏 | 补后缀 |
+| 英文标题 / 设备标签 | Current alerts / Devices | Current Alerts / Device | 按原型更正 |
+| 围栏页签无数字副标行高 | 1.4 | 1.3 | 1.4 |
+
+**独立评审查出的真错、已修正**
+
+- 告警中心点「全部已读」或详情里的「标记已读」后，顶部摘要行的未读数不刷新（只刷了列表）——补上摘要刷新，两个新测试锁定；红绿对照成立。
+- 工作台控制器 `refresh()` 先写状态后检查请求代际，慢的旧响应会盖掉新筛选结果（主干既有，本分支因新增类型筛选而放大）——改为先检查后写入，新测试用乱序响应锁定。
+- 后端工作台类型参数校验抛出的错误文案键 `validation.types.invalid` 在三份语言资源里都不存在，客户端会收到原始键名——补中英默认三份，控制器测试断言中英文案。
+- 三级围栏引擎一处注释仍在描述“忽略后下一帧重建”的旧行为——改写。
+
+**核对后不改、理由如下**
+
+- 类型行排序：原型脚本按声明顺序取非零前三，但原型页面的说明文字与本计划、规格都写的是计数降序，演示数据恰好两种顺序结果相同——按设计意图降序实现。
+- 告警中心“待现场处理”标签颜色：原型画成中性色，令牌表已声明标签为近似画法、规格 §5.5 明确复用 warning 色系——保持琥珀色。
+- 摘要行右侧说明小字与列表下方脚注：只在原型里出现、没有英文版——是给评审看的说明，不是界面文案。
+- 字体行高 0.2–0.4 像素差：Flutter 渲染引擎把文字行高取整到整像素，属渲染机制，代码层消不掉；数值测试对这类项按半个像素容差核对。
+
+**验证证据**
+
+- 新增 `Mobile/mobile_app/test/features/ranch/ranch_alert_section_fidelity_metrics_test.dart`：概览“当前告警”段三个状态共 114 项实测值逐项等于原型值，全部通过（修正前同一测试在当前态报 18 项不等）。
+- `flutter test test/features/ranch test/features/alerts test/app`：307 项全部通过（含新增 6 项）。
+- 后端 `AlertWorkbenchControllerTest` 5 项、三级围栏引擎两组测试通过（cleanTest 后重跑）。

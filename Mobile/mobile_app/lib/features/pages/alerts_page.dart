@@ -321,7 +321,16 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     if (ids.isEmpty) return;
     await const AlertsApiRepository().batchRead(ids.toList());
     await ref.read(alertWorkbenchControllerProvider.notifier).silentRefresh();
+    await _refreshSummaryAfterRead();
   }
+
+  /// Read-state changes (mark read / mark all read) leave the current-alert
+  /// scope untouched but move the unread counter, so the
+  /// /alerts/summary-backed summary row is re-fetched right after the
+  /// workbench refresh — same linkage as the dismiss paths.
+  Future<void> _refreshSummaryAfterRead() => ref
+      .read(alertSummaryControllerProvider.notifier)
+      .silentRefresh();
 
   Future<void> _batchAction({required bool markRead}) async {
     final data = ref.read(alertWorkbenchControllerProvider).value;
@@ -383,9 +392,12 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
         context,
         item: item,
         role: widget.role,
-        onMarkRead: (detail) => ref
-            .read(alertWorkbenchControllerProvider.notifier)
-            .markRead(detail),
+        onMarkRead: (detail) async {
+          await ref
+              .read(alertWorkbenchControllerProvider.notifier)
+              .markRead(detail);
+          await _refreshSummaryAfterRead();
+        },
         onDismiss: (detail) async {
           await ref
               .read(alertWorkbenchControllerProvider.notifier)

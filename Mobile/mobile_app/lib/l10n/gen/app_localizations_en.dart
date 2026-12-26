@@ -6834,7 +6834,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heroChipDevice => 'devices online';
 
   @override
-  String get secNeedsAttention => 'Current Alerts';
+  String get secNeedsAttention => 'Current alerts';
 
   @override
   String secNeedsAttentionTotal(int n) {
@@ -6848,7 +6848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tileHealth => 'Health';
 
   @override
-  String get tileDevice => 'Device';
+  String get tileDevice => 'Devices';
 
   @override
   String get tileFenceSubClear => 'No breaches';
@@ -11598,14 +11598,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tileBreakdownLegend =>
-      'Sub = breakdown: fence by stage (near / just left / far) · health & devices by type';
-
-  @override
   String get tilePresenceLabel => 'Presence';
 
   @override
-  String get tilePresenceSub => 'Outliers / return pending';
+  String get tilePresenceSub => 'Outliers / return pending · tap to view';
 
   @override
   String get workbenchNeedsOnSite => 'On-site';

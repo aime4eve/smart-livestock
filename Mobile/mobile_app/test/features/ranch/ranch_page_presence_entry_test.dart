@@ -277,7 +277,7 @@ void main() {
     final pushed = await pumpPresence(tester, 1);
 
     expect(find.text('出场'), findsOneWidget);
-    expect(find.text('离群 / 待归栏'), findsOneWidget);
+    expect(find.text('离群 / 待归栏 · 点进告警中心'), findsOneWidget);
 
     await tester.tap(find.text('出场'));
     for (var i = 0; i < 3; i++) {
@@ -304,7 +304,7 @@ void main() {
     await pumpPresence(tester, 0);
 
     expect(find.text('出场'), findsNothing);
-    expect(find.text('离群 / 待归栏'), findsNothing);
+    expect(find.text('离群 / 待归栏 · 点进告警中心'), findsNothing);
   });
 
   testWidgets('legacy summary (group counts only, all-zero breakdowns) still '

@@ -60,10 +60,10 @@ Future<void> _pump390(
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Padding(
-          // Mirror the overview section: page gutters 16 + 7px tile gaps,
-          // and IntrinsicHeight so tiles take their intrinsic height just
-          // like the real section (min 76).
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // Mirror the overview section: page gutters 12 (AppSpacing.md) +
+          // 7px tile gaps, and IntrinsicHeight so tiles take their intrinsic
+          // height just like the real section (min 76).
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,7 +125,7 @@ List<RanchSummaryTile> _currentTiles({
       colored: true,
       c1: AppColors.tileOrange1,
       c2: AppColors.tileOrange2,
-      label: t('设备', 'Device'),
+      label: t('设备', 'Devices'),
       big: '9',
       miniRows: [
         RanchTileMiniRow(t('离线', 'Offline'), '7'),

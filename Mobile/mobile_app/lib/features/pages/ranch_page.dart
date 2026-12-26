@@ -1755,7 +1755,9 @@ class _RanchPageState extends ConsumerState<RanchPage>
     ),
   );
 
-  /// 需要处理段：红围栏 / 橙健康 / 白设备（0=绿"正常"，>0 升橙底）。
+  /// Overview "current alerts" section: red fence / orange health / device
+  /// tiles (zero = muted surface with a border, > 0 = gradient), the
+  /// optional presence entry row, then the scene sections below.
   Widget _buildNeedsAttentionSection(
     BuildContext context, {
     required int fenceTotal,
@@ -1774,26 +1776,33 @@ class _RanchPageState extends ConsumerState<RanchPage>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 13),
+        // Section header (prototype `.section-head`): 3x11 red bar, 6px gap,
+        // 12/w800 title in text-primary, 10px text-secondary total on the
+        // right.
         Row(
           children: [
             Container(
               width: 3,
-              height: 10,
+              height: 11,
               decoration: BoxDecoration(
                 color: AppColors.danger,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 6),
             Text(
               l10n.secNeedsAttention,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
             ),
             const Spacer(),
             Text(
               l10n.secNeedsAttentionTotal(currentTotal),
               style: const TextStyle(
-                fontSize: 9,
+                fontSize: 10,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -1859,37 +1868,13 @@ class _RanchPageState extends ConsumerState<RanchPage>
           const SizedBox(height: 7),
           _buildPresenceEntryRow(context, presenceAlerts),
         ],
-        // Legend under the tiles (prototype `.tile-note`).
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: AppColors.danger,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                l10n.tileBreakdownLegend,
-                style: const TextStyle(
-                  fontSize: 9,
-                  height: 1.5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
 
   /// Presence entry row ("presence {n} ›", prototype `.presence-row`):
   /// white surface, 1px border, radius 10, shadow 0/1/3 rgba(38,49,38,.05).
+  /// The sub label carries the "tap to view" hint from the prototype.
   Widget _buildPresenceEntryRow(BuildContext context, int presenceAlerts) {
     final l10n = AppLocalizations.of(context)!;
     return InkWell(

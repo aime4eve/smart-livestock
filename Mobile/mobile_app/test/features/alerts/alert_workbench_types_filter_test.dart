@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -122,6 +123,71 @@ Future<http.Response> _okResponse(http.Request request) async => http.Response(
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
 
+/// Repository whose second load (the stale request) completes only when the
+/// test says so, while the third (the newest filter) resolves at once. The
+/// payload total identifies which request produced it.
+class _StaleThenFreshRepository implements AlertWorkbenchRepository {
+  final stale = Completer<AlertWorkbenchData>();
+  int calls = 0;
+
+  static AlertWorkbenchData _data(int total) => AlertWorkbenchData(
+        summary: const WorkbenchSummary(buckets: [], assets: []),
+        items: const [],
+        page: 1,
+        pageSize: 50,
+        total: total,
+      );
+
+  @override
+  Future<AlertWorkbenchData> load({
+    String bucket = 'all',
+    Set<String> asset = const {'all'},
+    String? fenceId,
+    String? types,
+    int page = 1,
+    int pageSize = 50,
+  }) {
+    calls++;
+    if (calls == 1) return Future.value(_data(0));
+    if (calls == 2) return stale.future;
+    return Future.value(_data(2));
+  }
+}
+
+/// Pumps the alert center with recording workbench / summary controllers.
+Future<(RecordingWorkbenchRepository, RecordingSummaryController)>
+    _pumpAlertsWithRecording(WidgetTester tester) async {
+  final repo = RecordingWorkbenchRepository();
+  final summary = RecordingSummaryController();
+  await http.runWithClient(() async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          initialSessionProvider.overrideWithValue(
+            const AppSession.authenticated(
+              role: UserRole.owner,
+              accessToken: 'test-token',
+              activeFarmId: 'F1',
+            ),
+          ),
+          alertWorkbenchRepositoryProvider.overrideWithValue(repo),
+          alertSummaryControllerProvider.overrideWith(() => summary),
+        ],
+        child: const MaterialApp(
+          locale: Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AlertsPage(role: UserRole.owner),
+        ),
+      ),
+    );
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }, () => MockClient(_okResponse));
+  return (repo, summary);
+}
+
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
@@ -218,42 +284,9 @@ void main() {
   });
 
   group('dismiss refresh linkage', () {
-    Future<(RecordingWorkbenchRepository, RecordingSummaryController)>
-        pumpAlertsPage(WidgetTester tester) async {
-      final repo = RecordingWorkbenchRepository();
-      final summary = RecordingSummaryController();
-      await http.runWithClient(() async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              initialSessionProvider.overrideWithValue(
-                const AppSession.authenticated(
-                  role: UserRole.owner,
-                  accessToken: 'test-token',
-                  activeFarmId: 'F1',
-                ),
-              ),
-              alertWorkbenchRepositoryProvider.overrideWithValue(repo),
-              alertSummaryControllerProvider.overrideWith(() => summary),
-            ],
-            child: const MaterialApp(
-              locale: Locale('zh'),
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: AlertsPage(role: UserRole.owner),
-            ),
-          ),
-        );
-        for (var i = 0; i < 8; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-      }, () => MockClient(_okResponse));
-      return (repo, summary);
-    }
-
     testWidgets('batch dismiss triggers a summary silentRefresh',
         (tester) async {
-      final (_, summary) = await pumpAlertsPage(tester);
+      final (_, summary) = await _pumpAlertsWithRecording(tester);
 
       // Opening the alert center already silent-refreshed once (#77).
       final baseline = summary.silentRefreshCalls;
@@ -274,7 +307,7 @@ void main() {
 
     testWidgets('detail sheet dismiss triggers a summary silentRefresh',
         (tester) async {
-      final (_, summary) = await pumpAlertsPage(tester);
+      final (_, summary) = await _pumpAlertsWithRecording(tester);
 
       final baseline = summary.silentRefreshCalls;
 
@@ -285,6 +318,78 @@ void main() {
         }
         // The detail sheet's primary "process" (dismiss) button.
         await tester.tap(find.text('处理'));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }, () => MockClient(_okResponse));
+
+      expect(summary.silentRefreshCalls, greaterThan(baseline));
+    });
+  });
+
+  group('AlertWorkbenchController refresh race', () {
+    test('a stale refresh response does not overwrite a newer filter result',
+        () async {
+      final repo = _StaleThenFreshRepository();
+      final container = ProviderContainer(
+        overrides: [
+          alertWorkbenchRepositoryProvider.overrideWithValue(repo),
+          initialSessionProvider.overrideWithValue(
+            const AppSession.authenticated(
+              role: UserRole.owner,
+              accessToken: 'test-token',
+              activeFarmId: 'F1',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notifier =
+          container.read(alertWorkbenchControllerProvider.notifier);
+      await container.read(alertWorkbenchControllerProvider.future);
+
+      final stale = notifier.setFilters(types: 'RETURN_HOME');
+      final newest = notifier.setFilters(types: 'OUTLIER');
+      await newest;
+      repo.stale.complete(_StaleThenFreshRepository._data(1));
+      await stale;
+
+      final state = container.read(alertWorkbenchControllerProvider);
+      expect(state.value?.total, 2,
+          reason: 'the newest filter result must win');
+      expect(state.isLoading, isFalse);
+    });
+  });
+
+  group('read refresh linkage', () {
+    testWidgets('mark all read triggers a summary silentRefresh',
+        (tester) async {
+      final (_, summary) = await _pumpAlertsWithRecording(tester);
+
+      final baseline = summary.silentRefreshCalls;
+
+      await http.runWithClient(() async {
+        await tester.tap(find.text('全部已读'));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }, () => MockClient(_okResponse));
+
+      expect(summary.silentRefreshCalls, greaterThan(baseline));
+    });
+
+    testWidgets('detail sheet mark read triggers a summary silentRefresh',
+        (tester) async {
+      final (_, summary) = await _pumpAlertsWithRecording(tester);
+
+      final baseline = summary.silentRefreshCalls;
+
+      await http.runWithClient(() async {
+        await tester.tap(find.text('SL-7 breached North fence'));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.tap(find.text('标记已读'));
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
