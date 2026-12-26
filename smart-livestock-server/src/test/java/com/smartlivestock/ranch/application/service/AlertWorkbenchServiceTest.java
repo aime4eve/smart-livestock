@@ -125,8 +125,9 @@ class AlertWorkbenchServiceTest {
     @Test
     void criticalFenceBreachIsImmediateAndLivestockAnchored() {
         // REQ-LVS-002.1: the dual-id breach (livestock 7 out of fence 3)
-        // anchors to the livestock row; fence-scoped queries still match it
-        // via fenceId presence.
+        // anchors to the livestock row; the fence scope still matches it
+        // because the group carries a fence-type alert (see
+        // fenceScopeIncludesGroupsAnchoredToTheLivestock).
         Alert alert = alert(10L, AlertType.FENCE_BREACH, Severity.CRITICAL,
                 "ACTIVE", 7L, 3L, null);
         alert.setPhase("FAR");

@@ -326,8 +326,9 @@ public class AlertWorkbenchService {
                                         .filter(item -> key.equals(item.bucket()) && item.unread())
                                         .count()))
                 .toList();
-        // Asset chips count with the same scope predicate as the list filter,
-        // so the chip total always equals what the filtered list shows.
+        // Asset chips count with the same scope predicate as the list filter.
+        // Handled-today rows stay out of the chips (existing rule), so the
+        // chip total equals the filtered list minus its "resolved" rows.
         List<AssetSummary> assets = List.of("livestock", "herd", "fence", "device").stream()
                 .map(kind -> new AssetSummary(
                         kind,
