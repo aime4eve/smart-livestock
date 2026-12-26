@@ -29,7 +29,7 @@
 - **4 环境全量部署链**（dev / test / 86 HOSTED / 223 ONPREM，用户明确要求"全部部署"时按序执行，实操细节见 `docs/deployment/release-deployment-playbook.md`、经验 #23）：前端 `Mobile/mobile_app/build_web.sh` → `deploy.sh dev`（19080）→ `deploy.sh test`（18080）→ 123 上 `build-release-package.sh --skip-web` 打包 + verify → Mac 两跳传输逐台升级 86/223（继承 `.env.release`+certs、sed RELEASE_VERSION 以打包日志为准、down 旧栈、`MIN_MEM_GB=15 MIN_DISK_GB=50` 覆盖安装、免 sudo）。**顺序不可颠倒**：86/223 包内 frontend 复用 dev/test 阶段 rsync 上去的新前端。各环境生效判据：容器内 `main.dart.js` md5 对比本地 + 种子账号登录 200。
 - **集成测试**：仅在部署完成后执行；不得在部署前提前运行。
 - **顺序**：编码 → 编译验证 → 部署 → 集成测试。
-- **全量测试基线**：后端全量测试当前有 19 个既有失败（14 个 Testcontainers Docker 环境初始化 + 5 个 `AlertReadStatusTest` mock 债务）。判断本次回归时优先运行目标测试，并对比失败集合是否扩大。
+- **全量测试基线（2026-12-26 更新，旧“19 个既有失败”豁免清单作废）**：后端全量单测已清零——本机 `precheck-ci.sh` 0 失败（无 Docker 时 Testcontainers 类自动跳过，约 67 项）；远程测试床全量集 0 失败（2026-12-26 实测 2983/0、1 跳过；上下文缓存上限见 `build.gradle` 的 `spring.test.context.cache.maxSize=4`，防全量集内存溢出）。出现失败即视为新引入问题，按最近提交定位；改了 Spring 装配的任务另用 `ApplicationContextBootTest` 取上下文启动证据。
 
 ---
 
