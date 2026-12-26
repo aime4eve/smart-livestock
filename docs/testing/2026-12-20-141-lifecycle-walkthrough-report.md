@@ -1,7 +1,7 @@
 # 标定生命周期 人工走查补齐报告（W1/W2/W3）
 
 - 日期：2026-12-20 晚
-- 基线：test=`https://172.22.1.123:18443`（DL-1 修复后构建，总览全量加载生效）
+- 基线：test=`https://<内网地址>:18443`（DL-1 修复后构建，总览全量加载生效）
 - 提示词：`docs/testing/zcode-manual-walkthrough-prompt-2026-12-20.md`
 - 执行方式：ZCode 自动化走查（Playwright+语义树；AXMode 语义层限制导致部分场景受阻，逐项注明）
 - 证据：`docs/testing/evidence/lifecycle-walkthrough-2026-12-20/`

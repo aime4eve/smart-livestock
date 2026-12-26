@@ -1,7 +1,7 @@
 # 标定生命周期 走查补齐报告（W1/W2/W3，内置浏览器执行）
 
 - 日期：2026-12-21
-- 环境：test=`https://172.22.1.123:18443`（DL-1 修复后构建，总览全量 466 台可滚动）
+- 环境：test=`https://<内网地址>:18443`（DL-1 修复后构建，总览全量 466 台可滚动）
 - 提示词：`docs/testing/zcode-manual-walkthrough-prompt-2026-12-20.md`
 - 执行方式：ZCode 内置浏览器（IAB）+ owner 会话注入；全程只读（未发生任何绑定/会话创建/写操作）
 - 证据：`docs/testing/evidence/lifecycle-walkthrough-2026-12-20/`（截图 + 本报告引用的语义树原文）；IAB 截图表面多次 3s 超时，部分场景以 **DOM 快照原文**为证（引用见各节）

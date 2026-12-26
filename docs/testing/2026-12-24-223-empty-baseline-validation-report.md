@@ -1,8 +1,8 @@
 # 2026-12-24 · 223 空库交付基线端到端验证报告（TODO #35 / MR !132）
 
-> 环境：`hkt@172.17.10.223`（hostname chanel，ONPREM 离线验证机），项目名 `sl-onprem-empty`，
+> 环境：`hkt@<内网地址>`（hostname chanel，ONPREM 离线验证机），项目名 `sl-onprem-empty`，
 > 发布包 `smart-livestock-market-beta-944.tar.gz`（md5 `cb157f53df8baefbdac2c2307273deab`，123 构建）。
-> 旧栈 `fresh-onprem-20261210` 已 down（卷保留回滚）。链路：Mac →（ProxyJump agentic@172.22.1.123）→ 223。
+> 旧栈 `fresh-onprem-20261210` 已 down（卷保留回滚）。链路：Mac →（ProxyJump agentic@<内网地址>）→ 223。
 
 ## 结论
 

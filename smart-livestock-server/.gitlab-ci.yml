@@ -96,6 +96,6 @@ migration-test:
 # (privileged=false + host-socket mount) — the dind service container exits
 # before link ("Cannot link to a non running container"). deploy ssh'd to a
 # path (/opt/smart-livestock) that no longer exists. The real release chain
-# is build-release-package.sh on 172.22.1.123 + scripts/deploy.sh; operative
+# is build-release-package.sh on <内网地址> + scripts/deploy.sh; operative
 # gates stay: build / test / migration-test / unit-test / mr-gates. Restore a
 # real CI image/deploy pipeline only when it mirrors the actual chain.

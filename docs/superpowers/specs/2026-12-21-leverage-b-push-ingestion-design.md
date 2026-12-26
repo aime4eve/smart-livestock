@@ -50,7 +50,7 @@
 
 并行通道：Blade 批量同步 `AgenticPlatformSyncDispatcher`（`agentic-platform.sync.dispatch-interval-ms` = `${AGENTIC_PLATFORM_SYNC_INTERVAL_MS:300000}`，application.yml:171），dev/test 同步覆盖 30000，与 TB 通道同待遇。
 
-### 1.2 实测（test 库 172.22.1.123 / smart-livestock-server-postgres-1，2026-12-21）
+### 1.2 实测（test 库 <内网地址> / smart-livestock-server-postgres-1，2026-12-21）
 
 **口径说明（对任务书的勘误）**：任务书建议用 `gps_ingestion_tasks.created_at` vs `gps_logs.created_at` 差值测量——**该口径不可行且测错段**：
 - `processTask` 成功后**同事务删除任务行**（`GpsIngestionTaskProcessor.java:50`），已完成的任务不留痕，无法回溯 join；
