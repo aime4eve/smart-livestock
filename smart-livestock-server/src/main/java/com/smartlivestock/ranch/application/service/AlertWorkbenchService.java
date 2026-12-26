@@ -105,7 +105,8 @@ public class AlertWorkbenchService {
                 : assets.stream().map(this::normalize).collect(Collectors.toSet());
         List<WorkbenchItem> filtered = items.stream()
                 .filter(item -> "all".equals(requestedBucket) || requestedBucket.equals(item.bucket()))
-                .filter(item -> requestedAssets.contains("all") || requestedAssets.contains(item.asset().kind()))
+                .filter(item -> requestedAssets.contains("all")
+                        || requestedAssets.stream().anyMatch(kind -> inAssetScope(item, kind)))
                 // Optional alert-type filter (spec §6 workbench): keep only
                 // groups with at least one alert of the requested types. The
                 // bucket summary below stays computed from ALL items.
@@ -325,14 +326,33 @@ public class AlertWorkbenchService {
                                         .filter(item -> key.equals(item.bucket()) && item.unread())
                                         .count()))
                 .toList();
+        // Asset chips count with the same scope predicate as the list filter,
+        // so the chip total always equals what the filtered list shows.
         List<AssetSummary> assets = List.of("livestock", "herd", "fence", "device").stream()
                 .map(kind -> new AssetSummary(
                         kind,
-                        items.stream().filter(item -> !item.bucket().equals("resolved") && kind.equals(item.asset().kind())).count(),
                         items.stream().filter(item -> !item.bucket().equals("resolved")
-                                && kind.equals(item.asset().kind()) && item.unread()).count()))
+                                && inAssetScope(item, kind)).count(),
+                        items.stream().filter(item -> !item.bucket().equals("resolved")
+                                && inAssetScope(item, kind) && item.unread()).count()))
                 .toList();
         return new WorkbenchSummary(buckets, assets);
+    }
+
+    /**
+     * Asset-scope matching shared by the asset chips and the list filter
+     * (REQ-LVS-002.1 / GitLab #34). "fence" is a scope, not only a primary
+     * kind: a group that carries at least one fence-type alert belongs to the
+     * fence scope even when its primary asset is the livestock — that is how
+     * the overview fence tile, the fence-tab tile, the site-card pill and the
+     * zone-row badge all land on a non-empty list. Every other kind keeps
+     * matching the row's primary asset kind.
+     */
+    private boolean inAssetScope(WorkbenchItem item, String kind) {
+        if ("fence".equals(kind)) {
+            return item.reasons().stream().anyMatch(reason -> FENCE_TYPES.contains(reason.type()));
+        }
+        return kind.equals(item.asset().kind());
     }
 
     private String groupKey(Alert alert) {

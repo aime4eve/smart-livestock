@@ -104,6 +104,24 @@ class AlertWorkbenchServiceTest {
                 .findFirst().orElseThrow().total();
     }
 
+    private long assetTotal(WorkbenchResponse response, String kind) {
+        return response.summary().assets().stream()
+                .filter(asset -> asset.key().equals(kind))
+                .findFirst().orElseThrow().total();
+    }
+
+    private long assetUnread(WorkbenchResponse response, String kind) {
+        return response.summary().assets().stream()
+                .filter(asset -> asset.key().equals(kind))
+                .findFirst().orElseThrow().unread();
+    }
+
+    private List<String> kindAndId(WorkbenchResponse response) {
+        return response.items().stream()
+                .map(item -> item.asset().kind() + ":" + item.asset().id())
+                .toList();
+    }
+
     @Test
     void criticalFenceBreachIsImmediateAndLivestockAnchored() {
         // REQ-LVS-002.1: the dual-id breach (livestock 7 out of fence 3)
@@ -374,5 +392,75 @@ class AlertWorkbenchServiceTest {
         assertThat(response.total()).isZero();
         assertThat(response.items()).isEmpty();
         assertThat(bucketTotal(response, "field")).isEqualTo(1);
+    }
+
+    @Test
+    void fenceScopeIncludesGroupsAnchoredToTheLivestock() {
+        // GitLab #34 / REQ-LVS-002.1: the fence scope is "any group carrying a
+        // fence-type alert". The dual-id breach anchors to livestock 7, yet it
+        // must show up under the fence chip together with the fence-only zone
+        // row; the health and device rows stay out.
+        Alert breach = alert(80L, AlertType.FENCE_BREACH, Severity.CRITICAL,
+                "ACTIVE", 7L, 3L, null);
+        Alert zone = alert(81L, AlertType.ZONE_APPROACH, Severity.WARNING,
+                "ACTIVE", null, 4L, null);
+        Alert health = alert(82L, AlertType.TEMPERATURE_ABNORMAL, Severity.WARNING,
+                "ACTIVE", 8L, null, null);
+        Alert offline = alert(83L, AlertType.DEVICE_OFFLINE, Severity.WARNING,
+                "ACTIVE", null, null, 21L);
+        when(alertRepository.findByFarmId(1L)).thenReturn(List.of(breach, zone, health, offline));
+        stubCommonLookups(List.of(livestock(7L), livestock(8L)), List.of(fence(3L), fence(4L)),
+                Map.of(21L, "CAP-21"));
+
+        WorkbenchResponse fenceScope = service().workbench(1L, 9L, "all",
+                List.of("fence"), null, null, 1, 50);
+        WorkbenchResponse livestockScope = service().workbench(1L, 9L, "all",
+                List.of("livestock"), null, null, 1, 50);
+        WorkbenchResponse everything = service().workbench(1L, 9L, "all",
+                List.of("all"), null, null, 1, 50);
+
+        assertThat(fenceScope.total()).isEqualTo(2);
+        assertThat(kindAndId(fenceScope)).containsExactlyInAnyOrder("livestock:7", "fence:4");
+        // The chip counter uses the fence scope too (2 rows, both unread).
+        assertThat(assetTotal(fenceScope, "fence")).isEqualTo(2);
+        assertThat(assetUnread(fenceScope, "fence")).isEqualTo(2);
+        // Other kinds keep matching the primary asset: livestock 7 (breach)
+        // and livestock 8 (health).
+        assertThat(livestockScope.total()).isEqualTo(2);
+        assertThat(assetTotal(livestockScope, "livestock")).isEqualTo(2);
+        // No asset filter = unchanged.
+        assertThat(everything.total()).isEqualTo(4);
+        assertThat(bucketTotal(fenceScope, "immediate")).isEqualTo(1);
+    }
+
+    @Test
+    void fenceScopeWithFenceIdKeepsOnlyThatFenceAndExcludesHandledRowsFromTheChip() {
+        // Zone-row badge entry: asset=fence&fenceId=3 — only fence 3 rows, in
+        // every bucket. Handled-today rows show in the "resolved" bucket only
+        // and never enter the chip counters.
+        Alert breachFence3 = alert(90L, AlertType.FENCE_BREACH, Severity.CRITICAL,
+                "ACTIVE", 7L, 3L, null);
+        Alert approachFence4 = alert(91L, AlertType.FENCE_APPROACH, Severity.WARNING,
+                "ACTIVE", 9L, 4L, null);
+        Alert dismissedFence3 = alert(92L, AlertType.ZONE_APPROACH, Severity.WARNING,
+                "DISMISSED", 10L, 3L, null);
+        dismissedFence3.setResolvedAt(Instant.now());
+        when(alertRepository.findByFarmId(1L)).thenReturn(
+                List.of(breachFence3, approachFence4, dismissedFence3));
+        stubCommonLookups(List.of(livestock(7L), livestock(9L), livestock(10L)),
+                List.of(fence(3L), fence(4L)), Map.of());
+
+        WorkbenchResponse fence3 = service().workbench(1L, 9L, "all",
+                List.of("fence"), 3L, null, 1, 50);
+        WorkbenchResponse handledFence3 = service().workbench(1L, 9L, "resolved",
+                List.of("fence"), 3L, null, 1, 50);
+
+        assertThat(fence3.total()).isEqualTo(2);
+        assertThat(fence3.items().stream()
+                        .map(item -> item.bucket() + ":" + item.asset().kind() + ":" + item.asset().id()))
+                .containsExactlyInAnyOrder("immediate:livestock:7", "resolved:livestock:10");
+        assertThat(assetTotal(fence3, "fence")).isEqualTo(1);
+        assertThat(handledFence3.total()).isEqualTo(1);
+        assertThat(kindAndId(handledFence3)).containsExactly("livestock:10");
     }
 }
