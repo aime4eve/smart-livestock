@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/features/alerts/domain/alert_type_labels.dart';
 import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/features/alerts/presentation/widgets/fence_phase_style.dart';
 import 'package:hkt_livestock_agentic/core/l10n/l10n.dart';
@@ -201,6 +202,8 @@ class AlertCard extends StatelessWidget {
 
   String _typeLabel(String type) {
     final l = L10n.instance;
+    // Ranch tab keeps its short labels; codes without a short label fall
+    // back to the single full-name mapping instead of the raw enum (#154).
     return switch (type) {
       'FENCE_BREACH' => l.ranchAlertTypeFenceBreach,
       'FENCE_APPROACH' => l.ranchAlertTypeFenceApproach,
@@ -210,7 +213,7 @@ class AlertCard extends StatelessWidget {
       'ESTRUS' => l.ranchAlertTypeEstrus,
       'CALVING_WARNING' => l.ranchAlertTypeCalving,
       'EPIDEMIC' => l.ranchAlertTypeEpidemic,
-      _ => type,
+      _ => alertTypeLabel(l, type),
     };
   }
 

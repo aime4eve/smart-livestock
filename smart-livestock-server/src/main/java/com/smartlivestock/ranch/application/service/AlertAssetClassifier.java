@@ -7,8 +7,9 @@ import com.smartlivestock.ranch.domain.model.Alert;
  * attribution. Field-completeness order — livestockId, then fenceId, then
  * deviceId, otherwise the farm-level "herd" — deliberately ignores the alert
  * type so a fence-breach alert that carries both a livestock and a fence is
- * attributed to the livestock (it still surfaces in fence-scoped queries,
- * which match on {@code fenceId} presence, not on the primary kind).
+ * attributed to the livestock (it still surfaces in fence-scoped queries —
+ * the workbench fence scope matches any group carrying a fence-type alert —
+ * not on the primary kind).
  */
 public final class AlertAssetClassifier {
 

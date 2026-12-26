@@ -4498,12 +4498,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertSummaryPending => 'Pending';
 
   @override
-  String get alertSumActive => 'Active · To handle';
-
-  @override
-  String get alertSumUnread => 'Unread · Not viewed';
-
-  @override
   String get alertSumInfo => 'Info';
 
   @override
@@ -4868,14 +4862,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fenceTileLivestockSubOk => 'All located';
-
-  @override
-  String fenceTileAlertSub(int n) {
-    return '$n fences involved';
-  }
-
-  @override
-  String get fenceTileAlertClear => 'No alerts';
 
   @override
   String get fenceListHint => 'Tap for dashboard';
@@ -6848,7 +6834,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heroChipDevice => 'devices online';
 
   @override
-  String get secNeedsAttention => 'Needs attention';
+  String get secNeedsAttention => 'Current alerts';
 
   @override
   String secNeedsAttentionTotal(int n) {
@@ -6862,33 +6848,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tileHealth => 'Health';
 
   @override
-  String get tileDevice => 'Device';
+  String get tileDevice => 'Devices';
 
   @override
-  String tileFenceSub(int n) {
-    return '$n fences breached';
-  }
+  String get tileFenceSubClear => 'No breaches';
 
   @override
-  String get tileFenceSubClear => 'no breach';
-
-  @override
-  String get tileHealthSubFever => 'fever mainly';
-
-  @override
-  String get tileHealthSubDigestive => 'digestive mainly';
-
-  @override
-  String get tileHealthSubEstrus => 'estrus';
-
-  @override
-  String get tileHealthSubNone => 'nothing pending';
+  String get tileHealthSubNone => 'No anomalies';
 
   @override
   String get tileDeviceNormal => 'normal';
-
-  @override
-  String get tileDeviceAbnormal => 'pending';
 
   @override
   String get secHealthMgmt => 'Health Management';
@@ -7014,11 +6983,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workbenchDevice => 'Device';
-
-  @override
-  String workbenchActiveUnread(int active, int unread) {
-    return '$active active · $unread unread';
-  }
 
   @override
   String get workbenchContextOverview => 'Overview: ranch state';
@@ -11582,4 +11546,80 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calibrationExpiredHint =>
       'The calibration has expired — the error value now comes from automatic estimation and may be less accurate than a calibrated value. Recalibrate to restore accuracy.';
+
+  @override
+  String get tileDeviceSubView => 'View alerts';
+
+  @override
+  String get tileFencePhaseApproach => 'Near';
+
+  @override
+  String get tileFencePhaseJustLeft => 'Just left';
+
+  @override
+  String get tileFencePhaseFar => 'Far';
+
+  @override
+  String get tileHealthTypeFever => 'Fever';
+
+  @override
+  String get tileHealthTypeDigestive => 'Digest';
+
+  @override
+  String get tileHealthTypeEstrus => 'Estrus';
+
+  @override
+  String get tileHealthTypeEpidemic => 'Epidemic';
+
+  @override
+  String get tileHealthTypeAi => 'AI';
+
+  @override
+  String get tileHealthTypeCalving => 'Calving';
+
+  @override
+  String get tileDeviceTypeOffline => 'Offline';
+
+  @override
+  String get tileDeviceTypeLowBattery => 'Battery';
+
+  @override
+  String get tileDeviceTypeTamper => 'Tamper';
+
+  @override
+  String get tileDeviceTypeClock => 'Clock';
+
+  @override
+  String get tileDeviceTypeLink => 'Link';
+
+  @override
+  String tileBreakdownMore(int n) {
+    return '+$n more';
+  }
+
+  @override
+  String get tilePresenceLabel => 'Presence';
+
+  @override
+  String get tilePresenceSub => 'Outliers / return pending · tap to view';
+
+  @override
+  String get workbenchNeedsOnSite => 'On-site';
+
+  @override
+  String workbenchCurrentUnread(Object current, Object unread) {
+    return '$current current alerts · $unread unread';
+  }
+
+  @override
+  String get alertTypeDeviceOffline => 'Device offline';
+
+  @override
+  String get alertTypeLinkQuality => 'Link quality';
+
+  @override
+  String get alertTypeOutlier => 'Outlier';
+
+  @override
+  String get alertTypeReturnHome => 'Return home';
 }

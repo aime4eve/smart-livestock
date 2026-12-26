@@ -103,15 +103,18 @@ class GpsLogEventConsumerHistoricalReplayTest {
     @BeforeEach
     void setUp() {
         var associationService = new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier());
+        var suppressionService = org.mockito.Mockito.mock(
+                com.smartlivestock.ranch.application.service.AlertSuppressionService.class);
         var threeLevel = new com.smartlivestock.ranch.application.fence.ThreeLevelFenceAlertEngine(
                 fenceRepository, mockSiteRepo(), mockAdjacency(), alertRepository,
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
                 new FenceEvaluationGate(), associationService, flaRepo,
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
-                lifecycleService, qualityProvider, new ObjectMapper());
+                lifecycleService, qualityProvider, new ObjectMapper(), suppressionService);
         var legacy = new com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine(
                 fenceRepository, alertRepository, event -> { }, signalRevisionService,
-                new com.smartlivestock.ranch.domain.service.FenceBreachDetector(), new ObjectMapper());
+                new com.smartlivestock.ranch.domain.service.FenceBreachDetector(), new ObjectMapper(),
+                suppressionService);
         consumer = new GpsLogEventConsumer(new ObjectMapper(), ioTQueryPort, livestockRepository,
                 identityQueryPort, List.of(legacy, threeLevel), locationProjectionService,
                 movementLogRepository, movementProfileService, qualityRepository);

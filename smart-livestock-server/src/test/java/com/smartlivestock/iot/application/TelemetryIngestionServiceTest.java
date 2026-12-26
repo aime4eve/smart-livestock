@@ -13,6 +13,9 @@ import com.smartlivestock.iot.domain.model.GpsIngestionTask;
 import com.smartlivestock.iot.domain.model.Installation;
 import com.smartlivestock.iot.domain.model.TelemetrySource;
 import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.AlertStatus;
+import com.smartlivestock.ranch.domain.model.AlertType;
+import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.iot.domain.port.RanchQueryPort;
 import com.smartlivestock.iot.domain.port.dto.LivestockInfo;
 import com.smartlivestock.iot.domain.repository.DeviceRepository;
@@ -56,6 +59,7 @@ class TelemetryIngestionServiceTest {
     @Mock private DeviceLinkQualityService deviceLinkQualityService;
     @Mock private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
     @Mock private TelemetryDedupApplicationService telemetryDedupService;
+    @Mock private com.smartlivestock.ranch.application.service.AlertSuppressionService suppressionService;
 
     private TelemetryIngestionService service;
 
@@ -68,7 +72,7 @@ class TelemetryIngestionServiceTest {
                 gpsDataGovernanceService, deviceLinkQualityService,
                 new com.fasterxml.jackson.databind.ObjectMapper(),
                 signalRevisionService, telemetryDedupService,
-                new DeviceClockDefenseService());
+                new DeviceClockDefenseService(), suppressionService);
     }
 
     private Device createCapsuleDevice(Long id) {
@@ -526,6 +530,399 @@ class TelemetryIngestionServiceTest {
         ArgumentCaptor<Alert> alertCaptor = ArgumentCaptor.forClass(Alert.class);
         verify(alertRepository).save(alertCaptor.capture());
         assertEquals("alert.device.tamper", alertCaptor.getValue().getMessageKey());
+    }
+
+    @Test
+    void ingest_suppressedDeviceFault_skipsAlert() {
+        // Dismiss = silence (plan Task 3): a tamper alert whose scope the
+        // ranch dismissed is not rebuilt while the condition persists.
+        Device device = createTrackerDevice(7L);
+        device.setDeviceCode("TRK-7");
+        when(deviceRepository.findById(7L)).thenReturn(Optional.of(device));
+        stubFarmAssignment(7L);
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                com.smartlivestock.ranch.domain.model.AlertType.DEVICE_TAMPER))
+                .thenReturn(true);
+
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 1),
+                Instant.now(), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(alertRepository, never()).save(any());
+    }
+
+    // ── Task 4 (spec §2.3): battery recovery ─────────────────────────────
+
+    private Device assignedTrackerWithBattery(int persistedBattery) {
+        Device device = createTrackerDevice(7L);
+        device.setDeviceCode("TRK-7");
+        device.setBatteryLevel(persistedBattery);
+        when(deviceRepository.findById(7L)).thenReturn(Optional.of(device));
+        stubFarmAssignment(7L);
+        return device;
+    }
+
+    @Test
+    void batteryRecovery_at24DoesNothing() {
+        assignedTrackerWithBattery(24);
+
+        service.ingest(7L, Map.of("battery", 24),
+                Instant.parse("2026-12-16T08:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+                any(), eq(AlertType.DEVICE_LOW_BATTERY), any());
+        verify(suppressionService, never()).clearDeviceScopes(any(), any(), any());
+    }
+
+    @Test
+    void batteryRecovery_25ResolvesAndClearsTheSuppression() {
+        Device device = assignedTrackerWithBattery(24); // previous frame's value
+        Alert active = lowBatteryAlert(device);
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_LOW_BATTERY, AlertStatus.ACTIVE))
+                .thenReturn(List.of(active));
+        when(alertRepository.save(active)).thenReturn(active);
+
+        service.ingest(7L, Map.of("battery", 25),
+                Instant.parse("2026-12-16T08:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+
+        assertThat(active.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(active.getResolvedType())
+                .isEqualTo(com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService
+                        .RESOLVED_BATTERY_RECOVERED);
+        verify(suppressionService).clearDeviceScopes(7L, AlertType.DEVICE_LOW_BATTERY,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_BATTERY_RECOVERED);
+    }
+
+    @Test
+    void batteryRecovery_hysteresisBand20to24DoesNothing() {
+        assignedTrackerWithBattery(20);
+
+        service.ingest(7L, Map.of("battery", 24),
+                Instant.parse("2026-12-16T08:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+                any(), eq(AlertType.DEVICE_LOW_BATTERY), any());
+    }
+
+    @Test
+    void batteryRecovery_previousAlreadyAbove25_neverQueries() {
+        // The jump-frame check reads the PREVIOUS level off the device entity:
+        // with it already ≥ 25 there is no transition and no query at all —
+        // this is the no-per-frame-DB-hit guarantee on the hot path.
+        assignedTrackerWithBattery(30);
+
+        service.ingest(7L, Map.of("battery", 80),
+                Instant.parse("2026-12-16T08:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+                any(), eq(AlertType.DEVICE_LOW_BATTERY), any());
+    }
+
+    @Test
+    void batteryRecovery_missingLevelDoesNothing() {
+        assignedTrackerWithBattery(24);
+
+        service.ingest(7L, Map.of("rssi", -70),
+                Instant.parse("2026-12-16T08:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+                any(), eq(AlertType.DEVICE_LOW_BATTERY), any());
+        verify(suppressionService, never()).clearDeviceScopes(any(), any(), any());
+    }
+
+    // ── Task 4 (spec §2.3): tamper recovery ──────────────────────────────
+
+    private void stubTamperNoActiveRowButSuppressed() {
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_TAMPER, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L, AlertType.DEVICE_TAMPER))
+                .thenReturn(true);
+        // Every fixture frame carries a normal stamp: by frame 3 the clock
+        // streak crosses the recovery threshold and runs its own one-time
+        // check — it must not disturb the tamper assertions.
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_CLOCK_ABNORMAL, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                AlertType.DEVICE_CLOCK_ABNORMAL)).thenReturn(false);
+    }
+
+    @Test
+    void tamperRecovery_resolvesOnlyOnTheThirdConsecutiveZero() {
+        assignedTrackerWithBattery(50);
+        stubTamperNoActiveRowButSuppressed();
+
+        int[] frames = {0, 0, 1, 0, 0, 0};
+        for (int i = 0; i < frames.length; i++) {
+            service.ingest(7L, Map.of("antiDisassemblyStatus", frames[i]),
+                    Instant.parse("2026-12-16T09:00:0" + i + "Z"),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+
+        // Exactly one recovery write: frame 6 (the third consecutive 0 after
+        // the non-zero reset). Frames 1–5 never touch the DB for recovery.
+        verify(suppressionService, times(1)).clearDeviceScopes(7L,
+                AlertType.DEVICE_TAMPER,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_TAMPER_CLEARED);
+        verify(alertRepository, never()).save(any());
+    }
+
+    @Test
+    void tamperRecovery_missingFieldNeitherCountsNorResets() {
+        assignedTrackerWithBattery(50);
+        stubTamperNoActiveRowButSuppressed();
+
+        // 0, missing, 0 → only two counted zeros (the missing frame is
+        // "unknown": skipped, and the streak is NOT reset by it).
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 0),
+                Instant.parse("2026-12-16T09:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(7L, Map.of("rssi", -70),
+                Instant.parse("2026-12-16T09:00:01Z"), TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 0),
+                Instant.parse("2026-12-16T09:00:02Z"), TelemetrySource.AGENTIC_PLATFORM);
+
+        verify(suppressionService, never()).clearDeviceScopes(any(), any(), any());
+
+        // The null frame did not reset the streak: the third real zero fires.
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 0),
+                Instant.parse("2026-12-16T09:00:03Z"), TelemetrySource.AGENTIC_PLATFORM);
+        verify(suppressionService, times(1)).clearDeviceScopes(7L,
+                AlertType.DEVICE_TAMPER,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_TAMPER_CLEARED);
+    }
+
+    @Test
+    void tamperRecovery_nonZeroReadingResetsTheStreak() {
+        assignedTrackerWithBattery(50);
+        stubTamperNoActiveRowButSuppressed();
+
+        int[] frames = {0, 0, 1, 0, 0};
+        for (int i = 0; i < frames.length; i++) {
+            service.ingest(7L, Map.of("antiDisassemblyStatus", frames[i]),
+                    Instant.parse("2026-12-16T09:00:0" + i + "Z"),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+
+        // Two zeros before the 1, two after — never three in a row.
+        verify(suppressionService, never()).clearDeviceScopes(any(), any(), any());
+    }
+
+    // ── Task 4 (spec §2.3): clock recovery ───────────────────────────────
+
+    private Device assignedTrackerForClock() {
+        Device device = createTrackerDevice(7L);
+        device.setDeviceCode("TRK-7");
+        when(deviceRepository.findById(7L)).thenReturn(Optional.of(device));
+        stubFarmAssignment(7L);
+        return device;
+    }
+
+    @Test
+    void clockRecovery_resolvesOnTheThirdConsecutiveNormalFrameOnly() {
+        assignedTrackerForClock();
+        Alert clockAlert = new Alert(5L, 3L, null, 7L,
+                AlertType.DEVICE_CLOCK_ABNORMAL, Severity.WARNING, "clock");
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_CLOCK_ABNORMAL, AlertStatus.ACTIVE))
+                .thenReturn(List.of(clockAlert));
+        when(alertRepository.save(clockAlert)).thenReturn(clockAlert);
+
+        // Four normal frames: the recovery fires exactly once — on frame 3
+        // (count == 3); frame 4's larger count does not re-query.
+        for (int i = 0; i < 4; i++) {
+            service.ingest(7L, Map.of("battery", 50),
+                    Instant.parse("2026-12-16T10:00:0" + i + "Z"),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+
+        assertThat(clockAlert.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(clockAlert.getResolvedType())
+                .isEqualTo(com.smartlivestock.ranch.application.service.DeviceAlertLifecycleService
+                        .RESOLVED_CLOCK_SYNCED);
+        verify(suppressionService, times(1)).clearDeviceScopes(7L,
+                AlertType.DEVICE_CLOCK_ABNORMAL,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_CLOCK_SYNCED);
+    }
+
+    @Test
+    void clockRecovery_futureFrameResetsTheNormalStreak() {
+        assignedTrackerForClock();
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_CLOCK_ABNORMAL, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                AlertType.DEVICE_CLOCK_ABNORMAL)).thenReturn(true);
+
+        Instant base = Instant.now();
+        // n, n → future (rejected, streak reset) → n, n: still never 3 in a row.
+        service.ingest(7L, Map.of("battery", 50), base.minusSeconds(60),
+                TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(7L, Map.of("battery", 50), base.minusSeconds(59),
+                TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(7L, Map.of("battery", 50), base.plusSeconds(700),
+                TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(7L, Map.of("battery", 50), base.minusSeconds(58),
+                TelemetrySource.AGENTIC_PLATFORM);
+        service.ingest(7L, Map.of("battery", 50), base.minusSeconds(57),
+                TelemetrySource.AGENTIC_PLATFORM);
+        verify(suppressionService, never()).clearDeviceScopes(any(), any(), any());
+
+        // The rejection did reset the streak: the next normal frame is the
+        // third consecutive one and fires the recovery.
+        service.ingest(7L, Map.of("battery", 50), base.minusSeconds(56),
+                TelemetrySource.AGENTIC_PLATFORM);
+        verify(suppressionService, times(1)).clearDeviceScopes(7L,
+                AlertType.DEVICE_CLOCK_ABNORMAL,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_CLOCK_SYNCED);
+    }
+
+    @Test
+    void recovery_nonLiveSourceNeverTriggers() {
+        Device device = createTrackerDevice(7L);
+        device.setDeviceCode("TRK-7");
+        device.setBatteryLevel(24);
+        when(deviceRepository.findById(7L)).thenReturn(Optional.of(device));
+        stubFarmAssignment(7L);
+
+        // HTTP source: the battery jump 24 → 25 and any number of normal
+        // stamps must neither resolve nor clear (live sources only, spec §2.3).
+        service.ingest(7L, Map.of("battery", 25),
+                Instant.parse("2026-12-16T11:00:00Z"), TelemetrySource.HTTP);
+        service.ingest(7L, Map.of("battery", 25),
+                Instant.parse("2026-12-16T11:00:01Z"), TelemetrySource.HTTP);
+        service.ingest(7L, Map.of("battery", 25),
+                Instant.parse("2026-12-16T11:00:02Z"), TelemetrySource.HTTP);
+
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+                any(), eq(AlertType.DEVICE_LOW_BATTERY), any());
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+                any(), eq(AlertType.DEVICE_CLOCK_ABNORMAL), any());
+        verify(suppressionService, never()).clearDeviceScopes(any(), any(), any());
+    }
+
+    // ── Task 4: dismissed → recovered → re-alerts (all three types) ─────
+
+    private static Alert lowBatteryAlert(Device device) {
+        return new Alert(5L, 3L, null, device.getId(),
+                AlertType.DEVICE_LOW_BATTERY, Severity.WARNING, "low battery");
+    }
+
+    @Test
+    void lowBattery_dismissed_thenRecovered_thenReAlerts() {
+        Device device = assignedTrackerWithBattery(15); // persisted previous value
+        // The ranch dismissed the low-battery alert: no ACTIVE row, live
+        // suppression. After recovery the suppression is gone.
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_LOW_BATTERY, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                AlertType.DEVICE_LOW_BATTERY)).thenReturn(true, true, false);
+
+        // Frame 1: condition persists — suppressed, nothing written.
+        service.ingest(7L, Map.of("battery", 15),
+                Instant.parse("2026-12-16T12:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+        verify(alertRepository, never()).save(any());
+
+        // Frame 2: 15 → 25 jump — recovery clears the silence (no row to
+        // resolve, the suppression itself is the reason the clear must run).
+        service.ingest(7L, Map.of("battery", 25),
+                Instant.parse("2026-12-16T12:00:01Z"), TelemetrySource.AGENTIC_PLATFORM);
+        verify(suppressionService).clearDeviceScopes(7L, AlertType.DEVICE_LOW_BATTERY,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_BATTERY_RECOVERED);
+
+        // Frame 3: battery drops again 25 → 10 — the alert is re-created.
+        when(alertRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        service.ingest(7L, Map.of("battery", 10),
+                Instant.parse("2026-12-16T12:00:02Z"), TelemetrySource.AGENTIC_PLATFORM);
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(captor.capture());
+        assertThat(captor.getValue().getType()).isEqualTo(AlertType.DEVICE_LOW_BATTERY);
+        assertThat(captor.getValue().getStatus()).isEqualTo(AlertStatus.ACTIVE);
+    }
+
+    @Test
+    void tamper_dismissed_thenRecovered_thenReAlerts() {
+        assignedTrackerWithBattery(50);
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_TAMPER, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                AlertType.DEVICE_TAMPER)).thenReturn(true, true, false);
+
+        // Frame 1: tamper persists — suppressed.
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 1),
+                Instant.parse("2026-12-16T13:00:00Z"), TelemetrySource.AGENTIC_PLATFORM);
+        verify(alertRepository, never()).save(any());
+
+        // Frames 2–4: three consecutive zeros — recovery clears the silence.
+        for (int i = 1; i <= 3; i++) {
+            service.ingest(7L, Map.of("antiDisassemblyStatus", 0),
+                    Instant.parse("2026-12-16T13:00:0" + i + "Z"),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+        verify(suppressionService).clearDeviceScopes(7L, AlertType.DEVICE_TAMPER,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_TAMPER_CLEARED);
+
+        // Frame 5: tamper again — the alert is re-created.
+        when(alertRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        service.ingest(7L, Map.of("antiDisassemblyStatus", 1),
+                Instant.parse("2026-12-16T13:00:04Z"), TelemetrySource.AGENTIC_PLATFORM);
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(captor.capture());
+        assertThat(captor.getValue().getType()).isEqualTo(AlertType.DEVICE_TAMPER);
+        assertThat(captor.getValue().getStatus()).isEqualTo(AlertStatus.ACTIVE);
+    }
+
+    @Test
+    void clock_dismissed_thenRecovered_thenReAlerts() {
+        assignedTrackerForClock();
+        when(alertRepository.findByDeviceIdAndTypeAndStatus(
+                7L, AlertType.DEVICE_CLOCK_ABNORMAL, AlertStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(suppressionService.shouldSuppressDeviceAlert(5L, 7L,
+                AlertType.DEVICE_CLOCK_ABNORMAL)).thenReturn(true, true, false);
+
+        Instant base = Instant.now();
+        // Frames 1–3: future-stamped (creation threshold) — suppressed.
+        for (int i = 0; i < 3; i++) {
+            service.ingest(7L, Map.of("battery", 50), base.plusSeconds(700 + i),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+        verify(alertRepository, never()).save(any());
+
+        // Frames 4–6: three normal stamps — recovery clears the silence.
+        for (int i = 0; i < 3; i++) {
+            service.ingest(7L, Map.of("battery", 50), base.minusSeconds(100 - i),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+        verify(suppressionService).clearDeviceScopes(7L, AlertType.DEVICE_CLOCK_ABNORMAL,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_CLOCK_SYNCED);
+
+        // Frames 7–9: future-stamped again — the alert is re-created. In this
+        // compressed test both rejection rounds land inside one real 5-minute
+        // rejection window, so every frame of the second round already passes
+        // the window threshold (in production the rounds are far apart and
+        // the window has expired). Assert: at least one re-created ACTIVE row.
+        when(alertRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        for (int i = 0; i < 3; i++) {
+            service.ingest(7L, Map.of("battery", 50), base.plusSeconds(800 + i),
+                    TelemetrySource.AGENTIC_PLATFORM);
+        }
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        assertThat(captor.getAllValues()).allSatisfy(a -> {
+            assertThat(a.getType()).isEqualTo(AlertType.DEVICE_CLOCK_ABNORMAL);
+            assertThat(a.getStatus()).isEqualTo(AlertStatus.ACTIVE);
+        });
     }
 
     private void stubFarmAssignment(Long deviceId) {

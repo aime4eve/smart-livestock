@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.application.fence;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
 import com.smartlivestock.ranch.application.quality.QualityEstimate;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.domain.model.Alert;
 import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
@@ -65,6 +66,8 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     private final FenceAlertLifecycleService lifecycleService;
     private final DeviceQualityProvider qualityProvider;
     private final ObjectMapper objectMapper;
+    /** Dismiss = silence (spec §2.2): consulted before every episode write. */
+    private final AlertSuppressionService suppressionService;
 
     @Override
     public String mode() {
@@ -159,6 +162,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             lifecycleService.resolvePhases(
                     context.livestock().getId(), fence.getId(), decision.toResolve());
         }
+        if (to == FenceState.SAFE) {
+            // Task 4 (spec §2.2): only the return to SAFE clears the episode's
+            // suppressions, all scenes at once. Falling back to APPROACHING
+            // clears nothing and re-opens nothing (spec M2).
+            suppressionService.clearFenceScopes(context.livestock().getId(), fence.getId(),
+                    AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
+        }
         if (boundary && to != FenceState.APPROACHING
                 && !decision.toResolve().contains(FenceState.APPROACHING)) {
             // Issue #132: decide() only reports the from-phase, so a boundary
@@ -174,8 +184,10 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         }
         if (from == to && to != FenceState.SAFE && decision.toCreate().isEmpty()) {
             if (!openPersistentOutsideEpisode(context, fence, to)) {
-                // §4.8 rule 4: DISMISS is not permanent silence; the next credible
-                // fix re-creates the episode (review M1).
+                // No open episode while the state holds: re-create the
+                // dismissed one — unless the farm's suppression still covers
+                // this phase/severity (dismiss = silence until the condition
+                // clears, spec §2.2); escalation still creates.
                 recreateIfDismissed(context, fence, to);
             }
         }
@@ -233,6 +245,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             // re-creating them here produced a ghost boundaryApproach row (N1).
             return;
         }
+        // Pre-check before the history lookup: a suppressed phase is never
+        // re-created, so the latest-row query below would be wasted work.
+        if (suppressionService.shouldSuppressFenceEpisode(context.farmId(),
+                context.livestock().getId(), fence, phase, messageKey(fence, phase),
+                Severity.WARNING)) {
+            return;
+        }
         Alert latest = alertRepository
                 .findByLivestockIdAndFenceId(context.livestock().getId(), fence.getId()).stream()
                 .filter(alert -> phase.name().equals(alert.getPhase()))
@@ -271,6 +290,13 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                 if (to != FenceState.APPROACHING) {
                     lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
                             List.of(FenceState.APPROACHING));
+                    if (to == FenceState.SAFE) {
+                        // Task 4: rebaseline landing SAFE counts as back-to-safe;
+                        // suppressions (incl. the aggregate scenes that live on
+                        // the home boundary) clear with the resolved rows.
+                        suppressionService.clearFenceScopes(context.livestock().getId(), fence.getId(),
+                                AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
+                    }
                 }
                 continue;
             }
@@ -287,6 +313,12 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
             } else {
                 lifecycleService.resolvePhases(context.livestock().getId(), fence.getId(),
                         List.of(FenceState.JUST_LEFT, FenceState.FAR));
+                if (to == FenceState.SAFE) {
+                    // Zone rebaseline landing SAFE (the else branch also covers
+                    // APPROACHING — a fallback there must NOT clear, spec M2).
+                    suppressionService.clearFenceScopes(context.livestock().getId(), fence.getId(),
+                            AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
+                }
             }
         }
         applyAggregate(context, fences, rebased);
@@ -358,6 +390,15 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
                                String messageKey, AlertType type, Severity severity) {
         Long livestockId = context.livestock().getId();
         if (phase == null || phase == FenceState.SAFE) {
+            return;
+        }
+        // Dismiss = silence (spec §2.2): every creation path funnels through
+        // here, so one check covers state transitions, persistent-outside
+        // opens, dismissed re-creations, rebaseline opens and aggregate rows.
+        // The service suppresses repeats and regressions only — a higher
+        // phase or severity (escalation) still creates.
+        if (suppressionService.shouldSuppressFenceEpisode(
+                context.farmId(), livestockId, fence, phase, messageKey, severity)) {
             return;
         }
         Confidence confidence = confidence(fence, context.deviceId());

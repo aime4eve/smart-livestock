@@ -3,6 +3,7 @@ package com.smartlivestock.iot.application;
 import com.smartlivestock.iot.domain.model.Device;
 import com.smartlivestock.iot.domain.model.LinkQualityStats;
 import com.smartlivestock.iot.domain.repository.DeviceTelemetryLogRepository;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import com.smartlivestock.ranch.domain.model.Alert;
@@ -42,6 +43,8 @@ public class DeviceLinkQualityService {
     private final AlertRepository alertRepository;
     private final ObjectMapper objectMapper;
     private final SignalRevisionService signalRevisionService;
+    /** Dismiss = silence (spec §2.2): gates the EDGE re-raise until STABLE. */
+    private final AlertSuppressionService suppressionService;
 
     @Value("${smartlivestock.link-quality.weak-threshold:-90}")
     private double weakThreshold;
@@ -83,6 +86,12 @@ public class DeviceLinkQualityService {
         if (!existing.isEmpty()) {
             return;
         }
+        // Dismiss = silence (spec §2.2): the next EDGE evaluation must not
+        // rebuild the row; the suppression clears on STABLE recovery (Task 4).
+        if (suppressionService.shouldSuppressDeviceAlert(farmId, device.getId(),
+                AlertType.LINK_QUALITY)) {
+            return;
+        }
         String message = "设备信号弱: " + device.getDeviceCode()
                 + " 网关" + gatewayId + " 平均RSSI " + String.format("%.0f", stats.avgRssi()) + "dBm";
         Alert alert = new Alert(farmId, null, null, device.getId(),
@@ -106,6 +115,10 @@ public class DeviceLinkQualityService {
                             alert.getFarmId(), SignalEventType.ALERT_CHANGED,
                             "ALERT", alert.getId());
                 });
+        // Task 4: STABLE clears the suppression even when no active row
+        // existed (a dismissed episode must not silence the next one).
+        suppressionService.clearDeviceScopes(device.getId(), AlertType.LINK_QUALITY,
+                AlertSuppressionService.REASON_LINK_STABLE);
     }
 
     private String toJson(List<?> args) {

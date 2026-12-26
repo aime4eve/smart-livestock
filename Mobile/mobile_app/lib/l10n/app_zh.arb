@@ -3523,10 +3523,6 @@
   "@alertSummaryWarning": {},
   "alertSummaryPending": "待处理",
   "@alertSummaryPending": {},
-  "alertSumActive": "活跃告警 · 待处理事项",
-  "@alertSumActive": {},
-  "alertSumUnread": "未读 · 尚未查看",
-  "@alertSumUnread": {},
   "alertSumInfo": "提示",
   "@alertSumInfo": {},
   "alertSumReconcile": "{critical} + {warning} + {info} ＝ {total} 活跃",
@@ -3883,16 +3879,6 @@
   },
   "fenceTileLivestockSubOk": "全部已定位",
   "@fenceTileLivestockSubOk": {},
-  "fenceTileAlertSub": "{n} 个围栏涉及",
-  "@fenceTileAlertSub": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "fenceTileAlertClear": "无告警",
-  "@fenceTileAlertClear": {},
   "fenceListHint": "点击展开仪表盘",
   "@fenceListHint": {},
   "fenceNearBoundary": "{n} 头临近边界",
@@ -5480,7 +5466,7 @@
   "heroRingLabel": "健康率",
   "heroChipHead": "头在养",
   "heroChipDevice": "设备在线",
-  "secNeedsAttention": "需要处理",
+  "secNeedsAttention": "当前告警",
   "secNeedsAttentionTotal": "共 {n} 起 · 点击进入",
   "@secNeedsAttentionTotal": {
     "placeholders": {
@@ -5492,21 +5478,9 @@
   "tileFence": "围栏",
   "tileHealth": "健康",
   "tileDevice": "设备",
-  "tileFenceSub": "{n} 个围栏越界",
-  "@tileFenceSub": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "tileFenceSubClear": "无越界",
-  "tileHealthSubFever": "发热为主",
-  "tileHealthSubDigestive": "消化为主",
-  "tileHealthSubEstrus": "发情提醒",
   "tileHealthSubNone": "暂无异常",
   "tileDeviceNormal": "正常",
-  "tileDeviceAbnormal": "待处理",
   "secHealthMgmt": "健康管理",
   "secHealthAll": "全部 ›",
   "pillSteady": "平稳",
@@ -5635,17 +5609,6 @@
   "@workbenchFence": {},
   "workbenchDevice": "设备",
   "@workbenchDevice": {},
-  "workbenchActiveUnread": "{active} 活跃 · {unread} 未读",
-  "@workbenchActiveUnread": {
-    "placeholders": {
-      "active": {
-        "type": "int"
-      },
-      "unread": {
-        "type": "int"
-      }
-    }
-  },
   "workbenchContextOverview": "概览：牧场现状",
   "@workbenchContextOverview": {},
   "workbenchContextFence": "围栏：空间资产",
@@ -9470,5 +9433,68 @@
     }
   },
   "calibrationExpiredHint": "标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。",
-  "@calibrationExpiredHint": {}
+  "@calibrationExpiredHint": {},
+  "tileDeviceSubView": "查看告警",
+  "@tileDeviceSubView": {},
+  "tileFencePhaseApproach": "接近",
+  "@tileFencePhaseApproach": {},
+  "tileFencePhaseJustLeft": "刚离开",
+  "@tileFencePhaseJustLeft": {},
+  "tileFencePhaseFar": "远离",
+  "@tileFencePhaseFar": {},
+  "tileHealthTypeFever": "发热",
+  "@tileHealthTypeFever": {},
+  "tileHealthTypeDigestive": "消化",
+  "@tileHealthTypeDigestive": {},
+  "tileHealthTypeEstrus": "发情",
+  "@tileHealthTypeEstrus": {},
+  "tileHealthTypeEpidemic": "疫病",
+  "@tileHealthTypeEpidemic": {},
+  "tileHealthTypeAi": "AI",
+  "@tileHealthTypeAi": {},
+  "tileHealthTypeCalving": "分娩",
+  "@tileHealthTypeCalving": {},
+  "tileDeviceTypeOffline": "离线",
+  "@tileDeviceTypeOffline": {},
+  "tileDeviceTypeLowBattery": "低电",
+  "@tileDeviceTypeLowBattery": {},
+  "tileDeviceTypeTamper": "防拆",
+  "@tileDeviceTypeTamper": {},
+  "tileDeviceTypeClock": "时钟",
+  "@tileDeviceTypeClock": {},
+  "tileDeviceTypeLink": "链路",
+  "@tileDeviceTypeLink": {},
+  "tileBreakdownMore": "+{n} 类",
+  "@tileBreakdownMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tilePresenceLabel": "出场",
+  "@tilePresenceLabel": {},
+  "tilePresenceSub": "离群 / 待归栏 · 点进告警中心",
+  "@tilePresenceSub": {},
+  "workbenchNeedsOnSite": "待现场处理",
+  "@workbenchNeedsOnSite": {},
+  "workbenchCurrentUnread": "{current} 当前告警 · {unread} 未读",
+  "@workbenchCurrentUnread": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "unread": {
+        "type": "Object"
+      }
+    }
+  },
+  "alertTypeDeviceOffline": "设备离线",
+  "@alertTypeDeviceOffline": {},
+  "alertTypeLinkQuality": "链路质量",
+  "@alertTypeLinkQuality": {},
+  "alertTypeOutlier": "离群",
+  "@alertTypeOutlier": {},
+  "alertTypeReturnHome": "待归栏",
+  "@alertTypeReturnHome": {}
 }

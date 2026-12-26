@@ -8201,18 +8201,6 @@ abstract class AppLocalizations {
   /// **'待处理'**
   String get alertSummaryPending;
 
-  /// No description provided for @alertSumActive.
-  ///
-  /// In zh, this message translates to:
-  /// **'活跃告警 · 待处理事项'**
-  String get alertSumActive;
-
-  /// No description provided for @alertSumUnread.
-  ///
-  /// In zh, this message translates to:
-  /// **'未读 · 尚未查看'**
-  String get alertSumUnread;
-
   /// No description provided for @alertSumInfo.
   ///
   /// In zh, this message translates to:
@@ -8866,18 +8854,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'全部已定位'**
   String get fenceTileLivestockSubOk;
-
-  /// No description provided for @fenceTileAlertSub.
-  ///
-  /// In zh, this message translates to:
-  /// **'{n} 个围栏涉及'**
-  String fenceTileAlertSub(int n);
-
-  /// No description provided for @fenceTileAlertClear.
-  ///
-  /// In zh, this message translates to:
-  /// **'无告警'**
-  String get fenceTileAlertClear;
 
   /// No description provided for @fenceListHint.
   ///
@@ -12368,7 +12344,7 @@ abstract class AppLocalizations {
   /// No description provided for @secNeedsAttention.
   ///
   /// In zh, this message translates to:
-  /// **'需要处理'**
+  /// **'当前告警'**
   String get secNeedsAttention;
 
   /// No description provided for @secNeedsAttentionTotal.
@@ -12395,35 +12371,11 @@ abstract class AppLocalizations {
   /// **'设备'**
   String get tileDevice;
 
-  /// No description provided for @tileFenceSub.
-  ///
-  /// In zh, this message translates to:
-  /// **'{n} 个围栏越界'**
-  String tileFenceSub(int n);
-
   /// No description provided for @tileFenceSubClear.
   ///
   /// In zh, this message translates to:
   /// **'无越界'**
   String get tileFenceSubClear;
-
-  /// No description provided for @tileHealthSubFever.
-  ///
-  /// In zh, this message translates to:
-  /// **'发热为主'**
-  String get tileHealthSubFever;
-
-  /// No description provided for @tileHealthSubDigestive.
-  ///
-  /// In zh, this message translates to:
-  /// **'消化为主'**
-  String get tileHealthSubDigestive;
-
-  /// No description provided for @tileHealthSubEstrus.
-  ///
-  /// In zh, this message translates to:
-  /// **'发情提醒'**
-  String get tileHealthSubEstrus;
 
   /// No description provided for @tileHealthSubNone.
   ///
@@ -12436,12 +12388,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正常'**
   String get tileDeviceNormal;
-
-  /// No description provided for @tileDeviceAbnormal.
-  ///
-  /// In zh, this message translates to:
-  /// **'待处理'**
-  String get tileDeviceAbnormal;
 
   /// No description provided for @secHealthMgmt.
   ///
@@ -12646,12 +12592,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设备'**
   String get workbenchDevice;
-
-  /// No description provided for @workbenchActiveUnread.
-  ///
-  /// In zh, this message translates to:
-  /// **'{active} 活跃 · {unread} 未读'**
-  String workbenchActiveUnread(int active, int unread);
 
   /// No description provided for @workbenchContextOverview.
   ///
@@ -20413,6 +20353,150 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。'**
   String get calibrationExpiredHint;
+
+  /// No description provided for @tileDeviceSubView.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看告警'**
+  String get tileDeviceSubView;
+
+  /// No description provided for @tileFencePhaseApproach.
+  ///
+  /// In zh, this message translates to:
+  /// **'接近'**
+  String get tileFencePhaseApproach;
+
+  /// No description provided for @tileFencePhaseJustLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚离开'**
+  String get tileFencePhaseJustLeft;
+
+  /// No description provided for @tileFencePhaseFar.
+  ///
+  /// In zh, this message translates to:
+  /// **'远离'**
+  String get tileFencePhaseFar;
+
+  /// No description provided for @tileHealthTypeFever.
+  ///
+  /// In zh, this message translates to:
+  /// **'发热'**
+  String get tileHealthTypeFever;
+
+  /// No description provided for @tileHealthTypeDigestive.
+  ///
+  /// In zh, this message translates to:
+  /// **'消化'**
+  String get tileHealthTypeDigestive;
+
+  /// No description provided for @tileHealthTypeEstrus.
+  ///
+  /// In zh, this message translates to:
+  /// **'发情'**
+  String get tileHealthTypeEstrus;
+
+  /// No description provided for @tileHealthTypeEpidemic.
+  ///
+  /// In zh, this message translates to:
+  /// **'疫病'**
+  String get tileHealthTypeEpidemic;
+
+  /// No description provided for @tileHealthTypeAi.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI'**
+  String get tileHealthTypeAi;
+
+  /// No description provided for @tileHealthTypeCalving.
+  ///
+  /// In zh, this message translates to:
+  /// **'分娩'**
+  String get tileHealthTypeCalving;
+
+  /// No description provided for @tileDeviceTypeOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get tileDeviceTypeOffline;
+
+  /// No description provided for @tileDeviceTypeLowBattery.
+  ///
+  /// In zh, this message translates to:
+  /// **'低电'**
+  String get tileDeviceTypeLowBattery;
+
+  /// No description provided for @tileDeviceTypeTamper.
+  ///
+  /// In zh, this message translates to:
+  /// **'防拆'**
+  String get tileDeviceTypeTamper;
+
+  /// No description provided for @tileDeviceTypeClock.
+  ///
+  /// In zh, this message translates to:
+  /// **'时钟'**
+  String get tileDeviceTypeClock;
+
+  /// No description provided for @tileDeviceTypeLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路'**
+  String get tileDeviceTypeLink;
+
+  /// No description provided for @tileBreakdownMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'+{n} 类'**
+  String tileBreakdownMore(int n);
+
+  /// No description provided for @tilePresenceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'出场'**
+  String get tilePresenceLabel;
+
+  /// No description provided for @tilePresenceSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'离群 / 待归栏 · 点进告警中心'**
+  String get tilePresenceSub;
+
+  /// No description provided for @workbenchNeedsOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'待现场处理'**
+  String get workbenchNeedsOnSite;
+
+  /// No description provided for @workbenchCurrentUnread.
+  ///
+  /// In zh, this message translates to:
+  /// **'{current} 当前告警 · {unread} 未读'**
+  String workbenchCurrentUnread(Object current, Object unread);
+
+  /// No description provided for @alertTypeDeviceOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备离线'**
+  String get alertTypeDeviceOffline;
+
+  /// No description provided for @alertTypeLinkQuality.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路质量'**
+  String get alertTypeLinkQuality;
+
+  /// No description provided for @alertTypeOutlier.
+  ///
+  /// In zh, this message translates to:
+  /// **'离群'**
+  String get alertTypeOutlier;
+
+  /// No description provided for @alertTypeReturnHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'待归栏'**
+  String get alertTypeReturnHome;
 }
 
 class _AppLocalizationsDelegate

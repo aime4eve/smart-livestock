@@ -18,6 +18,7 @@ import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.AlertSuppressionRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.LivestockRepository;
 import com.smartlivestock.ranch.infrastructure.persistence.SpringDataAlertReadStatusRepository;
@@ -52,12 +53,16 @@ public class AlertWorkbenchService {
     private static final Set<String> HEALTH_TYPES = Set.of(
             "TEMPERATURE_ABNORMAL", "DIGESTIVE_ABNORMAL", "ESTRUS", "EPIDEMIC", "AI_ANOMALY",
             "CALVING_WARNING");
+    // All five device alert types so LINK_QUALITY / DEVICE_CLOCK_ABNORMAL
+    // rows bucket into "field" like the summary's device group does.
     private static final Set<String> DEVICE_TYPES = Set.of(
-            "DEVICE_TAMPER", "DEVICE_LOW_BATTERY", "DEVICE_OFFLINE");
+            "DEVICE_TAMPER", "DEVICE_LOW_BATTERY", "DEVICE_OFFLINE",
+            "LINK_QUALITY", "DEVICE_CLOCK_ABNORMAL");
     private static final List<String> BUCKETS =
             List.of("immediate", "field", "observe", "resolved");
 
     private final AlertRepository alertRepository;
+    private final AlertSuppressionRepository suppressionRepository;
     private final LivestockRepository livestockRepository;
     private final FenceRepository fenceRepository;
     private final SpringDataAlertReadStatusRepository readStatusRepository;
@@ -67,8 +72,13 @@ public class AlertWorkbenchService {
 
     @Transactional(readOnly = true)
     public WorkbenchResponse workbench(Long farmId, Long userId, String bucket,
-                                       List<String> assets, Long fenceId, int page, int pageSize) {
+                                       List<String> assets, Long fenceId, Set<String> types,
+                                       int page, int pageSize) {
         List<Alert> alerts = alertRepository.findByFarmId(farmId);
+        // Ranch-side exclusion set (spec §2.2): NEEDS_ON_SITE rows silenced by
+        // the farm stay out of the workbench; the platform device-alert view
+        // keeps showing them. Fetched once per request.
+        Set<Long> suppressedIds = suppressionRepository.findActiveSuppressedAlertIds(farmId);
         Set<Long> readIds = userId == null || alerts.isEmpty()
                 ? Set.of()
                 : readStatusRepository.findReadAlertIdsByUserId(userId,
@@ -83,10 +93,10 @@ public class AlertWorkbenchService {
         Map<Long, EpisodeRow> aiByLivestock = aiRows(farmId);
 
         List<WorkbenchItem> items = new ArrayList<>();
-        items.addAll(alertItems(alerts, readIds, livestockMap, fenceMap, deviceCodes,
+        items.addAll(alertItems(alerts, readIds, suppressedIds, livestockMap, fenceMap, deviceCodes,
                 aiByLivestock, false, fenceId));
         items.addAll(observeItems(aiByLivestock, alerts, livestockMap));
-        items.addAll(alertItems(alerts, readIds, livestockMap, fenceMap, deviceCodes,
+        items.addAll(alertItems(alerts, readIds, suppressedIds, livestockMap, fenceMap, deviceCodes,
                 aiByLivestock, true, fenceId));
 
         String requestedBucket = normalize(bucket);
@@ -95,7 +105,13 @@ public class AlertWorkbenchService {
                 : assets.stream().map(this::normalize).collect(Collectors.toSet());
         List<WorkbenchItem> filtered = items.stream()
                 .filter(item -> "all".equals(requestedBucket) || requestedBucket.equals(item.bucket()))
-                .filter(item -> requestedAssets.contains("all") || requestedAssets.contains(item.asset().kind()))
+                .filter(item -> requestedAssets.contains("all")
+                        || requestedAssets.stream().anyMatch(kind -> inAssetScope(item, kind)))
+                // Optional alert-type filter (spec §6 workbench): keep only
+                // groups with at least one alert of the requested types. The
+                // bucket summary below stays computed from ALL items.
+                .filter(item -> types == null || types.isEmpty()
+                        || item.reasons().stream().anyMatch(reason -> types.contains(reason.type())))
                 .sorted(Comparator
                         .comparing((WorkbenchItem item) -> severityRank(item.severity())).reversed()
                         .thenComparing(item -> item.unread() ? 0 : 1)
@@ -112,6 +128,7 @@ public class AlertWorkbenchService {
     }
 
     private List<WorkbenchItem> alertItems(List<Alert> alerts, Set<Long> readIds,
+                                           Set<Long> suppressedIds,
                                            Map<Long, Livestock> livestockMap,
                                            Map<Long, Fence> fenceMap,
                                            Map<Long, String> deviceCodes,
@@ -122,16 +139,39 @@ public class AlertWorkbenchService {
         Map<String, List<Alert>> grouped = alerts.stream()
                 .filter(alert -> fenceId == null || fenceId.equals(alert.getFenceId()))
                 .filter(alert -> resolvedOnly
-                        ? alert.getStatus() != AlertStatus.ACTIVE
-                                && alert.getResolvedAt() != null
-                                && !alert.getResolvedAt().isBefore(resolvedSince)
-                        : alert.getStatus() == AlertStatus.ACTIVE)
+                        ? handledToday(alert, resolvedSince)
+                        : isCurrentRow(alert, suppressedIds))
                 .collect(Collectors.groupingBy(this::groupKey, LinkedHashMap::new, Collectors.toList()));
 
         return grouped.entrySet().stream()
                 .map(entry -> toItem(entry.getKey(), entry.getValue(), readIds, livestockMap,
                         fenceMap, deviceCodes, aiByLivestock, resolvedOnly))
                 .toList();
+    }
+
+    /**
+     * Farm caliber (spec §2.1): a current row is ACTIVE, or NEEDS_ON_SITE
+     * that the farm has not silenced. NEEDS_ON_SITE is an on-site to-do, so
+     * it must stay visible in the ranch view until the device recovers.
+     */
+    private boolean isCurrentRow(Alert alert, Set<Long> suppressedIds) {
+        if (alert.getStatus() == AlertStatus.ACTIVE) return true;
+        return alert.getStatus() == AlertStatus.NEEDS_ON_SITE
+                && !suppressedIds.contains(alert.getId());
+    }
+
+    /**
+     * "Handled today" = DISMISSED / AUTO_RESOLVED / ARCHIVED resolved today.
+     * NEEDS_ON_SITE rows also carry a resolvedAt (aging timestamp) but never
+     * qualify — they are current rows, not handled ones (spec §1.3 / §3.2).
+     */
+    private boolean handledToday(Alert alert, Instant resolvedSince) {
+        boolean handledStatus = alert.getStatus() == AlertStatus.DISMISSED
+                || alert.getStatus() == AlertStatus.AUTO_RESOLVED
+                || alert.getStatus() == AlertStatus.ARCHIVED;
+        return handledStatus
+                && alert.getResolvedAt() != null
+                && !alert.getResolvedAt().isBefore(resolvedSince);
     }
 
     private WorkbenchItem toItem(String key, List<Alert> alerts, Set<Long> readIds,
@@ -204,6 +244,7 @@ public class AlertWorkbenchService {
         return new WorkbenchItem(
                 key,
                 bucket,
+                groupStatus(alerts),
                 new Asset(assetKind, assetId == null ? "herd" : assetId.toString(), assetName, assetSubtitle),
                 title,
                 assetSubtitle,
@@ -237,6 +278,7 @@ public class AlertWorkbenchService {
                     return new WorkbenchItem(
                             "observe-livestock-" + row.livestockId(),
                             "observe",
+                            null,
                             new Asset("livestock", row.livestockId().toString(),
                                     livestock != null ? livestock.getLivestockCode() : "SL-" + row.livestockId(),
                                     livestock != null && livestock.getBreed() != null ? livestock.getBreed() : ""),
@@ -284,14 +326,34 @@ public class AlertWorkbenchService {
                                         .filter(item -> key.equals(item.bucket()) && item.unread())
                                         .count()))
                 .toList();
+        // Asset chips count with the same scope predicate as the list filter.
+        // Handled-today rows stay out of the chips (existing rule), so the
+        // chip total equals the filtered list minus its "resolved" rows.
         List<AssetSummary> assets = List.of("livestock", "herd", "fence", "device").stream()
                 .map(kind -> new AssetSummary(
                         kind,
-                        items.stream().filter(item -> !item.bucket().equals("resolved") && kind.equals(item.asset().kind())).count(),
                         items.stream().filter(item -> !item.bucket().equals("resolved")
-                                && kind.equals(item.asset().kind()) && item.unread()).count()))
+                                && inAssetScope(item, kind)).count(),
+                        items.stream().filter(item -> !item.bucket().equals("resolved")
+                                && inAssetScope(item, kind) && item.unread()).count()))
                 .toList();
         return new WorkbenchSummary(buckets, assets);
+    }
+
+    /**
+     * Asset-scope matching shared by the asset chips and the list filter
+     * (REQ-LVS-002.1 / GitLab #34). "fence" is a scope, not only a primary
+     * kind: a group that carries at least one fence-type alert belongs to the
+     * fence scope even when its primary asset is the livestock — that is how
+     * the overview fence tile, the fence-tab tile, the site-card pill and the
+     * zone-row badge all land on a non-empty list. Every other kind keeps
+     * matching the row's primary asset kind.
+     */
+    private boolean inAssetScope(WorkbenchItem item, String kind) {
+        if ("fence".equals(kind)) {
+            return item.reasons().stream().anyMatch(reason -> FENCE_TYPES.contains(reason.type()));
+        }
+        return kind.equals(item.asset().kind());
     }
 
     private String groupKey(Alert alert) {
@@ -302,8 +364,15 @@ public class AlertWorkbenchService {
             case "device" -> alert.getDeviceId();
             default -> null;
         };
-        String status = alert.getStatus() == AlertStatus.ACTIVE ? "active" : "resolved";
+        // Farm caliber: NEEDS_ON_SITE groups with the active rows — it is a
+        // current row, never part of "handled today".
+        String status = isCurrentStatus(alert) ? "active" : "resolved";
         return kind + ":" + (id == null ? "farm" : id) + ":" + status;
+    }
+
+    private boolean isCurrentStatus(Alert alert) {
+        return alert.getStatus() == AlertStatus.ACTIVE
+                || alert.getStatus() == AlertStatus.NEEDS_ON_SITE;
     }
 
     private String assetKind(Alert alert) {
@@ -323,6 +392,11 @@ public class AlertWorkbenchService {
     }
 
     private String bucketOf(List<Alert> alerts, String severity, Map<Long, EpisodeRow> aiByLivestock) {
+        // Spec §3.2: a NEEDS_ON_SITE row is an on-site to-do — its group is
+        // always the "field" (on-site patrol) bucket, regardless of severity.
+        if (alerts.stream().anyMatch(alert -> alert.getStatus() == AlertStatus.NEEDS_ON_SITE)) {
+            return "field";
+        }
         boolean immediate = severity.equals("CRITICAL")
                 || alerts.stream().map(alert -> alert.getType().name())
                         .anyMatch(type -> type.equals("FENCE_BREACH") || type.equals("EPIDEMIC")
@@ -363,6 +437,31 @@ public class AlertWorkbenchService {
             case "WARNING" -> 2;
             case "INFO" -> 1;
             default -> 0;
+        };
+    }
+
+    /**
+     * Display status of an aggregated row (spec §3.2): NEEDS_ON_SITE wins so
+     * the farm keeps seeing the pending-on-site label on mixed rows, ACTIVE
+     * follows; among handled rows the order is ARCHIVED → AUTO_RESOLVED →
+     * DISMISSED (display only — the row's resolvedType carries the outcome).
+     */
+    private String groupStatus(List<Alert> alerts) {
+        return alerts.stream()
+                .map(Alert::getStatus)
+                .filter(Objects::nonNull)
+                .min(Comparator.comparingInt(AlertWorkbenchService::statusRank))
+                .map(Enum::name)
+                .orElse(AlertStatus.ACTIVE.name());
+    }
+
+    private static int statusRank(AlertStatus status) {
+        return switch (status) {
+            case NEEDS_ON_SITE -> 0;
+            case ACTIVE -> 1;
+            case ARCHIVED -> 2;
+            case AUTO_RESOLVED -> 3;
+            case DISMISSED -> 4;
         };
     }
 

@@ -8,6 +8,7 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -42,6 +43,8 @@ public class DeviceClockDefenseService {
 
     private final Map<Long, AtomicLong> cumulativeRejections = new ConcurrentHashMap<>();
     private final Map<Long, Deque<Instant>> recentRejections = new ConcurrentHashMap<>();
+    /** Task 4 (spec §2.3): consecutive normal-stamped frames per device. */
+    private final Map<Long, AtomicInteger> consecutiveNormalFrames = new ConcurrentHashMap<>();
 
     /** True when the frame is stamped beyond the future tolerance. */
     public boolean isFutureStamped(Instant recordedAt) {
@@ -49,11 +52,32 @@ public class DeviceClockDefenseService {
     }
 
     /**
+     * Task 4 (spec §2.3): record one frame whose stamp is inside the
+     * tolerance and return the running count of consecutive normal frames.
+     * The caller treats reaching {@code 3} as "clock recovered" and acts on
+     * that frame only — the count keeps growing past 3 without re-triggering
+     * the recovery query. In-memory like the rejection counters: a restart
+     * merely delays the recovery by up to 3 frames.
+     */
+    public int recordNormalFrame(Long deviceId) {
+        return consecutiveNormalFrames
+                .computeIfAbsent(deviceId, k -> new AtomicInteger())
+                .incrementAndGet();
+    }
+
+    /**
      * Record one rejected frame for the device. Returns the number of
      * rejections inside the current {@link #ALERT_WINDOW}; the caller alerts
-     * when this reaches {@link #ALERT_THRESHOLD}.
+     * when this reaches {@link #ALERT_THRESHOLD}. A rejected future-stamped
+     * frame also resets the consecutive-normal count (spec §2.3: the clock
+     * recovery streak restarts from zero).
      */
     public long recordRejection(Long deviceId) {
+        AtomicInteger streak = consecutiveNormalFrames.remove(deviceId);
+        if (streak != null) {
+            streak.set(0);
+        }
+
         long total = cumulativeRejections
                 .computeIfAbsent(deviceId, k -> new AtomicLong())
                 .incrementAndGet();

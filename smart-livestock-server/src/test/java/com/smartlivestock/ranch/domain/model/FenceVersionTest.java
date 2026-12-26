@@ -55,6 +55,8 @@ class FenceVersionTest {
                         new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                         new com.smartlivestock.ranch.domain.service.FenceStateClassifier()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.service.AlertSuppressionService.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository.class),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
@@ -86,6 +88,8 @@ class FenceVersionTest {
                         new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                         new com.smartlivestock.ranch.domain.service.FenceStateClassifier()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.service.AlertSuppressionService.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository.class),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));
@@ -118,6 +122,8 @@ class FenceVersionTest {
                         new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                         new com.smartlivestock.ranch.domain.service.FenceStateClassifier()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
+                org.mockito.Mockito.mock(
+                        com.smartlivestock.ranch.application.service.AlertSuppressionService.class),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository.class),
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.port.IdentityQueryPort.class));

@@ -46,6 +46,8 @@ class DeviceOfflineAlertSchedulerTest {
     @Mock private DeviceSignalPort deviceSignalPort;
     @Mock private AlertRepository alertRepository;
     @Mock private com.smartlivestock.ranch.application.signal.SignalRevisionService signalRevisionService;
+    /** Un-stubbed mock answers "not suppressed" — the legacy behaviour. */
+    @Mock private AlertSuppressionService suppressionService;
 
     /** Manually-advancing clock: lets a test move through the 7d/30d gates. */
     private static final class StepClock extends Clock {
@@ -68,13 +70,13 @@ class DeviceOfflineAlertSchedulerTest {
     private DeviceOfflineAlertScheduler scheduler(StepClock clock) {
         published.clear();
         return new DeviceOfflineAlertScheduler(deviceSignalPort, published::add, alertRepository,
-                new ObjectMapper(), signalRevisionService, clock);
+                new ObjectMapper(), signalRevisionService, clock, suppressionService);
     }
 
     private DeviceOfflineAlertScheduler schedulerAtSystemTime() {
         published.clear();
         return new DeviceOfflineAlertScheduler(deviceSignalPort, published::add, alertRepository,
-                new ObjectMapper(), signalRevisionService, Clock.systemUTC());
+                new ObjectMapper(), signalRevisionService, Clock.systemUTC(), suppressionService);
     }
 
     private Alert openRow(AlertStatus status) {
@@ -159,6 +161,41 @@ class DeviceOfflineAlertSchedulerTest {
         schedulerAtSystemTime().reconcile();
 
         verify(alertRepository, never()).save(any());
+    }
+
+    // ── recovery clears the silence (plan Task 4, spec §2.2) ─────────────
+
+    @Test
+    void recoveryClearsTheSuppressionEvenWhenNoRowIsOpen() {
+        // A dismissed episode leaves no open row to resolve; the device
+        // reporting again must still clear the suppression or the next
+        // outage would stay silenced forever.
+        DeviceSignalPort.DeviceSignal fresh = signal(Instant.now().minusSeconds(60));
+        when(deviceSignalPort.findInstalledDeviceSignals()).thenReturn(List.of(fresh));
+        stubOpenRows(); // no open row
+
+        schedulerAtSystemTime().reconcile();
+
+        verify(suppressionService).clearDeviceScopes(21L, AlertType.DEVICE_OFFLINE,
+                AlertSuppressionService.REASON_DEVICE_RECOVERED);
+        verify(alertRepository, never()).save(any());
+    }
+
+    @Test
+    void recoveryClearsTheSuppressionAlongsideTheOpenRows() {
+        DeviceSignalPort.DeviceSignal fresh = signal(Instant.now().minusSeconds(60));
+        when(deviceSignalPort.findInstalledDeviceSignals()).thenReturn(List.of(fresh));
+        Alert active = openRow(31L, AlertStatus.ACTIVE);
+        Alert todo = openRow(32L, AlertStatus.NEEDS_ON_SITE);
+        stubOpenRows(active, todo);
+        when(alertRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        schedulerAtSystemTime().reconcile();
+
+        assertThat(active.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(todo.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        verify(suppressionService).clearDeviceScopes(21L, AlertType.DEVICE_OFFLINE,
+                AlertSuppressionService.REASON_DEVICE_RECOVERED);
     }
 
     // ── Issue #126 aging ──
@@ -424,5 +461,151 @@ class DeviceOfflineAlertSchedulerTest {
 
         verify(alertRepository, never()).save(any());
         assertThat(active.getStatus()).isEqualTo(AlertStatus.ACTIVE);
+    }
+
+    // ── Dismiss = silence + escalation (plan Task 3, spec §2.2 Q4) ──
+
+    @Test
+    void silencedOfflineAlertDoesNotReopen() {
+        StepClock clock = new StepClock(NOW);
+        // The ranch dismissed the ACTIVE ticket: open rows are empty and the
+        // DEVICE_OFFLINE scope is suppressed. The same episode must not
+        // re-open — and nothing escalates yet (offline only 1 day).
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(1)))));
+        stubOpenRows();
+        stubLatestRow(null); // episode boundary would allow a ticket...
+        when(suppressionService.shouldSuppressDeviceAlert(
+                1L, 21L, AlertType.DEVICE_OFFLINE)).thenReturn(true); // ...but silence says no
+
+        scheduler(clock).reconcile();
+
+        verify(alertRepository, never()).save(any());
+        assertThat(published).isEmpty();
+        // The needs-on-site scope is a different scope: never even consulted
+        // below the escalation gate.
+        verify(suppressionService, never()).shouldSuppressNeedsOnSite(any(), any());
+    }
+
+    @Test
+    void suppressedActiveTicketStillEscalatesAfterSevenDays() {
+        StepClock clock = new StepClock(NOW);
+        // The dismissed ACTIVE ticket stays closed (scope silenced), but the
+        // device has been offline 8 days: the escalation must fire anyway and
+        // create a row born NEEDS_ON_SITE — without a creation push.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(8)))));
+        stubOpenRows();
+        stubLatestRow(null);
+        when(suppressionService.shouldSuppressDeviceAlert(
+                1L, 21L, AlertType.DEVICE_OFFLINE)).thenReturn(true);
+        when(suppressionService.shouldSuppressNeedsOnSite(1L, 21L)).thenReturn(false);
+        when(alertRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        scheduler(clock).reconcile();
+
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(captor.capture());
+        Alert escalated = captor.getValue();
+        assertThat(escalated.getStatus()).isEqualTo(AlertStatus.NEEDS_ON_SITE);
+        assertThat(escalated.getType()).isEqualTo(AlertType.DEVICE_OFFLINE);
+        assertThat(escalated.getResolvedType())
+                .isEqualTo(DeviceAlertLifecycleService.RESOLVED_OFFLINE_AGING);
+        assertThat(escalated.getResolvedAt()).isEqualTo(NOW);
+        assertThat(escalated.getSeverity()).isEqualTo(Severity.WARNING);
+        assertThat(escalated.getMessageKey()).isEqualTo("alert.device.offline");
+        assertThat(escalated.getSource()).isEqualTo("RULE");
+        assertThat(escalated.getFarmId()).isEqualTo(1L);
+        assertThat(escalated.getLivestockId()).isEqualTo(7L);
+        assertThat(escalated.getFenceId()).isNull();
+        assertThat(escalated.getDeviceId()).isEqualTo(21L);
+        // Aging-path parity: signal revision only, no AlertCreatedEvent push.
+        assertThat(published).isEmpty();
+        verify(signalRevisionService).bumpStatus(eq(1L),
+                eq(com.smartlivestock.ranch.application.signal.SignalEventType.ALERT_CHANGED),
+                eq("ALERT"), any());
+    }
+
+    @Test
+    void escalationHasAHardStopAtTheArchiveGate() {
+        StepClock clock = new StepClock(NOW);
+        // 31 days offline, previous row archived, DEVICE_OFFLINE scope still
+        // silenced: the escalation branch runs but the archive gate must stop
+        // it — otherwise every scan would rebuild an acknowledged to-do.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(31)))));
+        stubOpenRows();
+        stubLatestRow(null);
+        when(suppressionService.shouldSuppressDeviceAlert(
+                1L, 21L, AlertType.DEVICE_OFFLINE)).thenReturn(true);
+
+        scheduler(clock).reconcile();
+
+        verify(alertRepository, never()).save(any());
+        verify(suppressionService, never()).shouldSuppressNeedsOnSite(any(), any());
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void needsOnSiteScopeSilenceBlocksTheEscalation() {
+        StepClock clock = new StepClock(NOW);
+        // The ranch acknowledged (dismissed) the NEEDS_ON_SITE to-do itself:
+        // the 8-day escalation is held back by that separate scope.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(8)))));
+        stubOpenRows();
+        Alert previous = openRow(51L, AlertStatus.ACTIVE);
+        previous.setCreatedAt(NOW.minus(Duration.ofDays(1))); // lastSeen older → no new episode
+        stubLatestRow(previous);
+        when(suppressionService.shouldSuppressNeedsOnSite(1L, 21L)).thenReturn(true);
+
+        scheduler(clock).reconcile();
+
+        verify(alertRepository, never()).save(any());
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void nullLastSeenNeverEscalates() {
+        StepClock clock = new StepClock(NOW);
+        // No lastSeenAt: no anchor to measure the offline duration from, so
+        // the escalation branch must stay out of the way.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(null)));
+        stubOpenRows();
+        Alert persisted = openRow(51L, AlertStatus.ACTIVE);
+        persisted.setCreatedAt(NOW.minusSeconds(60)); // lastSeen null → no new episode
+        stubLatestRow(persisted);
+
+        scheduler(clock).reconcile();
+
+        verify(alertRepository, never()).save(any());
+        verify(suppressionService, never()).shouldSuppressNeedsOnSite(any(), any());
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void rowsDismissedBeforeSuppressionExistedStillEscalate() {
+        StepClock clock = new StepClock(NOW);
+        // Pre-feature DISMISSED row (no suppression record): the escalation
+        // branch does not depend on a suppression existing — the device has
+        // been offline 8 days, so the to-do row is born anyway.
+        when(deviceSignalPort.findInstalledDeviceSignals())
+                .thenReturn(List.of(signal(NOW.minus(Duration.ofDays(8)))));
+        stubOpenRows();
+        Alert dismissed = openRow(51L, AlertStatus.ACTIVE);
+        dismissed.setStatus(AlertStatus.DISMISSED);
+        dismissed.setCreatedAt(NOW.minus(Duration.ofDays(1))); // lastSeen older → no new episode
+        stubLatestRow(dismissed);
+        when(alertRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        scheduler(clock).reconcile();
+
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(AlertStatus.NEEDS_ON_SITE);
+        assertThat(captor.getValue().getResolvedType())
+                .isEqualTo(DeviceAlertLifecycleService.RESOLVED_OFFLINE_AGING);
+        assertThat(published).isEmpty();
     }
 }

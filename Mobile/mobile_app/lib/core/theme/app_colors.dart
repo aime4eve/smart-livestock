@@ -65,6 +65,16 @@ class AppColors {
   static const Color fenceApproach = Color(0xFF454F45);
   static const Color fenceBreach = Color(0xFF1A1F1A);
 
+  /// Summary tile gradients ("current alerts" unification, plan T0/T9;
+  /// prototype `--color-tile-red-1..2` / `--color-tile-orange-1..2`,
+  /// token mapping doc §1.1). Red = fence tile, orange = health/device
+  /// tiles and the alert-center bucket cards. The green tile needs no new
+  /// token — it reuses [primary] → [heroG3].
+  static const Color tileRed1 = Color(0xFFB3453B);
+  static const Color tileRed2 = Color(0xFFC9664F);
+  static const Color tileOrange1 = Color(0xFFC07A22);
+  static const Color tileOrange2 = Color(0xFFDB9C40);
+
   /// Role identity colors for the super-admin context picker
   /// (2026-10-19 UI spec §1.1): main hue + soft background pair per
   /// role, all reused from the existing palette family.

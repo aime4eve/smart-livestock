@@ -118,8 +118,51 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
                                                                    @Param("userId") Long userId,
                                                                    @Param("types") Collection<String> types);
 
+    interface AlertCurrentCountProjection {
+        String getStatus();
+        String getType();
+        String getPhase();
+        long getCnt();
+    }
+
+    /**
+     * Current-alert caliber (alert-count-unification spec §2.1): ACTIVE +
+     * NEEDS_ON_SITE rows minus the ones pointed at by an ACTIVE suppression
+     * row (dismiss = silence until the condition clears). Phase is null for
+     * legacy-engine fence rows — the caller falls back by type.
+     */
+    @Query("SELECT a.status AS status, a.type AS type, a.phase AS phase, COUNT(a) AS cnt "
+            + "FROM AlertJpaEntity a WHERE a.farmId = :farmId AND a.type IN :types "
+            + "AND a.status IN ('ACTIVE', 'NEEDS_ON_SITE') "
+            + "AND NOT EXISTS (SELECT s.id FROM AlertSuppressionJpaEntity s "
+            + "WHERE s.suppressedAlertId = a.id AND s.clearedAt IS NULL) "
+            + "GROUP BY a.status, a.type, a.phase")
+    List<AlertCurrentCountProjection> countCurrentGrouped(@Param("farmId") Long farmId,
+                                                          @Param("types") Collection<String> types);
+
+    /**
+     * NEEDS_ON_SITE alerts the user has NOT read, grouped by type; suppressed
+     * rows are excluded. The existing {@link #countActiveUnreadGroupedByType}
+     * stays ACTIVE-only for old clients — do not widen it.
+     */
+    @Query("SELECT a.type AS type, COUNT(a) AS cnt FROM AlertJpaEntity a "
+            + "WHERE a.farmId = :farmId AND a.status = 'NEEDS_ON_SITE' AND a.type IN :types "
+            + "AND NOT EXISTS (SELECT s.id FROM AlertSuppressionJpaEntity s "
+            + "WHERE s.suppressedAlertId = a.id AND s.clearedAt IS NULL) "
+            + "AND a.id NOT IN "
+            + "(SELECT ars.alertId FROM AlertReadStatusJpaEntity ars WHERE ars.userId = :userId) "
+            + "GROUP BY a.type")
+    List<AlertUnreadTypeProjection> countNeedsOnSiteUnreadGroupedByType(@Param("farmId") Long farmId,
+                                                                        @Param("userId") Long userId,
+                                                                        @Param("types") Collection<String> types);
+
     // ── True pagination (empty collection ≙ no filter; callers always pass all values) ──
 
+    // Ranch-side exclusion shared by both page queries (kept inline — interface
+    // fields cannot be private): a NEEDS_ON_SITE row pointed at by an ACTIVE
+    // suppression is the farm's "confirmed on-site to-do" (dismiss = silence,
+    // spec §2.2) and must not surface in the farm list; the platform
+    // device-alert views use their own queries without it.
     @Query("SELECT a FROM AlertJpaEntity a WHERE a.farmId = :farmId "
             + "AND a.status IN :statuses AND a.severity IN :severities AND a.type IN :types "
             + "AND (:livestockId IS NULL OR a.livestockId = :livestockId) "
@@ -127,6 +170,9 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
             + "AND (:deviceId IS NULL OR a.deviceId = :deviceId) "
             + "AND (:unreadOnly = false OR a.id NOT IN "
             + "(SELECT ars.alertId FROM AlertReadStatusJpaEntity ars WHERE ars.userId = :readerId)) "
+            + "AND (a.status <> 'NEEDS_ON_SITE' OR NOT EXISTS "
+            + "(SELECT s.id FROM AlertSuppressionJpaEntity s "
+            + "WHERE s.suppressedAlertId = a.id AND s.clearedAt IS NULL)) "
             + "ORDER BY a.id DESC")
     List<AlertJpaEntity> pageByFilters(@Param("farmId") Long farmId,
                                        @Param("statuses") Collection<String> statuses,
@@ -145,7 +191,10 @@ public interface SpringDataAlertRepository extends JpaRepository<AlertJpaEntity,
             + "AND (:fenceId IS NULL OR a.fenceId = :fenceId) "
             + "AND (:deviceId IS NULL OR a.deviceId = :deviceId) "
             + "AND (:unreadOnly = false OR a.id NOT IN "
-            + "(SELECT ars.alertId FROM AlertReadStatusJpaEntity ars WHERE ars.userId = :readerId))")
+            + "(SELECT ars.alertId FROM AlertReadStatusJpaEntity ars WHERE ars.userId = :readerId)) "
+            + "AND (a.status <> 'NEEDS_ON_SITE' OR NOT EXISTS "
+            + "(SELECT s.id FROM AlertSuppressionJpaEntity s "
+            + "WHERE s.suppressedAlertId = a.id AND s.clearedAt IS NULL))")
     long countByFilters(@Param("farmId") Long farmId,
                         @Param("statuses") Collection<String> statuses,
                         @Param("severities") Collection<String> severities,

@@ -76,8 +76,22 @@ public interface AlertRepository {
     /** One aggregated row per (status, severity, type) combination of the farm. */
     List<StatusSeverityTypeCount> countByFarmGrouped(Long farmId, Collection<String> types);
 
-    /** Active alerts the user has NOT read, grouped by type. */
+    /**
+     * Current-alert rows (ACTIVE + NEEDS_ON_SITE, ranch-suppressed rows
+     * excluded) grouped by (status, type, phase). {@code phase} is null for
+     * legacy-engine fence rows — callers fall back by type.
+     */
+    List<StatusTypePhaseCount> countCurrentGrouped(Long farmId, Collection<String> types);
+
+    /** Active alerts the user has NOT read, grouped by type (legacy clients). */
     List<TypeCount> countActiveUnreadGroupedByType(Long farmId, Long userId, Collection<String> types);
+
+    /**
+     * NEEDS_ON_SITE alerts the user has NOT read, grouped by type; suppressed
+     * rows excluded. The ACTIVE-only unread query stays untouched for old
+     * clients.
+     */
+    List<TypeCount> countNeedsOnSiteUnreadGroupedByType(Long farmId, Long userId, Collection<String> types);
 
     /**
      * Paged alert listing, id descending. Empty filter collections mean "all";
@@ -113,6 +127,7 @@ public interface AlertRepository {
                                                  int page, int size);
 
     record StatusSeverityTypeCount(String status, String severity, String type, long count) {}
+    record StatusTypePhaseCount(String status, String type, String phase, long count) {}
     record TypeCount(String type, long count) {}
     record AlertPage<T>(List<T> items, long total) {}
 

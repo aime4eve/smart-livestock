@@ -59,6 +59,8 @@ public class DeviceOfflineAlertScheduler {
     private final SignalRevisionService signalRevisionService;
     /** Injected (bean = Clock.systemUTC()); tests pass a fixed/mutable clock. */
     private final Clock clock;
+    /** Dismiss = silence (spec §2.2): gates the re-open, never the escalation. */
+    private final AlertSuppressionService suppressionService;
 
     @Scheduled(fixedDelayString = "${alerts.device-offline.poll-ms:600000}")
     @Transactional
@@ -67,6 +69,7 @@ public class DeviceOfflineAlertScheduler {
             int opened = 0;
             int resolved = 0;
             int aged = 0;
+            int escalated = 0;
             for (DeviceSignalPort.DeviceSignal signal : deviceSignalPort.findInstalledDeviceSignals()) {
                 // Open rows = ACTIVE tickets plus NEEDS_ON_SITE to-dos; only
                 // rows in these two states keep a device "unresolved". Without
@@ -77,9 +80,21 @@ public class DeviceOfflineAlertScheduler {
                         List.of(AlertStatus.ACTIVE, AlertStatus.NEEDS_ON_SITE));
                 if (isOffline(signal)) {
                     if (openRows.isEmpty()) {
-                        if (mayOpenNewTicket(signal)) {
+                        boolean ticketOpened = false;
+                        // Dismiss = silence (spec §2.2): a dismissed ACTIVE
+                        // ticket is not re-opened within the same episode.
+                        if (mayOpenNewTicket(signal)
+                                && !suppressionService.shouldSuppressDeviceAlert(
+                                        signal.farmId(), signal.deviceId(),
+                                        AlertType.DEVICE_OFFLINE)) {
                             open(signal);
                             opened++;
+                            ticketOpened = true;
+                        }
+                        if (!ticketOpened) {
+                            // Suppression never suppresses an escalation: the
+                            // 7-day needs-on-site escalation still fires.
+                            escalated += escalateIfDue(signal);
                         }
                     } else {
                         aged += ageOut(signal, openRows);
@@ -101,11 +116,19 @@ public class DeviceOfflineAlertScheduler {
                         ));
                         resolved++;
                     }
+                    // Task 4: recovery also clears the device's offline
+                    // suppressions regardless of open rows — a dismissed
+                    // episode leaves no open row to resolve, and without the
+                    // clear the next outage would stay silenced forever. One
+                    // type covers both scopes (active + needs-on-site).
+                    suppressionService.clearDeviceScopes(signal.deviceId(),
+                            AlertType.DEVICE_OFFLINE,
+                            AlertSuppressionService.REASON_DEVICE_RECOVERED);
                 }
             }
-            if (opened > 0 || resolved > 0 || aged > 0) {
-                log.info("Device offline reconciliation: opened={}, resolved={}, aged={}",
-                        opened, resolved, aged);
+            if (opened > 0 || resolved > 0 || aged > 0 || escalated > 0) {
+                log.info("Device offline reconciliation: opened={}, resolved={}, aged={}, escalated={}",
+                        opened, resolved, aged, escalated);
             }
         } catch (Exception e) {
             log.warn("Device offline reconciliation failed: {}", e.getMessage());
@@ -189,6 +212,64 @@ public class DeviceOfflineAlertScheduler {
                     archiveDue ? AlertStatus.ARCHIVED : AlertStatus.NEEDS_ON_SITE);
         }
         return aged;
+    }
+
+    /**
+     * Offline escalation while the ACTIVE ticket is gone (plan Task 3, spec
+     * §2.2 Q4). When the device's offline duration — measured from the
+     * device's lastSeenAt, never from a suppression record's age — has
+     * reached the needs-attention gate but not yet the archive gate, build a
+     * row that is born NEEDS_ON_SITE.
+     *
+     * <p>Branch conditions:
+     * <ul>
+     *   <li>null lastSeenAt → no escalation (no anchor to measure from);</li>
+     *   <li>offline &lt; needs-attention-days → not due yet;</li>
+     *   <li>offline ≥ archive-days → no escalation (mandatory upper bound:
+     *       without it a device silent beyond archive-days whose previous row
+     *       is already ARCHIVED would re-build a to-do row on every scan);</li>
+     *   <li>an active needs-on-site suppression (the ranch acknowledged the
+     *       to-do scope too) → no escalation. The DEVICE_OFFLINE scope is
+     *       deliberately NOT consulted here — dismissing the active ticket
+     *       must not swallow the 7-day escalation.</li>
+     * </ul>
+     *
+     * <p>The branch does not depend on a suppression record existing: rows
+     * dismissed before this feature shipped (no record) escalate all the same.
+     * Consistent with the aging path: no AlertCreatedEvent push, only the
+     * signal revision bump.
+     *
+     * @return 1 when an escalation row was created, 0 otherwise
+     */
+    private int escalateIfDue(DeviceSignalPort.DeviceSignal signal) {
+        if (signal.lastSeenAt() == null) {
+            return 0;
+        }
+        Duration offline = Duration.between(signal.lastSeenAt(), clock.instant());
+        if (offline.compareTo(Duration.ofDays(needsAttentionDays)) < 0
+                || offline.compareTo(Duration.ofDays(archiveDays)) >= 0) {
+            return 0;
+        }
+        if (suppressionService.shouldSuppressNeedsOnSite(signal.farmId(), signal.deviceId())) {
+            return 0;
+        }
+        Alert alert = Alert.needsOnSite(signal.farmId(), signal.livestockId(), null,
+                signal.deviceId(), AlertType.DEVICE_OFFLINE, Severity.WARNING,
+                "Device offline: " + signal.deviceCode(),
+                DeviceAlertLifecycleService.RESOLVED_OFFLINE_AGING, clock.instant());
+        alert.setMessageKey("alert.device.offline");
+        alert.setSource("RULE");
+        try {
+            alert.setMessageArgs(objectMapper.writeValueAsString(List.of(signal.deviceCode())));
+        } catch (Exception ignored) {
+            alert.setMessageArgs("[]");
+        }
+        alertRepository.save(alert);
+        signalRevisionService.bumpStatus(
+                signal.farmId(), SignalEventType.ALERT_CHANGED, "ALERT", alert.getId());
+        log.info("Device [{}] offline {}d with no open row: created a NEEDS_ON_SITE escalation",
+                signal.deviceId(), offline.toDays());
+        return 1;
     }
 
     private void open(DeviceSignalPort.DeviceSignal signal) {

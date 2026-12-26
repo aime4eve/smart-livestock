@@ -36,6 +36,13 @@ public final class AlertWorkbenchDto {
     public record WorkbenchItem(
             String id,
             String bucket,
+            /**
+             * Alert-status name of the group (ACTIVE / NEEDS_ON_SITE /
+             * DISMISSED / AUTO_RESOLVED / ARCHIVED); null on AI-observe rows
+             * that are not backed by any alert. NEEDS_ON_SITE marks the
+             * "pending on-site" badge (spec §3.2).
+             */
+            String status,
             Asset asset,
             String title,
             String subtitle,

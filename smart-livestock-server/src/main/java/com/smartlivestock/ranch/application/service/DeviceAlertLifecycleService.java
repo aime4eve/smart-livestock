@@ -43,12 +43,24 @@ public class DeviceAlertLifecycleService {
      */
     public static final String RESOLVED_OFFLINE_AGING = "OFFLINE_AGING";
 
+    // Task 4 (spec §2.3): recovery reasons for the three telemetry-triggered
+    // device alerts (resolved_type column width 20 — all three fit).
+    public static final String RESOLVED_BATTERY_RECOVERED = "BATTERY_RECOVERED";
+    public static final String RESOLVED_TAMPER_CLEARED = "TAMPER_CLEARED";
+    public static final String RESOLVED_CLOCK_SYNCED = "CLOCK_SYNCED";
+
     private final AlertRepository alertRepository;
     private final SignalRevisionService signalRevisionService;
+    /** Task 4: the removal also releases the device's suppressions. */
+    private final AlertSuppressionService suppressionService;
 
     /**
-     * Resolves every ACTIVE device-scoped alert of the device with the given
+     * Resolves every open device-scoped alert of the device with the given
      * reason and bumps the farm's alert revision per row. Idempotent.
+     * Task 4: NEEDS_ON_SITE rows close too (autoResolve accepts both states)
+     * and every DEVICE_ALERT_TYPE's suppression clears — under the current-
+     * alerts count an unbound device's dismissed to-do row would otherwise
+     * hang in the ranch's numbers forever.
      *
      * @return how many alerts were resolved
      */
@@ -56,14 +68,16 @@ public class DeviceAlertLifecycleService {
     public int resolveDeviceAlerts(Long deviceId, String resolvedType) {
         int resolved = 0;
         for (AlertType type : DEVICE_ALERT_TYPES) {
-            for (Alert alert : alertRepository.findByDeviceIdAndTypeAndStatus(
-                    deviceId, type, AlertStatus.ACTIVE)) {
+            for (Alert alert : alertRepository.findByDeviceIdAndTypeAndStatusIn(
+                    deviceId, type, List.of(AlertStatus.ACTIVE, AlertStatus.NEEDS_ON_SITE))) {
                 alert.autoResolve(resolvedType);
                 Alert saved = alertRepository.save(alert);
                 signalRevisionService.bumpStatus(
                         saved.getFarmId(), SignalEventType.ALERT_CHANGED, "ALERT", saved.getId());
                 resolved++;
             }
+            suppressionService.clearDeviceScopes(deviceId, type,
+                    AlertSuppressionService.REASON_DEVICE_REMOVED);
         }
         if (resolved > 0) {
             log.info("Device [{}] left the monitored set: resolved {} alert(s) as {}",

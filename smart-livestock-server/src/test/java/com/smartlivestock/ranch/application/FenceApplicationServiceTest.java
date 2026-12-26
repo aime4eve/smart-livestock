@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -56,6 +57,8 @@ class FenceApplicationServiceTest {
     @Mock private com.smartlivestock.ranch.domain.port.IdentityQueryPort identityQueryPort;
     @Mock private com.smartlivestock.ranch.application.service.FenceValidationApplicationService
             fenceValidationApplicationService;
+    @Mock private com.smartlivestock.ranch.application.service.AlertSuppressionService
+            suppressionService;
 
     private FenceApplicationService service;
 
@@ -72,6 +75,7 @@ class FenceApplicationServiceTest {
                         new com.smartlivestock.ranch.domain.service.SignedDistanceService(),
                         new com.smartlivestock.ranch.domain.service.FenceStateClassifier()),
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
+                suppressionService,
                 org.mockito.Mockito.mock(com.smartlivestock.ranch.infrastructure.persistence.LivestockLocationSnapshotJpaRepository.class),
                 identityQueryPort);
         com.smartlivestock.ranch.domain.model.Site defaultSite =
@@ -174,6 +178,32 @@ class FenceApplicationServiceTest {
         verifyNoInteractions(alertRepository, fenceZoneRepository,
                 fenceValidationApplicationService);
         verify(fenceRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void deleteFence_clearsTheSuppressionsInBothAlertBranches() {
+        // Task 4: the fence is going away — its suppressions must not outlive
+        // it. The delete-alerts branch removes rows outright and the legacy
+        // keep-alerts branch never reaches resolveAll, so the clear sits in
+        // doDelete itself and must fire in BOTH branches.
+        Fence existing = new Fence(1L, "test", java.util.List.of(), "#FF0000");
+        existing.setId(FENCE_ID);
+        when(fenceRepository.findById(FENCE_ID)).thenReturn(Optional.of(existing));
+        when(alertRepository.deleteByFenceId(FENCE_ID)).thenReturn(3);
+        when(fenceValidationApplicationService.abortSessionsForFenceDeletion(1L, FENCE_ID))
+                .thenReturn(0);
+
+        service.deleteFence(FENCE_ID, true);
+
+        verify(suppressionService).clearFenceScopes(FENCE_ID,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_FENCE_CHANGED);
+
+        service.deleteFence(FENCE_ID, false);
+
+        verify(suppressionService, times(2)).clearFenceScopes(FENCE_ID,
+                com.smartlivestock.ranch.application.service.AlertSuppressionService
+                        .REASON_FENCE_CHANGED);
     }
 
     private static final List<GpsCoordinate> TRIANGLE = List.of(

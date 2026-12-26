@@ -3,15 +3,19 @@ package com.smartlivestock.ranch.application.fence;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
 import com.smartlivestock.ranch.application.quality.QualityEstimate;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.domain.model.Alert;
+import com.smartlivestock.ranch.domain.model.AlertSuppression;
 import com.smartlivestock.ranch.domain.model.AlertStatus;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.FenceState;
 import com.smartlivestock.ranch.domain.model.GpsCoordinate;
 import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.model.MovementState;
+import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.model.Site;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.AlertSuppressionRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
 import com.smartlivestock.ranch.domain.repository.SiteRepository;
@@ -62,6 +66,7 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
     @Mock private AlertRepository alertRepository;
     @Mock private DeviceQualityProvider qualityProvider;
     @Mock private com.smartlivestock.ranch.application.signal.SignalRevisionService revisionService;
+    @Mock private AlertSuppressionRepository suppressionRepository;
 
     private ThreeLevelFenceAlertEngine engine;
     private Livestock livestock;
@@ -72,6 +77,10 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
     void setUp() {
         FenceAlertLifecycleService lifecycle = new FenceAlertLifecycleService(
                 alertRepository, revisionService, event -> { });
+        AlertSuppressionService suppressionService = new AlertSuppressionService(
+                suppressionRepository, fenceRepository,
+                java.time.Clock.fixed(Instant.parse("2026-12-08T00:30:00Z"),
+                        java.time.ZoneOffset.UTC));
         engine = new ThreeLevelFenceAlertEngine(
                 fenceRepository, siteRepository, adjacencyRepository, alertRepository,
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
@@ -80,7 +89,7 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
-                lifecycle, qualityProvider, new ObjectMapper());
+                lifecycle, qualityProvider, new ObjectMapper(), suppressionService);
 
         livestock = new Livestock(FARM, "C001", "ANGUS", "FEMALE", null, null);
         livestock.setId(10L);
@@ -219,6 +228,51 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
         assertThat(active.get(0).getId()).isNotEqualTo(first.getId());
     }
 
+    // ── dismiss = silence (plan Task 3, spec §2.2) ───────────────────────
+
+    @Test
+    void dismissedZoneEpisodeStaysSilencedOnceSuppressed() {
+        Fence boundary = boundary(100L, 400);
+        Fence zone = zone(200L, 100);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(boundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 60)));
+        Alert first = store.get(0);
+        assertThat(first.getPhase()).isEqualTo(FenceState.JUST_LEFT.name());
+        first.setStatus(AlertStatus.DISMISSED);
+        // The dismiss entry (Task 2) registered this scope — from now on the
+        // same-phase re-creation stays silent instead of bouncing back.
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of(zoneSuppression(FenceState.JUST_LEFT, Severity.WARNING)));
+
+        engine.onFix(normal(at(0, 60), at(0, 70)));
+
+        List<Alert> active = store.stream()
+                .filter(a -> a.getStatus() == AlertStatus.ACTIVE)
+                .filter(a -> a.getFenceId() != null && a.getFenceId() == 200L)
+                .toList();
+        assertThat(active).isEmpty();
+    }
+
+    @Test
+    void escalationToFarStillCreatesWhileJustLeftIsSilenced() {
+        Fence boundary = boundary(100L, 400);
+        Fence zone = zone(200L, 100);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(boundary, zone));
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of(zoneSuppression(FenceState.JUST_LEFT, Severity.WARNING)));
+
+        // 100 m past the zone edge: FAR outranks the silenced JUST_LEFT.
+        engine.onFix(normal(at(0, 0), at(0, 150)));
+
+        List<Alert> active = store.stream()
+                .filter(a -> a.getStatus() == AlertStatus.ACTIVE)
+                .filter(a -> a.getFenceId() != null && a.getFenceId() == 200L)
+                .toList();
+        assertThat(active).hasSize(1);
+        assertThat(active.get(0).getPhase()).isEqualTo(FenceState.FAR.name());
+    }
+
     // ── fixtures ────────────────────────────────────────────────────────
 
     private FenceAlertContext normal(GpsCoordinate previous, GpsCoordinate current) {
@@ -238,6 +292,20 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
         Fence fence = square(id, size, "boundary");
         fence.setAlertOnExit(true);
         return fence;
+    }
+
+    /** ACTIVE suppression row shaped like the Task 2 dismiss entry writes it. */
+    private AlertSuppression zoneSuppression(FenceState phase, Severity severity) {
+        AlertSuppression suppression = new AlertSuppression();
+        suppression.setFarmId(FARM);
+        suppression.setAlertType(com.smartlivestock.ranch.domain.model.AlertType.FENCE_APPROACH);
+        suppression.setLivestockId(10L);
+        suppression.setFenceId(200L);
+        suppression.setScene("ZONE");
+        suppression.setScopeKey("FENCE|l10|f200|sZONE");
+        suppression.setSuppressedPhaseRank(phase.ordinal());
+        suppression.setSuppressedSeverity(severity);
+        return suppression;
     }
 
     private Fence zone(long id, double size) {

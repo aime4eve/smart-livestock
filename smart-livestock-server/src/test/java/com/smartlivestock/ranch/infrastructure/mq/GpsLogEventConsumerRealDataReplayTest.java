@@ -82,7 +82,9 @@ class GpsLogEventConsumerRealDataReplayTest {
         com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine legacyEngine =
                 new com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine(
                         fenceRepository, alertRepository, event -> { }, signalRevisionService,
-                        new FenceBreachDetector(), JSON);
+                        new FenceBreachDetector(), JSON,
+                        org.mockito.Mockito.mock(
+                                com.smartlivestock.ranch.application.service.AlertSuppressionService.class));
         consumer = new GpsLogEventConsumer(
                 JSON, ioTQueryPort, livestockRepository, identityQueryPort,
                 List.of(legacyEngine),

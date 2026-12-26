@@ -13,10 +13,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import static java.util.List.of;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -28,9 +30,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * GitLab issue #125: when a device leaves the farm's monitored set, its
- * device-scoped rows must close with an explicit reason — and nothing else
- * may be touched (fence rows, other devices, already resolved rows).
+ * GitLab issue #125 + plan Task 4: when a device leaves the farm's monitored
+ * set, its device-scoped rows must close with an explicit reason — ACTIVE and
+ * NEEDS_ON_SITE alike (an unbound device's to-do row would otherwise hang in
+ * the current-alerts numbers forever) — and every DEVICE_ALERT_TYPE's
+ * suppression clears with it. Nothing else may be touched (fence rows, other
+ * devices, already resolved rows).
  */
 @ExtendWith(MockitoExtension.class)
 class DeviceAlertLifecycleServiceTest {
@@ -38,23 +43,30 @@ class DeviceAlertLifecycleServiceTest {
     private static final long DEVICE_ID = 307L;
     private static final long FARM_ID = 1L;
 
+    /** The exact open-state set the removal must close (Task 4). */
+    private static final List<AlertStatus> OPEN_STATES =
+            of(AlertStatus.ACTIVE, AlertStatus.NEEDS_ON_SITE);
+
     @Mock
     private AlertRepository alertRepository;
 
     @Mock
     private SignalRevisionService signalRevisionService;
 
+    @Mock
+    private AlertSuppressionService suppressionService;
+
     @InjectMocks
     private DeviceAlertLifecycleService service;
 
     @Test
-    void resolvesActiveDeviceAlertsOfEveryDeviceScopedTypeWithTheReason() {
+    void resolvesOpenDeviceAlertsOfEveryDeviceScopedTypeWithTheReason() {
         Map<AlertType, Alert> open = new EnumMap<>(AlertType.class);
         for (AlertType type : DeviceAlertLifecycleService.DEVICE_ALERT_TYPES) {
             Alert alert = deviceAlert(type);
             open.put(type, alert);
-            when(alertRepository.findByDeviceIdAndTypeAndStatus(DEVICE_ID, type, AlertStatus.ACTIVE))
-                    .thenReturn(List.of(alert));
+            when(alertRepository.findByDeviceIdAndTypeAndStatusIn(
+                    DEVICE_ID, type, OPEN_STATES)).thenReturn(of(alert));
             when(alertRepository.save(alert)).thenReturn(alert);
         }
 
@@ -77,8 +89,9 @@ class DeviceAlertLifecycleServiceTest {
     void resolvesSeveralRowsOfTheSameType() {
         Alert first = deviceAlert(AlertType.DEVICE_OFFLINE);
         Alert second = deviceAlert(AlertType.DEVICE_OFFLINE);
-        when(alertRepository.findByDeviceIdAndTypeAndStatus(DEVICE_ID, AlertType.DEVICE_OFFLINE, AlertStatus.ACTIVE))
-                .thenReturn(List.of(first, second));
+        when(alertRepository.findByDeviceIdAndTypeAndStatusIn(
+                DEVICE_ID, AlertType.DEVICE_OFFLINE, OPEN_STATES))
+                .thenReturn(of(first, second));
         when(alertRepository.save(first)).thenReturn(first);
         when(alertRepository.save(second)).thenReturn(second);
 
@@ -94,30 +107,68 @@ class DeviceAlertLifecycleServiceTest {
     }
 
     @Test
+    void closesNeedsOnSiteRowsAlongsideActiveOnes() {
+        // Task 4: the aging to-do row closes with the active ticket —
+        // autoResolve accepts both open states.
+        Alert active = deviceAlert(AlertType.DEVICE_OFFLINE);
+        Alert todo = Alert.needsOnSite(FARM_ID, 48L, null, DEVICE_ID,
+                AlertType.DEVICE_OFFLINE, Severity.WARNING, "offline to-do",
+                DeviceAlertLifecycleService.RESOLVED_OFFLINE_AGING, Instant.now());
+        when(alertRepository.findByDeviceIdAndTypeAndStatusIn(
+                DEVICE_ID, AlertType.DEVICE_OFFLINE, OPEN_STATES))
+                .thenReturn(of(active, todo));
+        when(alertRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        int resolved = service.resolveDeviceAlerts(
+                DEVICE_ID, DeviceAlertLifecycleService.RESOLVED_DEVICE_UNBOUND);
+
+        assertThat(resolved).isEqualTo(2);
+        assertThat(active.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+        assertThat(todo.getStatus()).isEqualTo(AlertStatus.AUTO_RESOLVED);
+    }
+
+    @Test
+    void clearsTheSuppressionOfEveryDeviceScopedType() {
+        // Task 4: the removal releases every type's suppression — otherwise a
+        // re-bound device would inherit its predecessor's silences.
+        service.resolveDeviceAlerts(
+                DEVICE_ID, DeviceAlertLifecycleService.RESOLVED_DEVICE_DELETED);
+
+        for (AlertType type : DeviceAlertLifecycleService.DEVICE_ALERT_TYPES) {
+            verify(suppressionService).clearDeviceScopes(DEVICE_ID, type,
+                    AlertSuppressionService.REASON_DEVICE_REMOVED);
+        }
+    }
+
+    @Test
     void queriesOnlyTheDeviceScopedTypesOfThatDevice() {
         service.resolveDeviceAlerts(DEVICE_ID, DeviceAlertLifecycleService.RESOLVED_DEVICE_DELETED);
 
         for (AlertType type : DeviceAlertLifecycleService.DEVICE_ALERT_TYPES) {
-            verify(alertRepository).findByDeviceIdAndTypeAndStatus(DEVICE_ID, type, AlertStatus.ACTIVE);
+            verify(alertRepository).findByDeviceIdAndTypeAndStatusIn(DEVICE_ID, type, OPEN_STATES);
         }
         // Fence rows describe the animal's position and stay as they are.
-        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatusIn(
                 eq(DEVICE_ID), eq(AlertType.FENCE_APPROACH), any());
-        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatusIn(
                 eq(DEVICE_ID), eq(AlertType.FENCE_BREACH), any());
         // No other device is looked at.
-        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatus(
+        verify(alertRepository, never()).findByDeviceIdAndTypeAndStatusIn(
                 argThat((Long deviceId) -> !Long.valueOf(DEVICE_ID).equals(deviceId)), any(), any());
     }
 
     @Test
-    void reportsZeroAndTouchesNothingWhenNoRowIsActive() {
+    void reportsZeroResolvedRowsButStillClearsEverySuppression() {
         int resolved = service.resolveDeviceAlerts(
                 DEVICE_ID, DeviceAlertLifecycleService.RESOLVED_DEVICE_UNBOUND);
 
         assertThat(resolved).isZero();
         verify(alertRepository, never()).save(any());
         verifyNoInteractions(signalRevisionService);
+        for (AlertType type : DeviceAlertLifecycleService.DEVICE_ALERT_TYPES) {
+            verify(suppressionService).clearDeviceScopes(DEVICE_ID, type,
+                    AlertSuppressionService.REASON_DEVICE_REMOVED);
+        }
     }
 
     private static Alert deviceAlert(AlertType type) {

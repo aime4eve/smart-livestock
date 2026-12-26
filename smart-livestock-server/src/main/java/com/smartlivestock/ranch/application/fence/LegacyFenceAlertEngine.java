@@ -1,6 +1,7 @@
 package com.smartlivestock.ranch.application.fence;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.application.signal.AlertCreatedEvent;
 import com.smartlivestock.ranch.application.signal.SignalEventType;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
@@ -36,19 +37,23 @@ public class LegacyFenceAlertEngine implements FenceAlertEngine {
     private final SignalRevisionService signalRevisionService;
     private final FenceBreachDetector fenceBreachDetector;
     private final ObjectMapper objectMapper;
+    /** Dismiss = silence (spec §2.2): consulted before every legacy row write. */
+    private final AlertSuppressionService suppressionService;
 
     public LegacyFenceAlertEngine(FenceRepository fenceRepository,
                                   AlertRepository alertRepository,
                                   ApplicationEventPublisher eventPublisher,
                                   SignalRevisionService signalRevisionService,
                                   FenceBreachDetector fenceBreachDetector,
-                                  ObjectMapper objectMapper) {
+                                  ObjectMapper objectMapper,
+                                  AlertSuppressionService suppressionService) {
         this.fenceRepository = fenceRepository;
         this.alertRepository = alertRepository;
         this.eventPublisher = eventPublisher;
         this.signalRevisionService = signalRevisionService;
         this.fenceBreachDetector = fenceBreachDetector;
         this.objectMapper = objectMapper;
+        this.suppressionService = suppressionService;
     }
 
     @Override
@@ -165,6 +170,13 @@ public class LegacyFenceAlertEngine implements FenceAlertEngine {
     }
 
     private void autoResolveFenceAlerts(Long livestockId, Long farmId) {
+        // Task 4 (spec §2.2): the clear scope must match the resolved rows —
+        // this method releases the livestock's rows across ALL fences, so it
+        // clears the livestock's suppressions across all fences too. Done
+        // unconditionally: a dismissed episode leaves no ACTIVE row here but
+        // its suppression must still clear once the animal is back inside.
+        suppressionService.clearLivestockFenceScopes(livestockId,
+                AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE);
         List<Alert> breachAlerts = alertRepository.findByLivestockIdAndTypeAndStatus(
                 livestockId, AlertType.FENCE_BREACH, AlertStatus.ACTIVE);
         List<Alert> approachAlerts = alertRepository.findByLivestockIdAndTypeAndStatus(
@@ -204,6 +216,13 @@ public class LegacyFenceAlertEngine implements FenceAlertEngine {
         String typeLabel = type == AlertType.FENCE_BREACH ? "越出" : "接近";
         String messageKey = type == AlertType.FENCE_BREACH
                 ? "alert.fence.breach" : "alert.fence.approach";
+        // Dismiss = silence (spec §2.2): a dismissed legacy row is not rebuilt
+        // while its suppression is active; the approach → breach escalation
+        // (rank 1 → 3 in the service) still passes through.
+        if (suppressionService.shouldSuppressLegacyFenceAlert(
+                livestock.getFarmId(), livestock.getId(), fence, type, messageKey, severity)) {
+            return;
+        }
         String msg = String.format("牲畜 [%s] %s围栏 [%s]，位置: (%s, %s)",
                 livestock.getLivestockCode(), typeLabel, fence.getName(),
                 position.latitude(), position.longitude());

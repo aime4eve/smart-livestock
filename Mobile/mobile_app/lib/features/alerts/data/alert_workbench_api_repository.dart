@@ -10,6 +10,7 @@ class AlertWorkbenchApiRepository implements AlertWorkbenchRepository {
     String bucket = 'all',
     Set<String> asset = const {'all'},
     String? fenceId,
+    String? types,
     int page = 1,
     int pageSize = 50,
   }) async {
@@ -20,6 +21,11 @@ class AlertWorkbenchApiRepository implements AlertWorkbenchRepository {
         '&page=$page&pageSize=$pageSize';
     if (fenceId != null && fenceId.isNotEmpty) {
       path += '&fenceId=${Uri.encodeQueryComponent(fenceId)}';
+    }
+    // Type filter (plan T10): forward the raw comma-separated string
+    // URL-encoded; the server splits on commas case-insensitively.
+    if (types != null && types.isNotEmpty) {
+      path += '&types=${Uri.encodeQueryComponent(types)}';
     }
     final data = await ApiClient.instance.farmGet(path);
     return AlertWorkbenchJson.fromMap(data);

@@ -4389,12 +4389,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alertSummaryPending => '待处理';
 
   @override
-  String get alertSumActive => '活跃告警 · 待处理事项';
-
-  @override
-  String get alertSumUnread => '未读 · 尚未查看';
-
-  @override
   String get alertSumInfo => '提示';
 
   @override
@@ -4758,14 +4752,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fenceTileLivestockSubOk => '全部已定位';
-
-  @override
-  String fenceTileAlertSub(int n) {
-    return '$n 个围栏涉及';
-  }
-
-  @override
-  String get fenceTileAlertClear => '无告警';
 
   @override
   String get fenceListHint => '点击展开仪表盘';
@@ -6674,7 +6660,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get heroChipDevice => '设备在线';
 
   @override
-  String get secNeedsAttention => '需要处理';
+  String get secNeedsAttention => '当前告警';
 
   @override
   String secNeedsAttentionTotal(int n) {
@@ -6691,30 +6677,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tileDevice => '设备';
 
   @override
-  String tileFenceSub(int n) {
-    return '$n 个围栏越界';
-  }
-
-  @override
   String get tileFenceSubClear => '无越界';
-
-  @override
-  String get tileHealthSubFever => '发热为主';
-
-  @override
-  String get tileHealthSubDigestive => '消化为主';
-
-  @override
-  String get tileHealthSubEstrus => '发情提醒';
 
   @override
   String get tileHealthSubNone => '暂无异常';
 
   @override
   String get tileDeviceNormal => '正常';
-
-  @override
-  String get tileDeviceAbnormal => '待处理';
 
   @override
   String get secHealthMgmt => '健康管理';
@@ -6839,11 +6808,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workbenchDevice => '设备';
-
-  @override
-  String workbenchActiveUnread(int active, int unread) {
-    return '$active 活跃 · $unread 未读';
-  }
 
   @override
   String get workbenchContextOverview => '概览：牧场现状';
@@ -11220,4 +11184,80 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get calibrationExpiredHint =>
       '标定已过期，当前使用自动估算的误差值（精度可能低于标定值）。建议重新标定以恢复精度。';
+
+  @override
+  String get tileDeviceSubView => '查看告警';
+
+  @override
+  String get tileFencePhaseApproach => '接近';
+
+  @override
+  String get tileFencePhaseJustLeft => '刚离开';
+
+  @override
+  String get tileFencePhaseFar => '远离';
+
+  @override
+  String get tileHealthTypeFever => '发热';
+
+  @override
+  String get tileHealthTypeDigestive => '消化';
+
+  @override
+  String get tileHealthTypeEstrus => '发情';
+
+  @override
+  String get tileHealthTypeEpidemic => '疫病';
+
+  @override
+  String get tileHealthTypeAi => 'AI';
+
+  @override
+  String get tileHealthTypeCalving => '分娩';
+
+  @override
+  String get tileDeviceTypeOffline => '离线';
+
+  @override
+  String get tileDeviceTypeLowBattery => '低电';
+
+  @override
+  String get tileDeviceTypeTamper => '防拆';
+
+  @override
+  String get tileDeviceTypeClock => '时钟';
+
+  @override
+  String get tileDeviceTypeLink => '链路';
+
+  @override
+  String tileBreakdownMore(int n) {
+    return '+$n 类';
+  }
+
+  @override
+  String get tilePresenceLabel => '出场';
+
+  @override
+  String get tilePresenceSub => '离群 / 待归栏 · 点进告警中心';
+
+  @override
+  String get workbenchNeedsOnSite => '待现场处理';
+
+  @override
+  String workbenchCurrentUnread(Object current, Object unread) {
+    return '$current 当前告警 · $unread 未读';
+  }
+
+  @override
+  String get alertTypeDeviceOffline => '设备离线';
+
+  @override
+  String get alertTypeLinkQuality => '链路质量';
+
+  @override
+  String get alertTypeOutlier => '离群';
+
+  @override
+  String get alertTypeReturnHome => '待归栏';
 }

@@ -33,7 +33,13 @@ public record AlertDto(
         /** Signed distance snapshot at alert creation; null for legacy rows. */
         Double signedDistanceM,
         /** Rule message key (e.g. alert.fence.zoneExit.rebased); null for legacy. */
-        String messageKey
+        String messageKey,
+        /**
+         * Issue #154: fence display name for the detail sheet ("所在围栏").
+         * Populated only by the detail endpoint (direct fence, else the
+         * boundary fence of the livestock's site); null elsewhere.
+         */
+        String fenceName
 ) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -78,7 +84,8 @@ public record AlertDto(
                 alert.getConfidence(),
                 alert.getQualitySource(),
                 signedDistance(alert.getMessageArgs()),
-                alert.getMessageKey()
+                alert.getMessageKey(),
+                null // fenceName is resolved per-alert by AlertFenceNameResolver (detail endpoint only)
         );
     }
 
@@ -88,7 +95,20 @@ public record AlertDto(
                 type, status, severity, message, occurredAt,
                 read, resolvedType, resolvedAt,
                 acknowledgedBy, acknowledgedAt, handledBy, handledAt, source,
-                phase, alertConfidence, qualitySource, signedDistanceM, messageKey
+                phase, alertConfidence, qualitySource, signedDistanceM, messageKey,
+                fenceName
+        );
+    }
+
+    /** Detail-only enrichment (#154): attaches the resolved fence display name. */
+    public AlertDto withFenceName(String name) {
+        return new AlertDto(
+                id, farmId, livestockId, fenceId, deviceId, deviceCode,
+                type, status, severity, message, occurredAt,
+                read, resolvedType, resolvedAt,
+                acknowledgedBy, acknowledgedAt, handledBy, handledAt, source,
+                phase, alertConfidence, qualitySource, signedDistanceM, messageKey,
+                name
         );
     }
 

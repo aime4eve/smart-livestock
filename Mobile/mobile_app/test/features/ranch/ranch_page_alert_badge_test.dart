@@ -22,11 +22,12 @@ import 'package:hkt_livestock_agentic/features/ranch/domain/ranch_models.dart';
 import 'package:hkt_livestock_agentic/features/ranch/presentation/ranch_controller.dart';
 import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
-/// Regression: the ranch page's 告警 tab badge used to sum byGroupUnread,
-/// which omitted types outside the four groups (LINK_QUALITY /
-/// DEVICE_CLOCK_ABNORMAL). It must use the same farm-wide unread total as
-/// the bottom-nav 牧场 badge so both show 11 in this fixture (5 fence + 5
-/// device offline + 1 LINK_QUALITY), not 10.
+/// Regression (alert-count unification, Task 8): the ranch page's 告警 tab
+/// badge used to read the per-user unread total. It must now read the
+/// current-alert scope — ACTIVE + NEEDS_ON_SITE (summary.currentTotal) —
+/// so marking everything read no longer moves it, while NEEDS_ON_SITE rows
+/// do. Older summaries without the needsOnSite fields fall back to the
+/// ACTIVE-only total.
 
 final _transparentImage = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -116,23 +117,19 @@ class _FakeRanchController extends RanchController {
 }
 
 class _FakeAlertSummaryController extends AlertSummaryController {
+  _FakeAlertSummaryController(this._summary);
+
+  final RanchAlertSummary _summary;
+
   @override
-  Future<RanchAlertSummary> build() async => const RanchAlertSummary(
-        activeTotal: 14,
-        // 5 fence + 5 device offline unread + 1 unread LINK_QUALITY.
-        unread: 11,
-        critical: 5,
-        warning: 9,
-        info: 0,
-        byGroup: GroupCounts(fence: 5, health: 0, device: 7, presence: 0),
-        // Four-group sum is 10: LINK_QUALITY is not in any bucket here.
-        byGroupUnread: GroupCounts(fence: 5, health: 0, device: 5, presence: 0),
-        resolved: 0,
-      );
+  Future<RanchAlertSummary> build() async => _summary;
 
   @override
   Future<void> silentRefresh() async {}
 }
+
+/// The alerts tab badge container (rendered only while the count > 0).
+Finder get _badgeFinder => find.byKey(const ValueKey('ranch-alert-tab-badge'));
 
 void main() {
   setUp(() {
@@ -153,8 +150,10 @@ void main() {
         ),
       );
 
-  testWidgets('ranch alert-tab badge uses farm-wide unread total (11), not group sum (10)',
-      (tester) async {
+  Future<void> pumpRanchPage(
+    WidgetTester tester,
+    RanchAlertSummary summary,
+  ) async {
     tester.view.physicalSize = const Size(430, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -176,7 +175,7 @@ void main() {
               _FakeSignalSyncController.new,
             ),
             alertSummaryControllerProvider.overrideWith(
-              _FakeAlertSummaryController.new,
+              () => _FakeAlertSummaryController(summary),
             ),
           ],
           child: const MaterialApp(
@@ -190,15 +189,134 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 120));
       }
-
-      final badge = find.byKey(const ValueKey('ranch-alert-tab-badge'));
-      expect(badge, findsOneWidget);
-      expect(
-        find.descendant(of: badge, matching: find.text('11')),
-        findsOneWidget,
-        reason: 'alert-tab badge must show summary.unread (11), not the '
-            'byGroupUnread sum (10)',
-      );
     }, catchAllClient);
+  }
+
+  testWidgets(
+      'alert-tab badge shows the current-alert total (active + needsOnSite), '
+      'not the unread count', (tester) async {
+    // 14 active + 2 NEEDS_ON_SITE = 16 current alerts, of which 11 unread.
+    // The old badge showed 11; the new one must show 16.
+    await pumpRanchPage(
+      tester,
+      const RanchAlertSummary(
+        activeTotal: 14,
+        unread: 11,
+        critical: 5,
+        warning: 9,
+        info: 0,
+        byGroup: GroupCounts(fence: 5, health: 0, device: 7, presence: 0),
+        byGroupUnread: GroupCounts(fence: 5, health: 0, device: 5, presence: 0),
+        resolved: 0,
+        needsOnSite: 2,
+        needsOnSiteByGroup: GroupCounts(fence: 0, health: 0, device: 2),
+        needsOnSiteUnread: 2,
+      ),
+    );
+
+    expect(_badgeFinder, findsOneWidget);
+    expect(
+      find.descendant(of: _badgeFinder, matching: find.text('16')),
+      findsOneWidget,
+      reason: 'alert-tab badge must show currentTotal (14 active + 2 '
+          'NEEDS_ON_SITE = 16), not the unread count (11)',
+    );
+    expect(
+      find.descendant(of: _badgeFinder, matching: find.text('11')),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+      'alert-tab badge is unchanged after everything is read', (tester) async {
+    // Same current-alert scope as above but unread = 0 (all read): the
+    // badge must still show 16 — read state lives in the alert center only.
+    await pumpRanchPage(
+      tester,
+      const RanchAlertSummary(
+        activeTotal: 14,
+        unread: 0,
+        critical: 5,
+        warning: 9,
+        info: 0,
+        byGroup: GroupCounts(fence: 5, health: 0, device: 7, presence: 0),
+        byGroupUnread: GroupCounts(),
+        resolved: 0,
+        needsOnSite: 2,
+        needsOnSiteByGroup: GroupCounts(fence: 0, health: 0, device: 2),
+        needsOnSiteUnread: 0,
+      ),
+    );
+
+    expect(_badgeFinder, findsOneWidget);
+    expect(
+      find.descendant(of: _badgeFinder, matching: find.text('16')),
+      findsOneWidget,
+      reason: 'marking everything read must not change the badge',
+    );
+  });
+
+  testWidgets(
+      'NEEDS_ON_SITE rows count into the badge', (tester) async {
+    // No unread at all and a single aged NEEDS_ON_SITE row: the badge shows
+    // 1 (would have been hidden/0 under the old unread scope).
+    await pumpRanchPage(
+      tester,
+      const RanchAlertSummary(
+        activeTotal: 0,
+        unread: 0,
+        critical: 0,
+        warning: 0,
+        info: 0,
+        byGroup: GroupCounts(),
+        byGroupUnread: GroupCounts(),
+        resolved: 0,
+        needsOnSite: 1,
+        needsOnSiteByGroup: GroupCounts(device: 1),
+        needsOnSiteUnread: 0,
+      ),
+    );
+
+    expect(_badgeFinder, findsOneWidget);
+    expect(
+      find.descendant(of: _badgeFinder, matching: find.text('1')),
+      findsOneWidget,
+      reason: 'a lone NEEDS_ON_SITE row must still badge the tab',
+    );
+  });
+
+  testWidgets(
+      'legacy summary without needsOnSite fields: badge falls back to the '
+      'active total', (tester) async {
+    // Old server payloads (pre-needsOnSite cache or old backend) parse the
+    // missing segment as zeros → currentTotal == activeTotal.
+    await pumpRanchPage(
+      tester,
+      RanchAlertSummary.fromJson(const {
+        'active': {
+          'total': 9,
+          'unread': 9,
+          'critical': 2,
+          'warning': 7,
+          'info': 0,
+          'byGroup': {'fence': 0, 'health': 0, 'device': 9, 'presence': 0},
+          'byGroupUnread': {
+            'fence': 0,
+            'health': 0,
+            'device': 9,
+            'presence': 0,
+          },
+        },
+        'resolved': 3,
+      }),
+    );
+
+    expect(_badgeFinder, findsOneWidget);
+    expect(
+      find.descendant(of: _badgeFinder, matching: find.text('9')),
+      findsOneWidget,
+      reason: 'without needsOnSite fields the badge degrades to the active '
+          'total (9)',
+    );
   });
 }

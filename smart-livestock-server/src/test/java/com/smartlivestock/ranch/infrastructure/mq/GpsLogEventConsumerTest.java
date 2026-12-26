@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.infrastructure.mq;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartlivestock.ranch.application.fence.FenceAlertEngine;
 import com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
 import com.smartlivestock.ranch.application.service.MovementProfileService;
 import com.smartlivestock.ranch.application.signal.SignalLocationProjectionService;
 import com.smartlivestock.ranch.application.signal.SignalRevisionService;
@@ -90,6 +91,8 @@ class GpsLogEventConsumerTest {
     @Mock private LivestockMovementLogRepository movementLogRepository;
     @Mock private MovementProfileService movementProfileService;
     @Mock private DeviceGpsQualityRepository qualityRepository;
+    /** Un-stubbed mock answers "not suppressed" — the legacy behaviour. */
+    @Mock private AlertSuppressionService suppressionService;
 
     private final List<Alert> alertStore = new ArrayList<>();
     private final List<LivestockMovementLog> movementStore = new ArrayList<>();
@@ -104,7 +107,7 @@ class GpsLogEventConsumerTest {
         // on the LEGACY engine (no farm row in the identity mock).
         LegacyFenceAlertEngine legacyEngine = new LegacyFenceAlertEngine(
                 fenceRepository, alertRepository, event -> { }, signalRevisionService,
-                new FenceBreachDetector(), new ObjectMapper());
+                new FenceBreachDetector(), new ObjectMapper(), suppressionService);
         consumer = new GpsLogEventConsumer(
                 new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
                 List.of(legacyEngine), locationProjectionService, movementLogRepository,
@@ -205,7 +208,7 @@ class GpsLogEventConsumerTest {
                         1L, 1L, "Farm", null, null, "THREE_LEVEL")));
         LegacyFenceAlertEngine legacy = new LegacyFenceAlertEngine(
                 fenceRepository, alertRepository, event -> { }, signalRevisionService,
-                new FenceBreachDetector(), new ObjectMapper());
+                new FenceBreachDetector(), new ObjectMapper(), suppressionService);
         GpsLogEventConsumer routed = new GpsLogEventConsumer(
                 new ObjectMapper(), ioTQueryPort, livestockRepository, identityQueryPort,
                 List.of(legacy, threeLevel), locationProjectionService, movementLogRepository,

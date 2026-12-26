@@ -115,6 +115,27 @@ public class Alert extends AggregateRoot {
         this.resolvedAt = Instant.now();
     }
 
+    /**
+     * Ranch-side confirmation of a NEEDS_ON_SITE to-do (the dismiss entry for
+     * aging rows, alert-count-unification spec §2.2): the ranch acknowledged
+     * the on-site work item but the row is deliberately left OPEN — the status
+     * stays NEEDS_ON_SITE so the platform device-alert view keeps seeing it.
+     * Only the confirmer and time are recorded (reusing the legacy ack
+     * columns); farm-side visibility is carried by the suppression row the
+     * application service registers next to this call.
+     *
+     * @param userId the user confirming the on-site to-do
+     * @throws ApiException (STATE_CONFLICT) if alert is not in NEEDS_ON_SITE status
+     */
+    public void confirmNeedsOnSite(Long userId) {
+        if (status != AlertStatus.NEEDS_ON_SITE) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT,
+                "Alert must be in NEEDS_ON_SITE status to confirm, current: " + status);
+        }
+        this.acknowledgedBy = userId;
+        this.acknowledgedAt = Instant.now();
+    }
+
     // --- Offline-aging transitions (issue #126) ---
 
     /**
@@ -136,6 +157,29 @@ public class Alert extends AggregateRoot {
         this.status = AlertStatus.NEEDS_ON_SITE;
         this.resolvedType = resolvedType;
         this.resolvedAt = at;
+    }
+
+    /**
+     * Direct-build factory for the offline escalation path (alert-count-
+     * unification plan Task 3): creates a row that is born NEEDS_ON_SITE,
+     * never passing through ACTIVE — used when the device has been silent
+     * beyond the needs-attention threshold while no ACTIVE ticket exists.
+     * The result looks exactly like a row aged via
+     * {@link #markNeedsOnSite(String, Instant)}: same status, same
+     * resolved_type/resolved_at shape. The factory deliberately bypasses the
+     * state-machine guards because it does not transition an existing row.
+     *
+     * @param resolvedType aging reason (OFFLINE_AGING)
+     * @param at           escalation time, stored in resolved_at
+     */
+    public static Alert needsOnSite(Long farmId, Long livestockId, Long fenceId, Long deviceId,
+                                    AlertType type, Severity severity, String message,
+                                    String resolvedType, Instant at) {
+        Alert alert = new Alert(farmId, livestockId, fenceId, deviceId, type, severity, message);
+        alert.status = AlertStatus.NEEDS_ON_SITE;
+        alert.resolvedType = resolvedType;
+        alert.resolvedAt = at;
+        return alert;
     }
 
     /**

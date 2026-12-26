@@ -2,6 +2,8 @@ package com.smartlivestock.ranch.application.fence;
 
 import com.smartlivestock.ranch.application.quality.DeviceQualityProvider;
 import com.smartlivestock.ranch.application.quality.QualityEstimate;
+import com.smartlivestock.ranch.application.service.AlertSuppressionService;
+import com.smartlivestock.ranch.domain.model.AlertSuppression;
 import com.smartlivestock.ranch.domain.model.AlertType;
 import com.smartlivestock.ranch.domain.model.Fence;
 import com.smartlivestock.ranch.domain.model.FenceState;
@@ -11,6 +13,7 @@ import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.model.Site;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
+import com.smartlivestock.ranch.domain.repository.AlertSuppressionRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
 import com.smartlivestock.ranch.domain.repository.SiteAdjacencyRepository;
 import com.smartlivestock.ranch.domain.repository.SiteRepository;
@@ -63,6 +66,7 @@ class ThreeLevelFenceAlertEngineTest {
     @Mock private FenceAlertLifecycleService lifecycleService;
     @Mock private DeviceQualityProvider qualityProvider;
     @Mock private com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository flaRepo;
+    @Mock private AlertSuppressionRepository suppressionRepository;
 
     private ThreeLevelFenceAlertEngine engine;
     private Livestock livestock;
@@ -73,6 +77,12 @@ class ThreeLevelFenceAlertEngineTest {
 
     @BeforeEach
     void setUp() {
+        // Real suppression service over a mocked repository so the Task 3
+        // tests exercise the fence decision matrix the engine now consults.
+        AlertSuppressionService suppressionService = new AlertSuppressionService(
+                suppressionRepository, fenceRepository,
+                java.time.Clock.fixed(Instant.parse("2026-12-08T00:30:00Z"),
+                        java.time.ZoneOffset.UTC));
         engine = new ThreeLevelFenceAlertEngine(
                 fenceRepository, siteRepository, adjacencyRepository, alertRepository,
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
@@ -80,7 +90,8 @@ class ThreeLevelFenceAlertEngineTest {
                 new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
                 flaRepo,
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
-                lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper());
+                lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper(),
+                suppressionService);
 
         livestock = new Livestock(FARM, "C001", "ANGUS", "FEMALE", null, null);
         livestock.setId(10L);
@@ -289,6 +300,147 @@ class ThreeLevelFenceAlertEngineTest {
         FenceAlertLifecycleService.AlertSpec zoneSpec = specOnFence(200L);
         assertThat(zoneSpec.phase()).isEqualTo(FenceState.JUST_LEFT);
         assertThat(zoneSpec.messageKey()).isEqualTo("alert.fence.zoneExit");
+    }
+
+    // ── dismiss = silence (plan Task 3, spec §2.2) ───────────────────────
+
+    @Test
+    void aSilencedZoneEpisodeIsNotRecreatedOnTheNextFix() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // The ranch dismissed the JUST_LEFT episode; the dismiss entry
+        // registered this scope. The same-phase fix must stay silent.
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of(zoneSuppression(FenceState.JUST_LEFT, Severity.WARNING)));
+
+        engine.onFix(normal(at(0, 0), at(0, 30), Duration.ofMinutes(30)));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(lifecycleService, never()).createIfAbsent(any());
+        // The silenced re-creation path must also skip the history query.
+        verify(alertRepository, never()).findByLivestockIdAndFenceId(any(), any());
+    }
+
+    @Test
+    void anEscalationPastTheSilencedPhaseStillCreates() {
+        Fence zone = zone(200L, 40, 40, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // JUST_LEFT is silenced, but this fix reaches FAR: escalation —
+        // suppression never suppresses an escalation (spec §2.2 rule 3).
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of(zoneSuppression(FenceState.JUST_LEFT, Severity.WARNING)));
+
+        engine.onFix(normal(at(0, 0), at(0, 120), Duration.ofMinutes(30)));
+
+        FenceAlertLifecycleService.AlertSpec zoneSpec = specOnFence(200L);
+        assertThat(zoneSpec.phase()).isEqualTo(FenceState.FAR);
+        assertThat(zoneSpec.messageKey()).isEqualTo("alert.fence.escape");
+    }
+
+    @Test
+    void aPhaseBelowTheSilencedRankIsSilenced() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // FAR is silenced; the animal drifts back into the approach band:
+        // the lower phase must not re-alert.
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of(zoneSuppression(FenceState.FAR, Severity.WARNING)));
+
+        engine.onFix(normal(at(0, 0), at(0, 18), Duration.ofMinutes(30)));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(lifecycleService, never()).createIfAbsent(any());
+    }
+
+    // ── back to SAFE clears the silence (plan Task 4, spec §2.2) ─────────
+
+    @Test
+    void returningToSafeClearsTheSilenceAndTheNextApproachReAlerts() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // Frame 1 (FAR→SAFE) only resolves — the first creation consult
+        // happens on frame 2. The empty store below stands for the post-clear
+        // state; frame 1's clear is verified explicitly right after it runs.
+        // (A silenced APPROACHING regression is covered by the Task 3 case
+        // aPhaseBelowTheSilencedRankIsSilenced — the pair proves the clear
+        // is what re-enables the alert.)
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of());
+
+        engine.onFix(normal(at(0, 120), at(0, 0), Duration.ofMinutes(30)));
+
+        verify(suppressionRepository).clearByLivestockAndFence(
+                eq(10L), eq(200L), eq(AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE), any());
+
+        engine.onFix(normal(at(0, 0), at(0, 18), Duration.ofMinutes(30)));
+
+        assertThat(specOnFence(200L).phase()).isEqualTo(FenceState.APPROACHING);
+    }
+
+    @Test
+    void fallingBackToApproachingNeitherClearsNorReAlerts() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // Spec M2: FAR silenced, the animal slips back into the approach band.
+        // No clear (only SAFE clears) and no make-up APPROACHING alert either.
+        when(suppressionRepository.findActiveByLivestockAndFence(10L, 200L))
+                .thenReturn(List.of(zoneSuppression(FenceState.FAR, Severity.WARNING)));
+
+        engine.onFix(normal(at(0, 120), at(0, 18), Duration.ofMinutes(30)));
+
+        // The zone fence must NOT clear; the home boundary legitimately lands
+        // SAFE on this fix (the animal is deep inside the 200 m boundary) and
+        // its own clear is expected — scope the negative assertion to fence 200.
+        verify(suppressionRepository, never()).clearByLivestockAndFence(
+                eq(10L), eq(200L), any(), any());
+        assertThat(zoneSpecs()).isEmpty();
+    }
+
+    @Test
+    void rebaselineBackInsideTheBoundaryClearsItsSuppressions() {
+        // Aggregate rows (escape / siteTransfer / ...) live on the HOME
+        // boundary; a long-gap fix landing back inside must clear them.
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 0), at(0, 200),
+                MovementState.NORMAL, MovementState.NORMAL, true, false,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T13:00:00Z"), "AGENTIC_PLATFORM"));
+
+        verify(suppressionRepository).clearByLivestockAndFence(
+                eq(10L), eq(100L), eq(AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE), any());
+    }
+
+    @Test
+    void rebaselineBackInsideTheZoneClearsItsSuppressions() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 0), at(0, 200),
+                MovementState.NORMAL, MovementState.NORMAL, true, false,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T13:00:00Z"), "AGENTIC_PLATFORM"));
+
+        verify(suppressionRepository).clearByLivestockAndFence(
+                eq(10L), eq(200L), eq(AlertSuppressionService.REASON_FENCE_BACK_TO_SAFE), any());
+    }
+
+    @Test
+    void rebaselineFallingBackToApproachingDoesNotClear() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // The rebaseline else-branch covers APPROACHING and SAFE; only the
+        // SAFE landing may clear (spec M2 — same rule as the NORMAL path).
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 18), at(0, 200),
+                MovementState.NORMAL, MovementState.NORMAL, true, false,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T13:00:00Z"), "AGENTIC_PLATFORM"));
+
+        // Same scope rule as the NORMAL path: the zone fence at APPROACHING
+        // must not clear (the home boundary legitimately lands SAFE here).
+        verify(suppressionRepository, never()).clearByLivestockAndFence(
+                eq(10L), eq(200L), any(), any());
     }
 
     @Test
@@ -957,6 +1109,20 @@ class ThreeLevelFenceAlertEngineTest {
                 .filter(spec -> spec.fenceId() != null && spec.fenceId() == fenceId)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No alert spec for fence " + fenceId));
+    }
+
+    /** ACTIVE suppression row shaped like the Task 2 dismiss entry writes it. */
+    private AlertSuppression zoneSuppression(FenceState phase, Severity severity) {
+        AlertSuppression suppression = new AlertSuppression();
+        suppression.setFarmId(FARM);
+        suppression.setAlertType(AlertType.FENCE_APPROACH);
+        suppression.setLivestockId(10L);
+        suppression.setFenceId(200L);
+        suppression.setScene("ZONE");
+        suppression.setScopeKey("FENCE|l10|f200|sZONE");
+        suppression.setSuppressedPhaseRank(phase.ordinal());
+        suppression.setSuppressedSeverity(severity);
+        return suppression;
     }
 
     private Fence boundary(long id, long siteId, double lat, double lng, double size) {
