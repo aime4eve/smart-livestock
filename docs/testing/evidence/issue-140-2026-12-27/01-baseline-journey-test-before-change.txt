@@ -1,0 +1,57 @@
+━━━ rsync 源码 → <内网地址>:<测试床目录> ━━━
+━━━ 远程测试：CI 等效集（unit 全量 + integration 包外 Testcontainers） ━━━
+Starting a Gradle Daemon, 2 busy Daemons could not be reused, use --status for details
+> Task :compileJava
+> Task :processResources
+> Task :classes
+
+> Task :compileTestJava
+注: <测试床目录>/smart-livestock-server/src/test/java/com/smartlivestock/ranch/interfaces/AlertWorkbenchControllerTest.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :processTestResources UP-TO-DATE
+> Task :testClasses
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :test
+
+FenceInitAssociationExitJourneyTest > fenceCreatedAroundAnimalPreAssociatesItAndItsExitRaisesFenceBreach() FAILED
+    org.opentest4j.AssertionFailedError: 
+    expected: 1L
+     but was: 0L
+        at java.base@17.0.21.1/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+        at java.base@17.0.21.1/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+        at java.base@17.0.21.1/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+        at java.base@17.0.21.1/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+        at app//com.smartlivestock.integration.FenceInitAssociationExitJourneyTest.fenceCreatedAroundAnimalPreAssociatesItAndItsExitRaisesFenceBreach(FenceInitAssociationExitJourneyTest.java:156)
+
+2026-12-27T09:55:37.308Z  INFO 800157 --- [ionShutdownHook] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-27T09:55:37.311Z  INFO 800157 --- [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-27T09:55:37.754Z  INFO 800157 --- [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+
+> Task :test
+
+1 test completed, 1 failed
+
+> Task :test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file://<测试床目录>/smart-livestock-server/build/reports/tests/test/index.html
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+
+
+* Try:
+> Run with --scan to get full insights.
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+5 actionable tasks: 4 executed, 1 up-to-date
+
+BUILD FAILED in 48s
+
+🔴 远程测试失败（exit 1）。定位：
+   ssh <内网地址> 'grep -l "<failure" <测试床目录>/smart-livestock-server/build/test-results/test/*.xml'

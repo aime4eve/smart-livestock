@@ -2,6 +2,7 @@ package com.smartlivestock.ranch.domain.port;
 
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo;
+import com.smartlivestock.ranch.domain.port.dto.GpsFixSample;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.port.dto.MotionEvidence;
 import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
@@ -166,4 +167,19 @@ public interface IoTQueryPort {
      */
     List<TrackDraftPoint> findTrackPoints(Long deviceId, Instant from, Instant to,
                                           boolean gnssOnlyFrames);
+
+    /**
+     * GPS fixes of one livestock inside [from, to] that land inside the
+     * lat/lng rectangle — the location evidence for the issue #140 zone-exit
+     * gate (a trusted fix inside the fence before an exit alert may open).
+     * Read per installation segment overlapping the window: each segment only
+     * reads [max(from, installedAt), min(to, removedAt or to)], so a re-bound
+     * collar keeps the animal's history under its previous collar while a new
+     * animal never inherits the old one's rows. MANUAL_IMPORT fixes are
+     * excluded. Returns an empty list when any argument is null or {@code to}
+     * is before {@code from}.
+     */
+    List<GpsFixSample> findGpsFixesInBoxForLivestock(Long livestockId, Instant from, Instant to,
+            java.math.BigDecimal latMin, java.math.BigDecimal latMax,
+            java.math.BigDecimal lngMin, java.math.BigDecimal lngMax);
 }

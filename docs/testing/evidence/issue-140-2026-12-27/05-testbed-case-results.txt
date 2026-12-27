@@ -1,0 +1,28 @@
+Issue #140 real-context replay on the testbed — case-level results (read from the test result XML after each run)
+
+== Before the engine wiring (2026-12-27 18:59 Beijing time) ==
+Issue140FenceMovedAwayReplayTest  tests=2 fail=1 err=0 skip=0
+  CASE fenceMovedAwayNeverOpensAnExitEpisode()   FAILED
+    org.opentest4j.AssertionFailedError: [no exit episode may open for a contour the animal never entered]
+    expected: 0L but was: 1L
+    at ...Issue140FenceMovedAwayReplayTest.fenceMovedAwayNeverOpensAnExitEpisode(Issue140FenceMovedAwayReplayTest.java:130)
+    log: Created FAR alert [68] for livestock [61] fence [7] key [alert.fence.escape]
+  CASE unmovedFenceStillAlertsOnTheRealExit()    PASSED
+    log: audit.gps.exitGrading livestock=62 fence=8 excursion=173.2m e=15.0m step=null accuracy=12.5m result=FIRST_FRAME
+    log: Created FAR alert [69] for livestock [62] fence [8] key [alert.fence.escape]
+
+== After the engine wiring (2026-12-27 19:16 Beijing time) ==
+Issue140FenceMovedAwayReplayTest  tests=2 fail=0 err=0 skip=0
+  CASE fenceMovedAwayNeverOpensAnExitEpisode()   PASSED
+    log (10 frames, one line each): audit.fence.zoneExitEvidence livestock=61 fence=7 phase=FAR path=CREATE result=DENIED source=NONE
+  CASE unmovedFenceStillAlertsOnTheRealExit()    PASSED
+    log: audit.gps.exitGrading livestock=62 fence=8 excursion=173.2m e=15.0m step=null accuracy=12.5m result=FIRST_FRAME
+    log: audit.fence.zoneExitEvidence livestock=62 fence=8 phase=FAR path=CREATE result=GRANTED source=POSITION
+    log: Created FAR alert [68] for livestock [62] fence [8] key [alert.fence.escape]
+
+== Default remote set after all tasks (2026-12-27 19:37 Beijing time) ==
+502 result files, tests=3034 failures=0 errors=0 skipped=1
+  GpsLogRepositoryIntegrationTest          tests=8 fail=0 err=0 skip=0
+  Issue140FenceMovedAwayReplayTest         tests=2 fail=0 err=0 skip=0
+  ApplicationContextBootTest               tests=1 fail=0 err=0 skip=0
+  log: 2026-12-27T11:34:04.572Z  INFO ... c.s.ApplicationContextBootTest : Started ApplicationContextBootTest in 19.544 seconds (process running for 23.051)

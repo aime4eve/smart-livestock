@@ -101,6 +101,32 @@ class FenceAssociationServiceTest {
                 java.util.Map.of(10L, center()))).isEmpty();
     }
 
+    // ── isInsideOrApproaching (issue #140) ──────────────────────────────
+
+    @Test
+    void isInsideOrApproachingInsidePolygon() {
+        assertThat(service.isInsideOrApproaching(fence, center())).isTrue();
+    }
+
+    @Test
+    void isInsideOrApproachingInsideBufferBand() {
+        // Inside the polygon but within the approach band (APPROACHING).
+        assertThat(service.isInsideOrApproaching(fence, nearInside())).isTrue();
+    }
+
+    @Test
+    void isInsideOrApproachingOutsideBufferBand() {
+        assertThat(service.isInsideOrApproaching(fence, farOutside())).isFalse();
+    }
+
+    @Test
+    void isInsideOrApproachingWithInvalidGeometry() {
+        Fence tooFew = new Fence();
+        tooFew.setId(2L);
+        tooFew.setVertices(List.of(point(LAT, LNG), point(LAT, LNG + dLng())));
+        assertThat(service.isInsideOrApproaching(tooFew, center())).isFalse();
+    }
+
     // ── geometry ─────────────────────────────────────────────────────────
 
     private static Fence squareFence() {

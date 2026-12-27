@@ -14,6 +14,8 @@ import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.model.Site;
+import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.GpsFixSample;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.AlertSuppressionRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
@@ -67,6 +69,7 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
     @Mock private DeviceQualityProvider qualityProvider;
     @Mock private com.smartlivestock.ranch.application.signal.SignalRevisionService revisionService;
     @Mock private AlertSuppressionRepository suppressionRepository;
+    @Mock private IoTQueryPort ioTQueryPort;
 
     private ThreeLevelFenceAlertEngine engine;
     private Livestock livestock;
@@ -81,6 +84,12 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
                 suppressionRepository, fenceRepository,
                 java.time.Clock.fixed(Instant.parse("2026-12-08T00:30:00Z"),
                         java.time.ZoneOffset.UTC));
+        // Real evidence service (issue #140) over the in-memory-backed
+        // alertRepository mock; Mockito returns empty lists by default, i.e.
+        // no history fixes.
+        FenceEntryEvidenceService evidenceService = new FenceEntryEvidenceService(
+                new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
+                alertRepository, ioTQueryPort);
         engine = new ThreeLevelFenceAlertEngine(
                 fenceRepository, siteRepository, adjacencyRepository, alertRepository,
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
@@ -89,7 +98,8 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
                 org.mockito.Mockito.mock(
                         com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository.class),
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
-                lifecycle, qualityProvider, new ObjectMapper(), suppressionService);
+                lifecycle, qualityProvider, new ObjectMapper(), suppressionService,
+                evidenceService);
 
         livestock = new Livestock(FARM, "C001", "ANGUS", "FEMALE", null, null);
         livestock.setId(10L);
@@ -212,6 +222,13 @@ class ThreeLevelFenceAlertEngineLifecycleTest {
         Fence boundary = boundary(100L, 400);
         Fence zone = zone(200L, 100);
         when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(boundary, zone));
+        // Issue #140: on the second frame both credible fixes sit outside, so
+        // the re-creation is licensed by the recent inside history (HISTORY).
+        GpsCoordinate inside = at(0, 0);
+        when(ioTQueryPort.findGpsFixesInBoxForLivestock(eq(10L), any(), any(),
+                any(), any(), any(), any()))
+                .thenReturn(List.of(new GpsFixSample(inside.latitude(), inside.longitude(),
+                        null, null, null, Instant.parse("2026-12-08T00:00:00Z"))));
 
         engine.onFix(normal(at(0, 0), at(0, 60)));
         Alert first = store.get(0);

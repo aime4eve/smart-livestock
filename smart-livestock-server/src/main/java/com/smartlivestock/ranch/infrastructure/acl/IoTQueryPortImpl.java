@@ -16,6 +16,7 @@ import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.DeviceBrief;
 import com.smartlivestock.ranch.domain.port.dto.FarmDeviceStatsInfo;
+import com.smartlivestock.ranch.domain.port.dto.GpsFixSample;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.port.dto.MotionEvidence;
 import com.smartlivestock.ranch.domain.port.dto.ReadinessDeviceInfo;
@@ -376,11 +377,50 @@ public class IoTQueryPortImpl implements IoTQueryPort {
                 .toList();
     }
 
+    @Override
+    public List<GpsFixSample> findGpsFixesInBoxForLivestock(Long livestockId, Instant from, Instant to,
+            java.math.BigDecimal latMin, java.math.BigDecimal latMax,
+            java.math.BigDecimal lngMin, java.math.BigDecimal lngMax) {
+        if (livestockId == null || from == null || to == null
+                || latMin == null || latMax == null || lngMin == null || lngMax == null
+                || to.isBefore(from)) {
+            return List.of();
+        }
+        List<GpsFixSample> fixes = new ArrayList<>();
+        for (Installation installation : installationRepository.findByLivestockId(livestockId)) {
+            // Only the overlap of the window with the wearing period counts:
+            // a re-bound collar keeps the animal's history under its previous
+            // collar, a new animal never inherits the old one's rows.
+            Instant segmentFrom = installation.getInstalledAt() != null
+                    && installation.getInstalledAt().isAfter(from) ? installation.getInstalledAt() : from;
+            Instant segmentTo = installation.getRemovedAt() != null
+                    && installation.getRemovedAt().isBefore(to) ? installation.getRemovedAt() : to;
+            if (segmentTo.isBefore(segmentFrom)) {
+                continue;
+            }
+            gpsLogRepository.findByDeviceIdAndRecordedAtBetweenInBox(
+                            installation.getDeviceId(), segmentFrom, segmentTo,
+                            latMin, latMax, lngMin, lngMax)
+                    .forEach(log -> fixes.add(toGpsFixSample(log)));
+        }
+        return fixes;
+    }
+
     private static TrackDraftPoint toTrackDraftPoint(GpsLog log) {
         return new TrackDraftPoint(
                 log.getLatitude(),
                 log.getLongitude(),
                 log.getAccuracy() != null ? log.getAccuracy().doubleValue() : null,
+                log.getRecordedAt());
+    }
+
+    private static GpsFixSample toGpsFixSample(GpsLog log) {
+        return new GpsFixSample(
+                log.getLatitude(),
+                log.getLongitude(),
+                log.getAccuracy() != null ? log.getAccuracy().doubleValue() : null,
+                log.getHdop(),
+                log.getSatelliteCount(),
                 log.getRecordedAt());
     }
 

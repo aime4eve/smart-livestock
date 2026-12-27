@@ -163,4 +163,28 @@ public interface SpringDataGpsLogRepository extends JpaRepository<GpsLogJpaEntit
             @Param("deviceId") Long deviceId,
             @Param("from") Instant from,
             @Param("to") Instant to);
+
+    /**
+     * Issue #140 location-evidence prefilter: fixes of one device inside the
+     * [from, to] closed window and the lat/lng box, MANUAL_IMPORT excluded —
+     * its frames never move the animal's trusted position. Null coordinates
+     * fall out of BETWEEN naturally; (0, 0) no-fix frames are dropped with
+     * the same clause as the sibling queries above.
+     */
+    @Query("SELECT g FROM GpsLogJpaEntity g "
+            + "WHERE g.deviceId = :deviceId "
+            + "AND g.recordedAt BETWEEN :from AND :to "
+            + "AND g.source <> 'MANUAL_IMPORT' "
+            + "AND g.latitude BETWEEN :latMin AND :latMax "
+            + "AND g.longitude BETWEEN :lngMin AND :lngMax "
+            + "AND (g.latitude <> 0 OR g.longitude <> 0) "
+            + "ORDER BY g.recordedAt ASC")
+    List<GpsLogJpaEntity> findByDeviceIdAndRecordedAtBetweenInBox(
+            @Param("deviceId") Long deviceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("latMin") BigDecimal latMin,
+            @Param("latMax") BigDecimal latMax,
+            @Param("lngMin") BigDecimal lngMin,
+            @Param("lngMax") BigDecimal lngMax);
 }

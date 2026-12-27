@@ -43,6 +43,13 @@ import java.util.stream.Collectors;
  * the other sites' boundaries (cross-site attribution). State is stateless —
  * the previous state is derived from the previous credible position (§4.9) —
  * so consumer restart and MQ redelivery are safe.
+ *
+ * <p>Issue #140: a zone fence's exit episodes (JUST_LEFT / FAR) additionally
+ * require location evidence — the animal must have actually entered the
+ * fence's current outline (see {@link FenceEntryEvidenceService}). Opens and
+ * holds without evidence are dropped; boundary aggregates, APPROACHING rows,
+ * {@code alertOnExit=false} zones and dismiss/resolve paths never consult
+ * the gate.</p>
  */
 @Slf4j
 @Component
@@ -50,6 +57,15 @@ import java.util.stream.Collectors;
 public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
 
     static final Duration ASSOCIATION_WINDOW = Duration.ofDays(7);
+
+    /**
+     * 〔#141 N1〕frame-quality gate: hdop above this (or fewer satellites
+     * than {@link #FRAME_MIN_SATELLITES}) never evaluates fences. The issue
+     * #140 entry-evidence service reads the same thresholds for its history
+     * filter — one caliber for both consumers.
+     */
+    static final double FRAME_MAX_HDOP = 5.0;
+    static final int FRAME_MIN_SATELLITES = 4;
 
     private final FenceRepository fenceRepository;
     private final SiteRepository siteRepository;
@@ -68,6 +84,8 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
     private final ObjectMapper objectMapper;
     /** Dismiss = silence (spec §2.2): consulted before every episode write. */
     private final AlertSuppressionService suppressionService;
+    /** Issue #140: zone-exit opens and holds need location evidence. */
+    private final FenceEntryEvidenceService entryEvidenceService;
 
     @Override
     public String mode() {
@@ -117,8 +135,8 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
      * Null indicators (legacy firmware) mean "unknown", never "bad": no gate.
      */
     private boolean skipPoorGeometryFrame(FenceAlertContext context) {
-        boolean poor = context.hdop() != null && context.hdop().doubleValue() > 5
-                || context.satelliteCount() != null && context.satelliteCount() < 4;
+        boolean poor = context.hdop() != null && context.hdop().doubleValue() > FRAME_MAX_HDOP
+                || context.satelliteCount() != null && context.satelliteCount() < FRAME_MIN_SATELLITES;
         if (poor) {
             log.info("audit.gps.frameGate livestock={} hdop={} satellites={} result=SKIPPED",
                     context.livestock().getId(), context.hdop(), context.satelliteCount());
@@ -199,12 +217,22 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
      * previous and the current credible fix are outside) and the exit episode
      * can never open — gap B2. The upsert refreshes the 7-day window on every
      * held attempt; the table stays bounded by the (fence, livestock) unique
-     * key (design §3.2).
+     * key (design §3.2). Holds need the same location evidence as opens
+     * (issue #140): without it no association row is written.
      */
     private void holdZoneExit(FenceAlertContext context, Fence fence,
                               boolean boundary, FenceState to) {
         if (boundary || !fence.isAlertOnExit()
                 || (to != FenceState.JUST_LEFT && to != FenceState.FAR)) {
+            return;
+        }
+        FenceEntryEvidenceService.Evidence evidence =
+                entryEvidenceService.evaluate(context, fence);
+        log.info("audit.fence.zoneExitEvidence livestock={} fence={} phase={} path=HOLD result={} source={}",
+                context.livestock().getId(), fence.getId(), to.name(),
+                evidence == FenceEntryEvidenceService.Evidence.NONE ? "DENIED" : "GRANTED",
+                evidence.name());
+        if (evidence == FenceEntryEvidenceService.Evidence.NONE) {
             return;
         }
         fenceLivestockAssociationRepository.upsertExitHeld(
@@ -216,7 +244,9 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
      * (from == to) with no active phase row opens the episode — this is the
      * "second consecutive outside frame" confirmation. Phase-level check on
      * purpose: a coexisting {@code .rebased} variant row must not read as
-     * "no row" (review M1).
+     * "no row" (review M1). A {@code true} return only means the open was
+     * attempted — whether a row is created is decided by the evidence gate
+     * inside {@link #createEpisode} (issue #140).
      */
     private boolean openPersistentOutsideEpisode(
             FenceAlertContext context, Fence fence, FenceState phase) {
@@ -391,6 +421,21 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         Long livestockId = context.livestock().getId();
         if (phase == null || phase == FenceState.SAFE) {
             return;
+        }
+        // Issue #140 location evidence: a zone fence may open JUST_LEFT / FAR
+        // only when the animal actually entered its current outline. Boundary
+        // aggregates (always boundary fences) and APPROACHING rows never
+        // consult the gate.
+        if (!isBoundary(fence) && (phase == FenceState.JUST_LEFT || phase == FenceState.FAR)) {
+            FenceEntryEvidenceService.Evidence evidence =
+                    entryEvidenceService.evaluate(context, fence);
+            log.info("audit.fence.zoneExitEvidence livestock={} fence={} phase={} path=CREATE result={} source={}",
+                    livestockId, fence.getId(), phase.name(),
+                    evidence == FenceEntryEvidenceService.Evidence.NONE ? "DENIED" : "GRANTED",
+                    evidence.name());
+            if (evidence == FenceEntryEvidenceService.Evidence.NONE) {
+                return;
+            }
         }
         // Dismiss = silence (spec §2.2): every creation path funnels through
         // here, so one check covers state transitions, persistent-outside
