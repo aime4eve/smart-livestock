@@ -1,0 +1,235 @@
+{
+ "env": {
+  "environment": "test",
+  "account": "owner seed account",
+  "farmId": 1,
+  "locale": "zh-CN",
+  "viewport": "390x844@2x",
+  "startedAt": "2026-12-26T17:35:32.548Z"
+ },
+ "cases": {
+  "B1": {
+   "listTitles": [
+    "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)",
+    "设备离线: GPS-00956906000fba38 超过 2 小时无数据",
+    "设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm",
+    "设备离线: TB-240-0095690600126572 超过 2 小时无数据",
+    "设备离线: 00956906000fb98e 超过 2 小时无数据",
+    "设备离线: 00956906001264f9 超过 2 小时无数据",
+    "设备离线: GPS-00956906000fb992 超过 2 小时无数据",
+    "设备信号弱: GPS-00956906000fb9fb 网关24e124fffef23f49 平均RSSI -100dBm",
+    "设备离线: GPS-00956906000fba16 超过 2 小时无数据",
+    "设备离线: GPS-00956906000fba3f 超过 2 小时无数据",
+    "设备信号弱: GPS-00956906000fba38 网关24e124fffef23f49 平均RSSI -107dBm"
+   ],
+   "listCodes": [],
+   "details": [
+    {
+     "label": "fence-item",
+     "titlePart": "已远离围栏",
+     "opened": true,
+     "codes": [],
+     "tagTexts": [
+      "牲畜",
+      "立即处置",
+      "未读",
+      "已经远离围栏",
+      "置信正常",
+      "已出界 220 米",
+      "现在",
+      "下一步建议",
+      "09:29",
+      "影响数量",
+      "级别",
+      "技术评分"
+     ],
+     "evidenceRows": [
+      "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)",
+      "设备离线: GPS-00956906000fb9fb 超过 2 小时无数据"
+     ],
+     "transcript": "HKT Main Ranch\n纱罩\nHKT Main Ranch\n牲畜\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)\n立即处置\n未读\n胡-fb9fb · LIMOUSIN\n已经远离围栏\n置信正常\n已出界 220 米\n现在\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)\n下一步建议\n先查看病程与关键指标\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)\n关键指标\n09:29\n影响数量\n级别\n技术评分\n2\n严重\n0.00\n证据\n2\n技术证据已折叠\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)\n12-25\n设备离线: GPS-00956906000fb9fb 超过 2 小时无数据\n12-26\n生命周期\n规则引擎触发告警\n12-25 09:29\n活跃\n准确\n误报\n不确定\n牛详情\n轨迹\n标记已读\n处理\n牧场12我的\n牧场\n12\n我的",
+     "requests": [
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306549145",
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306549300"
+     ],
+     "shots": [
+      "B1-02-detail-fence-item.png"
+     ]
+    },
+    {
+     "label": "device-offline-item",
+     "titlePart": "设备离线: GPS-00956906000fba38",
+     "opened": true,
+     "codes": [],
+     "tagTexts": [
+      "牲畜",
+      "现场巡检",
+      "未读",
+      "现在",
+      "下一步建议",
+      "12:20",
+      "影响数量",
+      "级别",
+      "技术评分",
+      "1",
+      "技术证据已折叠",
+      "12-23"
+     ],
+     "evidenceRows": [
+      "设备离线: GPS-00956906000fba38 超过 2 小时无数据",
+      "设备离线: GPS-00956906000fba38 超过 2 小时无数据",
+      "设备离线: GPS-00956906000fba38 超过 2 小时无数据"
+     ],
+     "transcript": "HKT Main Ranch\nHKT Main Ranch\n牲畜\n设备离线: GPS-00956906000fba38 超过 2 小时无数据\n现场巡检\n未读\n胡-fba38 · SIMMENTAL\n现在\n设备离线: GPS-00956906000fba38 超过 2 小时无数据\n下一步建议\n先查看病程与关键指标\n设备离线: GPS-00956906000fba38 超过 2 小时无数据\n关键指标\n12:20\n影响数量\n级别\n技术评分\n1\n警告\n0.00\n证据\n1\n技术证据已折叠\n设备离线: GPS-00956906000fba38 超过 2 小时无数据\n12-23\n生命周期\n规则引擎触发告警\n12-23 12:20\n活跃\n准确\n误报\n不确定\n牛详情\n标记已读\n处理\n牧场12我的\n牧场\n12\n我的",
+     "requests": [
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306565723",
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306565878"
+     ],
+     "shots": [
+      "B1-03-detail-device-offline-item.png"
+     ]
+    },
+    {
+     "label": "link-quality-item",
+     "titlePart": "设备信号弱: 00956906000fb98e",
+     "opened": true,
+     "codes": [],
+     "tagTexts": [
+      "设备",
+      "现场巡检",
+      "未读",
+      "现在",
+      "下一步建议",
+      "13:24",
+      "影响数量",
+      "级别",
+      "最早上报",
+      "1",
+      "技术证据已折叠",
+      "12-23"
+     ],
+     "evidenceRows": [
+      "设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm",
+      "设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm"
+     ],
+     "transcript": "HKT Main Ranch\nHKT Main Ranch\n设备\n设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm\n现场巡检\n未读\n00956906000fb98e · 1 evidence\n现在\n设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm\n下一步建议\n先检查设备佩戴与信号\n设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm\n关键指标\n13:24\n影响数量\n级别\n最早上报\n1\n警告\n12/23\n证据\n1\n技术证据已折叠\n设备信号弱: 00956906000fb98e 网关24e124fffef23f49 平均RSSI -100dBm\n12-23\n生命周期\n规则引擎触发告警\n12-23 13:24\n活跃\n准确\n误报\n不确定\n设备\n标记已读\n处理\n牧场12我的\n牧场\n12\n我的",
+     "requests": [
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306581976",
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306582129"
+     ],
+     "shots": [
+      "B1-04-detail-link-quality-item.png"
+     ]
+    }
+   ],
+   "shots": [
+    "B1-01-alert-centre-all-assets-top.png",
+    "B1-02-detail-fence-item.png",
+    "B1-03-detail-device-offline-item.png",
+    "B1-04-detail-link-quality-item.png"
+   ],
+   "pass": true
+  },
+  "B3": {
+   "chipText": "1 条严重告警",
+   "chipVisibleBeforeClick": true,
+   "severeSheetCodes": [],
+   "severeSheetTranscript": "严重告警\n点击查看告警详情\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)\n12/25 01:29\n查看告警中心\n牧场12我的\n牧场\n12\n我的",
+   "rowFound": true,
+   "detail": {
+    "codes": [],
+    "tagTexts": [
+     "已经远离围栏",
+     "置信正常",
+     "严重",
+     "活跃",
+     "规则触发"
+    ],
+    "fenceLabel": "所在围栏",
+    "fenceValue": "高速旁边安全预警",
+    "occurred": "12/25 09:29",
+    "typeLabelsSeen": [
+     "已经远离围栏"
+    ],
+    "transcript": "已经远离围栏 · 高速旁边安全预警\n已经远离围栏\n置信正常\n严重\n活跃\n规则触发\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)\n置信依据\n已出界 220 米\n定位误差 E（p95）: 23 米\n置信正常\n历史估计\n发生时间\n牲畜编号\n12/25 09:29\n117\n设备\n所在围栏\nGPS-00956906000fb9fb\n高速旁边安全预警\n严重程度\n状态\n严重\n活跃\n告警来源\n规则触发\n处置时间线\n12/25 09:29 规则引擎触发告警\n等待处理\n准确\n误报\n不确定\n地图定位\n查看轨迹\n标记已读\n忽略\n牧场12我的\n牧场\n12\n我的",
+    "shots": [
+     "B3-02-detail-from-severe-sheet.png",
+     "B2-01-legacy-detail-fence-name.png"
+    ]
+   },
+   "shots": [
+    "B3-00-ranch-severe-alert-chip.png",
+    "B3-01-severe-alert-sheet.png"
+   ],
+   "pass": true
+  },
+  "B2": {
+   "fenceValue": "高速旁边安全预警",
+   "fenceValueIsNotDash": true,
+   "shots": [
+    "B3-02-detail-from-severe-sheet.png",
+    "B2-01-legacy-detail-fence-name.png"
+   ],
+   "apiFenceAlert": {
+    "status": 200,
+    "type": "FENCE_BREACH",
+    "livestockId": 117,
+    "fenceId": 63,
+    "severity": "CRITICAL",
+    "fenceName": "高速旁边安全预警",
+    "occurredAt": "2026-12-25T01:29:40.670498Z"
+   },
+   "apiLivestockTypeAlert": {
+    "status": 200,
+    "type": "DEVICE_OFFLINE",
+    "livestockId": 117,
+    "fenceId": null,
+    "severity": "WARNING",
+    "fenceName": "高速旁边安全预警",
+    "occurredAt": "2026-12-26T08:20:23.664549Z"
+   },
+   "pass": true
+  }
+ },
+ "api": {
+  "alertDetail": {
+   "12695": {
+    "status": 200,
+    "type": "DEVICE_OFFLINE",
+    "livestockId": 118,
+    "fenceId": null,
+    "severity": "WARNING",
+    "fenceName": "高速旁边安全预警",
+    "occurredAt": "2026-12-23T04:20:50.510773Z"
+   },
+   "12698": {
+    "status": 200,
+    "type": "LINK_QUALITY",
+    "livestockId": null,
+    "fenceId": null,
+    "severity": "WARNING",
+    "fenceName": null,
+    "occurredAt": "2026-12-23T05:24:54.201944Z"
+   },
+   "12709": {
+    "status": 200,
+    "type": "FENCE_BREACH",
+    "livestockId": 117,
+    "fenceId": 63,
+    "severity": "CRITICAL",
+    "fenceName": "高速旁边安全预警",
+    "occurredAt": "2026-12-25T01:29:40.670498Z"
+   },
+   "12711": {
+    "status": 200,
+    "type": "DEVICE_OFFLINE",
+    "livestockId": 117,
+    "fenceId": null,
+    "severity": "WARNING",
+    "fenceName": "高速旁边安全预警",
+    "occurredAt": "2026-12-26T08:20:23.664549Z"
+   }
+  }
+ },
+ "finishedAt": "2026-12-26T17:36:56.025Z"
+}

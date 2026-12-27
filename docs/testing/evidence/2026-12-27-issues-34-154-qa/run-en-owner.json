@@ -1,0 +1,261 @@
+{
+ "env": {
+  "environment": "test",
+  "account": "owner seed account",
+  "farmId": 1,
+  "locale": "en (switched in app UI)",
+  "viewport": "390x844@2x",
+  "startedAt": "2026-12-26T17:41:09.452Z"
+ },
+ "dataNames": [
+  "高速旁边安全预警",
+  "胡-fb9fb",
+  "胡-fba38",
+  "固26572",
+  "木子-b98e",
+  "木子-64f9",
+  "固fb992"
+ ],
+ "cases": {
+  "A7": {
+   "tileText": "Fence\n1\nNear\n0\nJust left\n0\nFar\n1",
+   "landed": true,
+   "selectedChip": "Fence",
+   "chips": [
+    {
+     "name": "All assets",
+     "rect": [
+      0,
+      270,
+      61.4,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "Livestock",
+     "rect": [
+      66.4,
+      270,
+      62,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "Herd",
+     "rect": [
+      133.4,
+      270,
+      40.6,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "Fence",
+     "rect": [
+      179.1,
+      270,
+      44.9,
+      26
+     ],
+     "green": 0.0892
+    },
+    {
+     "name": "Device",
+     "rect": [
+      229,
+      270,
+      48.6,
+      26
+     ],
+     "green": 0
+    }
+   ],
+   "shown": {
+    "shown": 1,
+    "total": 1
+   },
+   "items": [
+    "Livestock [胡-fb9fb] is far away from fence [高速旁边安全预警], location: (28.245398, 112.850264)"
+   ],
+   "codes": [],
+   "cjk": {
+    "cjkTexts": [],
+    "residue": []
+   },
+   "requests": [
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798306901577",
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306901587",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306901587",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798306901577"
+   ],
+   "pass": true,
+   "shots": [
+    "A7-01-overview-fence-tile-en.png",
+    "A7-02-alert-centre-fence-chip-selected-en.png"
+   ]
+  },
+  "B4_B1": {
+   "listTitles": [
+    "Livestock [胡-fb9fb] is far away from fence [高速旁边安全预警], location: (28.245398, 112.850264)",
+    "Device offline: GPS-00956906000fba38, no data for over 2 hours",
+    "Weak device signal: 00956906000fb98e gateway 24e124fffef23f49 avg RSSI -100dBm",
+    "Device offline: TB-240-0095690600126572, no data for over 2 hours",
+    "Device offline: 00956906000fb98e, no data for over 2 hours",
+    "Device offline: 00956906001264f9, no data for over 2 hours",
+    "Device offline: GPS-00956906000fb992, no data for over 2 hours",
+    "Weak device signal: GPS-00956906000fb9fb gateway 24e124fffef23f49 avg RSSI -100dBm",
+    "Device offline: GPS-00956906000fba16, no data for over 2 hours",
+    "Device offline: GPS-00956906000fba3f, no data for over 2 hours",
+    "Weak device signal: GPS-00956906000fba38 gateway 24e124fffef23f49 avg RSSI -107dBm"
+   ],
+   "listCodes": [],
+   "listTranscript": "HKT Main Ranch\nAlert CenterMark All ReadBatch Actions\nWho needs attention\nHKT Main Ranch\nMark All Read\nBatch Actions\nShowing 11 / 11\nRanch12Profile\nRanch\n12\nProfile",
+   "details": [
+    {
+     "label": "fence-item",
+     "titlePart": "far away from fence",
+     "opened": true,
+     "codes": [],
+     "tagTexts": [
+      "Livestock",
+      "Immediate",
+      "Unread",
+      "Far away",
+      "Confidence OK",
+      "220 m outside",
+      "Now",
+      "Next step",
+      "09:29",
+      "Affected",
+      "Severity",
+      "Technical score"
+     ],
+     "evidenceRows": [
+      "Far away",
+      "Device offline: GPS-00956906000fb9fb, no data for over 2 hours"
+     ],
+     "transcript": "HKT Main Ranch\nHKT Main Ranch\nLivestock\nLivestock [胡-fb9fb] is far away from fence [高速旁边安全预警], location: (28.245398, 112.850264)\nImmediate\nUnread\n胡-fb9fb · LIMOUSIN\nFar away\nConfidence OK\n220 m outside\nNow\nLivestock [胡-fb9fb] is far away from fence [高速旁边安全预警], location: (28.245398, 112.850264)\nNext step\nReview the episode and key metrics first\nLivestock [胡-fb9fb] is far away from fence [高速旁边安全预警], location: (28.245398, 112.850264)\nKey metrics\n09:29\nAffected\nSeverity\nTechnical score\n2\nCritical\n0.00\nEvidence\n2\nTechnical evidence folded\nLivestock [胡-fb9fb] is far away from fence [高速旁边安全预警], location: (28.245398, 112.850264)\n12-25\nDevice offline: GPS-00956906000fb9fb, no data for over 2 hours\n12-26\nLifecycle\nAlert triggered by rule engine\n12-25 09:29\nActive\nAccurate\nFalse alarm\nUnsure\nCattle\nTrack\nMark read\nHandle\nRanch12Profile\nRanch\n12\nProfile",
+     "requests": [
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306923231",
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306923389"
+     ],
+     "shots": [
+      "EN-B1-02-detail-fence-item.png"
+     ]
+    },
+    {
+     "label": "device-offline-item",
+     "titlePart": "Device offline: GPS-00956906000fba38",
+     "opened": true,
+     "codes": [],
+     "tagTexts": [
+      "Livestock",
+      "Field check",
+      "Unread",
+      "Now",
+      "Next step",
+      "12:20",
+      "Affected",
+      "Severity",
+      "Technical score",
+      "1",
+      "12-23",
+      "12-23 12:20"
+     ],
+     "evidenceRows": [
+      "Device offline: GPS-00956906000fba38, no data for over 2 hours",
+      "Device offline: GPS-00956906000fba38, no data for over 2 hours",
+      "Device offline: GPS-00956906000fba38, no data for over 2 hours"
+     ],
+     "transcript": "HKT Main Ranch\nHKT Main Ranch\nLivestock\nDevice offline: GPS-00956906000fba38, no data for over 2 hours\nField check\nUnread\n胡-fba38 · SIMMENTAL\nNow\nDevice offline: GPS-00956906000fba38, no data for over 2 hours\nNext step\nReview the episode and key metrics first\nDevice offline: GPS-00956906000fba38, no data for over 2 hours\nKey metrics\n12:20\nAffected\nSeverity\nTechnical score\n1\nWarning\n0.00\nEvidence\n1\nTechnical evidence folded\nDevice offline: GPS-00956906000fba38, no data for over 2 hours\n12-23\nLifecycle\nAlert triggered by rule engine\n12-23 12:20\nActive\nAccurate\nFalse alarm\nUnsure\nCattle\nMark read\nHandle\nRanch12Profile\nRanch\n12\nProfile",
+     "requests": [
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306939506",
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306939661"
+     ],
+     "shots": [
+      "EN-B1-03-detail-device-offline-item.png"
+     ]
+    },
+    {
+     "label": "link-quality-item",
+     "titlePart": "Weak device signal: 00956906000fb98e",
+     "opened": true,
+     "codes": [],
+     "tagTexts": [
+      "Device",
+      "Field check",
+      "Unread",
+      "Now",
+      "Next step",
+      "13:24",
+      "Affected",
+      "Severity",
+      "First report",
+      "1",
+      "12-23",
+      "12-23 13:24"
+     ],
+     "evidenceRows": [],
+     "transcript": "HKT Main Ranch\nScrim\nHKT Main Ranch\nDevice\nWeak device signal: 00956906000fb98e gateway 24e124fffef23f49 avg RSSI -100dBm\nField check\nUnread\n00956906000fb98e · 1 evidence\nNow\nWeak device signal: 00956906000fb98e gateway 24e124fffef23f49 avg RSSI -100dBm\nNext step\nCheck fitment and signal first\nWeak device signal: 00956906000fb98e gateway 24e124fffef23f49 avg RSSI -100dBm\nKey metrics\n13:24\nAffected\nSeverity\nFirst report\n1\nWarning\n12/23\nEvidence\n1\nTechnical evidence folded\nWeak device signal: 00956906000fb98e gateway 24e124fffef23f49 avg RSSI -100dBm\n12-23\nLifecycle\nAlert triggered by rule engine\n12-23 13:24\nActive\nAccurate\nFalse alarm\nUnsure\nDevice\nMark read\nHandle\nRanch12Profile\nRanch\n12\nProfile",
+     "requests": [
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306956104",
+      "GET /api/v1/farms/1/alerts/summary?_t=1798306956269"
+     ],
+     "shots": [
+      "EN-B1-04-detail-link-quality-item.png"
+     ]
+    }
+   ],
+   "shots": [
+    "EN-B1-01-alert-centre-all-assets-top.png",
+    "EN-B1-02-detail-fence-item.png",
+    "EN-B1-03-detail-device-offline-item.png",
+    "EN-B1-04-detail-link-quality-item.png"
+   ],
+   "cjkResidueLines": [],
+   "pass": true
+  },
+  "B4_B2": {
+   "fenceValue": "高速旁边安全预警",
+   "fenceValueIsFenceName": true,
+   "severeSheetCodes": [],
+   "detailCodes": [],
+   "typeLabelsSeen": [
+    "Far away",
+    "Critical"
+   ],
+   "cjkResidueLines": [],
+   "shots": [
+    "EN-B3-00-ranch-severe-alert-chip.png",
+    "EN-B3-01-severe-alert-sheet.png",
+    "EN-B3-02-detail-from-severe-sheet.png",
+    "EN-B2-01-legacy-detail-fence-name.png"
+   ],
+   "pass": true
+  },
+  "B4": {
+   "pass": true,
+   "parts": [
+    "B4_B1",
+    "B4_B2"
+   ]
+  }
+ },
+ "languageSwitch": {
+  "zhBefore": true,
+  "appLocaleAfter": "\"en\"",
+  "navLabelAfter": true,
+  "profileCjkTexts": [
+   "编辑资料",
+   "Enterprise\nRENEWAL_FAILED\nLivestock Count\n无限制 0"
+  ],
+  "shots": [
+   "A7-00-language-dialog-zh.png",
+   "A7-00b-profile-after-switch-en.png"
+  ]
+ },
+ "finishedAt": "2026-12-26T17:43:10.313Z"
+}

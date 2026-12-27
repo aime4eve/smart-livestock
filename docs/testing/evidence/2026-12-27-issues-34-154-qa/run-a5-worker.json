@@ -1,0 +1,125 @@
+{
+ "env": {
+  "environment": "test",
+  "locale": "zh-CN",
+  "viewport": "390x844@2x",
+  "startedAt": "2026-12-26T17:44:19.529Z"
+ },
+ "parts": {
+  "workerApi": {
+   "farms": [
+    {
+     "id": 2,
+     "name": "Pampas Steppe"
+    }
+   ],
+   "farm2SummaryActive": 0,
+   "farm2Sites": 1,
+   "farm2WorkbenchFenceTotal": 0,
+   "farm1SitesStatus": 200,
+   "farm1WorkbenchFence": {
+    "status": 200,
+    "total": 1,
+    "title": "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+   }
+  },
+  "realWorkerFarm2": {
+   "account": "worker seed account",
+   "apiSummary": {
+    "farms": [
+     {
+      "id": 2,
+      "name": "Pampas Steppe"
+     }
+    ],
+    "farm2SummaryActive": 0,
+    "farm2Sites": 1,
+    "farm2WorkbenchFenceTotal": 0,
+    "farm1SitesStatus": 200,
+    "farm1WorkbenchFence": {
+     "status": 200,
+     "total": 1,
+     "title": "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+    }
+   },
+   "ui": {
+    "landingUrl": "/ranch",
+    "farmPill": null,
+    "tabBadge": null,
+    "fenceTab": {
+     "manageButtonShown": false,
+     "zoneRowBadgeShown": false,
+     "emptyOrSiteText": [
+      "围栏预警区域",
+      "只读监控",
+      "Pampas Steppe",
+      "未配置安全边界 · 牲畜 0 头",
+      "未配置安全边界",
+      "区域（0 个）",
+      "暂无区域 / 仅安全边界聚合",
+      "未归属围栏：0 个 · 未分配预警区域牲畜：0 头"
+     ]
+    },
+    "shotsFenceTab": [
+     "A5-01-real-worker-farm2-01-fence-tab.png"
+    ],
+    "directFenceSites": {
+     "landedUrl": "/ranch",
+     "siteManagementRendered": false,
+     "ranchPageRendered": true
+    },
+    "shotsFenceSites": [
+     "A5-01-real-worker-farm2-02-direct-fence-sites.png"
+    ],
+    "overviewTile": {
+     "found": true,
+     "text": "围栏\n0\n无越界",
+     "landed": true,
+     "selectedChip": "围栏",
+     "shown": {
+      "shown": 0,
+      "total": 0
+     },
+     "items": [],
+     "hasMarkAll": true,
+     "hasBatch": true,
+     "requests": [
+      "GET /api/v1/farms/2/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798307096916",
+      "GET /api/v1/farms/2/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798307096929",
+      "  -> 200 /api/v1/farms/2/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798307096929",
+      "  -> 200 /api/v1/farms/2/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798307096916"
+     ],
+     "shot": "A5-01-real-worker-farm2-03b-alert-centre-from-overview-tile.png"
+    },
+    "fenceTabTile": {
+     "found": true,
+     "text": "告警\n0\n无越界",
+     "landed": true,
+     "selectedChip": "围栏",
+     "shown": {
+      "shown": 0,
+      "total": 0
+     },
+     "items": [],
+     "requests": [
+      "GET /api/v1/farms/2/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798307108927",
+      "  -> 200 /api/v1/farms/2/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798307108927"
+     ],
+     "shot": "A5-01-real-worker-farm2-04b-alert-centre-from-fence-tab-tile.png"
+    }
+   }
+  }
+ },
+ "gates": {
+  "realWorker": {
+   "manageHidden": true,
+   "fenceSitesBlocked": true,
+   "overviewTileEnter": true,
+   "fenceTabTileEnter": true,
+   "listNonEmpty": false
+  }
+ },
+ "verdict": "PARTIAL — see report: real worker account verified on its own farm (2, no fence alerts); the non-empty list on a farm with fence alerts could not be exercised with a real worker session because the worker seed account has no active membership on farm 1",
+ "finishedAt": "2026-12-26T17:46:10.560Z",
+ "discardedAttempt": "Overriding the stored role to WORKER client-side had no effect: the app takes the role from the server, so the run rendered as the owner (manage button shown, /fence/sites rendered). That attempt's data and screenshots were discarded and are not evidence."
+}

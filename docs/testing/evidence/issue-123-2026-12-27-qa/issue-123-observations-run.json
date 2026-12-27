@@ -1,0 +1,126 @@
+{
+ "env": {
+  "environment": "test",
+  "account": "platform admin seed account",
+  "role": "PLATFORM_ADMIN",
+  "viewport": "1440x900@2x",
+  "startedAt": "2026-12-27T01:55:19.745Z"
+ },
+ "zh": {
+  "clicked": {
+   "x": 1412,
+   "y": 169
+  },
+  "firstRow": {
+   "occurredAt": "2026-12-20T17:03:02.122426Z",
+   "role": "group"
+  },
+  "addedTexts": [
+   "2026-12-20T17:03:02.122426Z",
+   "1",
+   "事件ID",
+   "671df5a4-e052-408e-8f0c-ff6fdf5a7583",
+   "事件类型",
+   "CALIBRATION_INVALIDATED",
+   "详情",
+   "{reason: MANUAL, deviceId: 514, operator: r15-drill, effectiveSince: 1797786182.0994782, invalidatedSessionCount: 1}"
+  ],
+  "shot": "123-OBS-08-zh-expanded-row.png",
+  "title": null,
+  "filterBarControls": [
+   {
+    "role": "button",
+    "text": "操作类型\n全部"
+   },
+   {
+    "role": "button",
+    "text": "选择范围"
+   },
+   {
+    "role": "button",
+    "text": "查询"
+   },
+   {
+    "role": "checkbox",
+    "text": "CALIBRATION_INVALIDATED"
+   }
+  ],
+  "dropdown": {
+   "options": [
+    "TENANT_STATUS_CHANGED",
+    "TENANT_DELETED",
+    "TENANT_RESTORED",
+    "AUTH_CONTEXT_SWITCHED",
+    "USER_LOGIN_IDENTIFIER_CHANGED",
+    "DEVICE_TENANT_TRANSFERRED",
+    "DATA_EXPORT_REQUESTED",
+    "DATA_EXPORT_REQUEST_DENIED",
+    "DATA_EXPORT_DELIVERED",
+    "DATA_EXPORT_CLEANED",
+    "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+    "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED",
+    "DATAGEN_CONTROL_CHANGED",
+    "DATAGEN_DATA_CLEARED",
+    "TB_DEVICE_PROVISIONED",
+    "TB_DEVICE_IMPORTED",
+    "DEVICEHUB_DEVICE_PROVISIONED",
+    "DEVICEHUB_DEVICES_IMPORTED",
+    "DEVICE_PROFILE_RULE_CREATED",
+    "DEVICE_PROFILE_RULE_UPDATED",
+    "DEVICE_PROFILE_RULE_DELETED"
+   ],
+   "count": 21,
+   "shot": "123-OBS-09-action-dropdown.png"
+  }
+ },
+ "en": {
+  "clicked": {
+   "x": 1412,
+   "y": 169
+  },
+  "firstRow": {
+   "occurredAt": "2026-12-20T17:03:02.122426Z",
+   "role": "group"
+  },
+  "addedTexts": [
+   "2026-12-20T17:03:02.122426Z",
+   "1",
+   "事件ID",
+   "671df5a4-e052-408e-8f0c-ff6fdf5a7583",
+   "事件类型",
+   "CALIBRATION_INVALIDATED",
+   "详情",
+   "{reason: MANUAL, deviceId: 514, operator: r15-drill, effectiveSince: 1797786182.0994782, invalidatedSessionCount: 1}"
+  ],
+  "shot": "123-OBS-08-en-expanded-row.png",
+  "titleCandidates": [],
+  "pageText": "Audit Log\nSelect Range\nQuery\n1 / 14\n279 "
+ },
+ "actionsInData": [
+  "AUTH_CONTEXT_SWITCHED",
+  "CALIBRATION_INVALIDATED",
+  "CALIBRATION_TRUST_START_SET",
+  "DEVICE_PROFILE_RULE_CREATED",
+  "DEVICE_PROFILE_RULE_DELETED",
+  "DEVICE_PROFILE_RULE_UPDATED",
+  "DEVICE_TENANT_TRANSFERRED",
+  "INSTALLATION_FORCED",
+  "PILOT_LICENSE_GRANT",
+  "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+  "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED",
+  "TB_DEVICE_IMPORTED",
+  "TB_DEVICE_PROVISIONED",
+  "TENANT_DELETED",
+  "TENANT_RESTORED",
+  "TENANT_STATUS_CHANGED",
+  "UPDATE_RULES"
+ ],
+ "missingFromDropdown": [
+  "CALIBRATION_INVALIDATED",
+  "CALIBRATION_TRUST_START_SET",
+  "INSTALLATION_FORCED",
+  "PILOT_LICENSE_GRANT",
+  "UPDATE_RULES"
+ ],
+ "finishedAt": "2026-12-27T01:55:48.351Z"
+}
