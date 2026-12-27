@@ -569,6 +569,8 @@
   "@mineAccountNormal": {},
   "mineAccountDisabled": "账户已停用",
   "@mineAccountDisabled": {},
+  "mineEditProfile": "编辑资料",
+  "@mineEditProfile": {},
   "mineProfileName": "姓名：{name}",
   "@mineProfileName": {
     "placeholders": {
@@ -593,6 +595,42 @@
       }
     }
   },
+  "mineProfileAccount": "账号：{account}",
+  "@mineProfileAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "mineProfileEmail": "邮箱：{email}",
+  "@mineProfileEmail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "mineEditFieldName": "用户名",
+  "@mineEditFieldName": {},
+  "mineEditFieldAccount": "用户账号",
+  "@mineEditFieldAccount": {},
+  "mineEditHintAccount": "登录用；修改需验证密码",
+  "@mineEditHintAccount": {},
+  "mineEditFieldPhone": "手机号",
+  "@mineEditFieldPhone": {},
+  "mineEditHintPhone": "修改需验证密码",
+  "@mineEditHintPhone": {},
+  "mineEditFieldEmail": "邮箱",
+  "@mineEditFieldEmail": {},
+  "mineEditHintEmail": "修改需验证密码",
+  "@mineEditHintEmail": {},
+  "mineEditFieldCurrentPassword": "当前密码",
+  "@mineEditFieldCurrentPassword": {},
+  "mineEditHintCurrentPassword": "修改登录方式时必填",
+  "@mineEditHintCurrentPassword": {},
+  "mineProfileUpdated": "资料已更新",
+  "@mineProfileUpdated": {},
   "minePersonalDevices": "个人设备与工具",
   "@minePersonalDevices": {},
   "mineDeviceManagementDesc": "查看和管理绑定的 IoT 设备",
@@ -1490,6 +1528,12 @@
   "@subscriptionStatusCancelled": {},
   "subscriptionStatusExpired": "已过期",
   "@subscriptionStatusExpired": {},
+  "subscriptionStatusFree": "免费版",
+  "@subscriptionStatusFree": {},
+  "subscriptionStatusSuspended": "已暂停",
+  "@subscriptionStatusSuspended": {},
+  "subscriptionStatusRenewalFailed": "续费失败",
+  "@subscriptionStatusRenewalFailed": {},
   "adminSubscriptionsNoData": "暂无订阅服务",
   "@adminSubscriptionsNoData": {},
   "adminSubscriptionsRevoke": "撤销",
@@ -1802,6 +1846,8 @@
   "@auditLogOperationType": {},
   "auditLogQuery": "查询",
   "@auditLogQuery": {},
+  "auditLogClearRange": "清除时间范围",
+  "@auditLogClearRange": {},
   "auditLogNoData": "暂无审计日志",
   "@auditLogNoData": {},
   "auditLogTotalCount": "共 {count} 条",
@@ -1812,6 +1858,12 @@
       }
     }
   },
+  "auditLogDetailEventId": "事件ID",
+  "@auditLogDetailEventId": {},
+  "auditLogDetailEventType": "事件类型",
+  "@auditLogDetailEventType": {},
+  "auditLogDetailDetails": "详情",
+  "@auditLogDetailDetails": {},
   "tileAdminTitle": "瓦片管理",
   "@tileAdminTitle": {},
   "tileAdminNoRegions": "暂无瓦片区域",
@@ -5585,14 +5637,20 @@
   "@workbenchImmediate": {},
   "workbenchImmediateSub": "越界 · 疫病 · 拆卸",
   "@workbenchImmediateSub": {},
+  "workbenchImmediateTileSub": "越界 · 疫病 · 拆卸",
+  "@workbenchImmediateTileSub": {},
   "workbenchField": "现场巡检",
   "@workbenchField": {},
   "workbenchFieldSub": "接近 · 低电 · 离线",
   "@workbenchFieldSub": {},
+  "workbenchFieldTileSub": "接近 · 低电 · 离线",
+  "@workbenchFieldTileSub": {},
   "workbenchObserve": "持续观察",
   "@workbenchObserve": {},
   "workbenchObserveSub": "AI 留意 · 未开单",
   "@workbenchObserveSub": {},
+  "workbenchObserveTileSub": "AI 留意 · 未开单",
+  "@workbenchObserveTileSub": {},
   "workbenchResolved": "今日已处理",
   "@workbenchResolved": {},
   "workbenchResolvedSub": "今日关单",

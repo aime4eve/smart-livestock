@@ -112,6 +112,7 @@ class MinePage extends ConsumerWidget {
 
   void _showEditProfileDialog(
       BuildContext context, WidgetRef ref, dynamic profile) {
+    final l10n = AppLocalizations.of(context)!;
     final nameCtrl = TextEditingController(text: profile.name ?? '');
     final accountCtrl = TextEditingController(text: profile.account ?? '');
     final phoneCtrl = TextEditingController(text: profile.phone ?? '');
@@ -128,7 +129,7 @@ class MinePage extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           key: const Key('edit-profile-dialog'),
-          title: const Text('编辑资料'),
+          title: Text(l10n.mineEditProfile),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -138,41 +139,49 @@ class MinePage extends ConsumerWidget {
                 TextFormField(
                     key: const Key('edit-profile-name'),
                     controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: '用户名')),
+                    decoration:
+                        InputDecoration(labelText: l10n.mineEditFieldName)),
                 const SizedBox(height: 12),
                 TextFormField(
                     key: const Key('edit-profile-account'),
                     controller: accountCtrl,
-                    decoration: const InputDecoration(
-                        labelText: '用户账号（登录用，改需验密码）')),
+                    decoration: InputDecoration(
+                        labelText: l10n.mineEditFieldAccount,
+                        helperText: l10n.mineEditHintAccount,
+                        helperMaxLines: 2)),
                 const SizedBox(height: 12),
                 PhoneField(
                     controller: phoneCtrl,
                     dialCode: profileDial,
                     onDialChanged: (d) =>
                         setDialogState(() => profileDial = d),
-                    labelText: '手机号（改需验密码）'),
+                    labelText: l10n.mineEditFieldPhone,
+                    helperText: l10n.mineEditHintPhone),
                 const SizedBox(height: 12),
                 TextFormField(
                     key: const Key('edit-profile-email'),
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                        labelText: '邮箱（改需验密码）')),
+                    decoration: InputDecoration(
+                        labelText: l10n.mineEditFieldEmail,
+                        helperText: l10n.mineEditHintEmail,
+                        helperMaxLines: 2)),
                 const SizedBox(height: 12),
                 TextFormField(
                     key: const Key('edit-profile-password'),
                     controller: pwdCtrl,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                        labelText: '当前密码（修改登录方式时必填）')),
+                    decoration: InputDecoration(
+                        labelText: l10n.mineEditFieldCurrentPassword,
+                        helperText: l10n.mineEditHintCurrentPassword,
+                        helperMaxLines: 2)),
               ],
             ),
           ),
           actions: [
             TextButton(
                 onPressed: saving ? null : () => Navigator.pop(ctx),
-                child: const Text('取消')),
+                child: Text(l10n.commonCancel)),
             FilledButton(
               key: const Key('edit-profile-confirm'),
               onPressed: saving
@@ -197,9 +206,9 @@ class MinePage extends ConsumerWidget {
                         });
                         if (!context.mounted) return;
                         Navigator.pop(ctx);
-                        messenger.showSnackBar(const SnackBar(
-                          content: Text('资料已更新'),
-                          backgroundColor: Color(0xFF2E7D32),
+                        messenger.showSnackBar(SnackBar(
+                          content: Text(l10n.mineProfileUpdated),
+                          backgroundColor: const Color(0xFF2E7D32),
                         ));
                         ref.invalidate(mineControllerProvider);
                       } catch (e) {
@@ -216,7 +225,7 @@ class MinePage extends ConsumerWidget {
                       height: 16,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white))
-                  : const Text('保存'),
+                  : Text(l10n.commonSave),
             ),
           ],
         ),
@@ -248,7 +257,7 @@ class MinePage extends ConsumerWidget {
                   IconButton(
                     key: const Key('mine-edit-profile'),
                     icon: const Icon(Icons.edit_outlined, size: 20),
-                    tooltip: '编辑资料',
+                    tooltip: l10n.mineEditProfile,
                     onPressed: () => _showEditProfileDialog(context, ref, profile),
                   ),
                 ],
@@ -264,12 +273,12 @@ class MinePage extends ConsumerWidget {
               ],
               if (profile.account != null && profile.account!.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Text('账号: ${profile.account}',
+                Text(l10n.mineProfileAccount(profile.account!),
                     style: Theme.of(context).textTheme.bodyMedium),
               ],
               if (profile.email != null && profile.email!.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Text('邮箱: ${profile.email}',
+                Text(l10n.mineProfileEmail(profile.email!),
                     style: Theme.of(context).textTheme.bodyMedium),
               ],
               if (profile.role != null) ...[

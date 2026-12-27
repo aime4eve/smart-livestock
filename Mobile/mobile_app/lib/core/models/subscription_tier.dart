@@ -324,7 +324,9 @@ class SubscriptionStatus {
       id: rawId is int ? rawId.toString() : (rawId as String? ?? ''),
       tenantId: rawTid is int ? rawTid.toString() : (rawTid as String? ?? ''),
       tier: parseSubscriptionTier(json['tier'] as String? ?? ''),
-      status: json['status'] as String? ?? '',
+      // Backend sends uppercase enum names (TRIAL/ACTIVE/…); normalize to
+      // lowercase so every consumer compares against 'trial'/'active'/…
+      status: (json['status'] as String?)?.trim().toLowerCase() ?? '',
       trialEndsAt: json['trialEndsAt'] != null
           ? DateTime.parse(json['trialEndsAt'] as String)
           : null,

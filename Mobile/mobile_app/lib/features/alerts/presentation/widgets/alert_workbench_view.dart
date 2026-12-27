@@ -211,7 +211,9 @@ class AlertWorkbenchView extends StatelessWidget {
       _TileSpec(
         key: 'immediate',
         label: l10n.workbenchImmediate,
-        sub: l10n.workbenchImmediateSub,
+        // Tile-specific short subtitle keys (issue #168): the full keys
+        // overflow the ~72px text area in English and get ellipsized.
+        sub: l10n.workbenchImmediateTileSub,
         count: data.summary.immediate,
         unread: data.summary.unreadFor('immediate'),
         background: const LinearGradient(
@@ -222,7 +224,7 @@ class AlertWorkbenchView extends StatelessWidget {
       _TileSpec(
         key: 'field',
         label: l10n.workbenchField,
-        sub: l10n.workbenchFieldSub,
+        sub: l10n.workbenchFieldTileSub,
         count: data.summary.field,
         unread: data.summary.unreadFor('field'),
         background: const LinearGradient(
@@ -233,7 +235,7 @@ class AlertWorkbenchView extends StatelessWidget {
       _TileSpec(
         key: 'observe',
         label: l10n.workbenchObserve,
-        sub: l10n.workbenchObserveSub,
+        sub: l10n.workbenchObserveTileSub,
         count: data.summary.observe,
         unread: data.summary.unreadFor('observe'),
         foreground: AppColors.textPrimary,

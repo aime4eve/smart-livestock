@@ -24,6 +24,12 @@ class SubscriptionStatusCard extends ConsumerWidget {
         return l10n.subscriptionStatusCancelled;
       case 'expired':
         return l10n.subscriptionStatusExpired;
+      case 'free':
+        return l10n.subscriptionStatusFree;
+      case 'suspended':
+        return l10n.subscriptionStatusSuspended;
+      case 'renewal_failed':
+        return l10n.subscriptionStatusRenewalFailed;
       default:
         return status;
     }
@@ -39,6 +45,12 @@ class SubscriptionStatusCard extends ConsumerWidget {
         return AppColors.textSecondary;
       case 'expired':
         return AppColors.danger;
+      case 'free':
+        return AppColors.success;
+      case 'suspended':
+        return AppColors.warning;
+      case 'renewal_failed':
+        return AppColors.dangerStrong;
       default:
         return AppColors.textSecondary;
     }
@@ -199,7 +211,15 @@ class SubscriptionStatusCard extends ConsumerWidget {
             Row(
               children: [
                 if (status.tier != SubscriptionTier.enterprise)
+                  // Weighted 3:2 flex. Equal 1:1 flex already wraps the longer
+                  // "Upgrade Plan" label on a 390lp device whose web font
+                  // metrics run wider than the bundled Roboto (dev screenshot:
+                  // 85.1lp intrinsic width vs ~97lp of label room at 1:1).
+                  // Giving the upgrade button the larger share keeps the label
+                  // on one line in both locales without touching button
+                  // styling.
                   Expanded(
+                    flex: 3,
                     child: OutlinedButton.icon(
                       key: const Key('upgrade-plan-button'),
                       onPressed: () {
@@ -213,6 +233,7 @@ class SubscriptionStatusCard extends ConsumerWidget {
                   const SizedBox(width: AppSpacing.sm),
                 if (isActive)
                   Expanded(
+                    flex: 2,
                     child: OutlinedButton.icon(
                       key: const Key('renew-button'),
                       onPressed: () {

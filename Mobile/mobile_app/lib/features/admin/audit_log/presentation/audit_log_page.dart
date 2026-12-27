@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
+import 'package:hkt_livestock_agentic/core/utils/app_time.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
 import 'package:hkt_livestock_agentic/features/admin/audit_log/domain/audit_log_models.dart';
 import 'package:hkt_livestock_agentic/features/admin/audit_log/presentation/audit_log_controller.dart';
@@ -13,7 +14,9 @@ class AuditLogPage extends ConsumerStatefulWidget {
   // backend audit writers (grep auditLogRepository.save across
   // smart-livestock-server); the previous list contained fictional values
   // (TENANT_CREATED / USER_CREATED / API_KEY_* ...) that never match any
-  // record, while real values were missing from the filter.
+  // record, while real values were missing from the filter. Issue #169:
+  // DATAGEN_CONTROL_CHANGED / DATAGEN_DATA_CLEARED were event types, not
+  // actions, so they were dropped and the 8 missing actions were added.
   /// Filter options exposed for tests; must mirror backend audit actions.
   static const List<String> auditLogActionOptions = <String>[
     'TENANT_STATUS_CHANGED',
@@ -28,8 +31,6 @@ class AuditLogPage extends ConsumerStatefulWidget {
     'DATA_EXPORT_CLEANED',
     'PLATFORM_DISPLAY_SETTINGS_UPDATED',
     'SUBSCRIPTION_HEALTH_SETTINGS_UPDATED',
-    'DATAGEN_CONTROL_CHANGED',
-    'DATAGEN_DATA_CLEARED',
     'TB_DEVICE_PROVISIONED',
     'TB_DEVICE_IMPORTED',
     'DEVICEHUB_DEVICE_PROVISIONED',
@@ -37,8 +38,17 @@ class AuditLogPage extends ConsumerStatefulWidget {
     'DEVICE_PROFILE_RULE_CREATED',
     'DEVICE_PROFILE_RULE_UPDATED',
     'DEVICE_PROFILE_RULE_DELETED',
+    'CALIBRATION_INVALIDATED',
+    'CALIBRATION_TRUST_START_SET',
+    'INSTALLATION_FORCED',
     'PILOT_LICENSE_GRANT',
     'PILOT_LICENSE_REJECTED',
+    // Datagen console operation types (issue #169).
+    'START',
+    'STOP',
+    'UPDATE_DEVICES',
+    'UPDATE_RULES',
+    'CLEAR_DATA',
   ];
 
   // Issue #123: showDateRangePicker hands back LOCAL MIDNIGHT for both
@@ -141,6 +151,18 @@ class _AuditLogPageState extends ConsumerState<AuditLogPage> {
                 style: const TextStyle(fontSize: 13),
               ),
             ),
+            // Issue #169: give the picked range a clear entry point. Reset
+            // only — the filter still applies on the next "query" tap.
+            if (_dateRange != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              IconButton(
+                key: const Key('audit-log-clear-range'),
+                onPressed: () => setState(() => _dateRange = null),
+                icon: const Icon(Icons.cancel_outlined, size: 18),
+                tooltip: l10n.auditLogClearRange,
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
             const SizedBox(width: AppSpacing.sm),
             FilledButton.icon(
               onPressed: _applyFilter,
@@ -247,13 +269,21 @@ class _AuditLogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Issue #169: the API serves occurredAt as a UTC ISO string; render it
+    // through the shared time entry point instead of leaking the raw UTC
+    // wall clock. Fall back to the raw string when blank/unparseable.
+    final occurredAt = parseApiTime(entry.occurredAt);
+    final l10n = AppLocalizations.of(context)!;
     return ExpansionTile(
       tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       title: Row(
         children: [
           Expanded(
             flex: 2,
-            child: Text(entry.occurredAt, style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              occurredAt == null ? entry.occurredAt : formatYmdhm(occurredAt),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
           Expanded(
             flex: 2,
@@ -278,10 +308,10 @@ class _AuditLogTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _detailRow(context, '事件ID', entry.eventId),
-              _detailRow(context, '事件类型', entry.eventType),
+              _detailRow(context, l10n.auditLogDetailEventId, entry.eventId),
+              _detailRow(context, l10n.auditLogDetailEventType, entry.eventType),
               if (entry.details != null && entry.details!.isNotEmpty)
-                _detailRow(context, '详情', entry.details.toString()),
+                _detailRow(context, l10n.auditLogDetailDetails, entry.details.toString()),
             ],
           ),
         ),

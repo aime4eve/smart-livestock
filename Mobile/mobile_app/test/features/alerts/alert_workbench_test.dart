@@ -1,4 +1,8 @@
+import 'dart:io' show File;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hkt_livestock_agentic/core/models/user_role.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
@@ -567,5 +571,87 @@ void main() {
       ],
     });
     expect(data.items.single.status, isNull);
+  });
+
+  // ── Issue #168: tile subtitles must not be ellipsized ──
+  //
+  // On a phone-width (390lp) viewport each bucket tile reserves a ~72px
+  // text area. The full subtitle keys ("Breach · epidemic · tamper" ...)
+  // overflowed and got cut to "Breach · epid…", so the tiles now use the
+  // dedicated short-label keys. These tests pin the rendered (not just
+  // localized) behavior: the English short subtitles must be found in full
+  // AND their RenderParagraph must not exceed maxLines.
+  //
+  // Real Roboto/NotoSansSC fonts are loaded in-test (same approach as
+  // ranch_summary_tile_test.dart): the default test font renders every
+  // glyph as a 1em square, which would falsely wrap the tile labels at
+  // this width and throw unrelated RenderFlex overflow assertions. The
+  // load happens inside these tests (not setUpAll) so the earlier tests
+  // in this file keep the default metrics they were written against.
+
+  Future<void>? _tileTestFonts;
+
+  Future<void> _ensureTileTestFonts() {
+    Future<void> loadFont(String family, List<String> paths) async {
+      final loader = FontLoader(family);
+      for (final path in paths) {
+        final bytes = await File(path).readAsBytes();
+        loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+      }
+      await loader.load();
+    }
+
+    return _tileTestFonts ??= Future.wait([
+      loadFont('Roboto', [
+        'assets/fonts/Roboto-Regular.ttf',
+        'assets/fonts/Roboto-Medium.ttf',
+        'assets/fonts/Roboto-Bold.ttf',
+      ]),
+      loadFont('NotoSansSC', [
+        'assets/fonts/NotoSansSC-Regular.ttf',
+        'assets/fonts/NotoSansSC-Medium.ttf',
+        'assets/fonts/NotoSansSC-Bold.ttf',
+      ]),
+    ]);
+  }
+
+  testWidgets('en tile subtitles render fully without ellipsis at phone width',
+      (tester) async {
+    // Real file I/O must run outside the fake-async zone, or the awaited
+    // font load never completes and the test hangs until its timeout.
+    await tester.runAsync(_ensureTileTestFonts);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await pumpView(tester, locale: const Locale('en'));
+
+    const shortSubs = [
+      'Breach · tamper',
+      'Near · offline',
+      'AI · no ticket',
+    ];
+    for (final sub in shortSubs) {
+      final matched = find.text(sub);
+      expect(matched, findsOneWidget, reason: '$sub must be findable in full');
+      final paragraph = tester.renderObject<RenderParagraph>(matched);
+      expect(paragraph.didExceedMaxLines, isFalse,
+          reason: '$sub must not be ellipsized on a 390lp viewport');
+    }
+  });
+
+  testWidgets('zh tile subtitles keep the original wording', (tester) async {
+    // Same as above: real async I/O needs runAsync under fake async.
+    await tester.runAsync(_ensureTileTestFonts);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await pumpView(tester);
+
+    expect(find.text('越界 · 疫病 · 拆卸'), findsOneWidget);
+    expect(find.text('接近 · 低电 · 离线'), findsOneWidget);
+    expect(find.text('AI 留意 · 未开单'), findsOneWidget);
+    expect(find.text('今日关单'), findsOneWidget);
   });
 }

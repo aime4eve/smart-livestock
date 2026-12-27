@@ -735,6 +735,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mineAccountDisabled => 'Account Disabled';
 
   @override
+  String get mineEditProfile => 'Edit profile';
+
+  @override
   String mineProfileName(String name) {
     return 'Name: $name';
   }
@@ -748,6 +751,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String mineProfileRole(String role) {
     return 'Role: $role';
   }
+
+  @override
+  String mineProfileAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String mineProfileEmail(String email) {
+    return 'Email: $email';
+  }
+
+  @override
+  String get mineEditFieldName => 'Name';
+
+  @override
+  String get mineEditFieldAccount => 'Account';
+
+  @override
+  String get mineEditHintAccount =>
+      'Used to sign in. Changes need your password';
+
+  @override
+  String get mineEditFieldPhone => 'Phone';
+
+  @override
+  String get mineEditHintPhone => 'Changes need your password';
+
+  @override
+  String get mineEditFieldEmail => 'Email';
+
+  @override
+  String get mineEditHintEmail => 'Changes need your password';
+
+  @override
+  String get mineEditFieldCurrentPassword => 'Current password';
+
+  @override
+  String get mineEditHintCurrentPassword =>
+      'Required to change sign-in details';
+
+  @override
+  String get mineProfileUpdated => 'Profile updated';
 
   @override
   String get minePersonalDevices => 'Personal Devices & Tools';
@@ -1830,6 +1875,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionStatusExpired => 'Expired';
 
   @override
+  String get subscriptionStatusFree => 'Free';
+
+  @override
+  String get subscriptionStatusSuspended => 'Suspended';
+
+  @override
+  String get subscriptionStatusRenewalFailed => 'Renewal failed';
+
+  @override
   String get adminSubscriptionsNoData => 'No subscription services';
 
   @override
@@ -2182,12 +2236,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auditLogQuery => 'Query';
 
   @override
+  String get auditLogClearRange => 'Clear date range';
+
+  @override
   String get auditLogNoData => 'No audit logs';
 
   @override
   String auditLogTotalCount(String count) {
     return '$count total';
   }
+
+  @override
+  String get auditLogDetailEventId => 'Event ID';
+
+  @override
+  String get auditLogDetailEventType => 'Event Type';
+
+  @override
+  String get auditLogDetailDetails => 'Details';
 
   @override
   String get tileAdminTitle => 'Tile Management';
@@ -6949,16 +7015,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workbenchImmediateSub => 'Breach · epidemic · tamper';
 
   @override
+  String get workbenchImmediateTileSub => 'Breach · tamper';
+
+  @override
   String get workbenchField => 'Field check';
 
   @override
   String get workbenchFieldSub => 'Approach · battery · offline';
 
   @override
+  String get workbenchFieldTileSub => 'Near · offline';
+
+  @override
   String get workbenchObserve => 'Observe';
 
   @override
   String get workbenchObserveSub => 'AI watch · no ticket';
+
+  @override
+  String get workbenchObserveTileSub => 'AI · no ticket';
 
   @override
   String get workbenchResolved => 'Handled today';

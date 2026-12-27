@@ -1,0 +1,314 @@
+{
+  "env": "dev",
+  "startedAt": "2026-12-27T14:30:28.792Z",
+  "steps": {
+    "mine_en": {
+      "unlimited": [
+        "Premium\nActive\nValid until 2027-01-07\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$220.80 0"
+      ],
+      "rawStatusCodes": [],
+      "statusLabels": [],
+      "actionButtons": [
+        "Premium\nActive\nValid until 2027-01-07\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$220.80 0",
+        "Renew",
+        "Cancel Subscription"
+      ],
+      "cjkTexts": [
+        "HKT 主牧场"
+      ],
+      "editButtonFound": true,
+      "dialogTexts": [
+        "Edit profile",
+        "Name",
+        "Account (used to sign in; changes require your password)",
+        "Phone (changes require your password)",
+        "Email (changes require your password)",
+        "Current password (required to change sign-in details)",
+        "Cancel",
+        "Save"
+      ],
+      "dialogCjk": []
+    },
+    "tiles_en": {
+      "navFound": true,
+      "fenceTileFound": false,
+      "overviewButtons": [
+        "HKT 主牧场",
+        "014",
+        "HKT23",
+        "039",
+        "024",
+        "HKT31",
+        "032",
+        "013",
+        "8aa1",
+        "MV-8aa7",
+        "011",
+        "023",
+        "022",
+        "HKT12",
+        "HKT14",
+        "017",
+        "HKT19",
+        "HKT24",
+        "HKT32",
+        "012",
+        "DEV-COW-001",
+        "HKT20",
+        "036",
+        "HKT18",
+        "HKT11",
+        "HKT33",
+        "037",
+        "HKT27",
+        "034",
+        "007"
+      ]
+    },
+    "severe_en": {
+      "severeEntry": "1 severe alerts",
+      "severeSheetTimes": [],
+      "severeSheetRows": [
+        "Herd epidemic warning: 16/59 livestock had a health issue in the last 7 days — possible outbreak, investigate soon\n12/8 15:20"
+      ]
+    },
+    "mine_zh": {
+      "unlimited": [
+        "高级版\n已订阅\n有效期至 2027-01-07\n牲畜数量\n无限制\n档位单价\n$3.20 /头/月\n合计\n$220.80 0"
+      ],
+      "rawStatusCodes": [],
+      "statusLabels": [
+        "高级版\n已订阅\n有效期至 2027-01-07\n牲畜数量\n无限制\n档位单价\n$3.20 /头/月\n合计\n$220.80 0"
+      ],
+      "actionButtons": [
+        "高级版\n已订阅\n有效期至 2027-01-07\n牲畜数量\n无限制\n档位单价\n$3.20 /头/月\n合计\n$220.80 0",
+        "取消订阅"
+      ],
+      "editButtonFound": true,
+      "dialogTexts": [
+        "编辑资料",
+        "用户名",
+        "用户账号（登录用，改需验密码）",
+        "手机号（改需验密码）",
+        "邮箱（改需验密码）",
+        "当前密码（修改登录方式时必填）",
+        "取消",
+        "保存"
+      ]
+    },
+    "tiles_zh": {
+      "navFound": true,
+      "fenceTileFound": false,
+      "overviewButtons": [
+        "HKT 主牧场",
+        "014",
+        "HKT23",
+        "039",
+        "024",
+        "HKT31",
+        "032",
+        "013",
+        "8aa1",
+        "MV-8aa7",
+        "011",
+        "023",
+        "022",
+        "HKT12",
+        "HKT14",
+        "017",
+        "HKT19",
+        "HKT24",
+        "HKT32",
+        "012",
+        "DEV-COW-001",
+        "HKT20",
+        "036",
+        "HKT18",
+        "HKT11",
+        "HKT33",
+        "037",
+        "HKT27",
+        "034",
+        "007"
+      ]
+    },
+    "severe_zh": {
+      "severeEntry": "1 条严重告警",
+      "severeSheetTimes": [],
+      "severeSheetRows": [
+        "牧场疫情预警：近 7 天 16/59 头牲畜出现过健康异常，疑似群发风险，请尽快排查\n12/8 15:20"
+      ]
+    },
+    "audit_en": {
+      "rows": [
+        {
+          "timeText": "2026-12-26 06:33",
+          "rawUtc": false,
+          "action": "AUTH_CONTEXT_SWITCHED",
+          "y": 144
+        },
+        {
+          "timeText": "2026-12-18 15:25",
+          "rawUtc": false,
+          "action": "DEVICEHUB_DEVICE_PROVISIONED",
+          "y": 194
+        },
+        {
+          "timeText": "2026-12-18 15:24",
+          "rawUtc": false,
+          "action": "DEVICEHUB_DEVICE_PROVISIONED",
+          "y": 244
+        },
+        {
+          "timeText": "2026-12-17 11:40",
+          "rawUtc": false,
+          "action": "DATA_EXPORT_CLEANED",
+          "y": 294
+        }
+      ],
+      "visibleRows": 19,
+      "anyRawUtc": false,
+      "firstRowFound": true,
+      "expandedRowLines": [
+        "2026-12-26 06:33",
+        "17",
+        "Event ID",
+        "953fd8ac-705e-4c44-a9aa-e75b7d0812ce",
+        "Event Type",
+        "AUTH_CONTEXT_SWITCHED",
+        "Details",
+        "{switchedBy: SUPER_ADMIN, targetRole: PLATFORM_ADMIN}"
+      ],
+      "expandedLabels": [
+        "Event ID",
+        "Event Type",
+        "Details"
+      ],
+      "expandedCjkLabels": [],
+      "dropdownFound": true,
+      "dropdownLabel": "Operation Type\nAll",
+      "options": [
+        "TENANT_STATUS_CHANGED",
+        "TENANT_DELETED",
+        "TENANT_RESTORED",
+        "AUTH_CONTEXT_SWITCHED",
+        "USER_LOGIN_IDENTIFIER_CHANGED",
+        "DEVICE_TENANT_TRANSFERRED",
+        "DATA_EXPORT_REQUESTED",
+        "DATA_EXPORT_REQUEST_DENIED",
+        "DATA_EXPORT_DELIVERED",
+        "DATA_EXPORT_CLEANED",
+        "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+        "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED",
+        "TB_DEVICE_PROVISIONED",
+        "TB_DEVICE_IMPORTED",
+        "DEVICEHUB_DEVICE_PROVISIONED",
+        "DEVICEHUB_DEVICES_IMPORTED",
+        "DEVICE_PROFILE_RULE_CREATED",
+        "DEVICE_PROFILE_RULE_UPDATED",
+        "DEVICE_PROFILE_RULE_DELETED",
+        "CALIBRATION_INVALIDATED",
+        "CALIBRATION_TRUST_START_SET"
+      ],
+      "optionCount": 21,
+      "error": "save button missing or disabled"
+    },
+    "audit_zh": {
+      "rows": [
+        {
+          "timeText": "2026-12-26 06:33",
+          "rawUtc": false,
+          "action": "AUTH_CONTEXT_SWITCHED",
+          "y": 144
+        },
+        {
+          "timeText": "2026-12-18 15:25",
+          "rawUtc": false,
+          "action": "DEVICEHUB_DEVICE_PROVISIONED",
+          "y": 194
+        },
+        {
+          "timeText": "2026-12-18 15:24",
+          "rawUtc": false,
+          "action": "DEVICEHUB_DEVICE_PROVISIONED",
+          "y": 244
+        },
+        {
+          "timeText": "2026-12-17 11:40",
+          "rawUtc": false,
+          "action": "DATA_EXPORT_CLEANED",
+          "y": 294
+        }
+      ],
+      "visibleRows": 19,
+      "anyRawUtc": false,
+      "firstRowFound": true,
+      "expandedRowLines": [
+        "2026-12-26 06:33",
+        "17",
+        "事件ID",
+        "953fd8ac-705e-4c44-a9aa-e75b7d0812ce",
+        "事件类型",
+        "AUTH_CONTEXT_SWITCHED",
+        "详情",
+        "{switchedBy: SUPER_ADMIN, targetRole: PLATFORM_ADMIN}"
+      ],
+      "expandedLabels": [
+        "事件ID",
+        "事件类型",
+        "详情"
+      ],
+      "dropdownFound": true,
+      "dropdownLabel": "操作类型\n全部",
+      "options": [
+        "TENANT_STATUS_CHANGED",
+        "TENANT_DELETED",
+        "TENANT_RESTORED",
+        "AUTH_CONTEXT_SWITCHED",
+        "USER_LOGIN_IDENTIFIER_CHANGED",
+        "DEVICE_TENANT_TRANSFERRED",
+        "DATA_EXPORT_REQUESTED",
+        "DATA_EXPORT_REQUEST_DENIED",
+        "DATA_EXPORT_DELIVERED",
+        "DATA_EXPORT_CLEANED",
+        "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+        "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED",
+        "TB_DEVICE_PROVISIONED",
+        "TB_DEVICE_IMPORTED",
+        "DEVICEHUB_DEVICE_PROVISIONED",
+        "DEVICEHUB_DEVICES_IMPORTED",
+        "DEVICE_PROFILE_RULE_CREATED",
+        "DEVICE_PROFILE_RULE_UPDATED",
+        "DEVICE_PROFILE_RULE_DELETED",
+        "CALIBRATION_INVALIDATED",
+        "CALIBRATION_TRUST_START_SET"
+      ],
+      "optionCount": 21,
+      "afterPick": {
+        "echo": "2026-12-26 ~ 2026-12-27",
+        "query": {
+          "req": "GET /api/v1/admin/audit-logs",
+          "params": {
+            "page": "1",
+            "pageSize": "20",
+            "startTime": "2026-12-25T16:00:00.000Z",
+            "endTime": "2026-12-27T15:59:59.999999Z"
+          }
+        }
+      },
+      "clearButtonFound": true,
+      "rangeLabelAfterClear": "选择范围",
+      "afterClearQuery": {
+        "req": "GET /api/v1/admin/audit-logs",
+        "params": {
+          "page": "1",
+          "pageSize": "20"
+        }
+      }
+    }
+  },
+  "farm": {
+    "id": "1",
+    "count": 0
+  }
+}

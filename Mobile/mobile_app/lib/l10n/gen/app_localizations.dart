@@ -1412,6 +1412,12 @@ abstract class AppLocalizations {
   /// **'账户已停用'**
   String get mineAccountDisabled;
 
+  /// No description provided for @mineEditProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑资料'**
+  String get mineEditProfile;
+
   /// No description provided for @mineProfileName.
   ///
   /// In zh, this message translates to:
@@ -1429,6 +1435,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'角色：{role}'**
   String mineProfileRole(String role);
+
+  /// No description provided for @mineProfileAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号：{account}'**
+  String mineProfileAccount(String account);
+
+  /// No description provided for @mineProfileEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'邮箱：{email}'**
+  String mineProfileEmail(String email);
+
+  /// No description provided for @mineEditFieldName.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户名'**
+  String get mineEditFieldName;
+
+  /// No description provided for @mineEditFieldAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户账号'**
+  String get mineEditFieldAccount;
+
+  /// No description provided for @mineEditHintAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录用；修改需验证密码'**
+  String get mineEditHintAccount;
+
+  /// No description provided for @mineEditFieldPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机号'**
+  String get mineEditFieldPhone;
+
+  /// No description provided for @mineEditHintPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改需验证密码'**
+  String get mineEditHintPhone;
+
+  /// No description provided for @mineEditFieldEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'邮箱'**
+  String get mineEditFieldEmail;
+
+  /// No description provided for @mineEditHintEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改需验证密码'**
+  String get mineEditHintEmail;
+
+  /// No description provided for @mineEditFieldCurrentPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前密码'**
+  String get mineEditFieldCurrentPassword;
+
+  /// No description provided for @mineEditHintCurrentPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改登录方式时必填'**
+  String get mineEditHintCurrentPassword;
+
+  /// No description provided for @mineProfileUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'资料已更新'**
+  String get mineProfileUpdated;
 
   /// No description provided for @minePersonalDevices.
   ///
@@ -3328,6 +3406,24 @@ abstract class AppLocalizations {
   /// **'已过期'**
   String get subscriptionStatusExpired;
 
+  /// No description provided for @subscriptionStatusFree.
+  ///
+  /// In zh, this message translates to:
+  /// **'免费版'**
+  String get subscriptionStatusFree;
+
+  /// No description provided for @subscriptionStatusSuspended.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get subscriptionStatusSuspended;
+
+  /// No description provided for @subscriptionStatusRenewalFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'续费失败'**
+  String get subscriptionStatusRenewalFailed;
+
   /// No description provided for @adminSubscriptionsNoData.
   ///
   /// In zh, this message translates to:
@@ -3940,6 +4036,12 @@ abstract class AppLocalizations {
   /// **'查询'**
   String get auditLogQuery;
 
+  /// No description provided for @auditLogClearRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除时间范围'**
+  String get auditLogClearRange;
+
   /// No description provided for @auditLogNoData.
   ///
   /// In zh, this message translates to:
@@ -3951,6 +4053,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'共 {count} 条'**
   String auditLogTotalCount(String count);
+
+  /// No description provided for @auditLogDetailEventId.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件ID'**
+  String get auditLogDetailEventId;
+
+  /// No description provided for @auditLogDetailEventType.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件类型'**
+  String get auditLogDetailEventType;
+
+  /// No description provided for @auditLogDetailDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'详情'**
+  String get auditLogDetailDetails;
 
   /// No description provided for @tileAdminTitle.
   ///
@@ -12521,6 +12641,12 @@ abstract class AppLocalizations {
   /// **'越界 · 疫病 · 拆卸'**
   String get workbenchImmediateSub;
 
+  /// No description provided for @workbenchImmediateTileSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'越界 · 疫病 · 拆卸'**
+  String get workbenchImmediateTileSub;
+
   /// No description provided for @workbenchField.
   ///
   /// In zh, this message translates to:
@@ -12533,6 +12659,12 @@ abstract class AppLocalizations {
   /// **'接近 · 低电 · 离线'**
   String get workbenchFieldSub;
 
+  /// No description provided for @workbenchFieldTileSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'接近 · 低电 · 离线'**
+  String get workbenchFieldTileSub;
+
   /// No description provided for @workbenchObserve.
   ///
   /// In zh, this message translates to:
@@ -12544,6 +12676,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'AI 留意 · 未开单'**
   String get workbenchObserveSub;
+
+  /// No description provided for @workbenchObserveTileSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 留意 · 未开单'**
+  String get workbenchObserveTileSub;
 
   /// No description provided for @workbenchResolved.
   ///
