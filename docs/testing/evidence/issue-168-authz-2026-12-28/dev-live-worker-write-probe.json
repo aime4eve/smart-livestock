@@ -1,0 +1,16 @@
+{
+  "candidates": 100,
+  "pick": {
+    "id": 1719227,
+    "status": "AUTO_RESOLVED",
+    "type": "TEMPERATURE_ABNORMAL",
+    "read": true,
+    "readAt": null
+  },
+  "workerMarkRead": {
+    "status": 200,
+    "code": "OK",
+    "message": "success"
+  },
+  "note": "dev now runs the integration build; the worker is an ACTIVE member of farm 1, so the gate lets the write through"
+}
