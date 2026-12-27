@@ -198,10 +198,19 @@ public class FarmController {
         if (!"OWNER".equals(role) && !"WORKER".equals(role)) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "farm.invalidMemberRole");
         }
-        if (userFarmAssignmentRepository.existsByUserIdAndFarmId(userId, farmId)) {
-            throw new ApiException(ErrorCode.DUPLICATE_RESOURCE, "用户已在该牧场中");
+        // The (user, farm) row is the uniqueness boundary (#168 item 6): an
+        // ACTIVE row is a real duplicate, while a DISABLED row is a removed
+        // member rejoining — reactivate it in place with the requested role,
+        // same reactivation path as changeOwner below.
+        var existingAssignment = userFarmAssignmentRepository.findByUserIdAndFarmId(userId, farmId);
+        if (existingAssignment.isPresent()) {
+            if ("ACTIVE".equals(existingAssignment.get().getStatus())) {
+                throw new ApiException(ErrorCode.DUPLICATE_RESOURCE, "identity.userAlreadyInFarm");
+            }
+            userFarmAssignmentRepository.updateRoleAndStatus(userId, farmId, role, "ACTIVE");
+        } else {
+            userFarmAssignmentRepository.save(userId, farmId, role, "ACTIVE");
         }
-        userFarmAssignmentRepository.save(userId, farmId, role, "ACTIVE");
 
         Map<String, Object> data = Map.of("userId", userId, "farmId", farmId, "role", role);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(data));
@@ -213,7 +222,7 @@ public class FarmController {
             @PathVariable Long userId) {
         farmRoleGate.requireFarmAdmin(farmId);
         if (!userFarmAssignmentRepository.existsByUserIdAndFarmId(userId, farmId)) {
-            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "用户不在该牧场中");
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "identity.userNotInFarm");
         }
         userFarmAssignmentRepository.updateStatus(userId, farmId, "DISABLED");
         return ResponseEntity.ok(ApiResponse.ok(null));
