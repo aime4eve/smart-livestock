@@ -1,0 +1,67 @@
+SET
+-- Read-only evidence for issue #132 QA re-verification; test database; queries run 2026-12-27 ~06:55 UTC.
+-- The database keeps only recent alert rows (oldest row shown below).
+
+=== now / retention window ===
+          now_utc           |        oldest_alert        | alert_rows 
+----------------------------+----------------------------+------------
+ 2026-12-27 06:59:58.436874 | 2026-12-22 01:05:47.519375 |         54
+(1 row)
+
+=== fence alerts: type x phase x status x resolved_type ===
+      type      |    phase    |    status     |  resolved_type   | count 
+----------------+-------------+---------------+------------------+-------
+ FENCE_APPROACH | APPROACHING | AUTO_RESOLVED | AUTO             |     1
+ FENCE_APPROACH | FAR         | AUTO_RESOLVED | ZONE_DELETED     |     1
+ FENCE_BREACH   | FAR         | ACTIVE        |                  |     1
+ FENCE_BREACH   | FAR         | AUTO_RESOLVED | AUTO             |     1
+ FENCE_BREACH   | FAR         | AUTO_RESOLVED | FENCE_DISABLED   |     5
+ FENCE_BREACH   | FAR         | AUTO_RESOLVED | GEOMETRY_CHANGED |     9
+ FENCE_BREACH   | FAR         | AUTO_RESOLVED | SITE_CHANGED     |     3
+ FENCE_BREACH   | FAR         | DISMISSED     | MANUAL_DISMISS   |    10
+(8 rows)
+
+=== all boundary approach rows (message_key alert.fence.boundaryApproach) ===
+  id   | farm | lv  | fence | dev |    phase    |    status     | severity | rtype |     created_utc     |    resolved_utc     | source |                         message_args                          
+-------+------+-----+-------+-----+-------------+---------------+----------+-------+---------------------+---------------------+--------+---------------------------------------------------------------
+ 12689 |    1 | 116 |    63 | 514 | APPROACHING | AUTO_RESOLVED | WARNING  | AUTO  | 2026-12-23 03:07:14 | 2026-12-23 03:50:03 | RULE   | ["固26572","高速旁边安全预警","28.247399","112.847986",-11.2]
+(1 row)
+
+=== active boundary approach rows right now (ACTIVE or NEEDS_ON_SITE) ===
+ active_boundary_approach 
+--------------------------
+                        0
+(1 row)
+
+=== exit alert raised for the same animal right after the approach alert resolved ===
+  id   |     type     | phase |    status     |  resolved_type   |     created_utc     |    resolved_utc     |    message_key     
+-------+--------------+-------+---------------+------------------+---------------------+---------------------+--------------------
+ 12693 | FENCE_BREACH | FAR   | AUTO_RESOLVED | GEOMETRY_CHANGED | 2026-12-23 03:50:03 | 2026-12-25 01:13:25 | alert.fence.escape
+(1 row)
+
+=== fence 63 (boundary, buffer 50 m; geometry last changed 2026-12-25 01:13 UTC) ===
+ id | farm | site |       name       | fence_type | status | buffer_m | alert_on_exit |         updated_at         
+----+------+------+------------------+------------+--------+----------+---------------+----------------------------
+ 63 |    1 |   17 | 高速旁边安全预警 | boundary   | ACTIVE |       50 | f             | 2026-12-25 01:13:25.124886
+(1 row)
+
+=== device 514 (EUI tail 126572) GPS trail around the natural sample, UTC ===
+      recorded_utc       |  latitude  |  longitude  | accuracy |   source    | hdop | sats 
+-------------------------+------------+-------------+----------+-------------+------+------
+ 2026-12-23 03:07:12.787 | 28.2473990 | 112.8479860 | 10.90    | THINGSBOARD | 0.7  | 14
+ 2026-12-23 03:40:07.890 | 28.2472820 | 112.8471810 |          | THINGSBOARD |      | 
+ 2026-12-23 03:40:52.238 | 28.2467480 | 112.8515570 | 12.50    | THINGSBOARD | 0.8  | 15
+ 2026-12-23 03:40:58.706 | 28.2467480 | 112.8515570 | 12.50    | THINGSBOARD | 0.8  | 15
+ 2026-12-23 03:49:36.078 | 28.2469280 | 112.8516500 | 12.50    | THINGSBOARD | 0.8  | 15
+ 2026-12-23 03:59:36.155 | 28.2468850 | 112.8516170 | 12.50    | THINGSBOARD | 0.8  | 17
+ 2026-12-23 04:00:03.246 | 28.2468850 | 112.8516170 | 12.50    | THINGSBOARD | 0.8  | 17
+ 2026-12-23 04:09:54.837 | 28.2468000 | 112.8516090 | 12.50    | THINGSBOARD | 0.8  | 16
+ 2026-12-23 04:20:32.626 | 28.2468900 | 112.8516590 | 12.50    | THINGSBOARD | 0.8  | 16
+(9 rows)
+
+=== device identity (EUI tail only) ===
+ id  | eui_tail | status 
+-----+----------+--------
+ 514 | 126572   | ACTIVE
+(1 row)
+

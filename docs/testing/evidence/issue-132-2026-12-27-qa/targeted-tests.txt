@@ -1,0 +1,29 @@
+Issue #132 QA re-verification (2026-12-27) — targeted tests and deployed-code identity
+=========================================================================================
+
+1. Targeted tests, run locally on master 6fa440ab at 2026-12-27 14:57 (Beijing).
+   Command (inside smart-livestock-server):
+     ./gradlew compileJava cleanTest test -PexcludeIntegrationTests=true \
+         --tests '*ThreeLevelFenceAlertEngineTest*' --tests '*FenceStateMachineTest*' \
+         --tests '*FenceAlertLifecycleServiceTest*' --console=plain
+   Result: BUILD SUCCESSFUL in 1m 59s; result XML files written 14:57:38 (cleanTest forced a fresh run).
+
+   FenceAlertLifecycleServiceTest     tests=11 failures=0 errors=0 skipped=0
+   ThreeLevelFenceAlertEngineTest     tests=57 failures=0 errors=0 skipped=0
+   FenceStateMachineTest              tests=4  failures=0 errors=0 skipped=0
+
+   Regression cases added by the fix (MR !103) — all ok:
+     - returningToSafeResolvesTheStaleBoundaryApproaching   (return to safe resolves the stale approach alert: the reported case)
+     - approachingToFarResolvesTheApproachExactlyOnce       (approach -> far resolves the approach exactly once)
+     - approachCanBeRaisedAgainAfterAReturnResolvedIt       (approach can be raised again after a return resolved it)
+     - zoneFarToSafeStillResolvesOnlyTheZonePhase         (zone fences keep their behaviour; the guard does not leak)
+
+2. The engine running on test is the same code.
+   test backend: container started 2026-12-27 00:16 (Beijing), jar manifest Implementation-Version 1.0.1-b950
+   SHA-256 of BOOT-INF/classes/.../fence/ThreeLevelFenceAlertEngine.class inside the deployed jar:
+     d8c7e8d812de5801b11c87851e053ca141db04c654652d78d2880f846729797e  (38437 bytes)
+   SHA-256 of the same class compiled locally from master 6fa440ab:
+     d8c7e8d812de5801b11c87851e053ca141db04c654652d78d2880f846729797e  (38437 bytes)
+   -> identical. The fix commit 90216014 (merged as f36e5711 on 2026-12-16) is an ancestor of master
+      and of tag v1.0.1-b922; the test deployment of 2026-12-23 (natural sample date) was on a build
+      at or after b922, so the sample ran on code that already contained the fix.
