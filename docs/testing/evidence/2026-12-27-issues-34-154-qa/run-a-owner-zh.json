@@ -1,0 +1,447 @@
+{
+ "env": {
+  "base": "https://<内网地址>:18443",
+  "account": "owner seed account",
+  "farmId": 1,
+  "locale": "zh-CN",
+  "viewport": "390x844@2x",
+  "loginAt": "2026-12-26T17:29:12.473Z"
+ },
+ "startedAt": "2026-12-26T17:29:12.470Z",
+ "cases": {
+  "A6": {
+   "tabBadge": 12,
+   "secTotalText": "共 12 起 · 点击进入",
+   "secTotal": 12,
+   "navBadge": "12",
+   "apiActiveTotal": 10,
+   "apiNeedsOnSite": 2,
+   "apiCurrentTotal": 12,
+   "pass": true,
+   "shots": [
+    "A6-01-ranch-overview-top.png"
+   ]
+  },
+  "A1": {
+   "tileBigNumber": "1",
+   "tileText": "围栏\n1\n接近\n0\n刚离开\n0\n远离\n1",
+   "landed": true,
+   "selectedChip": "围栏",
+   "chips": [
+    {
+     "name": "全部资产",
+     "rect": [
+      0,
+      270,
+      55,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牲畜",
+     "rect": [
+      60,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牛群",
+     "rect": [
+      101.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "围栏",
+     "rect": [
+      143,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0.0999
+    },
+    {
+     "name": "设备",
+     "rect": [
+      184.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    }
+   ],
+   "shown": {
+    "shown": 1,
+    "total": 1
+   },
+   "items": [
+    "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+   ],
+   "summaryLine": "12 当前告警 · 9 未读",
+   "requests": [
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798306164117",
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306164134",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306164134",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798306164117"
+   ],
+   "codes": [],
+   "pass": true,
+   "shots": [
+    "A1-01-overview-current-alerts-fence-tile.png",
+    "A1-02-alert-centre-fence-chip-selected.png"
+   ]
+  },
+  "A2": {
+   "tileBigNumber": "1",
+   "tileText": "告警\n1\n接近\n0\n刚离开\n0\n远离\n1",
+   "landed": true,
+   "selectedChip": "围栏",
+   "chips": [
+    {
+     "name": "全部资产",
+     "rect": [
+      0,
+      270,
+      55,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牲畜",
+     "rect": [
+      60,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牛群",
+     "rect": [
+      101.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "围栏",
+     "rect": [
+      143,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0.0999
+    },
+    {
+     "name": "设备",
+     "rect": [
+      184.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    }
+   ],
+   "shown": {
+    "shown": 1,
+    "total": 1
+   },
+   "items": [
+    "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+   ],
+   "requests": [
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306175548",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306175548"
+   ],
+   "codes": [],
+   "pass": true,
+   "shots": [
+    "A2-01-fence-tab-alert-tile.png",
+    "A2-02-alert-centre-from-fence-tab-tile.png"
+   ]
+  },
+  "A4": {
+   "siteManagementTitleShown": true,
+   "pillText": "告警 1\n›",
+   "pillRect": [
+    134.5,
+    357,
+    52,
+    21
+   ],
+   "landed": true,
+   "selectedChip": "围栏",
+   "chips": [
+    {
+     "name": "全部资产",
+     "rect": [
+      0,
+      270,
+      55,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牲畜",
+     "rect": [
+      60,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牛群",
+     "rect": [
+      101.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "围栏",
+     "rect": [
+      143,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0.0999
+    },
+    {
+     "name": "设备",
+     "rect": [
+      184.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    }
+   ],
+   "shown": {
+    "shown": 1,
+    "total": 1
+   },
+   "items": [
+    "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+   ],
+   "requests": [
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306192300",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&_t=1798306192300"
+   ],
+   "codes": [],
+   "pass": true,
+   "shots": [
+    "A4-01-fence-tab-manage-button.png",
+    "A4-02-site-management-page.png",
+    "A4-03-site-card-alert-pill.png",
+    "A4-04-alert-centre-from-site-card-pill.png"
+   ]
+  },
+  "A3": {
+   "blocked": true,
+   "zoneRowsOnTest": 0,
+   "note": "test farm 1 has no zone rows (zoneCount 0 on both sites), so the zone-row badge cannot render",
+   "deepLink": "/alerts?asset=fence&fenceId=63&source=fence",
+   "landed": true,
+   "selectedChip": "围栏",
+   "chips": [
+    {
+     "name": "全部资产",
+     "rect": [
+      0,
+      270,
+      55,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牲畜",
+     "rect": [
+      60,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "牛群",
+     "rect": [
+      101.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    },
+    {
+     "name": "围栏",
+     "rect": [
+      143,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0.0999
+    },
+    {
+     "name": "设备",
+     "rect": [
+      184.5,
+      270,
+      36.5,
+      26
+     ],
+     "green": 0
+    }
+   ],
+   "shown": {
+    "shown": 1,
+    "total": 1
+   },
+   "items": [
+    "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+   ],
+   "apiTotal": 1,
+   "requests": [
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798306199178",
+    "GET /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&fenceId=63&_t=1798306199203",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=all&page=1&pageSize=50&_t=1798306199178",
+    "  -> 200 /api/v1/farms/1/alerts/workbench?bucket=all&asset=fence&page=1&pageSize=50&fenceId=63&_t=1798306199203"
+   ],
+   "pass": null,
+   "verdict": "NOT_EXECUTED_ON_TEST",
+   "shots": [
+    "A3-01-deeplink-alerts-asset-fence-fenceId-63.png"
+   ]
+  }
+ },
+ "api": {
+  "summary": {
+   "status": 200,
+   "data": {
+    "active": {
+     "total": 10,
+     "unread": 9,
+     "critical": 1,
+     "warning": 9,
+     "info": 0,
+     "byGroup": {
+      "fence": 1,
+      "health": 0,
+      "device": 9,
+      "presence": 0
+     },
+     "byGroupUnread": {
+      "fence": 1,
+      "health": 0,
+      "device": 8,
+      "presence": 0
+     }
+    },
+    "resolved": 39,
+    "needsOnSite": 2,
+    "needsOnSiteByGroup": {
+     "fence": 0,
+     "health": 0,
+     "device": 2,
+     "presence": 0
+    },
+    "needsOnSiteUnread": 0,
+    "fenceBreakdown": {
+     "approaching": 0,
+     "justLeft": 0,
+     "far": 1
+    },
+    "healthBreakdown": {
+     "fever": 0,
+     "digestive": 0,
+     "estrus": 0,
+     "epidemic": 0,
+     "ai": 0,
+     "calving": 0
+    },
+    "deviceBreakdown": {
+     "offline": 8,
+     "lowBattery": 0,
+     "tamper": 0,
+     "clockAbnormal": 0,
+     "linkQuality": 3,
+     "needsOnSite": 2
+    }
+   }
+  },
+  "workbenchFence": {
+   "status": 200,
+   "total": 1,
+   "items": [
+    {
+     "id": "livestock:117:active",
+     "title": "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)",
+     "reasons": [
+      {
+       "alertId": 12709,
+       "type": "FENCE_BREACH",
+       "phase": "FAR"
+      },
+      {
+       "alertId": 12711,
+       "type": "DEVICE_OFFLINE",
+       "phase": null
+      }
+     ]
+    }
+   ]
+  },
+  "workbenchFence63": {
+   "status": 200,
+   "total": 1,
+   "items": [
+    {
+     "id": "livestock:117:active",
+     "title": "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.245398, 112.850264)"
+    }
+   ]
+  },
+  "sites": {
+   "status": 200,
+   "sites": [
+    {
+     "id": 1,
+     "name": "HKT Main Ranch",
+     "zoneCount": 0,
+     "activeAlertCount": 0
+    },
+    {
+     "id": 17,
+     "name": "HKT高速旁边安全预警围栏",
+     "zoneCount": 0,
+     "activeAlertCount": 1
+    }
+   ]
+  }
+ },
+ "finishedAt": "2026-12-26T17:30:08.139Z"
+}

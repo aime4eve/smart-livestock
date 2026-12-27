@@ -1,0 +1,502 @@
+{
+ "env": {
+  "environment": "test",
+  "account": "platform admin seed account",
+  "role": "PLATFORM_ADMIN",
+  "viewport": "1440x900@2x",
+  "browserTimezone": "Asia/Shanghai",
+  "startedAt": "2026-12-27T01:28:09.216Z"
+ },
+ "cases": {
+  "C1": {
+   "pager": {
+    "page": {
+     "current": 1,
+     "pages": 14
+    },
+    "total": 279,
+    "noData": false
+   },
+   "visibleRows": 19,
+   "firstRows": [
+    {
+     "occurredAt": "2026-12-20T17:03:02.122426Z",
+     "action": "CALIBRATION_INVALIDATED",
+     "y": 144
+    },
+    {
+     "occurredAt": "2026-12-20T13:49:35.481837Z",
+     "action": "CALIBRATION_TRUST_START_SET",
+     "y": 194
+    },
+    {
+     "occurredAt": "2026-12-20T13:49:35.397794Z",
+     "action": "CALIBRATION_TRUST_START_SET",
+     "y": 244
+    }
+   ],
+   "apiTotal": 279,
+   "pass": true,
+   "shots": [
+    "123-C1-01-default-list.png"
+   ]
+  },
+  "C2": {
+   "pick": {
+    "pickerHeader": null,
+    "echo": "2026-12-18 ~ 2026-12-18",
+    "shot": "123-CASE-picker-18-18.png"
+   },
+   "echoShot": "123-C2-02-range-echo.png",
+   "params": {
+    "page": "1",
+    "pageSize": "20",
+    "startTime": "2026-12-17T16:00:00.000Z",
+    "endTime": "2026-12-18T15:59:59.999999Z"
+   },
+   "expectedWindow": {
+    "start": "2026-12-17T16:00:00.000Z",
+    "end": "2026-12-18T15:59:59.999999Z"
+   },
+   "pager": {
+    "page": {
+     "current": 1,
+     "pages": 1
+    },
+    "total": 1,
+    "noData": false
+   },
+   "rows": [
+    {
+     "occurredAt": "2026-12-18T08:04:15.291913Z",
+     "action": "TB_DEVICE_PROVISIONED",
+     "y": 144
+    }
+   ],
+   "expected": [
+    {
+     "occurredAt": "2026-12-18T08:04:15.291913Z",
+     "action": "TB_DEVICE_PROVISIONED"
+    }
+   ],
+   "pass": true,
+   "shots": [
+    "123-CASE-picker-18-18.png",
+    "123-C2-02-range-echo.png",
+    "123-C2-03-result.png"
+   ]
+  },
+  "C3": {
+   "pick": {
+    "pickerHeader": null,
+    "echo": "2026-12-15 ~ 2026-12-18",
+    "shot": "123-CASE-picker-15-18.png"
+   },
+   "params": {
+    "page": "1",
+    "pageSize": "20",
+    "startTime": "2026-12-14T16:00:00.000Z",
+    "endTime": "2026-12-18T15:59:59.999999Z"
+   },
+   "expectedWindow": {
+    "start": "2026-12-14T16:00:00.000Z",
+    "end": "2026-12-18T15:59:59.999999Z"
+   },
+   "pager": {
+    "page": {
+     "current": 1,
+     "pages": 2
+    },
+    "total": 30,
+    "noData": false
+   },
+   "rowsPage1": [
+    {
+     "occurredAt": "2026-12-18T08:04:15.291913Z",
+     "action": "TB_DEVICE_PROVISIONED",
+     "y": 144
+    },
+    {
+     "occurredAt": "2026-12-16T10:53:23.547959Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 194
+    },
+    {
+     "occurredAt": "2026-12-16T10:53:19.062749Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 244
+    },
+    {
+     "occurredAt": "2026-12-16T10:47:45.314821Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 294
+    },
+    {
+     "occurredAt": "2026-12-16T10:47:30.885161Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 344
+    },
+    {
+     "occurredAt": "2026-12-16T10:46:13.454956Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 394
+    },
+    {
+     "occurredAt": "2026-12-16T05:45:14.328218Z",
+     "action": "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+     "y": 444
+    },
+    {
+     "occurredAt": "2026-12-16T05:36:17.373696Z",
+     "action": "PILOT_LICENSE_GRANT",
+     "y": 494
+    },
+    {
+     "occurredAt": "2026-12-16T05:35:39.534550Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 544
+    },
+    {
+     "occurredAt": "2026-12-16T03:44:26.139117Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 594
+    },
+    {
+     "occurredAt": "2026-12-16T03:43:31.261089Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 644
+    },
+    {
+     "occurredAt": "2026-12-16T03:43:00.486356Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 694
+    },
+    {
+     "occurredAt": "2026-12-16T02:13:05.446899Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 744
+    },
+    {
+     "occurredAt": "2026-12-16T02:13:00.063611Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 794
+    },
+    {
+     "occurredAt": "2026-12-16T02:12:35.856230Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 844
+    },
+    {
+     "occurredAt": "2026-12-16T01:56:17.990398Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 894
+    },
+    {
+     "occurredAt": "2026-12-16T01:55:44.630096Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 944
+    },
+    {
+     "occurredAt": "2026-12-16T01:55:01.368263Z",
+     "action": "DEVICE_PROFILE_RULE_DELETED",
+     "y": 994
+    },
+    {
+     "occurredAt": "2026-12-16T01:53:57.928800Z",
+     "action": "AUTH_CONTEXT_SWITCHED",
+     "y": 1044
+    }
+   ],
+   "expectedCount": 30,
+   "endDayRowsOnPage1": [
+    {
+     "occurredAt": "2026-12-18T08:04:15.291913Z",
+     "action": "TB_DEVICE_PROVISIONED",
+     "y": 144
+    }
+   ],
+   "pass": true,
+   "shots": [
+    "123-CASE-picker-15-18.png",
+    "123-C3-02-range-echo.png",
+    "123-C3-03-result-page1.png"
+   ]
+  },
+  "C6": {
+   "next": {
+    "req": {
+     "page": "2",
+     "startTime": "2026-12-14T16:00:00.000Z",
+     "endTime": "2026-12-18T15:59:59.999999Z"
+    },
+    "pager": {
+     "page": {
+      "current": 2,
+      "pages": 2
+     },
+     "total": 30,
+     "noData": false
+    },
+    "rows": [
+     {
+      "occurredAt": "2026-12-16T01:47:58.210535Z",
+      "action": "AUTH_CONTEXT_SWITCHED",
+      "y": 144
+     },
+     {
+      "occurredAt": "2026-12-16T01:40:56.629219Z",
+      "action": "AUTH_CONTEXT_SWITCHED",
+      "y": 194
+     },
+     {
+      "occurredAt": "2026-12-16T01:40:25.164656Z",
+      "action": "AUTH_CONTEXT_SWITCHED",
+      "y": 244
+     },
+     {
+      "occurredAt": "2026-12-16T01:33:38.251107Z",
+      "action": "AUTH_CONTEXT_SWITCHED",
+      "y": 294
+     },
+     {
+      "occurredAt": "2026-12-16T01:32:29.669815Z",
+      "action": "AUTH_CONTEXT_SWITCHED",
+      "y": 344
+     },
+     {
+      "occurredAt": "2026-12-15T10:55:34.899308Z",
+      "action": "DEVICE_PROFILE_RULE_UPDATED",
+      "y": 394
+     },
+     {
+      "occurredAt": "2026-12-15T10:55:33.502827Z",
+      "action": "DEVICE_PROFILE_RULE_UPDATED",
+      "y": 444
+     },
+     {
+      "occurredAt": "2026-12-15T06:24:31.870940Z",
+      "action": "TB_DEVICE_PROVISIONED",
+      "y": 494
+     },
+     {
+      "occurredAt": "2026-12-15T06:23:11.006440Z",
+      "action": "TB_DEVICE_PROVISIONED",
+      "y": 544
+     },
+     {
+      "occurredAt": "2026-12-15T06:16:45.817908Z",
+      "action": "TB_DEVICE_PROVISIONED",
+      "y": 594
+     }
+    ],
+    "shot": "123-C6-01-page2.png"
+   },
+   "expectedCount": 30,
+   "missingFromCapturedRows": [
+    {
+     "occurredAt": "2026-12-16T01:53:44.912842Z",
+     "action": "AUTH_CONTEXT_SWITCHED"
+    }
+   ],
+   "note": "rows outside the viewport are not built by the lazy list",
+   "pass": true,
+   "shots": [
+    "123-C6-01-page2.png"
+   ]
+  },
+  "C4": {
+   "pick": {
+    "pickerHeader": null,
+    "echo": "2026-12-22 ~ 2026-12-26",
+    "shot": "123-CASE-picker-22-26.png"
+   },
+   "params": {
+    "page": "1",
+    "pageSize": "20",
+    "startTime": "2026-12-21T16:00:00.000Z",
+    "endTime": "2026-12-26T15:59:59.999999Z"
+   },
+   "pager": {
+    "page": null,
+    "total": null,
+    "noData": true
+   },
+   "expectedCount": 0,
+   "pass": true,
+   "shots": [
+    "123-C4-01-result-empty.png"
+   ]
+  },
+  "C5": {
+   "pick": {
+    "pickerHeader": null,
+    "echo": "2026-12-20 ~ 2026-12-27",
+    "shot": "123-CASE-picker-20-27.png"
+   },
+   "params": {
+    "page": "1",
+    "pageSize": "20",
+    "startTime": "2026-12-19T16:00:00.000Z",
+    "endTime": "2026-12-27T15:59:59.999999Z"
+   },
+   "expectedWindow": {
+    "start": "2026-12-19T16:00:00.000Z",
+    "end": "2026-12-27T15:59:59.999999Z"
+   },
+   "pager": {
+    "page": {
+     "current": 1,
+     "pages": 1
+    },
+    "total": 5,
+    "noData": false
+   },
+   "rows": [
+    {
+     "occurredAt": "2026-12-20T17:03:02.122426Z",
+     "action": "CALIBRATION_INVALIDATED",
+     "y": 144
+    },
+    {
+     "occurredAt": "2026-12-20T13:49:35.481837Z",
+     "action": "CALIBRATION_TRUST_START_SET",
+     "y": 194
+    },
+    {
+     "occurredAt": "2026-12-20T13:49:35.397794Z",
+     "action": "CALIBRATION_TRUST_START_SET",
+     "y": 244
+    },
+    {
+     "occurredAt": "2026-12-20T13:16:39.895693Z",
+     "action": "INSTALLATION_FORCED",
+     "y": 294
+    },
+    {
+     "occurredAt": "2026-12-20T13:14:26.120528Z",
+     "action": "CALIBRATION_INVALIDATED",
+     "y": 344
+    }
+   ],
+   "expected": [
+    {
+     "occurredAt": "2026-12-20T17:03:02.122426Z",
+     "action": "CALIBRATION_INVALIDATED"
+    },
+    {
+     "occurredAt": "2026-12-20T13:49:35.481837Z",
+     "action": "CALIBRATION_TRUST_START_SET"
+    },
+    {
+     "occurredAt": "2026-12-20T13:49:35.397794Z",
+     "action": "CALIBRATION_TRUST_START_SET"
+    },
+    {
+     "occurredAt": "2026-12-20T13:16:39.895693Z",
+     "action": "INSTALLATION_FORCED"
+    },
+    {
+     "occurredAt": "2026-12-20T13:14:26.120528Z",
+     "action": "CALIBRATION_INVALIDATED"
+    }
+   ],
+   "pass": true,
+   "shots": [
+    "123-C5-01-result-until-today.png"
+   ]
+  },
+  "C7": {
+   "runs": [
+    {
+     "tz": "UTC",
+     "params": {
+      "page": "1",
+      "pageSize": "20",
+      "startTime": "2026-12-18T00:00:00.000Z",
+      "endTime": "2026-12-18T23:59:59.999999Z"
+     },
+     "expectedWindow": {
+      "start": "2026-12-18T00:00:00.000Z",
+      "end": "2026-12-18T23:59:59.999999Z"
+     },
+     "pager": {
+      "page": {
+       "current": 1,
+       "pages": 1
+      },
+      "total": 1,
+      "noData": false
+     },
+     "rows": [
+      {
+       "occurredAt": "2026-12-18T08:04:15.291913Z",
+       "action": "TB_DEVICE_PROVISIONED",
+       "y": 144
+      }
+     ],
+     "expectedCount": 1,
+     "pass": true,
+     "shots": [
+      "123-C7-01-single-day-1218-tz-UTC.png"
+     ]
+    },
+    {
+     "tz": "America/New_York",
+     "params": {
+      "page": "1",
+      "pageSize": "20",
+      "startTime": "2026-12-18T05:00:00.000Z",
+      "endTime": "2026-12-19T04:59:59.999999Z"
+     },
+     "expectedWindow": {
+      "start": "2026-12-18T05:00:00.000Z",
+      "end": "2026-12-19T04:59:59.999999Z"
+     },
+     "pager": {
+      "page": {
+       "current": 1,
+       "pages": 1
+      },
+      "total": 1,
+      "noData": false
+     },
+     "rows": [
+      {
+       "occurredAt": "2026-12-18T08:04:15.291913Z",
+       "action": "TB_DEVICE_PROVISIONED",
+       "y": 144
+      }
+     ],
+     "expectedCount": 1,
+     "pass": true,
+     "shots": [
+      "123-C7-01-single-day-1218-tz-America-New_York.png"
+     ]
+    }
+   ],
+   "pass": true
+  }
+ },
+ "baseline": {
+  "apiTotal": 279,
+  "newest": "2026-12-20T17:03:02.122426Z",
+  "oldestOnPage1": "2026-11-26T08:23:55.797876Z"
+ },
+ "apiContrast": {
+  "preFixZeroWidthWindow": {
+   "total": 0,
+   "status": 200
+  },
+  "fixedWindow": {
+   "total": 1,
+   "status": 200,
+   "items": [
+    {
+     "occurredAt": "2026-12-18T08:04:15.291913Z",
+     "action": "TB_DEVICE_PROVISIONED"
+    }
+   ]
+  }
+ },
+ "finishedAt": "2026-12-27T01:30:03.757Z"
+}
