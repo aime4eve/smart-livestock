@@ -1,0 +1,94 @@
+{
+ "vw": 1440,
+ "vh": 900,
+ "markers": [
+  {
+   "code": "b98e",
+   "top": 378,
+   "left": 625,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "code": "fb992",
+   "top": 422,
+   "left": 619,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "code": "26572",
+   "top": 422,
+   "left": 622,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "code": "fba38",
+   "top": 428,
+   "left": 618,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "code": "64f9",
+   "top": 432,
+   "left": 621,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "code": "fb9fb",
+   "top": 436,
+   "left": 621,
+   "w": 32,
+   "h": 32
+  }
+ ],
+ "markersAll": [],
+ "tabs": [],
+ "texts": [
+  {
+   "kw": "当前告警",
+   "text": "HKT Main Ranch\nHKT Main Ranch\n木子-b98e\n固fb992\n固26572\n胡-fba38\n木子-64f9\n胡-fb9fb\n666\n",
+   "top": 0,
+   "left": 0
+  },
+  {
+   "kw": "当前告警",
+   "text": "HKT Main Ranch\nHKT Main Ranch\n木子-b98e\n固fb992\n固26572\n胡-fba38\n木子-64f9\n胡-fb9fb\n666\n",
+   "top": 0,
+   "left": 0
+  },
+  {
+   "kw": "当前告警",
+   "text": "HKT Main Ranch\nHKT Main Ranch\n木子-b98e\n固fb992\n固26572\n胡-fba38\n木子-64f9\n胡-fb9fb\n666\n",
+   "top": 0,
+   "left": 0
+  },
+  {
+   "kw": "当前告警",
+   "text": "HKT Main Ranch\nHKT Main Ranch\n木子-b98e\n固fb992\n固26572\n胡-fba38\n木子-64f9\n胡-fb9fb\n666\n",
+   "top": 0,
+   "left": 0
+  },
+  {
+   "kw": "当前告警",
+   "text": "HKT Main Ranch\nHKT Main Ranch\n木子-b98e\n固fb992\n固26572\n胡-fba38\n木子-64f9\n胡-fb9fb\n666\n",
+   "top": 0,
+   "left": 0
+  },
+  {
+   "kw": "当前告警",
+   "text": "12月28日 星期一 · HKT Main Ranch\n牧场需要关注\n100%\n8/8 只健康\n健康率\n5 头越栏\n6 条严重告警\n8\n头在养\n99%\n设备在线",
+   "top": 530,
+   "left": 0
+  },
+  {
+   "kw": "当前告警",
+   "text": "当前告警",
+   "top": 732,
+   "left": 21
+  }
+ ]
+}

@@ -203,3 +203,11 @@ PASS | ranch_page.dart:170                                      | .claude/worktr
 
 == 10 PASS / 0 FAIL ==
 ```
+
+---
+
+## 收尾记录（2026-12-28 18:40，test 复测）
+
+- T1：A3 回填后 328（0fba38）持久行 HISTORICAL_REST / LOW（e_p95=27.49、rest_sample_count=13），最新告警 12728 MARGINAL / HISTORICAL；355（0fb98f）保持 DEFAULT（B2 预期）。详见实施记录 §6。
+- T2：test 部署后新增 286 帧、跨源近邻对新增 0（此前 7 天累计 460 对）。
+- T3：首轮留白修复（MR !162）后复测标记仍被裁到弹层下方（top 486–518），追加 MR !163 把牲畜标记点纳入首帧取景 bounds；复测 6 个可见标记 top 378–436 位于弹层上方可见区，2 个 STALE 不渲染地图标记、围栏页显示 `fenceTileLivestockSubGps` 计数文案（8 头均 STALE 时显示含 8 头无GPS，不再误报「全部已定位」）。
