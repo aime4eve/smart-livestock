@@ -111,13 +111,13 @@
 
 ## 5b. CI 守护协议（2026-10-28 起；GitHub 双流水线已删，GitLab 后端流水线 2026-12-13 激活）
 
-> **2026-12-28 状态**：仓库主远端为本地 GitLab（GitHub 降为公开镜像），GitHub Actions 双流水线已于 2026-12-04 删除。GitLab 真实后端流水线已于 2026-12-13 激活（MR !75，#90/#78）：根 `.gitlab-ci.yml` include `smart-livestock-server/.gitlab-ci.yml`，现行作业 = build（compileJava）/ test（全量单测，排除 integration 包）/ migration-test（Testcontainers 全新库跑 Flyway 链）/ unit-test（沙箱 echo）/ mr-gates（仅 MR）/ issue-quality-gate（仅定时）。后端作业按路径限流：MR 只在 `smart-livestock-server/**` 有变更时跑，默认分支总是跑。**mr-gates 在合并请求无"非作者维护者批准"时故意失败**（失败日志即 `no maintainer approval`），页面批准后 retry 即转绿——这是门禁设计行为，不是故障，不要按红 CI 抢修。docker-build/deploy 两个死作业已于 2026-12-19 删除（dind 与 runner 不兼容、deploy 目标路径已失效；发布链走 `build-release-package.sh` + `scripts/deploy.sh`，不经 CI）。GitLab 流水线只覆盖后端：前端/移动端无服务端门禁，本地预检（第 1 条）仍是前端唯一关卡。
+> **2026-12-28 状态**：仓库主远端为本地 GitLab（GitHub 降为公开镜像），GitHub Actions 双流水线已于 2026-12-04 删除。GitLab 真实后端流水线已于 2026-12-13 激活（MR !75，#90/#78）：根 `.gitlab-ci.yml` include `smart-livestock-server/.gitlab-ci.yml`，现行作业 = build（compileJava）/ test（全量单测，排除 integration 包）/ migration-test（Testcontainers 全新库跑 Flyway 链）/ unit-test（沙箱 echo）/ mr-gates（仅 MR）/ issue-quality-gate（仅定时）。后端作业按路径限流：MR 只在 `smart-livestock-server/**` 有变更时跑，默认分支总是跑。**mr-gates 只做 MR 标题规范检查**——人工批准要求已按用户裁决（2026-12-28）移除：不设"真人过目"环节，自动 CI 检查（后端四作业必绿）是唯一服务端门禁，合并按钮仍由负责人操作。docker-build/deploy 两个死作业已于 2026-12-19 删除（dind 与 runner 不兼容、deploy 目标路径已失效；发布链走 `build-release-package.sh` + `scripts/deploy.sh`，不经 CI）。GitLab 流水线只覆盖后端：前端/移动端无服务端门禁，本地预检（第 1 条）仍是前端唯一关卡。
 >
 > 背景（历史）：Backend CI 自 10-06、Flutter CI 自 09-28 连红近月无人感知。根因=CI 是事后验证不是门禁（直推 master，部署走本地 deploy.sh），且本地无 Docker 时 Testcontainers/schema-validate 类失败全被遮住。修复复盘见知识库 `10-Projects/02-smart-livestock/2026-10-28-GitHub-CI双流水线复绿.md`。
 
 1. **push 前预检**：改动后端或前端代码后，跑 `./scripts/precheck-ci.sh`（≈6 分钟，本地复刻服务端门禁：后端全量单测 + flutter analyze + 全量测试，`CI=true` 使 golden/字体类测试与 CI 同步 skip）。纯 docs/marketing 改动可跳过。
 2. **后端改动涉实体/迁移/测试装配时加跑远程集成测试**：`./scripts/remote-integration-test.sh`（≈1 分钟增量，借 123 服务器 Docker 跑本机跑不了的 Testcontainers 用例——schema validate、@DataJpaTest 装配、fixture CHECK。testbed 位于 `/data/agentic/ci-testbed/`，独立于打包目录）。`--with-journey` 可跑 integration/** 包 Journey 测试，但该批从未被 CI 执行、长期未维护（2026-10-28 首跑大面积挂为已知历史债），修复另立工单。
-3. **push 后盯绿才算收口**：推送后确认 GitLab 流水线绿——分支流水线（无 MR 时）或 MR 流水线（建 MR 后接管）会自动起跑；后端作业按 paths 触发，只改 docs/前端时跳过属正常；mr-gates 因等待批准失败属预期（批准 + retry）。红了**立即修**，不允许带着红 CI 结束会话或开始新任务；偶发单条失败先看失败时刻是否撞整点定时任务/真实时钟竞态（先例：job 6270 trial 导入测试跨秒 flake，2026-12-28 修复）。
+3. **push 后盯绿才算收口**：推送后确认 GitLab 流水线绿——分支流水线（无 MR 时）或 MR 流水线（建 MR 后接管）会自动起跑；后端作业按 paths 触发，只改 docs/前端时跳过属正常。红了**立即修**，不允许带着红 CI 结束会话或开始新任务；偶发单条失败先看失败时刻是否撞整点定时任务/真实时钟竞态（先例：job 6270 trial 导入测试跨秒 flake，2026-12-28 修复）。
 4. **防 validate/约束类失败的静态对账**（写代码时就要做，CI 才能查）：
    - 实体字段类型必须与 Flyway 列类型一致：JSONB 列必带 `@Column(columnDefinition = "jsonb")`（带 converter 也一样）；`DOUBLE PRECISION` 列用 `Double` 不用 `BigDecimal`；UUID 列用 `java.util.UUID`。
    - `@DataJpaTest` 只注册 Spring Data 接口——测试注入手写 `@Repository` 实现类必须 `@Import`。
@@ -127,7 +127,7 @@
 
 ## 5c. master 禁直推（2026-11-18 起，对齐 parking，B2-① 裁决）
 
-**master 禁止一切直推/强推**：变更一律走分支 → PR → 合并。GitHub Free 私有仓无服务端分支保护，现阶段靠纪律 + 本地钩子兜底（`git config core.hooksPath .git-hooks`，commit-msg 拦非 conventional 提交）；迁 GitLab 后由保护分支 + 必绿 pipeline + MR 硬门禁完整接管（参照 04-smart-parking AGENTS.md「main 禁直推」节）。紧急修复也走 PR（可自审快合），事后补记录。
+**master 禁止一切直推/强推**：变更一律走分支 → PR → 合并。GitHub Free 私有仓无服务端分支保护，现阶段靠纪律 + 本地钩子兜底（`git config core.hooksPath .git-hooks`，commit-msg 拦非 conventional 提交）；迁 GitLab 后由必绿 pipeline + MR 流程接管（2026-12-28 用户裁决：mr-gates 移除人工批准要求，不设"真人过目"环节，自动检查是唯一服务端门禁；合并按钮仍由负责人操作）。紧急修复也走 PR（可自审快合），事后补记录。
 
 ---
 
