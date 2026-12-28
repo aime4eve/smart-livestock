@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_colors.dart';
 import 'package:hkt_livestock_agentic/core/theme/app_spacing.dart';
+import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 
 class UsageProgressBar extends ConsumerWidget {
   final int current;
@@ -25,6 +26,7 @@ class UsageProgressBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final isUnlimited = limit <= 0;
     final ratio = isUnlimited ? 0.0 : (current / limit).clamp(0.0, 1.0);
 
@@ -40,7 +42,7 @@ class UsageProgressBar extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             Text(
-              isUnlimited ? '无限制' : '$current / $limit',
+              isUnlimited ? l10n.gateTypeNone : '$current / $limit',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),

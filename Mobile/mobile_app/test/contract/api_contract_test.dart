@@ -319,7 +319,8 @@ void main() {
       expect(status.id, isNotEmpty);
       expect(status.tenantId, isNotEmpty);
       expect(status.tier, SubscriptionTier.premium);
-      expect(status.status, 'ACTIVE');
+      // 后端发大写枚举名（ACTIVE），模型归一为小写
+      expect(status.status, 'active');
       expect(status.currentPeriodEnd, isNotNull);
       expect(status.livestockCount, 12);
       expect(status.currency, 'USD');

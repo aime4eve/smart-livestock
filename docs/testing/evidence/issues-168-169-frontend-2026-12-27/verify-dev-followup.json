@@ -1,0 +1,508 @@
+{
+  "overviewKeys": [],
+  "alertsShape": {
+    "keys": [],
+    "dataType": "undefined"
+  },
+  "severeAlertsApi": {
+    "total": 0,
+    "sample": []
+  },
+  "firstActiveAlerts": [],
+  "overviewEpidemic": [],
+  "tile_en": [
+    {
+      "role": "button",
+      "x": 12,
+      "y": 1176,
+      "w": 117.3,
+      "h": 76,
+      "text": "Fence\n0\nNo breaches"
+    }
+  ],
+  "tiles_en": {
+    "subtitles": [
+      "Immediate\n1\nBreach · tamper",
+      "Field check\n37\nNear · offline",
+      "Observe\n0\nAI · no ticket",
+      "Handled today\n18\nClosed today"
+    ],
+    "ellipsized": []
+  },
+  "tile_zh": [
+    {
+      "role": "button",
+      "x": 12,
+      "y": 1176,
+      "w": 117.3,
+      "h": 76,
+      "text": "围栏\n0\n无越界"
+    }
+  ],
+  "tiles_zh": {
+    "subtitles": [
+      "立即处置\n1\n越界 · 疫病 · 拆卸",
+      "现场巡检\n37\n接近 · 低电 · 离线",
+      "持续观察\n0\nAI 留意 · 未开单",
+      "今日已处理\n18\n今日关单"
+    ],
+    "ellipsized": []
+  },
+  "dropdownFull": {
+    "count": 29,
+    "options": [
+      "TENANT_STATUS_CHANGED",
+      "TENANT_DELETED",
+      "TENANT_RESTORED",
+      "AUTH_CONTEXT_SWITCHED",
+      "USER_LOGIN_IDENTIFIER_CHANGED",
+      "DEVICE_TENANT_TRANSFERRED",
+      "DATA_EXPORT_REQUESTED",
+      "DATA_EXPORT_REQUEST_DENIED",
+      "DATA_EXPORT_DELIVERED",
+      "DATA_EXPORT_CLEANED",
+      "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+      "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED",
+      "TB_DEVICE_PROVISIONED",
+      "TB_DEVICE_IMPORTED",
+      "DEVICEHUB_DEVICE_PROVISIONED",
+      "DEVICEHUB_DEVICES_IMPORTED",
+      "DEVICE_PROFILE_RULE_CREATED",
+      "DEVICE_PROFILE_RULE_UPDATED",
+      "DEVICE_PROFILE_RULE_DELETED",
+      "CALIBRATION_INVALIDATED",
+      "CALIBRATION_TRUST_START_SET",
+      "INSTALLATION_FORCED",
+      "PILOT_LICENSE_GRANT",
+      "PILOT_LICENSE_REJECTED",
+      "START",
+      "STOP",
+      "UPDATE_DEVICES",
+      "UPDATE_RULES",
+      "CLEAR_DATA"
+    ]
+  },
+  "enPickerButtons": [
+    {
+      "x": 8,
+      "y": 4,
+      "w": 40,
+      "h": 40,
+      "text": "Close"
+    },
+    {
+      "x": 1134.6,
+      "y": 8,
+      "w": 57.4,
+      "h": 32,
+      "text": "Save",
+      "disabled": "true"
+    },
+    {
+      "x": 1152,
+      "y": 64,
+      "w": 40,
+      "h": 40,
+      "text": "Switch to input"
+    },
+    {
+      "x": 368,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "1, Sunday, November 1, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "2, Monday, November 2, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "3, Tuesday, November 3, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "4, Wednesday, November 4, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "5, Thursday, November 5, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "6, Friday, November 6, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": -92,
+      "w": 66.3,
+      "h": 42,
+      "text": "7, Saturday, November 7, 2026"
+    },
+    {
+      "x": 368,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "8, Sunday, November 8, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "9, Monday, November 9, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "10, Tuesday, November 10, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "11, Wednesday, November 11, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "12, Thursday, November 12, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "13, Friday, November 13, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": -42,
+      "w": 66.3,
+      "h": 42,
+      "text": "14, Saturday, November 14, 2026"
+    },
+    {
+      "x": 368,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "15, Sunday, November 15, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "16, Monday, November 16, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "17, Tuesday, November 17, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "18, Wednesday, November 18, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "19, Thursday, November 19, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "20, Friday, November 20, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": 8,
+      "w": 66.3,
+      "h": 42,
+      "text": "21, Saturday, November 21, 2026"
+    },
+    {
+      "x": 368,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "22, Sunday, November 22, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "23, Monday, November 23, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "24, Tuesday, November 24, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "25, Wednesday, November 25, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "26, Thursday, November 26, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "27, Friday, November 27, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": 58,
+      "w": 66.3,
+      "h": 42,
+      "text": "28, Saturday, November 28, 2026"
+    },
+    {
+      "x": 368,
+      "y": 108,
+      "w": 66.3,
+      "h": 42,
+      "text": "29, Sunday, November 29, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": 108,
+      "w": 66.3,
+      "h": 42,
+      "text": "30, Monday, November 30, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": 220,
+      "w": 66.3,
+      "h": 42,
+      "text": "1, Tuesday, December 1, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": 220,
+      "w": 66.3,
+      "h": 42,
+      "text": "2, Wednesday, December 2, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": 220,
+      "w": 66.3,
+      "h": 42,
+      "text": "3, Thursday, December 3, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": 220,
+      "w": 66.3,
+      "h": 42,
+      "text": "4, Friday, December 4, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": 220,
+      "w": 66.3,
+      "h": 42,
+      "text": "5, Saturday, December 5, 2026"
+    },
+    {
+      "x": 368,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "6, Sunday, December 6, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "7, Monday, December 7, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "8, Tuesday, December 8, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "9, Wednesday, December 9, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "10, Thursday, December 10, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "11, Friday, December 11, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": 270,
+      "w": 66.3,
+      "h": 42,
+      "text": "12, Saturday, December 12, 2026"
+    },
+    {
+      "x": 368,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "13, Sunday, December 13, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "14, Monday, December 14, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "15, Tuesday, December 15, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "16, Wednesday, December 16, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "17, Thursday, December 17, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "18, Friday, December 18, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": 320,
+      "w": 66.3,
+      "h": 42,
+      "text": "19, Saturday, December 19, 2026"
+    },
+    {
+      "x": 368,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "20, Sunday, December 20, 2026"
+    },
+    {
+      "x": 434.3,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "21, Monday, December 21, 2026"
+    },
+    {
+      "x": 500.6,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "22, Tuesday, December 22, 2026"
+    },
+    {
+      "x": 566.9,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "23, Wednesday, December 23, 2026"
+    },
+    {
+      "x": 633.1,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "24, Thursday, December 24, 2026"
+    },
+    {
+      "x": 699.4,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "25, Friday, December 25, 2026"
+    },
+    {
+      "x": 765.7,
+      "y": 370,
+      "w": 66.3,
+      "h": 42,
+      "text": "26, Saturday, December 26, 2026"
+    },
+    {
+      "x": 368,
+      "y": 420,
+      "w": 66.3,
+      "h": 42,
+      "text": "27, Sunday, December 27, 2026, Today"
+    }
+  ]
+}

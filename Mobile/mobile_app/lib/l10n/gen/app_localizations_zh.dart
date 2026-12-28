@@ -714,6 +714,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mineAccountDisabled => '账户已停用';
 
   @override
+  String get mineEditProfile => '编辑资料';
+
+  @override
   String mineProfileName(String name) {
     return '姓名：$name';
   }
@@ -727,6 +730,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String mineProfileRole(String role) {
     return '角色：$role';
   }
+
+  @override
+  String mineProfileAccount(String account) {
+    return '账号：$account';
+  }
+
+  @override
+  String mineProfileEmail(String email) {
+    return '邮箱：$email';
+  }
+
+  @override
+  String get mineEditFieldName => '用户名';
+
+  @override
+  String get mineEditFieldAccount => '用户账号';
+
+  @override
+  String get mineEditHintAccount => '登录用；修改需验证密码';
+
+  @override
+  String get mineEditFieldPhone => '手机号';
+
+  @override
+  String get mineEditHintPhone => '修改需验证密码';
+
+  @override
+  String get mineEditFieldEmail => '邮箱';
+
+  @override
+  String get mineEditHintEmail => '修改需验证密码';
+
+  @override
+  String get mineEditFieldCurrentPassword => '当前密码';
+
+  @override
+  String get mineEditHintCurrentPassword => '修改登录方式时必填';
+
+  @override
+  String get mineProfileUpdated => '资料已更新';
 
   @override
   String get minePersonalDevices => '个人设备与工具';
@@ -1782,6 +1825,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionStatusExpired => '已过期';
 
   @override
+  String get subscriptionStatusFree => '免费版';
+
+  @override
+  String get subscriptionStatusSuspended => '已暂停';
+
+  @override
+  String get subscriptionStatusRenewalFailed => '续费失败';
+
+  @override
   String get adminSubscriptionsNoData => '暂无订阅服务';
 
   @override
@@ -2125,12 +2177,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get auditLogQuery => '查询';
 
   @override
+  String get auditLogClearRange => '清除时间范围';
+
+  @override
   String get auditLogNoData => '暂无审计日志';
 
   @override
   String auditLogTotalCount(String count) {
     return '共 $count 条';
   }
+
+  @override
+  String get auditLogDetailEventId => '事件ID';
+
+  @override
+  String get auditLogDetailEventType => '事件类型';
+
+  @override
+  String get auditLogDetailDetails => '详情';
 
   @override
   String get tileAdminTitle => '瓦片管理';
@@ -6774,16 +6838,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workbenchImmediateSub => '越界 · 疫病 · 拆卸';
 
   @override
+  String get workbenchImmediateTileSub => '越界 · 疫病 · 拆卸';
+
+  @override
   String get workbenchField => '现场巡检';
 
   @override
   String get workbenchFieldSub => '接近 · 低电 · 离线';
 
   @override
+  String get workbenchFieldTileSub => '接近 · 低电 · 离线';
+
+  @override
   String get workbenchObserve => '持续观察';
 
   @override
   String get workbenchObserveSub => 'AI 留意 · 未开单';
+
+  @override
+  String get workbenchObserveTileSub => 'AI 留意 · 未开单';
 
   @override
   String get workbenchResolved => '今日已处理';

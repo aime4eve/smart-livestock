@@ -9,6 +9,11 @@ import 'package:hkt_livestock_agentic/l10n/gen/app_localizations.dart';
 // `auditLogRepository.save` across smart-livestock-server). The previous
 // fictional values (TENANT_CREATED / USER_CREATED / API_KEY_* ...) matched
 // no record, while real values were unfilterable.
+//
+// Issue #169: this hand-copied list still needs MANUAL sync against the
+// backend audit writers on every change — there is no single backend
+// constant to import. Note: DATAGEN_CONTROL_CHANGED / DATAGEN_DATA_CLEARED
+// are EVENT TYPES, not actions, and must stay out of the action list.
 void main() {
   // Source of truth: action literals passed to AuditLogRepository.save by
   // backend audit writers (services listed in docs; see audit_log_page.dart
@@ -26,8 +31,6 @@ void main() {
     'DATA_EXPORT_CLEANED',
     'PLATFORM_DISPLAY_SETTINGS_UPDATED',
     'SUBSCRIPTION_HEALTH_SETTINGS_UPDATED',
-    'DATAGEN_CONTROL_CHANGED',
-    'DATAGEN_DATA_CLEARED',
     'TB_DEVICE_PROVISIONED',
     'TB_DEVICE_IMPORTED',
     'DEVICEHUB_DEVICE_PROVISIONED',
@@ -35,13 +38,22 @@ void main() {
     'DEVICE_PROFILE_RULE_CREATED',
     'DEVICE_PROFILE_RULE_UPDATED',
     'DEVICE_PROFILE_RULE_DELETED',
+    'CALIBRATION_INVALIDATED',
+    'CALIBRATION_TRUST_START_SET',
+    'INSTALLATION_FORCED',
     'PILOT_LICENSE_GRANT',
     'PILOT_LICENSE_REJECTED',
+    // Datagen console operation types (issue #169).
+    'START',
+    'STOP',
+    'UPDATE_DEVICES',
+    'UPDATE_RULES',
+    'CLEAR_DATA',
   ];
 
   test('action filter options mirror backend-written audit actions (#107)', () {
     expect(AuditLogPage.auditLogActionOptions, unorderedEquals(backendActions));
-    expect(AuditLogPage.auditLogActionOptions.length, 23);
+    expect(AuditLogPage.auditLogActionOptions.length, 29);
   });
 
   testWidgets('page still builds with filter bar intact (#107)', (tester) async {

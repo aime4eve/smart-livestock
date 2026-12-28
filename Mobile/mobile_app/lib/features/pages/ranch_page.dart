@@ -1576,7 +1576,6 @@ class _RanchPageState extends ConsumerState<RanchPage>
     BuildContext sheetContext,
   ) {
     final l10n = AppLocalizations.of(sheetContext)!;
-    final occurredAt = DateTime.tryParse(alert.occurredAt ?? '');
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(10),
@@ -1615,9 +1614,10 @@ class _RanchPageState extends ConsumerState<RanchPage>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      occurredAt == null
-                          ? l10n.ranchTimeUnknown
-                          : formatMdhm(occurredAt),
+                      formatSevereAlertOccurredAt(
+                        alert.occurredAt,
+                        l10n.ranchTimeUnknown,
+                      ),
                       style: const TextStyle(
                         fontSize: 10,
                         color: AppColors.textSecondary,
@@ -2944,4 +2944,14 @@ String? fenceNameFor(Iterable<RanchFenceData> fences, String? fenceId) {
     if (fence.id == fenceId) return fence.name;
   }
   return null;
+}
+
+/// Formats a severe-alert row timestamp for the attention sheet: the API
+/// string is UTC, so it must go through [parseApiTime] to land on the
+/// active presentation timezone like the alert list/detail times do
+/// (issue #168: the row used to render the raw UTC wall clock).
+/// [unknownLabel] is returned for null/blank/unparseable input.
+String formatSevereAlertOccurredAt(String? occurredAt, String unknownLabel) {
+  final parsed = parseApiTime(occurredAt);
+  return parsed == null ? unknownLabel : formatMdhm(parsed);
 }

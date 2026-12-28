@@ -144,6 +144,7 @@ class PhoneField extends StatelessWidget {
     required this.onDialChanged,
     this.labelText,
     this.hintText,
+    this.helperText,
     this.required_ = false,
     this.isDense = true,
   });
@@ -153,6 +154,7 @@ class PhoneField extends StatelessWidget {
   final ValueChanged<String> onDialChanged;
   final String? labelText;
   final String? hintText;
+  final String? helperText;
   final bool required_;
   final bool isDense;
 
@@ -211,6 +213,11 @@ class PhoneField extends StatelessWidget {
             decoration: InputDecoration(
               labelText: labelText,
               hintText: hintText,
+              helperText: helperText,
+              // The phone row is the narrowest input in the dialog (dial code
+              // selector on the left); allow the helper to wrap onto two
+              // lines instead of ellipsizing.
+              helperMaxLines: 2,
               isDense: isDense,
               border: const OutlineInputBorder(),
             ),

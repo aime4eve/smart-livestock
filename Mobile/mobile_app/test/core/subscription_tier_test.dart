@@ -146,6 +146,36 @@ void main() {
       expect(status.unitPriceUsdCents, isNull);
       expect(status.monthlyFeeUsdCents, isNull);
     });
+
+    test('fromJson normalizes backend uppercase status names (issue #168)',
+        () {
+      // Backend SubscriptionAssembler sends enum name() (TRIAL/ACTIVE/…);
+      // the model normalizes to lowercase so UI comparisons like
+      // status == 'trial' / 'active' keep working.
+      SubscriptionStatus parse(String? status) => SubscriptionStatus.fromJson({
+            'id': 's1',
+            'tenantId': 't1',
+            'tier': 'premium',
+            if (status != null) 'status': status,
+            'livestockCount': 0,
+          });
+
+      expect(parse('ACTIVE').status, 'active');
+      expect(parse('RENEWAL_FAILED').status, 'renewal_failed');
+      // Leading/trailing whitespace is trimmed as well.
+      expect(parse(' suspended ').status, 'suspended');
+      // null and a missing key both degrade to the empty string.
+      expect(parse(null).status, '');
+      expect(
+        SubscriptionStatus.fromJson({
+          'id': 's1',
+          'tenantId': 't1',
+          'tier': 'premium',
+          'livestockCount': 0,
+        }).status,
+        '',
+      );
+    });
   });
 
   group('FeatureFlags', () {

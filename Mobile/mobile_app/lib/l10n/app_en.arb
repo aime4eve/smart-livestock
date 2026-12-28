@@ -572,6 +572,8 @@
   "@mineAccountNormal": {},
   "mineAccountDisabled": "Account Disabled",
   "@mineAccountDisabled": {},
+  "mineEditProfile": "Edit profile",
+  "@mineEditProfile": {},
   "mineProfileName": "Name: {name}",
   "@mineProfileName": {
     "placeholders": {
@@ -596,6 +598,42 @@
       }
     }
   },
+  "mineProfileAccount": "Account: {account}",
+  "@mineProfileAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "mineProfileEmail": "Email: {email}",
+  "@mineProfileEmail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "mineEditFieldName": "Name",
+  "@mineEditFieldName": {},
+  "mineEditFieldAccount": "Account",
+  "@mineEditFieldAccount": {},
+  "mineEditHintAccount": "Used to sign in. Changes need your password",
+  "@mineEditHintAccount": {},
+  "mineEditFieldPhone": "Phone",
+  "@mineEditFieldPhone": {},
+  "mineEditHintPhone": "Changes need your password",
+  "@mineEditHintPhone": {},
+  "mineEditFieldEmail": "Email",
+  "@mineEditFieldEmail": {},
+  "mineEditHintEmail": "Changes need your password",
+  "@mineEditHintEmail": {},
+  "mineEditFieldCurrentPassword": "Current password",
+  "@mineEditFieldCurrentPassword": {},
+  "mineEditHintCurrentPassword": "Required to change sign-in details",
+  "@mineEditHintCurrentPassword": {},
+  "mineProfileUpdated": "Profile updated",
+  "@mineProfileUpdated": {},
   "minePersonalDevices": "Personal Devices & Tools",
   "@minePersonalDevices": {},
   "mineDeviceManagementDesc": "View and manage bound IoT devices",
@@ -1493,6 +1531,12 @@
   "@subscriptionStatusCancelled": {},
   "subscriptionStatusExpired": "Expired",
   "@subscriptionStatusExpired": {},
+  "subscriptionStatusFree": "Free",
+  "@subscriptionStatusFree": {},
+  "subscriptionStatusSuspended": "Suspended",
+  "@subscriptionStatusSuspended": {},
+  "subscriptionStatusRenewalFailed": "Renewal failed",
+  "@subscriptionStatusRenewalFailed": {},
   "adminSubscriptionsNoData": "No subscription services",
   "@adminSubscriptionsNoData": {},
   "adminSubscriptionsRevoke": "Revoke",
@@ -1805,6 +1849,8 @@
   "@auditLogOperationType": {},
   "auditLogQuery": "Query",
   "@auditLogQuery": {},
+  "auditLogClearRange": "Clear date range",
+  "@auditLogClearRange": {},
   "auditLogNoData": "No audit logs",
   "@auditLogNoData": {},
   "auditLogTotalCount": "{count} total",
@@ -1815,6 +1861,12 @@
       }
     }
   },
+  "auditLogDetailEventId": "Event ID",
+  "@auditLogDetailEventId": {},
+  "auditLogDetailEventType": "Event Type",
+  "@auditLogDetailEventType": {},
+  "auditLogDetailDetails": "Details",
+  "@auditLogDetailDetails": {},
   "tileAdminTitle": "Tile Management",
   "@tileAdminTitle": {},
   "tileAdminNoRegions": "No tile regions",
@@ -5588,14 +5640,20 @@
   "@workbenchImmediate": {},
   "workbenchImmediateSub": "Breach · epidemic · tamper",
   "@workbenchImmediateSub": {},
+  "workbenchImmediateTileSub": "Breach · tamper",
+  "@workbenchImmediateTileSub": {},
   "workbenchField": "Field check",
   "@workbenchField": {},
   "workbenchFieldSub": "Approach · battery · offline",
   "@workbenchFieldSub": {},
+  "workbenchFieldTileSub": "Near · offline",
+  "@workbenchFieldTileSub": {},
   "workbenchObserve": "Observe",
   "@workbenchObserve": {},
   "workbenchObserveSub": "AI watch · no ticket",
   "@workbenchObserveSub": {},
+  "workbenchObserveTileSub": "AI · no ticket",
+  "@workbenchObserveTileSub": {},
   "workbenchResolved": "Handled today",
   "@workbenchResolved": {},
   "workbenchResolvedSub": "Closed today",
