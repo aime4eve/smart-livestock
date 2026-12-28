@@ -1,0 +1,91 @@
+{
+  "startedAt": "2026-12-27T17:03:13.686Z",
+  "steps": [
+    {
+      "label": "active member",
+      "workerReads": {
+        "/alerts/summary": "200 success",
+        "/alerts/workbench": "200 success",
+        "/sites": "200 success",
+        "/fences": "200 success",
+        "/ranch-overview": "200 success"
+      },
+      "ownerReads": {
+        "summary": 200
+      },
+      "workerWrite": "400 Malformed parameter 'alertId': expected Long",
+      "writeTarget": {
+        "alertId": "herd:farm:active",
+        "status": "ACTIVE"
+      }
+    },
+    {
+      "label": "after removal",
+      "workerReads": {
+        "/alerts/summary": "403 无权访问该牧场",
+        "/alerts/workbench": "403 无权访问该牧场",
+        "/sites": "403 无权访问该牧场",
+        "/fences": "403 无权访问该牧场",
+        "/ranch-overview": "403 无权访问该牧场"
+      },
+      "ownerReads": {
+        "summary": 200
+      },
+      "workerWrite": "403 无权访问该牧场",
+      "writeTarget": {
+        "alertId": "herd:farm:active",
+        "status": "ACTIVE"
+      }
+    },
+    {
+      "label": "after re-add",
+      "workerReads": {
+        "/alerts/summary": "200 success",
+        "/alerts/workbench": "200 success",
+        "/sites": "200 success",
+        "/fences": "200 success",
+        "/ranch-overview": "200 success"
+      },
+      "ownerReads": {
+        "summary": 200
+      },
+      "workerWrite": "400 Malformed parameter 'alertId': expected Long",
+      "writeTarget": {
+        "alertId": "herd:farm:active",
+        "status": "ACTIVE"
+      }
+    }
+  ],
+  "login": {
+    "owner": 200,
+    "worker": 200
+  },
+  "initial": {
+    "rosterStatus": 200,
+    "workerRow": {
+      "role": "WORKER",
+      "status": "ACTIVE"
+    }
+  },
+  "remove": {
+    "status": 200,
+    "code": "OK"
+  },
+  "reAdd": {
+    "status": 201,
+    "code": "OK"
+  },
+  "duplicateReAdd": {
+    "status": 409,
+    "code": "DUPLICATE_RESOURCE"
+  },
+  "restore": {
+    "action": "none needed (worker ACTIVE originally)"
+  },
+  "final": {
+    "workerRow": {
+      "role": "WORKER",
+      "status": "ACTIVE"
+    }
+  }
+}
