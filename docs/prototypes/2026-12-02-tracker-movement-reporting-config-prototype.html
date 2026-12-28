@@ -1,0 +1,2997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>30 分钟一个点，也能看见动物在动 · 高保真原型</title>
+<style>
+  /* ─────────────────────────────────────────────────────────────
+     Design tokens — inherited from AppColors.
+     New tokens are declared here so prototype-to-flutter-fidelity
+     can map them 1:1 into the Flutter theme.
+     ───────────────────────────────────────────────────────────── */
+  :root {
+    --primary: #2F6B3B;
+    --primary-dark: #244F2D;
+    --primary-soft: #E3F0E4;
+    --accent: #8BA95A;
+
+    --surface: #F8F6F0;
+    --surface-alt: #FFFFFF;
+    --surface-muted: #F2F0EA;
+    --border: #D7D2C6;
+
+    --text-primary: #263126;
+    --text-secondary: #617061;
+
+    --success: #4C9A5F;
+    --success-strong: #2F7D44;
+    --success-soft: #E4F3E8;
+    --warning: #D28A2D;
+    --warning-strong: #B36A16;
+    --warning-soft: #FFF2DE;
+    --danger: #C2564B;
+    --danger-soft: #FBE8E6;
+    --info: #4A7F9D;
+    --info-strong: #315F79;
+    --info-soft: #E7F1F6;
+
+    --map-green: #DCE8D5;
+    --hero-g1: #1C3F25;
+    --hero-g2: #2F6B3B;
+    --hero-g3: #3E7F4C;
+
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+
+    --shadow-card: 0 1px 3px rgba(38,49,38,.06), 0 1px 2px rgba(38,49,38,.04);
+    --shadow-float: 0 6px 20px rgba(38,49,38,.14);
+    --shadow-sheet: 0 -6px 24px rgba(38,49,38,.15);
+
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC",
+            "Noto Sans SC", "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    background: #E2DED5;
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 28px 24px 60px;
+  }
+  button { font-family: inherit; border: none; background: none; cursor: pointer; color: inherit; }
+  svg { display: block; }
+
+  /* ── Page head ── */
+  .page-head {
+    max-width: 1780px;
+    margin: 0 auto 20px;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    color: var(--primary);
+    background: rgba(47,107,59,.08);
+    border: 1px solid rgba(47,107,59,.18);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .page-head h1 {
+    margin-top: 12px;
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 900;
+    letter-spacing: -.01em;
+    color: var(--primary-dark);
+  }
+  .page-head .sub {
+    margin: 8px auto 0;
+    max-width: 780px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+  .head-chips {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .head-chip {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-card);
+  }
+  .head-chip b { color: var(--primary-dark); }
+
+  /* ── Prerequisite callout ── */
+  .callout {
+    max-width: 1180px;
+    margin: 0 auto 26px;
+    border-radius: var(--radius-lg);
+    padding: 14px 18px;
+    font-size: 12px;
+    line-height: 1.75;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .callout.warning {
+    background: #FFF8EA;
+    border: 1px solid #E7C98D;
+    color: #6E4C16;
+  }
+  .callout .co-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--warning-soft);
+    color: var(--warning-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .callout b { color: #5B3D0E; }
+  .callout p { margin-top: 3px; }
+  .callout code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    background: rgba(110,76,22,.08);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  /* ── Stage ── */
+  .stage {
+    max-width: 1780px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(390px, 1fr));
+    gap: 30px 26px;
+    align-items: start;
+    justify-items: center;
+  }
+  @media (max-width: 1760px) {
+    .stage { grid-template-columns: repeat(2, minmax(390px, 1fr)); max-width: 900px; }
+  }
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(390px, 1fr); }
+    body { padding-left: 12px; padding-right: 12px; }
+  }
+
+  .screen-group { width: 100%; max-width: 390px; display: flex; flex-direction: column; align-items: stretch; }
+  .screen-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+  .screen-label .num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 4px rgba(47,107,59,.10);
+  }
+  .screen-label .hint {
+    margin-left: auto;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .caption {
+    margin-top: 10px;
+    font-size: 10.5px;
+    line-height: 1.75;
+    color: var(--text-secondary);
+    background: rgba(255,255,255,.55);
+    border: 1px solid rgba(215,210,198,.8);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .caption b { color: var(--text-primary); }
+  .caption .k {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  /* ── Phone shell ── */
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--surface);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow:
+      0 0 0 9px #141714,
+      0 0 0 10px #343834,
+      0 26px 60px rgba(0,0,0,.30);
+    isolation: isolate;
+  }
+  .statusbar {
+    height: 44px;
+    flex-shrink: 0;
+    padding: 0 26px 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-alt);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    position: relative;
+    z-index: 20;
+  }
+  .statusbar .sb-time { font-variant-numeric: tabular-nums; }
+  .statusbar .sb-icons { display: flex; align-items: center; gap: 5px; }
+  .statusbar .sb-icons svg { width: 16px; height: 12px; }
+
+  .appbar {
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid rgba(215,210,198,.75);
+    position: relative;
+    z-index: 20;
+  }
+  .appbar .ab-back {
+    width: 30px;
+    height: 30px;
+    margin-left: -6px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    flex-shrink: 0;
+  }
+  .appbar .ab-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+  }
+  .appbar .ab-sub {
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    margin-top: 1px;
+    font-weight: 500;
+  }
+  .appbar .ab-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    background: rgba(97,112,97,.06);
+  }
+  .text-btn {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary);
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  /* Farm switcher in ranch appbar */
+  .farm-switch {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px 5px 2px;
+    border-radius: 9px;
+  }
+  .farm-switch .farm-name {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: -.01em;
+  }
+  .farm-switch .farm-chev { color: var(--text-secondary); margin-top: 1px; }
+
+  /* ── Bottom navigation (ranch page) ── */
+  .bottom-nav {
+    height: 72px;
+    flex-shrink: 0;
+    background: var(--surface-alt);
+    border-top: 1px solid rgba(215,210,198,.9);
+    display: flex;
+    align-items: flex-start;
+    padding: 6px 4px 0;
+    position: relative;
+    z-index: 20;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding-top: 3px;
+    position: relative;
+  }
+  .nav-item .nav-ico {
+    width: 26px;
+    height: 24px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-item.on { color: var(--primary-dark); font-weight: 800; }
+  .nav-item.on .nav-ico { background: var(--primary-soft); color: var(--primary); }
+  .nav-item .nav-badge {
+    position: absolute;
+    top: 1px;
+    left: calc(50% + 5px);
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 8px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #fff;
+  }
+
+  /* ══════════════ Screen 1 — Ranch map ══════════════ */
+  .map-wrap {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: var(--map-green);
+  }
+  .map-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .map-svg text {
+    font-family: var(--font);
+    user-select: none;
+    pointer-events: none;
+  }
+  .fence-label {
+    font-size: 9px;
+    font-weight: 700;
+    fill: rgba(47,107,59,.72);
+    letter-spacing: .02em;
+  }
+  .map-water-label {
+    font-size: 8px;
+    font-weight: 600;
+    fill: rgba(49,95,121,.65);
+  }
+  .trail { opacity: 0; transition: opacity .18s ease; pointer-events: none; }
+  .trail.on { opacity: 1; }
+  .trail-line {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 8;
+  }
+  .trail-halo {
+    fill: none;
+    stroke: rgba(47,107,59,.12);
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+  .trail-point {
+    fill: #fff;
+    stroke: var(--primary);
+    stroke-width: 1.8;
+  }
+  .trail-start { fill: var(--primary-dark); }
+  .trail-end-ring { fill: rgba(47,107,59,.18); animation: pulse 2.4s ease-out infinite; }
+  .trail-end-dot { fill: var(--primary); stroke: #fff; stroke-width: 2; }
+  @keyframes pulse {
+    0% { r: 8; opacity: .8; }
+    70% { r: 22; opacity: 0; }
+    100% { r: 22; opacity: 0; }
+  }
+
+  .animal-marker { cursor: pointer; }
+  .animal-marker .marker-hit { fill: transparent; }
+  .animal-marker .marker-dot {
+    fill: var(--primary);
+    stroke: #fff;
+    stroke-width: 1.8;
+  }
+  .animal-marker .marker-halo {
+    fill: rgba(255,255,255,.88);
+    stroke: rgba(47,107,59,.18);
+    stroke-width: 1;
+  }
+  .animal-marker .marker-code {
+    fill: #fff;
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .animal-marker .marker-label-bg {
+    fill: #fff;
+    stroke: rgba(215,210,198,.9);
+    stroke-width: .8;
+  }
+  .animal-marker .marker-label-text {
+    fill: var(--text-primary);
+    font-size: 8px;
+    font-weight: 800;
+  }
+  .animal-marker.selected .marker-dot { fill: var(--primary); }
+  .animal-marker.selected .marker-halo { fill: #fff; stroke: var(--primary); stroke-width: 2; }
+  .animal-marker.selected .marker-label-bg { fill: var(--primary-dark); stroke: var(--primary-dark); }
+  .animal-marker.selected .marker-label-text { fill: #fff; }
+  .animal-marker.delayed .marker-dot { fill: var(--warning); }
+  .animal-marker.delayed .marker-halo { stroke: rgba(210,138,45,.4); }
+
+  .fresh-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 248px;
+    padding: 7px 11px 7px 9px;
+    border-radius: 14px;
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(215,210,198,.75);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(8px);
+  }
+  .fresh-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 3px rgba(76,154,95,.14);
+    flex-shrink: 0;
+  }
+  .fresh-pill b { display: block; font-size: 11px; font-weight: 800; line-height: 1.25; }
+  .fresh-pill span { display: block; font-size: 8.5px; color: var(--text-secondary); line-height: 1.3; margin-top: 1px; }
+  .fresh-pill.delayed .fresh-dot { background: var(--warning); box-shadow: 0 0 0 3px rgba(210,138,45,.16); }
+  .fresh-pill.delayed b { color: var(--warning-strong); }
+  .fresh-pill.stale .fresh-dot { background: var(--danger); box-shadow: 0 0 0 3px rgba(194,86,75,.16); }
+  .fresh-pill.stale b { color: var(--danger); }
+
+  .map-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 8;
+    display: flex;
+    gap: 6px;
+  }
+  .map-ctl {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(215,210,198,.8);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    backdrop-filter: blur(8px);
+  }
+  .map-ctl.primary { color: var(--primary-dark); }
+
+  .map-scale {
+    position: absolute;
+    left: 14px;
+    top: 64px;
+    bottom: auto;
+    padding: 3px 6px;
+    border-radius: 7px;
+    background: rgba(255,255,255,.82);
+    z-index: 7;
+    font-size: 8px;
+    font-weight: 700;
+    color: rgba(38,49,38,.55);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: flex-start;
+    text-shadow: 0 1px 0 rgba(255,255,255,.8);
+  }
+  .map-scale .bar {
+    width: 42px;
+    height: 5px;
+    border-left: 1.5px solid rgba(38,49,38,.5);
+    border-right: 1.5px solid rgba(38,49,38,.5);
+    border-bottom: 1.5px solid rgba(38,49,38,.5);
+  }
+
+  .animal-card {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 156px;
+    z-index: 10;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid rgba(215,210,198,.65);
+    box-shadow: 0 10px 30px rgba(38,49,38,.18);
+    padding: 11px 12px 10px;
+  }
+  .ac-head { display: flex; align-items: center; gap: 8px; }
+  .ac-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ac-name { font-size: 14px; font-weight: 900; line-height: 1.2; letter-spacing: -.01em; }
+  .ac-meta { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+  .ac-meta .tag {
+    font-size: 8.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+  .ac-link { margin-left: auto; font-size: 10px; font-weight: 800; color: var(--primary); padding: 4px 2px; }
+  .ac-stats {
+    display: grid;
+    grid-template-columns: 1.12fr .94fr 1fr;
+    gap: 4px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .ac-stat b {
+    display: block;
+    font-size: 13px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ac-stat span { display: block; font-size: 8.5px; color: var(--text-secondary); margin-top: 1px; }
+  .ac-stat .spark { display: flex; align-items: flex-end; gap: 2px; height: 10px; margin-top: 2px; }
+  .ac-stat .spark i { width: 3px; border-radius: 1px; background: var(--accent); display: block; }
+  .ac-subline {
+    margin-top: 6px;
+    font-size: 8.5px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .ac-subline .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--border); }
+  .ac-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .fresh-note {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: var(--success-strong);
+    white-space: nowrap;
+  }
+  .fresh-note .fn-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--success);
+    flex-shrink: 0;
+  }
+  .fresh-note.warn { color: var(--warning-strong); }
+  .fresh-note.warn .fn-dot { background: var(--warning); }
+  .ac-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .ac-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ac-btn.primary { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(47,107,59,.25); }
+  .ac-btn.ghost { background: #fff; border: 1px solid var(--border); color: var(--text-primary); }
+
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 148px;
+    z-index: 9;
+    background: #fff;
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--shadow-sheet);
+    padding: 0 14px;
+  }
+  .drag-handle {
+    width: 34px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    margin: 7px auto 2px;
+  }
+  .sheet-tabs {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-bottom: 1px solid rgba(215,210,198,.65);
+  }
+  .sheet-tab {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    position: relative;
+  }
+  .sheet-tab.on { color: var(--primary-dark); border-bottom-color: var(--primary); }
+  .sheet-tab .st-badge {
+    min-width: 13px;
+    height: 13px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 7.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sheet-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 9px 0 0;
+  }
+  .sheet-stat { padding-left: 12px; border-left: 1px solid rgba(215,210,198,.65); }
+  .sheet-stat:first-child { padding-left: 0; border-left: none; }
+  .sheet-stat b {
+    display: block;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .sheet-stat b em { font-style: normal; font-size: 9px; font-weight: 700; color: var(--text-secondary); margin-left: 2px; }
+  .sheet-stat span { display: block; font-size: 8.5px; color: var(--text-secondary); margin-top: 2px; }
+  .sheet-foot {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 8.5px;
+    color: var(--text-secondary);
+  }
+  .sheet-foot .warn { color: var(--warning-strong); font-weight: 700; }
+
+  /* ══════════════ Screen 2 — Trajectory ══════════════ */
+  .page-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    overflow: hidden;
+  }
+  .range-row { display: flex; gap: 4px; flex-shrink: 0; }
+  .range-chip {
+    flex: 1;
+    text-align: center;
+    padding: 7px 2px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    font-size: 8.6px;
+    font-weight: 800;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .range-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 2px 7px rgba(47,107,59,.22); }
+
+  .trajectory-map {
+    position: relative;
+    height: 286px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--map-green);
+  }
+  .trajectory-map svg { width: 100%; height: 100%; }
+  .trail-badge {
+    position: absolute;
+    top: 9px;
+    left: 9px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,.94);
+    border: 1px solid rgba(215,210,198,.75);
+    border-radius: 8px;
+    padding: 4px 7px;
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(6px);
+  }
+  .trail-badge .tb-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .trail-trust {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 25px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(215,210,198,.85);
+    background: rgba(255,255,255,.94);
+    font-size: 8px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(6px);
+  }
+  .trail-trust .tt-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); }
+  .trajectory-map .map-mini svg { width: 13px; height: 13px; }
+  .trail-trust.raw { color: var(--text-secondary); }
+  .trail-trust.raw .tt-dot { background: #9A968A; }
+  .trail-map-btns {
+    position: absolute;
+    top: 41px;
+    right: 9px;
+    z-index: 4;
+    display: flex;
+    gap: 5px;
+  }
+  .map-mini {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    border: 1px solid rgba(215,210,198,.85);
+    background: rgba(255,255,255,.94);
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-card);
+  }
+  .map-mini.on { background: var(--primary-soft); border-color: rgba(47,107,59,.35); color: var(--primary); }
+  .stat-strip {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+    display: flex;
+    background: rgba(38,49,38,.94);
+    border-radius: 11px;
+    padding: 8px 2px;
+    box-shadow: var(--shadow-float);
+    backdrop-filter: blur(6px);
+  }
+  .stat-cell {
+    flex: 1;
+    text-align: center;
+    border-right: 1px solid rgba(255,255,255,.12);
+    padding: 0 2px;
+  }
+  .stat-cell:last-child { border-right: none; }
+  .stat-cell .v { font-size: 12.5px; font-weight: 900; color: #fff; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat-cell .v em { font-style: normal; font-size: 8px; font-weight: 700; color: rgba(255,255,255,.7); margin-left: 1px; }
+  .stat-cell .k { font-size: 7.5px; color: rgba(255,255,255,.62); margin-top: 2px; }
+
+  .playback-card {
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 12px 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .pb-head { display: flex; align-items: baseline; gap: 8px; }
+  .pb-time { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .pb-sub { font-size: 8.5px; color: var(--text-secondary); }
+  .pb-live { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 8.5px; font-weight: 800; color: var(--success-strong); }
+  .pb-live .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); }
+
+  .slider-wrap { position: relative; margin: 11px 2px 2px; height: 16px; }
+  .slider-wrap input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    background: linear-gradient(to right, var(--primary) 0%, var(--primary) 71%, #E3DFD5 71%, #E3DFD5 100%);
+  }
+  .slider-wrap input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--primary);
+    box-shadow: 0 2px 6px rgba(38,49,38,.25);
+    cursor: pointer;
+  }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 7.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .pb-controls { display: flex; align-items: center; gap: 9px; margin-top: 9px; }
+  .play-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(47,107,59,.28);
+    flex-shrink: 0;
+  }
+  .skip-btn {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .speed-group { display: flex; gap: 4px; margin-left: auto; }
+  .speed-chip {
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--text-secondary);
+  }
+  .speed-chip.on { background: var(--primary-soft); border-color: rgba(47,107,59,.25); color: var(--primary-dark); }
+
+  .insight-card {
+    flex-shrink: 0;
+    background: var(--info-soft);
+    border: 1px solid rgba(74,127,157,.22);
+    border-radius: 13px;
+    padding: 10px 12px;
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .insight-card .ic-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(74,127,157,.12);
+    color: var(--info-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .insight-card b { display: block; font-size: 10px; font-weight: 900; color: var(--info-strong); }
+  .insight-card p { font-size: 8.8px; line-height: 1.65; color: #406272; margin-top: 2px; }
+  .insight-card .num { font-weight: 900; color: var(--info-strong); }
+  .page-foot-note {
+    margin-top: auto;
+    text-align: center;
+    font-size: 8.5px;
+    color: var(--text-secondary);
+    padding: 2px 0 2px;
+  }
+
+  /* ══════════════ Screen 3 — Device detail ══════════════ */
+  .detail-page { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+  .device-hero {
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .device-hero .dh-ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--success-soft);
+    color: var(--success-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .device-hero .dh-name { font-size: 15px; font-weight: 900; letter-spacing: -.01em; }
+  .device-hero .dh-status { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 9px; font-weight: 700; color: var(--success-strong); }
+  .device-hero .dh-status .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); }
+  .device-hero .dh-status .sep { width: 1px; height: 8px; background: var(--border); margin: 0 1px; }
+  .device-hero .dh-right { margin-left: auto; text-align: right; }
+  .device-hero .dh-batt { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .device-hero .dh-batt-k { font-size: 8px; color: var(--text-secondary); margin-top: 1px; }
+
+  .detail-card {
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow-card);
+  }
+  .dc-head { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .dc-head .dc-title { font-size: 11px; font-weight: 900; letter-spacing: .01em; }
+  .dc-head .dc-note { margin-left: auto; font-size: 8px; color: var(--text-secondary); }
+  .dc-row { display: flex; align-items: flex-start; padding: 3.5px 0; font-size: 10px; line-height: 1.35; }
+  .dc-row .dc-k { width: 92px; flex-shrink: 0; color: var(--text-secondary); }
+  .dc-row .dc-v { flex: 1; font-weight: 600; text-align: right; }
+  .dc-row .dc-v.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; letter-spacing: -.02em; }
+  .dc-row .dc-v.ok { color: var(--success-strong); }
+  .dc-row .dc-v.warn { color: var(--warning-strong); }
+  .dc-divider { height: 1px; background: rgba(215,210,198,.7); margin: 3px 0; }
+
+  .detail-card.highlight {
+    border: 1.5px solid rgba(47,107,59,.5);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FBFDF9 100%);
+    box-shadow: 0 6px 18px rgba(47,107,59,.08);
+  }
+  .new-tag {
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: .04em;
+    color: #fff;
+    background: var(--primary);
+    border-radius: 4px;
+    padding: 1.5px 4px;
+  }
+  .sync-pill {
+    margin-left: auto;
+    font-size: 8px;
+    font-weight: 800;
+    color: var(--success-strong);
+    background: var(--success-soft);
+    border: 1px solid rgba(76,154,95,.22);
+    border-radius: 999px;
+    padding: 2px 6px;
+  }
+  .battery-mini {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 7px 0 2px;
+  }
+  .battery-mini .bm-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: #EFECE4;
+    overflow: hidden;
+  }
+  .battery-mini .bm-fill {
+    height: 100%;
+    width: 86%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--success));
+  }
+  .battery-mini .bm-text { font-size: 8px; font-weight: 800; color: var(--success-strong); white-space: nowrap; }
+  .config-cta {
+    width: 100%;
+    margin-top: 8px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: 0 3px 9px rgba(47,107,59,.22);
+  }
+  .config-hint { margin-top: 5px; font-size: 8px; line-height: 1.5; color: var(--text-secondary); text-align: center; }
+
+  /* ══════════════ Screen 4 — Reporting config ══════════════ */
+  .config-page { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 9px; position: relative; }
+  .config-hero {
+    flex-shrink: 0;
+    border-radius: 14px;
+    padding: 11px 13px;
+    background: linear-gradient(135deg, var(--hero-g1) 0%, var(--hero-g2) 55%, var(--hero-g3) 100%);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(28,63,37,.20);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .config-hero .ch-k { font-size: 8px; font-weight: 700; color: rgba(255,255,255,.65); letter-spacing: .04em; }
+  .config-hero .ch-v { font-size: 14px; font-weight: 900; margin-top: 2px; letter-spacing: -.01em; }
+  .config-hero .ch-sub { font-size: 8px; color: rgba(255,255,255,.7); margin-top: 2px; }
+  .config-hero .ch-right { margin-left: auto; text-align: right; flex-shrink: 0; }
+  .config-hero .ch-batt { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .config-hero .ch-batt-k { font-size: 8px; color: rgba(255,255,255,.68); margin-top: 1px; }
+
+  .segmented {
+    flex-shrink: 0;
+    display: flex;
+    padding: 3px;
+    background: #EDE9DF;
+    border-radius: 10px;
+    gap: 3px;
+  }
+  .seg-btn {
+    flex: 1;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .seg-btn.on { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(38,49,38,.12); }
+  .seg-btn .seg-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border); }
+  .seg-btn.on .seg-dot { background: var(--primary); }
+
+  .change-strip {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px dashed rgba(210,138,45,.5);
+    background: #FFF9EF;
+    border-radius: 11px;
+  }
+  .change-strip .chg-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--warning);
+    box-shadow: 0 0 0 3px rgba(210,138,45,.14);
+    flex-shrink: 0;
+  }
+  .change-strip .chg-body { min-width: 0; }
+  .change-strip .chg-title {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #6B4A16;
+    line-height: 1.3;
+  }
+  .change-strip .chg-sub {
+    display: block;
+    font-size: 8px;
+    color: #8A6A34;
+    margin-top: 1px;
+  }
+  .change-strip .chg-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 7.5px;
+    font-weight: 900;
+    color: #8A5A12;
+    background: rgba(210,138,45,.14);
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-style: normal;
+  }
+  .change-strip.synced {
+    border-color: rgba(47,107,59,.32);
+    background: #F4FAF2;
+  }
+  .change-strip.synced .chg-dot { background: var(--success); box-shadow: 0 0 0 3px rgba(76,154,95,.13); }
+  .change-strip.synced .chg-title { color: var(--primary-dark); }
+  .change-strip.synced .chg-sub { color: var(--text-secondary); }
+  .change-strip.synced .chg-badge { color: var(--success-strong); background: rgba(76,154,95,.12); }
+
+  .config-panel {
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel[hidden] { display: none; }
+  .p-row-head { display: flex; align-items: baseline; gap: 6px; }
+  .p-label { font-size: 9.5px; font-weight: 900; color: var(--text-secondary); letter-spacing: .02em; }
+  .p-value { margin-left: auto; font-size: 9px; font-weight: 800; color: var(--primary-dark); }
+  .interval-chips { display: flex; gap: 5px; margin-top: 7px; }
+  .int-chip {
+    flex: 1;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .int-chip small { font-size: 7px; font-weight: 600; color: var(--text-secondary); }
+  .int-chip.on { background: var(--primary-soft); border-color: rgba(47,107,59,.4); color: var(--primary-dark); box-shadow: inset 0 0 0 1px rgba(47,107,59,.12); }
+  .int-chip.on small { color: var(--primary); }
+
+  .battery-est {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 9px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid rgba(215,210,198,.75);
+  }
+  .battery-est .be-ico { color: var(--success-strong); flex-shrink: 0; }
+  .battery-est .be-body { flex: 1; min-width: 0; }
+  .battery-est .be-top { display: flex; align-items: baseline; gap: 5px; }
+  .battery-est .be-val { font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .battery-est .be-unit { font-size: 8px; color: var(--text-secondary); }
+  .battery-est .be-delta { margin-left: auto; font-size: 8px; font-weight: 800; color: var(--warning-strong); white-space: nowrap; }
+  .battery-est .be-delta.ok { color: var(--success-strong); }
+  .battery-est .be-track { height: 5px; border-radius: 3px; background: #E7E3D8; margin-top: 5px; overflow: hidden; }
+  .battery-est .be-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--success)); transition: width .25s ease; }
+  .battery-est .be-note { font-size: 7.5px; color: var(--text-secondary); margin-top: 4px; line-height: 1.45; }
+
+  .dual-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 0;
+  }
+  .dual-row + .dual-row { border-top: 1px dashed rgba(215,210,198,.8); }
+  .dual-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dual-ico.night { background: var(--info-soft); color: var(--info-strong); }
+  .dual-body { flex: 1; min-width: 0; }
+  .dual-name { font-size: 9.5px; font-weight: 900; }
+  .dual-time { font-size: 8px; color: var(--text-secondary); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .dual-int { display: flex; gap: 3px; flex-shrink: 0; }
+  .mini-int {
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 8px;
+    font-weight: 800;
+    color: var(--text-secondary);
+  }
+  .mini-int.on { background: var(--primary-soft); border-color: rgba(47,107,59,.4); color: var(--primary-dark); }
+
+  .scope-card {
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 9px 12px 6px;
+    box-shadow: var(--shadow-card);
+  }
+  .scope-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+  .scope-head .sh-title { font-size: 9.5px; font-weight: 900; color: var(--text-secondary); }
+  .scope-head .sh-note { margin-left: auto; font-size: 7.5px; color: var(--text-secondary); }
+  .scope-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    cursor: pointer;
+  }
+  .scope-row + .scope-row { border-top: 1px solid rgba(215,210,198,.55); }
+  .scope-radio {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .scope-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+  .scope-row.on .scope-radio { border-color: var(--primary); }
+  .scope-row.on .scope-radio::after { background: var(--primary); }
+  .scope-body { flex: 1; min-width: 0; }
+  .scope-name { font-size: 10px; font-weight: 800; }
+  .scope-sub { font-size: 8px; color: var(--text-secondary); margin-top: 1px; }
+  .scope-avatars { display: flex; align-items: center; margin-left: auto; }
+  .scope-avatars .sa {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    border: 1.5px solid #fff;
+    color: var(--primary-dark);
+    font-size: 6.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: -5px;
+  }
+  .scope-avatars .sa:first-child { margin-left: 0; }
+  .scope-avatars .sa.more { background: var(--surface-muted); color: var(--text-secondary); }
+  .scope-pill { font-size: 8px; font-weight: 800; color: var(--primary-dark); background: var(--primary-soft); border-radius: 999px; padding: 2px 6px; }
+
+  .info-box {
+    flex-shrink: 0;
+    display: flex;
+    gap: 7px;
+    align-items: flex-start;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: var(--info-soft);
+    border: 1px solid rgba(74,127,157,.18);
+  }
+  .info-box .ib-ico { color: var(--info-strong); flex-shrink: 0; margin-top: 1px; }
+  .info-box p { font-size: 8.2px; line-height: 1.6; color: #406272; }
+  .info-box b { color: var(--info-strong); }
+
+  .why-card {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(47,107,59,.045);
+    border: 1px solid rgba(47,107,59,.14);
+  }
+  .why-card b { display: block; font-size: 9px; font-weight: 900; color: var(--primary-dark); margin-bottom: 2px; }
+  .why-card p { font-size: 8px; line-height: 1.55; color: var(--text-secondary); }
+
+  .dispatch-row {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px;
+    font-size: 8px;
+    color: var(--text-secondary);
+  }
+  .dispatch-row .dr-status { margin-left: auto; font-weight: 800; color: var(--success-strong); display: flex; align-items: center; gap: 4px; }
+  .dispatch-row .dr-status .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); }
+  .dispatch-row .dr-status.pending { color: var(--warning-strong); }
+  .dispatch-row .dr-status.pending .dot { background: var(--warning); }
+
+  .config-footer { margin-top: auto; flex-shrink: 0; }
+  .dispatch-btn {
+    width: 100%;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 6px 16px rgba(47,107,59,.24);
+  }
+  .dispatch-btn:disabled { background: var(--border); color: #fff; box-shadow: none; }
+  .dispatch-hint { text-align: center; font-size: 7.5px; color: var(--text-secondary); margin-top: 5px; }
+
+  /* Confirm overlay */
+  .confirm-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: none;
+  }
+  .confirm-overlay.show { display: block; }
+  .confirm-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(24,32,24,.46);
+    backdrop-filter: blur(1.5px);
+  }
+  .confirm-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    padding: 8px 16px 18px;
+    box-shadow: 0 -10px 40px rgba(0,0,0,.22);
+    animation: sheetUp .22s ease-out;
+  }
+  @keyframes sheetUp { from { transform: translateY(24px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+  .cs-handle { width: 34px; height: 3px; border-radius: 2px; background: var(--border); margin: 0 auto 10px; }
+  .cs-head { display: flex; align-items: center; gap: 6px; }
+  .cs-title { font-size: 15px; font-weight: 900; letter-spacing: -.01em; }
+  .cs-close { margin-left: auto; width: 28px; height: 28px; border-radius: 8px; background: var(--surface-muted); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; }
+  .cs-sub { font-size: 9px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+  .cs-summary {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    background: var(--surface);
+  }
+  .cs-row { display: flex; padding: 4px 0; font-size: 9.5px; line-height: 1.35; }
+  .cs-row .k { width: 70px; flex-shrink: 0; color: var(--text-secondary); }
+  .cs-row .v { flex: 1; font-weight: 800; text-align: right; }
+  .cs-warn {
+    margin-top: 9px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: var(--warning-soft);
+    border: 1px solid rgba(210,138,45,.25);
+    font-size: 8.5px;
+    line-height: 1.55;
+    color: #74501B;
+  }
+  .cs-warn b { color: var(--warning-strong); }
+  .cs-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .cs-btn { flex: 1; height: 42px; border-radius: 11px; font-size: 11.5px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .cs-btn.ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); }
+  .cs-btn.primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(47,107,59,.24); }
+
+  .toast {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 88px;
+    z-index: 70;
+    background: rgba(38,49,38,.95);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 9.5px;
+    line-height: 1.55;
+    display: none;
+    box-shadow: 0 10px 26px rgba(0,0,0,.25);
+    backdrop-filter: blur(6px);
+  }
+  .toast.show { display: block; animation: toastIn .24s ease-out; }
+  @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .toast b { color: #B9E3BE; }
+
+  /* ── Sections below stage ── */
+  .doc-section {
+    max-width: 1180px;
+    margin: 34px auto 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow-card);
+  }
+  .doc-section h2 {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--primary-dark);
+    letter-spacing: -.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .doc-section h2 .sec-no {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .doc-section .sec-lead { font-size: 11.5px; line-height: 1.7; color: var(--text-secondary); margin-top: 6px; }
+  .walkthrough {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 900px) { .walkthrough { grid-template-columns: 1fr 1fr; } }
+  .walk-step {
+    background: var(--surface);
+    border: 1px solid rgba(215,210,198,.8);
+    border-radius: 12px;
+    padding: 11px 12px;
+  }
+  .walk-step .ws-no { font-size: 9px; font-weight: 900; color: var(--primary); letter-spacing: .06em; }
+  .walk-step b { display: block; font-size: 11.5px; margin-top: 3px; }
+  .walk-step p { font-size: 9.5px; line-height: 1.65; color: var(--text-secondary); margin-top: 3px; }
+
+  table.decision {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 13px;
+    font-size: 11px;
+    line-height: 1.65;
+  }
+  table.decision th, table.decision td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.decision th { background: var(--surface); font-weight: 800; color: var(--text-primary); }
+  table.decision td b { color: var(--primary-dark); }
+  table.decision .rec { background: #F4FAF4; }
+  table.decision .pill {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 900;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    border-radius: 999px;
+    padding: 1px 6px;
+    margin-right: 4px;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; margin-top: 14px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  .plain-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .plain-list li {
+    font-size: 10.5px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    padding-left: 16px;
+    position: relative;
+  }
+  .plain-list li::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 7px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .plain-list li b { color: var(--text-primary); }
+  .i18n-table { width: 100%; border-collapse: collapse; font-size: 10px; line-height: 1.55; }
+  .i18n-table th, .i18n-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .i18n-table th { background: var(--surface); font-weight: 800; }
+  .i18n-table td code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9px;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .i18n-table .new { color: var(--warning-strong); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ SVG icon sprite ═══════════════ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-signal" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="currentColor"/><rect x="5" y="4.5" width="3" height="7.5" rx="1" fill="currentColor"/><rect x="10" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 16 12"><path d="M8 10.4a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8Z" fill="currentColor"/><path d="M3.5 6.2a6.5 6.5 0 0 1 9 0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M1.2 3.6a9.8 9.8 0 0 1 13.6 0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 12"><rect x="1" y="1" width="20" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3" width="15" height="6" rx="1.4" fill="currentColor"/><path d="M23 4.2v3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 12 8"><path d="M1.5 2 6 6.2 10.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 10 16"><path d="M8 1.5 2 8l6 6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 8 12"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-farm" viewBox="0 0 20 20"><path d="M2.5 8.5 10 3l7.5 5.5V17a1 1 0 0 1-1 1h-4v-5h-5v5h-4a1 1 0 0 1-1-1V8.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 20 20"><path d="m10 2.5 7 3.8-7 3.8-7-3.8 7-3.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m3 10 7 3.8 7-3.8M3 13.7l7 3.8 7-3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/><path d="M10 1.8v3M10 15.2v3M1.8 10h3M15.2 10h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-map" viewBox="0 0 22 22"><path d="m2.5 5 5.5-2 6 2 5.5-2v14l-5.5 2-6-2-5.5 2V5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 3v14M14 5v14" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-twin" viewBox="0 0 22 22"><path d="M10 3 3 7v8l7 4 7-4V7l-7-4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m3 7 7 4 7-4M10 11v8" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 22 22"><path d="M6 9a4.5 4.5 0 0 1 9 0c0 3.2 1 4.5 2 5.5H4c1-1 2-2.3 2-5.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 17a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 22 22"><circle cx="11" cy="7.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 19c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 20 20"><path d="M10 18s6-5.2 6-9.4A6 6 0 1 0 4 8.6C4 12.8 10 18 10 18Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="8.4" r="2.1" fill="currentColor"/></symbol>
+    <symbol id="i-battery-small" viewBox="0 0 18 12"><rect x="1" y="1.5" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.6" y="3.1" width="9.5" height="5.8" rx="1" fill="currentColor"/><path d="M16.5 4v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9 8v4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="5.4" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 14 16"><path d="M2.5 1.8 12 8 2.5 14.2V1.8Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 14 16"><rect x="2" y="2" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="8.4" y="2" width="3.6" height="12" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 2.5v9M6.5 6 10 2.5 13.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5V17h12V9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 1.2v2M9 14.8v2M1.2 9h2M14.8 9h2M3.5 3.5l1.4 1.4M13.1 13.1l1.4 1.4M14.5 3.5l-1.4 1.4M4.9 13.1l-1.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 18 18"><path d="M14.5 11.2A6.2 6.2 0 0 1 6.8 3.5a6.2 6.2 0 1 0 7.7 7.7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 20 20"><circle cx="5" cy="15" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="15" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 12.8V9.5A4.5 4.5 0 0 1 9.5 5h3.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2.6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 20 20"><path d="m2.5 10 15-7-4.5 14-3.2-5.2L2.5 10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m9.8 11.8 7.7-8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="page-head">
+  <div class="eyebrow">需求确认稿 · 2026-12-02 · 移动端</div>
+  <h1>30 分钟一个点，也能看见动物在动</h1>
+  <p class="sub">
+    第 2 项“平台呈现”+ 第 3 项“平台配置能力”高保真原型。核心不是把上报改快，而是把
+    “最后一个位置点”变成“一段可读的运动”，并让牧场主能在平台里安全地调整上报周期。
+  </p>
+  <div class="head-chips">
+    <span class="head-chip">尾迹默认 <b>近 6 小时</b></span>
+    <span class="head-chip">新鲜度按 <b>1.5× / 3× 周期</b> 计算</span>
+    <span class="head-chip">双时段 <b>10 / 60 分钟</b></span>
+    <span class="head-chip">批量下发 <b>二次确认</b></span>
+  </div>
+</div>
+
+<div class="callout warning">
+  <div class="co-ico"><svg width="18" height="18"><use href="#i-info"/></svg></div>
+  <div>
+    <b>第 3 项有一个实施前置，决策前必须先看。</b>
+    <p>
+      当前平台只有设备查询能力，没有 LoRaWAN 下行通道：<code>TbClient</code> 只做查询，
+      <code>TrackerPayloadDecoder</code> 跳过 0x39 运行配置，设备接口也没有配置端点。
+      因此屏 4 画的是“通道打通后的目标态”。如果先不做下行，建议把第 3 项退化为
+      <b>只读展示 + 配置单</b>（生成参数/二维码，由现场工具执行），不要把“下发”做成假按钮。
+      原型里保留了下发确认与逐台回执，是为了让决策看到完整目标体验。
+    </p>
+  </div>
+</div>
+
+<div class="stage">
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SCREEN 1 — Ranch map, selected animal trail
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="screen-group">
+    <div class="screen-label">
+      <span class="num">1</span>
+      牧场地图 · 选中动物
+      <span class="hint">默认态</span>
+    </div>
+
+    <div class="phone" id="phone1">
+      <div class="statusbar">
+        <span class="sb-time">9:41</span>
+        <span class="sb-icons">
+          <svg><use href="#i-signal"/></svg>
+          <svg><use href="#i-wifi"/></svg>
+          <svg><use href="#i-battery"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <button class="farm-switch">
+          <span class="farm-name">示范牧场</span>
+          <svg class="farm-chev" width="10" height="7"><use href="#i-chev-down"/></svg>
+        </button>
+        <div class="ab-right">
+          <button class="icon-btn" aria-label="牧场列表"><svg width="18" height="18"><use href="#i-farm"/></svg></button>
+        </div>
+      </div>
+
+      <div class="map-wrap">
+        <!-- Stylized offline map — no network tiles, no external assets -->
+        <svg class="map-svg" viewBox="0 0 390 676" preserveAspectRatio="xMidYMid slice" role="img" aria-label="示范牧场地图">
+          <defs>
+            <linearGradient id="mapBase" x1="0" y1="0" x2="0.6" y2="1">
+              <stop offset="0" stop-color="#EAF1E2"/>
+              <stop offset="1" stop-color="#DDE9D3"/>
+            </linearGradient>
+            <linearGradient id="fieldA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#E2ECD8"/>
+              <stop offset="1" stop-color="#D6E4CB"/>
+            </linearGradient>
+          </defs>
+
+          <rect width="390" height="676" fill="url(#mapBase)"/>
+
+          <!-- field patches -->
+          <path d="M-20 40 C60 20 120 42 150 76 S140 150 70 168 S-10 140 -20 110 Z" fill="url(#fieldA)" opacity=".8"/>
+          <path d="M300 430 C350 415 400 438 410 490 L410 590 C360 600 315 570 300 525 Z" fill="url(#fieldA)" opacity=".7"/>
+          <path d="M20 470 C70 455 115 470 130 505 S110 565 55 575 S0 545 20 470 Z" fill="#E5EEDB" opacity=".55"/>
+
+          <!-- contour lines -->
+          <g fill="none" stroke="#C7D6BA" stroke-width="1" opacity=".65">
+            <path d="M-20 120 C70 88 140 110 210 84 S330 34 420 62"/>
+            <path d="M-20 158 C70 126 145 146 218 120 S338 72 420 98"/>
+            <path d="M-20 620 C70 586 150 606 225 578 S350 540 420 566"/>
+            <path d="M-20 656 C70 622 150 642 225 614 S350 576 420 602"/>
+            <path d="M250 210 C280 190 320 196 342 222 S350 276 318 292"/>
+          </g>
+
+          <!-- river & pond -->
+          <path d="M392 -20 C350 70 372 145 344 224 S306 382 342 486 S372 612 336 700"
+                fill="none" stroke="#CBE2E8" stroke-width="20" stroke-linecap="round"/>
+          <path d="M392 -20 C350 70 372 145 344 224 S306 382 342 486 S372 612 336 700"
+                fill="none" stroke="#B7D6DF" stroke-width="9" stroke-linecap="round"/>
+          <ellipse cx="300" cy="352" rx="47" ry="28" fill="#CFE4EA" stroke="#AFCFD8" stroke-width="1.4"/>
+          <ellipse cx="293" cy="346" rx="20" ry="9" fill="#DDEEF2" opacity=".8"/>
+
+          <!-- dirt tracks -->
+          <path d="M-10 300 C60 282 112 312 176 300 S300 266 400 292"
+                fill="none" stroke="#E2D6BA" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 10" opacity=".9"/>
+          <path d="M120 280 C134 322 128 360 150 396 S200 450 214 492"
+                fill="none" stroke="#E2D6BA" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9" opacity=".8"/>
+
+          <!-- fences -->
+          <g>
+            <path d="M40 80 L190 54 L330 90 L360 200 L300 270 L180 286 L70 230 L30 150 Z"
+                  fill="rgba(47,107,59,.055)" stroke="rgba(47,107,59,.55)" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M20 300 L140 290 L190 390 L130 470 L30 450 L10 370 Z"
+                  fill="rgba(139,169,90,.10)" stroke="rgba(139,169,90,.75)" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M240 270 L340 260 L370 350 L330 400 L250 380 L225 320 Z"
+                  fill="rgba(74,127,157,.055)" stroke="rgba(74,127,157,.55)" stroke-width="1.4" stroke-linejoin="round"/>
+          </g>
+          <text class="fence-label" x="186" y="112" text-anchor="middle">北区草场</text>
+          <text class="fence-label" x="82" y="334" text-anchor="middle">西区草场</text>
+          <text class="fence-label" x="300" y="373" text-anchor="middle">饮水区</text>
+          <text class="map-water-label" x="300" y="322" text-anchor="middle">水槽</text>
+
+          <!-- trail A: SL-024 -->
+          <g class="trail on" data-trail="024">
+            <path class="trail-halo" d="M120 205 C150 172 195 152 238 166 S306 190 302 224 S262 252 224 240 S158 236 120 205"/>
+            <path class="trail-line" d="M120 205 C150 172 195 152 238 166 S306 190 302 224 S262 252 224 240 S158 236 120 205"/>
+            <circle class="trail-point" cx="120" cy="205" r="2.6"/>
+            <circle class="trail-point" cx="150" cy="180" r="2.6"/>
+            <circle class="trail-point" cx="195" cy="163" r="2.6"/>
+            <circle class="trail-point" cx="238" cy="168" r="2.6"/>
+            <circle class="trail-point" cx="280" cy="190" r="2.6"/>
+            <circle class="trail-point" cx="302" cy="218" r="2.6"/>
+            <circle class="trail-point" cx="280" cy="240" r="2.6"/>
+            <circle class="trail-point" cx="240" cy="246" r="2.6"/>
+            <circle class="trail-point" cx="200" cy="238" r="2.6"/>
+            <circle class="trail-point" cx="160" cy="224" r="2.6"/>
+            <circle class="trail-start" cx="120" cy="205" r="3.6"/>
+            <circle class="trail-end-ring" cx="224" cy="240" r="8"/>
+            <circle class="trail-end-dot" cx="224" cy="240" r="5.6"/>
+          </g>
+
+          <!-- trail B: SL-031 -->
+          <g class="trail" data-trail="031">
+            <path class="trail-halo" d="M150 190 C165 175 185 178 192 192 S185 212 170 214 S148 205 150 190"/>
+            <path class="trail-line" d="M150 190 C165 175 185 178 192 192 S185 212 170 214 S148 205 150 190"/>
+            <circle class="trail-point" cx="150" cy="190" r="2.6"/>
+            <circle class="trail-point" cx="170" cy="181" r="2.6"/>
+            <circle class="trail-point" cx="190" cy="190" r="2.6"/>
+            <circle class="trail-point" cx="186" cy="207" r="2.6"/>
+            <circle class="trail-start" cx="150" cy="190" r="3.6"/>
+            <circle class="trail-end-ring" cx="170" cy="214" r="8"/>
+            <circle class="trail-end-dot" cx="170" cy="214" r="5.6"/>
+          </g>
+
+          <!-- trail C: SL-018 -->
+          <g class="trail" data-trail="018">
+            <path class="trail-halo" d="M86 350 C100 338 120 342 128 356 S122 374 106 376 S78 366 86 350"/>
+            <path class="trail-line" d="M86 350 C100 338 120 342 128 356 S122 374 106 376 S78 366 86 350"/>
+            <circle class="trail-point" cx="86" cy="350" r="2.6"/>
+            <circle class="trail-point" cx="108" cy="343" r="2.6"/>
+            <circle class="trail-point" cx="126" cy="357" r="2.6"/>
+            <circle class="trail-point" cx="114" cy="373" r="2.6"/>
+            <circle class="trail-start" cx="86" cy="350" r="3.6"/>
+            <circle class="trail-end-ring" cx="106" cy="376" r="8"/>
+            <circle class="trail-end-dot" cx="106" cy="376" r="5.6"/>
+          </g>
+
+          <!-- trail D: SL-045 -->
+          <g class="trail" data-trail="045">
+            <path class="trail-halo" d="M305 370 C300 354 298 340 310 328 S342 312 360 320"/>
+            <path class="trail-line" d="M305 370 C300 354 298 340 310 328 S342 312 360 320"/>
+            <circle class="trail-point" cx="305" cy="370" r="2.6"/>
+            <circle class="trail-point" cx="300" cy="354" r="2.6"/>
+            <circle class="trail-point" cx="310" cy="336" r="2.6"/>
+            <circle class="trail-start" cx="305" cy="370" r="3.6"/>
+            <circle class="trail-end-ring" cx="360" cy="330" r="8"/>
+            <circle class="trail-end-dot" cx="360" cy="330" r="5.6"/>
+          </g>
+
+          <!-- markers -->
+          <g class="animal-marker selected" data-animal="024" transform="translate(224 240)">
+            <circle class="marker-hit" r="24"/>
+            <circle class="marker-halo" r="14"/>
+            <circle class="marker-dot" r="10"/>
+            <text class="marker-code" y="3.5" text-anchor="middle">024</text>
+            <g class="marker-label" transform="translate(0 -24)">
+              <rect class="marker-label-bg" x="-30" y="-11" width="60" height="19" rx="9.5"/>
+              <text class="marker-label-text" y="2" text-anchor="middle">SL-024</text>
+            </g>
+          </g>
+          <g class="animal-marker" data-animal="031" transform="translate(170 214)">
+            <circle class="marker-hit" r="22"/>
+            <circle class="marker-halo" r="12"/>
+            <circle class="marker-dot" r="8"/>
+            <text class="marker-code" y="3" text-anchor="middle">031</text>
+            <g class="marker-label" transform="translate(0 -21)">
+              <rect class="marker-label-bg" x="-26" y="-10" width="52" height="17" rx="8.5"/>
+              <text class="marker-label-text" y="2" text-anchor="middle">SL-031</text>
+            </g>
+          </g>
+          <g class="animal-marker" data-animal="018" transform="translate(106 376)">
+            <circle class="marker-hit" r="22"/>
+            <circle class="marker-halo" r="12"/>
+            <circle class="marker-dot" r="8"/>
+            <text class="marker-code" y="3" text-anchor="middle">018</text>
+            <g class="marker-label" transform="translate(0 -21)">
+              <rect class="marker-label-bg" x="-26" y="-10" width="52" height="17" rx="8.5"/>
+              <text class="marker-label-text" y="2" text-anchor="middle">SL-018</text>
+            </g>
+          </g>
+          <g class="animal-marker delayed" data-animal="045" transform="translate(360 320)">
+            <circle class="marker-hit" r="22"/>
+            <circle class="marker-halo" r="12"/>
+            <circle class="marker-dot" r="8"/>
+            <text class="marker-code" y="3" text-anchor="middle">045</text>
+            <g class="marker-label" transform="translate(0 -21)">
+              <rect class="marker-label-bg" x="-26" y="-10" width="52" height="17" rx="8.5"/>
+              <text class="marker-label-text" y="2" text-anchor="middle">SL-045</text>
+            </g>
+          </g>
+        </svg>
+
+        <!-- freshness pill: computed from reporting interval, not a hard-coded 10 min -->
+        <div class="fresh-pill" id="freshPill">
+          <span class="fresh-dot"></span>
+          <div>
+            <b id="freshTitle">位置正常</b>
+            <span id="freshSub">30 分钟周期 · 下次约 12:48</span>
+          </div>
+        </div>
+
+        <div class="map-controls">
+          <button class="map-ctl" aria-label="图层"><svg width="17" height="17"><use href="#i-layers"/></svg></button>
+          <button class="map-ctl primary" aria-label="定位"><svg width="17" height="17"><use href="#i-locate"/></svg></button>
+        </div>
+
+        <!-- selected animal card -->
+        <div class="animal-card" id="animalCard">
+          <div class="ac-head">
+            <div class="ac-avatar"><svg width="18" height="18"><use href="#i-pin"/></svg></div>
+            <div>
+              <div class="ac-name" id="acName">SL-024</div>
+              <div class="ac-meta">
+                <span class="tag" id="acFence">北区草场</span>
+                <span style="font-size:8.5px;color:var(--text-secondary)">GPS 追踪器</span>
+              </div>
+            </div>
+            <button class="ac-link">详情 ›</button>
+          </div>
+
+          <div class="ac-stats">
+            <div class="ac-stat">
+              <b id="acLast">12 分钟前</b>
+              <span>最后定位</span>
+            </div>
+            <div class="ac-stat">
+              <b id="acDistance">640 m</b>
+              <span>近 6 小时移动</span>
+            </div>
+            <div class="ac-stat">
+              <b id="acSteps">412 步</b>
+              <span>本周期步数</span>
+              <div class="spark" aria-hidden="true">
+                <i style="height:4px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:6px"></i><i style="height:10px"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="ac-subline">
+            <span id="acPoints">近 6 小时 · 12 个定位点</span>
+            <span class="dot"></span>
+            <span>GPS 精度 ±8 m</span>
+            <span class="dot"></span>
+            <span id="acPeriod">30 分钟周期</span>
+          </div>
+
+          <div class="ac-foot">
+            <div class="fresh-note" id="acFreshNote">
+              <span class="fn-dot"></span>
+              <span id="acFreshText">按周期判断：位置正常</span>
+            </div>
+            <div class="ac-actions">
+              <button class="ac-btn primary" id="viewTrailBtn">看轨迹</button>
+              <button class="ac-btn ghost" id="openConfigBtn">上报设置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- existing ranch bottom sheet, kept for context -->
+        <div class="sheet">
+          <div class="drag-handle"></div>
+          <div class="sheet-tabs">
+            <div class="sheet-tab on"><span>概览</span></div>
+            <div class="sheet-tab"><span>围栏</span></div>
+            <div class="sheet-tab"><span>告警</span><span class="st-badge">2</span></div>
+          </div>
+          <div class="sheet-stats">
+            <div class="sheet-stat"><b>128<em>头</em></b><span>存栏</span></div>
+            <div class="sheet-stat"><b>121<em>头</em></b><span>在栏</span></div>
+            <div class="sheet-stat"><b style="color:var(--warning-strong)">1<em>头</em></b><span>位置延迟</span></div>
+          </div>
+          <div class="sheet-foot">
+            <span>北区草场 12 台追踪器</span>
+            <span class="dot" style="width:3px;height:3px;border-radius:50%;background:var(--border)"></span>
+            <span class="warn">SL-045 已超 2 个周期</span>
+            <span style="margin-left:auto">上滑查看全部</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="bottom-nav">
+        <div class="nav-item on"><span class="nav-ico"><svg width="20" height="20"><use href="#i-map"/></svg></span><span>牧场</span></div>
+        <div class="nav-item"><span class="nav-ico"><svg width="20" height="20"><use href="#i-twin"/></svg></span><span>数智孪生</span></div>
+        <div class="nav-item"><span class="nav-ico"><svg width="20" height="20"><use href="#i-bell"/></svg></span><span>告警</span><span class="nav-badge">2</span></div>
+        <div class="nav-item"><span class="nav-ico"><svg width="20" height="20"><use href="#i-user"/></svg></span><span>我的</span></div>
+      </nav>
+    </div>
+
+    <div class="caption">
+      <b>把“最后一个点”变成“一段可读的运动”。</b>
+      点任意牲畜切换尾迹；卡片同时给最后定位时间、近 6 小时移动量、本周期步数。
+      新鲜度不再写死 2/10 分钟，而是按设备上报周期的 1.5×/3× 计算，
+      30 分钟周期下不会 2/3 时间都变灰。地图底图是离线示意，不依赖网络瓦片。
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SCREEN 2 — Trajectory playback
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="screen-group">
+    <div class="screen-label">
+      <span class="num">2</span>
+      移动轨迹 · 全屏页
+      <span class="hint">替换旧弹层 · 5 个用户入口 + 设备轨迹共用</span>
+    </div>
+
+    <div class="phone" id="phone2">
+      <div class="statusbar">
+        <span class="sb-time">9:41</span>
+        <span class="sb-icons">
+          <svg><use href="#i-signal"/></svg>
+          <svg><use href="#i-wifi"/></svg>
+          <svg><use href="#i-battery"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <button class="ab-back" aria-label="返回"><svg width="9" height="15"><use href="#i-chev-left"/></svg></button>
+        <div>
+          <div class="ab-title">移动轨迹</div>
+          <div class="ab-sub">SL-024 · 北区草场</div>
+        </div>
+        <div class="ab-right">
+          <button class="icon-btn" aria-label="分享"><svg width="18" height="18"><use href="#i-share"/></svg></button>
+        </div>
+      </div>
+
+      <div class="page-content">
+        <div class="range-row" role="tablist" aria-label="轨迹时间范围">
+          <button class="range-chip on" aria-pressed="true">近 6 小时</button>
+          <button class="range-chip" aria-pressed="false">最近24小时</button>
+          <button class="range-chip" aria-pressed="false">最近7天</button>
+          <button class="range-chip" aria-pressed="false">最近30天</button>
+          <button class="range-chip" aria-pressed="false">自定义日期</button>
+        </div>
+
+        <div class="trajectory-map">
+          <svg viewBox="0 0 366 296" preserveAspectRatio="xMidYMid slice" role="img" aria-label="移动轨迹地图">
+            <defs>
+              <linearGradient id="tMapBase" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#EAF1E2"/>
+                <stop offset="1" stop-color="#DCE8D3"/>
+              </linearGradient>
+            </defs>
+            <rect width="366" height="296" fill="url(#tMapBase)"/>
+            <g fill="none" stroke="#C7D6BA" stroke-width="1" opacity=".55">
+              <path d="M-20 60 C60 40 120 62 180 42 S300 20 380 48"/>
+              <path d="M-20 92 C60 72 120 94 180 74 S300 52 380 80"/>
+              <path d="M-20 230 C60 210 130 232 200 212 S320 190 380 218"/>
+            </g>
+            <path d="M386 -10 C350 60 368 120 342 190 S310 250 340 310" fill="none" stroke="#CBE2E8" stroke-width="18"/>
+            <path d="M386 -10 C350 60 368 120 342 190 S310 250 340 310" fill="none" stroke="#B7D6DF" stroke-width="8"/>
+            <ellipse cx="286" cy="240" rx="38" ry="22" fill="#CFE4EA" stroke="#AFCFD8" stroke-width="1.2"/>
+            <path d="M30 62 L150 44 L280 70 L330 150 L270 218 L150 230 L54 188 L18 118 Z"
+                  fill="rgba(47,107,59,.05)" stroke="rgba(47,107,59,.42)" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M-10 238 C60 224 120 246 182 234 S300 206 380 228"
+                  fill="none" stroke="#E2D6BA" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 9"/>
+            <text x="170" y="86" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(47,107,59,.65)">北区草场</text>
+
+            <!-- main trajectory -->
+            <path id="trailPath2" d="M48 214 C68 192 92 176 118 180 S158 202 180 184 S218 146 248 148 S296 128 314 102"
+                  fill="none" stroke="rgba(47,107,59,.13)" stroke-width="11" stroke-linecap="round"/>
+            <path d="M48 214 C68 192 92 176 118 180 S158 202 180 184 S218 146 248 148 S296 128 314 102"
+                  fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 8"/>
+            <!-- breadcrumb points -->
+            <g fill="#fff" stroke="var(--primary)" stroke-width="1.7">
+              <circle cx="48" cy="214" r="3"/>
+              <circle cx="72" cy="194" r="3"/>
+              <circle cx="98" cy="179" r="3"/>
+              <circle cx="124" cy="181" r="3"/>
+              <circle cx="150" cy="194" r="3"/>
+              <circle cx="176" cy="187" r="3"/>
+              <circle cx="200" cy="166" r="3"/>
+              <circle cx="226" cy="148" r="3"/>
+              <circle cx="252" cy="147" r="3"/>
+              <circle cx="280" cy="135" r="3"/>
+              <circle cx="304" cy="116" r="3"/>
+              <circle cx="314" cy="102" r="3"/>
+            </g>
+            <circle id="rawDot" cx="200" cy="166" r="3" fill="#9A968A" stroke="#fff" stroke-width="1.4" style="display:none"/>
+            <circle cx="48" cy="214" r="4" fill="var(--primary-dark)"/>
+            <circle cx="314" cy="102" r="5" fill="var(--primary)" stroke="#fff" stroke-width="2"/>
+            <g transform="translate(48 232)">
+              <rect x="-24" y="-9" width="48" height="16" rx="8" fill="#fff" opacity=".94"/>
+              <text x="0" y="2.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="var(--text-secondary)">06:40 起点</text>
+            </g>
+            <g transform="translate(314 84)">
+              <rect x="-30" y="-9" width="60" height="16" rx="8" fill="#fff" opacity=".94"/>
+              <text x="0" y="2.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="var(--primary-dark)">12:18 最后</text>
+            </g>
+
+            <!-- playback head -->
+            <g id="playhead" transform="translate(252 147)">
+              <circle r="12" fill="rgba(255,255,255,.92)" stroke="var(--primary)" stroke-width="1.4"/>
+              <circle r="6.5" fill="var(--primary)" stroke="#fff" stroke-width="2"/>
+              <path d="M0 -17 l5 6 -5 -1.8 -5 1.8 Z" fill="var(--primary)"/>
+            </g>
+          </svg>
+
+          <div class="trail-badge"><span class="tb-dot"></span>GPS 采样点连线 · 非连续轨迹</div>
+          <button class="trail-trust" id="trustBtn" aria-pressed="true">
+            <span class="tt-dot"></span><span class="tt-label">可信轨迹</span>
+          </button>
+          <div class="trail-map-btns">
+            <button class="map-mini" id="fitBtn" aria-label="全图" title="全图"><svg width="13" height="13"><use href="#i-route"/></svg></button>
+            <button class="map-mini" id="followBtn" aria-label="跟随" title="跟随"><svg width="13" height="13"><use href="#i-locate"/></svg></button>
+          </div>
+
+          <div class="stat-strip">
+            <div class="stat-cell"><div class="v" id="statPoints">12/12</div><div class="k">定位点</div></div>
+            <div class="stat-cell"><div class="v">640<em>m</em></div><div class="k">移动距离</div></div>
+            <div class="stat-cell"><div class="v">1.2<em>ha</em></div><div class="k">活动范围</div></div>
+          </div>
+        </div>
+
+        <div class="playback-card">
+          <div class="pb-head">
+            <div class="pb-time" id="pbTime">10:40</div>
+            <div class="pb-sub">回放位置</div>
+            <div class="pb-live"><span class="dot"></span>12:18 最后定位</div>
+          </div>
+          <div class="slider-wrap">
+            <input id="pbSlider" type="range" min="0" max="1" step="0.001" value="0.71" aria-label="轨迹回放进度">
+          </div>
+          <div class="slider-labels"><span>06:40</span><span>09:00</span><span>12:18</span></div>
+          <div class="pb-controls">
+            <button class="skip-btn" id="skipStart" aria-label="回到起点"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1v8" stroke="currentColor" stroke-width="1.4"/><path d="M9 1L3 5l6 4z" fill="currentColor"/></svg></button>
+            <button class="play-btn" id="playBtn" aria-label="播放"><svg width="13" height="15" id="playIcon"><use href="#i-play"/></svg></button>
+            <button class="skip-btn" id="skipEnd" aria-label="跳到终点"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M9 1v8" stroke="currentColor" stroke-width="1.4"/><path d="M1 1l6 4-6 4z" fill="currentColor"/></svg></button>
+            <div style="font-size:8.5px;color:var(--text-secondary);line-height:1.4">拖动查看<br>每个采样点</div>
+            <div class="speed-group">
+              <button class="speed-chip on" data-speed="1">1×</button>
+              <button class="speed-chip" data-speed="2">2×</button>
+              <button class="speed-chip" data-speed="4">4×</button>
+              <button class="speed-chip" data-speed="8">8×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="ic-ico"><svg width="16" height="16"><use href="#i-info"/></svg></div>
+          <div>
+            <b>这条轨迹说明了什么</b>
+            <p>
+              30 分钟 1 个点，6 小时共 <span class="num" id="insightPoints">12 个点（全部可信）</span>；平台只连接真实采样点，
+              不补造中间轨迹，移动距离按相邻点累计。最后一点 <span class="num">12:18</span>，
+              按 30 分钟周期仍在正常窗口内。
+            </p>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="dc-head"><span class="dc-title">数据说明</span><span class="dc-note">只读</span></div>
+          <div class="dc-row"><span class="dc-k">设备</span><span class="dc-v">追踪器 SL-024 · 电量 86%</span></div>
+          <div class="dc-row"><span class="dc-k">采样周期</span><span class="dc-v">30 分钟 · GPS ±8 m</span></div>
+          <div class="dc-row"><span class="dc-k">最近定位</span><span class="dc-v ok">今天 12:18 · 12 分钟前</span></div>
+        </div>
+
+        <div class="page-foot-note">回放只改变查看位置，不会修改原始 GPS 记录</div>
+      </div>
+    </div>
+
+    <div class="caption">
+      <b>全屏页替换旧弹层，不是并列新增。</b>
+      保留 24 小时/7 天/30 天、可信/原始、跳首尾、1/2/4/8 倍速与跟随/全图，再补 6 小时入口；
+      5 个用户入口 + 设备轨迹共用这一页，旧 bottom sheet 退役。虚线+采样点仍明确标注“非连续轨迹”。
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SCREEN 3 — Device detail with reporting config entry
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="screen-group">
+    <div class="screen-label">
+      <span class="num">3</span>
+      设备详情 · 配置入口
+      <span class="hint">“上报设置”进入</span>
+    </div>
+
+    <div class="phone" id="phone3">
+      <div class="statusbar">
+        <span class="sb-time">9:41</span>
+        <span class="sb-icons">
+          <svg><use href="#i-signal"/></svg>
+          <svg><use href="#i-wifi"/></svg>
+          <svg><use href="#i-battery"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <button class="ab-back" aria-label="返回"><svg width="9" height="15"><use href="#i-chev-left"/></svg></button>
+        <div class="ab-title">设备详情</div>
+        <div class="ab-right"></div>
+      </div>
+
+      <div class="detail-page">
+        <div class="device-hero">
+          <div class="dh-ico"><svg width="22" height="22"><use href="#i-pin"/></svg></div>
+          <div>
+            <div class="dh-name">追踪器 SL-024</div>
+            <div class="dh-status">
+              <span class="dot"></span>在线
+              <span class="sep"></span>
+              <span style="color:var(--text-secondary)">北区草场</span>
+            </div>
+          </div>
+          <div class="dh-right">
+            <div class="dh-batt">86%</div>
+            <div class="dh-batt-k">电量</div>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="dc-head"><span class="dc-title">基础信息</span></div>
+          <div class="dc-row"><span class="dc-k">设备类型</span><span class="dc-v">GPS 定位器</span></div>
+          <div class="dc-row"><span class="dc-k">DevEUI</span><span class="dc-v mono">24E124136C8A9F01</span></div>
+          <div class="dc-row"><span class="dc-k">序列号</span><span class="dc-v mono">GAT100-2409-0187</span></div>
+        </div>
+
+        <div class="detail-card">
+          <div class="dc-head"><span class="dc-title">信号与通讯</span><span class="dc-note">最近 5 分钟</span></div>
+          <div class="dc-row"><span class="dc-k">运行状态</span><span class="dc-v ok">在线 · 信号良好</span></div>
+          <div class="dc-row"><span class="dc-k">电量 / 信号</span><span class="dc-v">86% · -97 dBm</span></div>
+          <div class="dc-row"><span class="dc-k">最近网关</span><span class="dc-v">牧场网关-01</span></div>
+          <div class="dc-row"><span class="dc-k">最近上报</span><span class="dc-v">今天 12:18</span></div>
+        </div>
+
+        <!-- ★ new card -->
+        <div class="detail-card highlight">
+          <div class="dc-head">
+            <span class="dc-title">上报配置</span>
+            <span class="new-tag">NEW</span>
+            <span class="sync-pill">已同步</span>
+          </div>
+          <div class="dc-row"><span class="dc-k">当前模式</span><span class="dc-v">固定周期</span></div>
+          <div class="dc-row"><span class="dc-k">上报间隔</span><span class="dc-v">30 分钟</span></div>
+          <div class="dc-row"><span class="dc-k">预计续航</span><span class="dc-v ok">3 年以上</span></div>
+          <div class="dc-row"><span class="dc-k">最近下发</span><span class="dc-v" style="font-weight:500;color:var(--text-secondary)">11-28 14:20 · 成功</span></div>
+          <div class="battery-mini">
+            <svg width="15" height="11" style="color:var(--success-strong)"><use href="#i-battery-small"/></svg>
+            <div class="bm-track"><div class="bm-fill"></div></div>
+            <span class="bm-text">按 30 分钟估算</span>
+          </div>
+          <button class="config-cta" id="configCta">
+            <svg width="15" height="15"><use href="#i-send"/></svg>
+            修改上报配置
+          </button>
+          <div class="config-hint">支持 10–1440 分钟；修改后设备将在下次唤醒时应用</div>
+        </div>
+
+        <div class="detail-card">
+          <div class="dc-head"><span class="dc-title">绑定信息</span></div>
+          <div class="dc-row"><span class="dc-k">绑定牲畜</span><span class="dc-v">SL-024（西门塔尔牛）</span></div>
+          <div class="dc-row"><span class="dc-k">所在牧场</span><span class="dc-v">示范牧场 · 北区草场</span></div>
+        </div>
+
+        <div class="detail-card">
+          <div class="dc-head"><span class="dc-title">配置历史</span><span class="dc-note">最近 2 次</span></div>
+          <div class="dc-row"><span class="dc-k">11-28 14:20</span><span class="dc-v">固定 30 分钟 · 下发成功</span></div>
+          <div class="dc-row"><span class="dc-k">11-20 09:10</span><span class="dc-v">固定 60 分钟 · 下发成功</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="caption">
+      <b>配置入口放在“设备详情”，不新造一级菜单。</b>
+      延续现有设备详情的卡片语言（基础信息 / 信号与通讯 / 绑定信息），
+      只加一张高亮卡。入口同时可从地图动物卡的“上报设置”直达。
+      当前平台没有下行通道时，这张卡应显示“只读 + 生成配置单”，而不是可点的下发按钮。
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SCREEN 4 — Reporting config + confirm
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="screen-group">
+    <div class="screen-label">
+      <span class="num">4</span>
+      上报配置 · 双时段
+      <span class="hint">可切换固定周期</span>
+    </div>
+
+    <div class="phone" id="phone4">
+      <div class="statusbar">
+        <span class="sb-time">9:41</span>
+        <span class="sb-icons">
+          <svg><use href="#i-signal"/></svg>
+          <svg><use href="#i-wifi"/></svg>
+          <svg><use href="#i-battery"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <button class="ab-back" aria-label="返回"><svg width="9" height="15"><use href="#i-chev-left"/></svg></button>
+        <div>
+          <div class="ab-title">上报配置</div>
+          <div class="ab-sub">追踪器 SL-024</div>
+        </div>
+        <div class="ab-right">
+          <button class="text-btn" id="historyBtn">下发记录</button>
+        </div>
+      </div>
+
+      <div class="config-page">
+        <div class="config-hero">
+          <div>
+            <div class="ch-k">当前配置</div>
+            <div class="ch-v" id="currentConfig">固定周期 · 30 分钟</div>
+            <div class="ch-sub" id="currentSub">每天 48 次上报 · 下次唤醒 12:48</div>
+          </div>
+          <div class="ch-right">
+            <div class="ch-batt">3 年+</div>
+            <div class="ch-batt-k">预计续航</div>
+          </div>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="上报模式">
+          <button class="seg-btn" data-mode="fixed" role="tab"><span class="seg-dot"></span>固定周期</button>
+          <button class="seg-btn on" data-mode="dual" role="tab"><span class="seg-dot"></span>双时段</button>
+        </div>
+
+        <div class="change-strip" id="changeStrip">
+          <span class="chg-dot"></span>
+          <div class="chg-body">
+            <b class="chg-title" id="changeTitle">变更后：双时段 · 10 / 60 分钟</b>
+            <span class="chg-sub" id="changeSub">预计约 2.5 年 · 尚未下发</span>
+          </div>
+          <i class="chg-badge" id="changeBadge">未下发</i>
+        </div>
+
+        <!-- Fixed mode -->
+        <div class="config-panel panel" id="panelFixed" hidden>
+          <div class="p-row-head">
+            <span class="p-label">上报间隔</span>
+            <span class="p-value">10–1440 分钟</span>
+          </div>
+          <div class="interval-chips">
+            <button class="int-chip" data-min="10">10 分钟<small>推荐</small></button>
+            <button class="int-chip" data-min="15">15 分钟</button>
+            <button class="int-chip on" data-min="30">30 分钟</button>
+            <button class="int-chip" data-min="60">60 分钟</button>
+          </div>
+          <div class="battery-est">
+            <svg class="be-ico" width="18" height="13"><use href="#i-battery-small"/></svg>
+            <div class="be-body">
+              <div class="be-top">
+                <span class="be-val" id="fixedBattery">3 年以上</span>
+                <span class="be-unit">预计续航</span>
+                <span class="be-delta ok" id="fixedDelta">默认档位</span>
+              </div>
+              <div class="be-track"><div class="be-fill" id="fixedFill" style="width:86%"></div></div>
+              <div class="be-note">按 GAT-100 实测估算，实际受信号、温度与移动触发影响</div>
+            </div>
+          </div>
+          <div class="config-hint" id="fixedHint" style="text-align:left;margin-top:6px">当前为默认档位，位置每 30 分钟更新一次。</div>
+        </div>
+
+        <!-- Dual mode -->
+        <div class="config-panel panel" id="panelDual">
+          <div class="p-row-head">
+            <span class="p-label">双时段</span>
+            <span class="p-value">放牧密 · 夜间省</span>
+          </div>
+          <div class="dual-row">
+            <div class="dual-ico"><svg width="14" height="14"><use href="#i-sun"/></svg></div>
+            <div class="dual-body">
+              <div class="dual-name">放牧时段</div>
+              <div class="dual-time">06:00 — 19:00 · 每天 13 小时</div>
+            </div>
+            <div class="dual-int">
+              <button class="mini-int on" data-dual="day" data-min="10">10 分</button>
+              <button class="mini-int" data-dual="day" data-min="30">30 分</button>
+            </div>
+          </div>
+          <div class="dual-row">
+            <div class="dual-ico night"><svg width="14" height="14"><use href="#i-moon"/></svg></div>
+            <div class="dual-body">
+              <div class="dual-name">夜间时段</div>
+              <div class="dual-time">19:00 — 次日 06:00 · 每天 11 小时</div>
+            </div>
+            <div class="dual-int">
+              <button class="mini-int on" data-dual="night" data-min="60">60 分</button>
+              <button class="mini-int" data-dual="night" data-min="30">30 分</button>
+            </div>
+          </div>
+          <div class="battery-est">
+            <svg class="be-ico" width="18" height="13"><use href="#i-battery-small"/></svg>
+            <div class="be-body">
+              <div class="be-top">
+                <span class="be-val" id="dualBattery">约 2.5 年</span>
+                <span class="be-unit">预计续航</span>
+                <span class="be-delta" id="dualDelta">较 30 分钟 -0.5 年</span>
+              </div>
+              <div class="be-track"><div class="be-fill" id="dualFill" style="width:72%"></div></div>
+              <div class="be-note" id="dualNote">白天 10 分钟、夜间 60 分钟：每天约 89 次上报（默认 48 次）</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scope-card">
+          <div class="scope-head">
+            <span class="sh-title">应用范围</span>
+            <span class="sh-note">批量需牧场管理员权限</span>
+          </div>
+          <div class="scope-row" data-scope="single">
+            <span class="scope-radio"></span>
+            <div class="scope-body">
+              <div class="scope-name">仅此设备</div>
+              <div class="scope-sub">追踪器 SL-024 · 立即排队</div>
+            </div>
+          </div>
+          <div class="scope-row on" data-scope="group">
+            <span class="scope-radio"></span>
+            <div class="scope-body">
+              <div class="scope-name">北区草场全部追踪器</div>
+              <div class="scope-sub">12 台设备 · 9 台在线 · 3 台离线（唤醒后应用）</div>
+            </div>
+            <div class="scope-avatars">
+              <span class="sa">24</span><span class="sa">31</span><span class="sa">18</span><span class="sa more">+9</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <svg class="ib-ico" width="15" height="15"><use href="#i-info"/></svg>
+          <p>
+            <b>生效规则：</b>设备在下一次唤醒时应用，离线设备最多排队 24 小时；
+            下发期间仍按原周期上报。小于 10 分钟或非法值会被设备忽略并回落 30 分钟。
+          </p>
+        </div>
+
+        <div class="why-card">
+          <b>为什么默认推荐双时段？</b>
+          <p>白天是放牧和异常发现窗口，夜间活动少。10 / 60 分钟比全天 10 分钟多约 1 年续航，轨迹点约为 30 分钟的 1.8 倍。</p>
+        </div>
+
+        <div class="dispatch-row" id="dispatchRow">
+          <span>最近下发</span>
+          <span class="dr-status" id="dispatchStatus"><span class="dot"></span>11-28 14:20 · 12 台成功</span>
+        </div>
+
+        <div class="config-footer">
+          <button class="dispatch-btn" id="dispatchBtn">
+            <svg width="16" height="16"><use href="#i-send"/></svg>
+            <span id="dispatchLabel">下发配置</span>
+          </button>
+          <div class="dispatch-hint">本次变更将记录在设备配置历史，可追溯</div>
+        </div>
+      </div>
+
+      <!-- Confirm bottom sheet -->
+      <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-backdrop" id="confirmBackdrop"></div>
+        <div class="confirm-sheet">
+          <div class="cs-handle"></div>
+          <div class="cs-head">
+            <div class="cs-title">确认下发配置</div>
+            <button class="cs-close" id="confirmClose" aria-label="关闭"><svg width="13" height="13"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="cs-sub" id="confirmSub">将应用到北区草场 12 台追踪器，请确认参数与影响。</div>
+          <div class="cs-summary">
+            <div class="cs-row"><span class="k">应用范围</span><span class="v" id="csScope">北区草场 · 12 台</span></div>
+            <div class="cs-row"><span class="k">上报模式</span><span class="v" id="csMode">双时段 · 10 / 60 分钟</span></div>
+            <div class="cs-row"><span class="k">预计续航</span><span class="v" id="csBattery">约 2.5 年</span></div>
+            <div class="cs-row"><span class="k">生效时间</span><span class="v">下次唤醒 · 约 2 分钟内</span></div>
+            <div class="cs-row"><span class="k">设备状态</span><span class="v" id="csOffline">3 台离线 · 唤醒后应用</span></div>
+          </div>
+          <div class="cs-warn" id="csWarn">
+            <b>续航影响：</b>北区草场当前按 30 分钟上报。改为 10 / 60 分钟后，
+            预计续航从 3 年以上降到约 2.5 年；3 台离线设备会在下次唤醒时收到配置。
+          </div>
+          <div class="cs-actions">
+            <button class="cs-btn ghost" id="confirmCancel">取消</button>
+            <button class="cs-btn primary" id="confirmOk">确认下发</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"><b>已下发。</b> 12 台中 9 台已确认，3 台离线待唤醒；可在“下发记录”查看逐台状态。</div>
+    </div>
+
+    <div class="caption">
+      <b>双时段是“续航 vs 看得见”的折中。</b>
+      默认展示 10 / 60 分钟：白天放牧看得见，夜间不浪费电。续航随档位实时重算，
+      批量范围默认“北区草场 12 台”，下发前二次确认并展示离线设备数。
+      点“固定周期”可切到单档位，10 分钟约 1.6 年。
+    </div>
+  </div>
+
+</div><!-- /stage -->
+
+<!-- ═══════════════ Interaction walkthrough ═══════════════ -->
+<section class="doc-section">
+  <h2><span class="sec-no">A</span>交互走查（原型里可以直接点）</h2>
+  <p class="sec-lead">按真实操作顺序走一遍，重点看“30 分钟的点”如何被读成运动，以及配置变更如何被安全确认。</p>
+  <div class="walkthrough">
+    <div class="walk-step">
+      <div class="ws-no">STEP 01</div>
+      <b>地图上选一头牛</b>
+      <p>点 SL-024 / SL-031 / SL-018 / SL-045，尾迹、卡片、新鲜度会一起切换。SL-045 演示“位置延迟”状态。</p>
+    </div>
+    <div class="walk-step">
+      <div class="ws-no">STEP 02</div>
+      <b>看近 6 小时轨迹</b>
+      <p>点“看轨迹”跳到屏 2。拖动滑块或点播放，回放头沿真实采样点移动，统计条保持在视野内。</p>
+    </div>
+    <div class="walk-step">
+      <div class="ws-no">STEP 03</div>
+      <b>从设备详情进配置</b>
+      <p>屏 3 的“修改上报配置”与屏 1 的“上报设置”是同一入口，避免两套配置页。</p>
+    </div>
+    <div class="walk-step">
+      <div class="ws-no">STEP 04</div>
+      <b>切模式、看续航、下发</b>
+      <p>固定/双时段切换，点档位看续航变化；点“下发配置”弹确认层，确认后出现逐台回执提示。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ Decisions ═══════════════ -->
+<section class="doc-section">
+  <h2><span class="sec-no">B</span>需要您拍板的 6 个点</h2>
+  <p class="sec-lead">这些选择会直接改变 spec 与工单范围；括号内是推荐值。屏 2 已按 B 定为全屏页替换旧弹层，5 个用户入口 + 设备轨迹共用，不保留两套。</p>
+  <table class="decision">
+    <thead>
+      <tr><th style="width:150px">决策点</th><th>选项与后果</th><th style="width:230px">推荐</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>1. 尾迹默认时长</b></td>
+        <td>6 小时（12 个点，地图清爽）／ 12 小时（24 个点，稍密）／ 24 小时（48 个点，可能糊成一团）。长时段可放轨迹页，不影响地图默认。</td>
+        <td class="rec"><span class="pill">推荐</span>近 6 小时；24 小时只在轨迹页提供。</td>
+      </tr>
+      <tr>
+        <td><b>2. 新鲜度口径</b></td>
+        <td>继续写死 2 / 10 分钟（30 分钟周期下 2/3 时间变灰）／ 按设备上报周期的 1.5× / 3× 计算（需要后端把周期带给前端）。</td>
+        <td class="rec"><span class="pill">推荐</span>按周期计算；信号快照与设备详情都要返回 reportingIntervalMinutes。</td>
+      </tr>
+      <tr>
+        <td><b>3. 配置权限</b></td>
+        <td>仅 owner 可改 ／ owner + worker ／ 平台管理员也可跨牧场改。worker 误改会影响整群续航。</td>
+        <td class="rec"><span class="pill">推荐</span>owner + 平台管理员；worker 只读。</td>
+      </tr>
+      <tr>
+        <td><b>4. 批量范围</b></td>
+        <td>只允许单设备 ／ 单设备 + 同草场批量 ／ 允许全场批量。全场一次改所有追踪器（按实际设备数，不是 128 头存栏），回滚成本高。</td>
+        <td class="rec"><span class="pill">推荐</span>单设备 + 同草场（12 台）；全场所有追踪器另开批量配置工单（审批/分批/回滚）。</td>
+      </tr>
+      <tr>
+        <td><b>5. 下发与回执</b></td>
+        <td>只写配置队列 ／ 队列 + 设备回执 + 超时告警 ／ 失败自动重试。没有回执就不知道设备是否真的改了。</td>
+        <td class="rec"><span class="pill">推荐</span>队列 + 逐台回执 + 24h 超时告警；失败重试放二期。</td>
+      </tr>
+      <tr>
+        <td><b>6. 没有下行通道时怎么办</b></td>
+        <td>先做“假下发”按钮 ／ 先做只读展示 + 配置单 ／ 暂停第 3 项，等通道。假按钮会直接损害信任。</td>
+        <td class="rec"><span class="pill">推荐</span>通道未通前只做只读 + 配置单；通道打通后再启用下发。</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════ Scope & i18n ═══════════════ -->
+<section class="doc-section">
+  <h2><span class="sec-no">C</span>范围边界与界面文案</h2>
+  <div class="two-col">
+    <div>
+      <p class="sec-lead" style="margin-top:0"><b>本次原型覆盖</b></p>
+      <ul class="plain-list">
+        <li><b>地图尾迹与动物动态卡</b>：最近 6 小时采样点、最后定位、移动距离、步数、按周期的新鲜度。</li>
+        <li><b>轨迹回放</b>：6 小时/24 小时/7 天/30 天/自定义、可信/原始、采样点连线、播放滑块/跳首尾/倍速、点数/距离/范围统计、跟随/全图。</li>
+        <li><b>上报配置</b>：固定周期与双时段、续航估算、应用范围、二次确认、离线排队与回执状态。</li>
+        <li><b>不覆盖</b>：设备下行通道本身、固件运动触发、网关容量评估、历史配置回滚（只提入口，不画流程）。</li>
+      </ul>
+      <p class="sec-lead"><b>失败态与边界</b></p>
+      <ul class="plain-list">
+        <li>设备离线超过 24 小时：卡片显示“位置未知”，不显示过期点，不伪造尾迹。</li>
+        <li>配置下发失败：逐台标红 + 原因（超时/设备拒绝/参数非法），不整批报“成功”。</li>
+        <li>无权限：批量选项置灰，保留单设备只读；“下发”按钮 disabled 并说明原因。</li>
+        <li>轨迹点少于 2 个：不画线，只显示单点 + “采样点不足，无法形成轨迹”。</li>
+      </ul>
+    </div>
+    <div>
+      <p class="sec-lead" style="margin-top:0"><b>界面名词与 i18n</b></p>
+      <table class="i18n-table">
+        <thead><tr><th>位置</th><th>文案</th><th>来源</th></tr></thead>
+        <tbody>
+          <tr><td>底部导航</td><td>牧场</td><td><code>navRanch</code></td></tr>
+          <tr><td>牧场 sheet</td><td>概览 / 围栏 / 告警</td><td><code>ranchTabOverview</code> / <code>ranchTabFence</code> / <code>ranchTabAlerts</code></td></tr>
+          <tr><td>轨迹页标题</td><td>移动轨迹</td><td><code>livestockTrajectoryTitle</code></td></tr>
+          <tr><td>轨迹统计</td><td>轨迹点数 / 移动距离 / 活动范围</td><td><code>livestockTrajectoryPoints</code> / <code>livestockTrajectoryDistance</code> / <code>livestockTrajectoryRange</code></td></tr>
+          <tr><td>范围选择</td><td>最近24小时 / 最近7天 / 最近30天 / 自定义日期</td><td><code>livestockTrajectoryRange24h</code> / <code>livestockTrajectoryRange7d</code> / <code>livestockTrajectoryRange30d</code> / <code>livestockTrajectoryRangeCustom</code></td></tr>
+          <tr><td>设备详情</td><td>设备详情 / 基础信息 / 信号与通讯 / 绑定信息</td><td><code>deviceDetailTitle</code> / <code>deviceDetailBasic</code> / <code>deviceDetailSignal</code> / <code>deviceDetailBinding</code></td></tr>
+          <tr><td>设备详情</td><td>最近上报 / 最近网关</td><td><code>deviceDetailLastReport</code> / <code>deviceDetailGateway</code></td></tr>
+          <tr><td>通用按钮</td><td>取消 / 确认</td><td><code>commonCancel</code> / <code>commonConfirm</code></td></tr>
+          <tr><td class="new">新增（待入 arb）</td><td>近 6 小时 / 最后定位 / 本周期步数 / 位置延迟 / 看轨迹 / 上报设置 / 配置历史 / 上报配置 / 双时段 / 预计续航 / 应用范围 / 变更后 / 下发配置 / 下发记录</td><td class="new">建议键：ranchTrailWindow6h、ranchLastFix、ranchPeriodSteps、ranchLastFixDelayed、livestockViewTrailShort、deviceReportingEntry、deviceReportingHistory、deviceReportingConfig、deviceReportingModeDual、deviceReportingBattery、deviceReportingScope、deviceReportingChange、deviceReportingDispatch、deviceReportingHistoryLog</td></tr>
+        </tbody>
+      </table>
+      <p class="sec-lead" style="margin-top:8px;font-size:10px">
+        原型中的新增文案只是设计占位，不作为界面正本；编码时须先落 <code>app_zh.arb</code> / <code>app_en.arb</code>，
+        并用 <code>tools/verify_claims.py</code> 核对既有文案引用。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ Verify ═══════════════ -->
+<section class="doc-section">
+  <h2><span class="sec-no">D</span>验收口径（供 spec 使用）</h2>
+  <ul class="plain-list">
+    <li>在真实 30 分钟周期的牧场数据下，地图默认可见至少 6 个历史采样点与最后定位时间；牲畜不再因 10 分钟阈值整片变灰。</li>
+    <li>轨迹页明确标注“GPS 采样点连线，非连续轨迹”；播放头只沿真实点移动，不插值伪造中间位置。</li>
+    <li>设备详情能看到当前模式、间隔、预计续航、最近下发；无下行通道时按钮为只读/配置单，不出现可点的“假下发”。</li>
+    <li>批量下发前必须显示范围、设备数、离线数、续航影响；确认后逐台可见“已确认 / 待唤醒 / 失败”，失败不整批成功。</li>
+    <li>权限：worker 可见但不可改；owner 可改单设备与同栏；平台管理员跨牧场操作需留审计记录。</li>
+  </ul>
+</section>
+
+<div class="page-foot-note" style="max-width:1180px;margin:18px auto 0;color:#6B766B">
+  原型文件：docs/prototypes/2026-12-02-tracker-movement-reporting-config-prototype.html ·
+  仅设计与交互演示，未修改 Flutter / 后端代码 ·
+  设计令牌继承 AppColors
+</div>
+
+<script>
+  /* ══════════════════════════════════════════════════════════════
+     Screen 1 — animal selection
+     ══════════════════════════════════════════════════════════════ */
+  const animals = {
+    "024": {
+      name: "SL-024", fence: "北区草场",
+      last: "12 分钟前", distance: "640 m", steps: "412 步",
+      points: "近 6 小时 · 12 个定位点", period: "30 分钟周期",
+      fresh: "normal", freshTitle: "位置正常",
+      freshSub: "30 分钟周期 · 下次约 12:48",
+      freshText: "按周期判断：位置正常"
+    },
+    "031": {
+      name: "SL-031", fence: "北区草场",
+      last: "4 分钟前", distance: "280 m", steps: "236 步",
+      points: "近 6 小时 · 12 个定位点", period: "30 分钟周期",
+      fresh: "normal", freshTitle: "位置正常",
+      freshSub: "30 分钟周期 · 下次约 12:56",
+      freshText: "按周期判断：位置正常"
+    },
+    "018": {
+      name: "SL-018", fence: "西区草场",
+      last: "27 分钟前", distance: "150 m", steps: "98 步",
+      points: "近 6 小时 · 11 个定位点", period: "30 分钟周期",
+      fresh: "normal", freshTitle: "位置正常",
+      freshSub: "30 分钟周期 · 下次约 12:33",
+      freshText: "按周期判断：位置正常"
+    },
+    "045": {
+      name: "SL-045", fence: "饮水区",
+      last: "1 小时前", distance: "80 m", steps: "12 步",
+      points: "近 6 小时 · 8 个定位点", period: "30 分钟周期",
+      fresh: "delayed", freshTitle: "位置延迟",
+      freshSub: "30 分钟周期 · 已超 2 个周期",
+      freshText: "按周期判断：位置延迟"
+    }
+  };
+
+  function selectAnimal(id) {
+    const a = animals[id];
+    if (!a) return;
+
+    document.querySelectorAll("#phone1 .animal-marker").forEach(el => {
+      el.classList.toggle("selected", el.dataset.animal === id);
+    });
+    document.querySelectorAll("#phone1 .trail").forEach(el => {
+      el.classList.toggle("on", el.dataset.trail === id);
+    });
+
+    document.getElementById("acName").textContent = a.name;
+    document.getElementById("acFence").textContent = a.fence;
+    document.getElementById("acLast").textContent = a.last;
+    document.getElementById("acDistance").textContent = a.distance;
+    document.getElementById("acSteps").textContent = a.steps;
+    document.getElementById("acPoints").textContent = a.points;
+    document.getElementById("acPeriod").textContent = a.period;
+
+    const pill = document.getElementById("freshPill");
+    pill.classList.remove("delayed", "stale");
+    if (a.fresh === "delayed") pill.classList.add("delayed");
+    if (a.fresh === "stale") pill.classList.add("stale");
+    document.getElementById("freshTitle").textContent = a.freshTitle;
+    document.getElementById("freshSub").textContent = a.freshSub;
+
+    const note = document.getElementById("acFreshNote");
+    note.classList.toggle("warn", a.fresh !== "normal");
+    document.getElementById("acFreshText").textContent = a.freshText;
+  }
+
+  document.querySelectorAll("#phone1 .animal-marker").forEach(el => {
+    el.addEventListener("click", () => selectAnimal(el.dataset.animal));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectAnimal(el.dataset.animal);
+      }
+    });
+    el.setAttribute("tabindex", "0");
+  });
+
+  document.getElementById("viewTrailBtn").addEventListener("click", () => {
+    document.getElementById("phone2").scrollIntoView({ behavior: "smooth", block: "center" });
+    const p = document.getElementById("phone2");
+    p.style.transition = "box-shadow .25s ease";
+    p.style.boxShadow = "0 0 0 9px #141714, 0 0 0 10px #343834, 0 0 0 14px rgba(47,107,59,.55), 0 26px 60px rgba(0,0,0,.30)";
+    setTimeout(() => { p.style.boxShadow = ""; }, 900);
+  });
+
+  const configEntry = () => {
+    document.getElementById("phone4").scrollIntoView({ behavior: "smooth", block: "center" });
+    const p = document.getElementById("phone4");
+    p.style.transition = "box-shadow .25s ease";
+    p.style.boxShadow = "0 0 0 9px #141714, 0 0 0 10px #343834, 0 0 0 14px rgba(47,107,59,.55), 0 26px 60px rgba(0,0,0,.30)";
+    setTimeout(() => { p.style.boxShadow = ""; }, 900);
+  };
+  document.getElementById("openConfigBtn").addEventListener("click", configEntry);
+  document.getElementById("configCta").addEventListener("click", configEntry);
+  document.querySelector(".ac-link").addEventListener("click", () => {
+    const p = document.getElementById("phone3");
+    p.scrollIntoView({ behavior: "smooth", block: "center" });
+    p.style.transition = "box-shadow .25s ease";
+    p.style.boxShadow = "0 0 0 9px #141714, 0 0 0 10px #343834, 0 0 0 14px rgba(47,107,59,.55), 0 26px 60px rgba(0,0,0,.30)";
+    setTimeout(() => { p.style.boxShadow = ""; }, 900);
+  });
+
+  /* ══════════════════════════════════════════════════════════════
+     Screen 2 — playback
+     ══════════════════════════════════════════════════════════════ */
+  const trailPath = document.getElementById("trailPath2");
+  const playhead = document.getElementById("playhead");
+  const slider = document.getElementById("pbSlider");
+  const pbTime = document.getElementById("pbTime");
+  const playBtn = document.getElementById("playBtn");
+  const playIcon = document.getElementById("playIcon");
+  const pathLen = trailPath.getTotalLength();
+  let playing = false;
+  let progress = 0.71;
+  let speed = 1;
+  let rafId = null;
+  let lastTs = 0;
+
+  function timeLabel(p) {
+    // 06:40 -> 12:18 (338 minutes)
+    const total = Math.round(6 * 60 + 40 + p * 338);
+    const h = Math.floor(total / 60) % 24;
+    const m = total % 60;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  }
+
+  function renderPlayback() {
+    const pt = trailPath.getPointAtLength(pathLen * progress);
+    playhead.setAttribute("transform", `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)})`);
+    pbTime.textContent = timeLabel(progress);
+    slider.value = progress;
+    const pct = (progress * 100).toFixed(1) + "%";
+    slider.style.background = `linear-gradient(to right, var(--primary) 0%, var(--primary) ${pct}, #E3DFD5 ${pct}, #E3DFD5 100%)`;
+  }
+
+  slider.addEventListener("input", () => {
+    progress = parseFloat(slider.value);
+    renderPlayback();
+  });
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    progress += dt * 0.012 * speed;
+    if (progress >= 1) {
+      progress = 1;
+      stopPlayback();
+    }
+    renderPlayback();
+    if (playing) rafId = requestAnimationFrame(tick);
+  }
+
+  function startPlayback() {
+    if (progress >= 1) progress = 0;
+    playing = true;
+    lastTs = 0;
+    playIcon.innerHTML = '<use href="#i-pause"/>';
+    playBtn.setAttribute("aria-label", "暂停");
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopPlayback() {
+    playing = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    playIcon.innerHTML = '<use href="#i-play"/>';
+    playBtn.setAttribute("aria-label", "播放");
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) stopPlayback(); else startPlayback();
+  });
+
+  document.querySelectorAll("#phone2 .speed-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#phone2 .speed-chip").forEach(c => c.classList.remove("on"));
+      chip.classList.add("on");
+      speed = parseInt(chip.dataset.speed, 10);
+    });
+  });
+
+  document.getElementById("skipStart").addEventListener("click", () => {
+    stopPlayback();
+    progress = 0;
+    renderPlayback();
+  });
+
+  document.getElementById("skipEnd").addEventListener("click", () => {
+    stopPlayback();
+    progress = 1;
+    renderPlayback();
+  });
+
+  const trustBtn = document.getElementById("trustBtn");
+  trustBtn.addEventListener("click", () => {
+    const raw = trustBtn.classList.toggle("raw");
+    trustBtn.setAttribute("aria-pressed", String(!raw));
+    trustBtn.querySelector(".tt-label").textContent = raw ? "原始轨迹" : "可信轨迹";
+    document.getElementById("rawDot").style.display = raw ? "" : "none";
+    document.getElementById("statPoints").textContent = raw ? "11/12" : "12/12";
+    document.getElementById("insightPoints").textContent = raw ? "12 个点（1 个原始点）" : "12 个点（全部可信）";
+  });
+
+  const followBtn = document.getElementById("followBtn");
+  followBtn.addEventListener("click", () => {
+    const on = followBtn.classList.toggle("on");
+    followBtn.setAttribute("aria-pressed", String(on));
+    document.getElementById("fitBtn").classList.remove("on");
+  });
+  document.getElementById("fitBtn").addEventListener("click", () => {
+    followBtn.classList.remove("on");
+    followBtn.setAttribute("aria-pressed", "false");
+    const fit = document.getElementById("fitBtn");
+    fit.classList.add("on");
+    setTimeout(() => fit.classList.remove("on"), 700);
+  });
+
+  renderPlayback();
+
+  /* ══════════════════════════════════════════════════════════════
+     Screen 4 — config mode / interval / scope / confirm
+     ══════════════════════════════════════════════════════════════ */
+  const state = {
+    mode: "dual",
+    fixedMin: 30,
+    dayMin: 10,
+    nightMin: 60,
+    scope: "group",
+    current: { mode: "fixed", fixedMin: 30, dayMin: 10, nightMin: 60 }
+  };
+
+  const fixedData = {
+    10: { battery: "约 1.6 年", delta: "较 30 分钟 -1.4 年", fill: 34, hint: "10 分钟档：轨迹最密，仅建议用于问题牛群。" },
+    15: { battery: "约 2.4 年", delta: "较 30 分钟 -0.6 年", fill: 50, hint: "15 分钟档：兼顾可读性与续航。" },
+    30: { battery: "3 年以上", delta: "默认档位", fill: 96, hint: "当前为默认档位，位置每 30 分钟更新一次。" },
+    60: { battery: "3 年以上", delta: "更省电", fill: 100, hint: "60 分钟档：只在低关注牛群使用。" }
+  };
+
+  function batteryForDual(day, night) {
+    // 13h at day interval + 11h at night interval; linear battery model
+    const reports = (13 * 60 / day) + (11 * 60 / night);
+    const days = Math.round(575 * 144 / reports);
+    const capped = days >= 1600;
+    const years = days / 365;
+    return {
+      reports,
+      days,
+      capped,
+      years,
+      fill: Math.min(100, Math.round(days / 1725 * 100)),
+      label: capped ? "3 年以上" : `约 ${years.toFixed(1)} 年`,
+      delta: capped || years >= 3 ? "接近默认" : `较默认约 -${Math.max(0, 3 - years).toFixed(1)} 年`
+    };
+  }
+
+  function currentModeText() {
+    const c = state.current;
+    return c.mode === "dual"
+      ? `双时段 ${c.dayMin} / ${c.nightMin} 分钟`
+      : `固定周期 ${c.fixedMin} 分钟`;
+  }
+
+  function selectedModeText() {
+    return state.mode === "dual"
+      ? `双时段 · ${state.dayMin} / ${state.nightMin} 分钟`
+      : `固定周期 · ${state.fixedMin} 分钟`;
+  }
+
+  function selectedBattery() {
+    return state.mode === "dual"
+      ? batteryForDual(state.dayMin, state.nightMin).label
+      : fixedData[state.fixedMin].battery;
+  }
+
+  function sameConfig() {
+    const c = state.current;
+    if (c.mode !== state.mode) return false;
+    return state.mode === "dual"
+      ? c.dayMin === state.dayMin && c.nightMin === state.nightMin
+      : c.fixedMin === state.fixedMin;
+  }
+
+  function updateHero() {
+    const c = state.current;
+    if (c.mode === "dual") {
+      document.getElementById("currentConfig").textContent = `双时段 · ${c.dayMin} / ${c.nightMin} 分钟`;
+      document.getElementById("currentSub").textContent = "放牧 06:00–19:00 密报 · 夜间长间隔";
+      document.querySelector(".config-hero .ch-batt").textContent = batteryForDual(c.dayMin, c.nightMin).label;
+    } else {
+      document.getElementById("currentConfig").textContent = `固定周期 · ${c.fixedMin} 分钟`;
+      document.getElementById("currentSub").textContent = `每天约 ${Math.round(24 * 60 / c.fixedMin)} 次上报 · 下次唤醒 12:48`;
+      document.querySelector(".config-hero .ch-batt").textContent = fixedData[c.fixedMin].battery;
+    }
+  }
+
+  function updateChange() {
+    const changed = !sameConfig();
+    const rawBattery = selectedBattery();
+    const batteryPhrase = rawBattery.includes("以上") ? rawBattery : `约 ${rawBattery.replace(/^约 /, "")}`;
+    const strip = document.getElementById("changeStrip");
+    strip.classList.toggle("synced", !changed);
+    document.getElementById("changeTitle").textContent = changed
+      ? `变更后：${selectedModeText()}`
+      : "当前配置已是最新";
+    document.getElementById("changeSub").textContent = changed
+      ? `续航 ${batteryPhrase} · 尚未下发`
+      : `续航 ${batteryPhrase} · 无需下发`;
+    document.getElementById("changeBadge").textContent = changed ? "未下发" : "已同步";
+    document.getElementById("dispatchBtn").disabled = !changed;
+    document.getElementById("dispatchLabel").textContent = changed ? "下发配置" : "无待下发变更";
+  }
+
+  function updatePanels() {
+    document.getElementById("panelFixed").hidden = state.mode !== "fixed";
+    document.getElementById("panelDual").hidden = state.mode !== "dual";
+    document.querySelectorAll("#phone4 .seg-btn").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
+  }
+
+  function renderFixed() {
+    const min = state.fixedMin;
+    document.querySelectorAll("#panelFixed .int-chip").forEach(c => c.classList.toggle("on", parseInt(c.dataset.min, 10) === min));
+    const d = fixedData[min];
+    document.getElementById("fixedBattery").textContent = d.battery;
+    document.getElementById("fixedDelta").textContent = d.delta;
+    document.getElementById("fixedDelta").classList.toggle("ok", min >= 30);
+    document.getElementById("fixedFill").style.width = d.fill + "%";
+    document.getElementById("fixedHint").textContent = d.hint;
+    updateChange();
+  }
+
+  function renderDual() {
+    document.querySelectorAll(`#panelDual .mini-int[data-dual="day"]`).forEach(c => c.classList.toggle("on", parseInt(c.dataset.min, 10) === state.dayMin));
+    document.querySelectorAll(`#panelDual .mini-int[data-dual="night"]`).forEach(c => c.classList.toggle("on", parseInt(c.dataset.min, 10) === state.nightMin));
+    const r = batteryForDual(state.dayMin, state.nightMin);
+    document.getElementById("dualBattery").textContent = r.label;
+    document.getElementById("dualFill").style.width = r.fill + "%";
+    document.getElementById("dualDelta").textContent = r.delta;
+    document.getElementById("dualDelta").classList.toggle("ok", r.capped || r.years >= 3);
+    document.getElementById("dualNote").textContent = `白天 ${state.dayMin} 分钟、夜间 ${state.nightMin} 分钟：每天约 ${Math.round(r.reports)} 次上报（默认 48 次）`;
+    updateChange();
+  }
+
+  function setFixed(min) {
+    state.fixedMin = min;
+    renderFixed();
+  }
+
+  function setDual(which, min) {
+    if (which === "day") state.dayMin = min; else state.nightMin = min;
+    renderDual();
+  }
+
+  document.querySelectorAll("#phone4 .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      updatePanels();
+      if (state.mode === "fixed") renderFixed(); else renderDual();
+    });
+  });
+
+  document.querySelectorAll("#panelFixed .int-chip").forEach(chip => {
+    chip.addEventListener("click", () => setFixed(parseInt(chip.dataset.min, 10)));
+  });
+
+  document.querySelectorAll("#panelDual .mini-int").forEach(chip => {
+    chip.addEventListener("click", () => setDual(chip.dataset.dual, parseInt(chip.dataset.min, 10)));
+  });
+
+  document.querySelectorAll("#phone4 .scope-row").forEach(row => {
+    row.addEventListener("click", () => {
+      state.scope = row.dataset.scope;
+      document.querySelectorAll("#phone4 .scope-row").forEach(r => r.classList.toggle("on", r === row));
+    });
+  });
+
+  const overlay = document.getElementById("confirmOverlay");
+  const toast = document.getElementById("toast");
+
+  function confirmCopy() {
+    const isGroup = state.scope === "group";
+    const count = isGroup ? 12 : 1;
+    const mode = selectedModeText();
+    const battery = selectedBattery();
+    document.getElementById("csScope").textContent = isGroup ? `北区草场 · ${count} 台` : "仅 SL-024 · 1 台";
+    document.getElementById("csMode").textContent = mode;
+    document.getElementById("csBattery").textContent = battery;
+    document.getElementById("csOffline").textContent = isGroup ? "3 台离线 · 唤醒后应用" : "在线 · 立即排队";
+    document.getElementById("confirmSub").textContent = isGroup
+      ? `将应用到北区草场 ${count} 台追踪器，请确认参数与影响。`
+      : "将只应用到追踪器 SL-024，请确认参数与影响。";
+    document.getElementById("csWarn").innerHTML = isGroup
+      ? `<b>续航影响：</b>北区草场当前配置为 ${currentModeText()}。改为 ${mode}，预计续航为 ${battery}；3 台离线设备会在下次唤醒时收到配置。`
+      : `<b>续航影响：</b>SL-024 当前配置为 ${currentModeText()}。改为 ${mode}，预计续航为 ${battery}；设备在线，约 2 分钟内生效。`;
+  }
+
+  function openConfirm() {
+    if (sameConfig()) return;
+    confirmCopy();
+    overlay.classList.add("show");
+  }
+  function closeConfirm() { overlay.classList.remove("show"); }
+
+  document.getElementById("dispatchBtn").addEventListener("click", openConfirm);
+  document.getElementById("confirmClose").addEventListener("click", closeConfirm);
+  document.getElementById("confirmCancel").addEventListener("click", closeConfirm);
+  document.getElementById("confirmBackdrop").addEventListener("click", closeConfirm);
+
+  document.getElementById("confirmOk").addEventListener("click", () => {
+    closeConfirm();
+    const isGroup = state.scope === "group";
+    state.current = {
+      mode: state.mode,
+      fixedMin: state.fixedMin,
+      dayMin: state.dayMin,
+      nightMin: state.nightMin
+    };
+    updateHero();
+    updateChange();
+
+    const status = document.getElementById("dispatchStatus");
+    status.classList.toggle("pending", isGroup);
+    status.innerHTML = isGroup
+      ? '<span class="dot"></span>9 / 12 已确认 · 3 台待唤醒'
+      : '<span class="dot"></span>1 / 1 已确认 · 约 2 分钟内生效';
+
+    toast.innerHTML = isGroup
+      ? "<b>已下发。</b> 12 台中 9 台已确认，3 台离线待唤醒；可在“下发记录”查看逐台状态。"
+      : "<b>已下发。</b> SL-024 在线，预计 2 分钟内生效；可在“下发记录”查看回执。";
+    toast.classList.add("show");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 5200);
+  });
+
+  document.getElementById("historyBtn").addEventListener("click", () => {
+    toast.innerHTML = `<b>下发记录。</b> 11-28 14:20 固定 30 分钟 · 12 台成功；当前配置为 ${currentModeText()}。`;
+    toast.classList.add("show");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
+  });
+
+  // Init: hero shows the real current config; selected defaults to dual 10/60.
+  updateHero();
+  updatePanels();
+  renderDual();
+</script>
+</body>
+</html>

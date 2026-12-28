@@ -1,0 +1,36 @@
+=== DEV 90
+2026-12-05 n= 152 span=   90m radP95= 45.5 rest%=100.0 accMax=1.57 stepSum=0 stepMax=0
+2026-12-06 n= 291 span=  108m radP95= 45.1 rest%= 94.5 accMax=2.53 stepSum=1 stepMax=1
+2026-12-07 n= 152 span=   42m radP95= 25.4 rest%= 96.1 accMax=2.00 stepSum=0 stepMax=0
+2026-12-08 n= 288 span=  105m radP95= 27.8 rest%= 95.8 accMax=2.10 stepSum=0 stepMax=0
+2026-12-09 n=  17 span=   71m radP95= 70.8 rest%= 88.2 accMax=1.93 stepSum=0 stepMax=0
+2026-12-10 n= 129 span=   39m radP95= 30.7 rest%=100.0 accMax=1.75 stepSum=0 stepMax=0
+2026-12-11 n= 244 span=  260m radP95= 42.1 rest%= 99.2 accMax=2.18 stepSum=0 stepMax=0
+2026-12-12 n= 291 span=  149m radP95= 30.5 rest%= 95.9 accMax=3.53 stepSum=1 stepMax=1
+2026-12-13 n= 179 span=  264m radP95= 34.4 rest%= 91.6 accMax=2.68 stepSum=0 stepMax=0
+=== DEV 454
+2026-11-13 n=  49 span=   78m radP95= 24.8 rest%=  nan accMax=NA stepSum=4 stepMax=3
+2026-11-14 n=  52 span=  114m radP95= 23.5 rest%=  nan accMax=NA stepSum=35 stepMax=8
+2026-11-15 n=  50 span=   28m radP95= 26.6 rest%=  nan accMax=NA stepSum=134 stepMax=22
+2026-11-16 n=  50 span=   24m radP95= 23.1 rest%=  nan accMax=NA stepSum=81 stepMax=23
+2026-11-17 n=  51 span=   22m radP95= 16.8 rest%=  nan accMax=NA stepSum=2 stepMax=1
+2026-11-18 n=  57 span=   95m radP95= 16.5 rest%=  nan accMax=NA stepSum=15 stepMax=11
+2026-11-19 n=  54 span=   24m radP95= 18.5 rest%=  nan accMax=NA stepSum=6 stepMax=4
+2026-11-20 n=  53 span=   18m radP95= 12.1 rest%=  nan accMax=NA stepSum=17 stepMax=4
+2026-11-21 n=  55 span=   19m radP95= 13.9 rest%=  nan accMax=NA stepSum=19 stepMax=5
+2026-11-22 n=  58 span=   18m radP95= 14.3 rest%=  nan accMax=NA stepSum=0 stepMax=0
+2026-11-23 n=  53 span=   57m radP95= 35.5 rest%=  nan accMax=NA stepSum=2 stepMax=1
+2026-11-24 n=  52 span=   14m radP95= 11.1 rest%=  nan accMax=NA stepSum=6 stepMax=4
+2026-11-25 n=  49 span=   22m radP95= 12.9 rest%=  nan accMax=NA stepSum=11 stepMax=4
+2026-11-26 n=  60 span=   14m radP95= 11.5 rest%=  nan accMax=NA stepSum=16 stepMax=5
+2026-11-27 n=  15 span=   13m radP95= 12.6 rest%=  nan accMax=NA stepSum=0 stepMax=0
+2026-11-30 n=  49 span=   85m radP95= 38.2 rest%=  nan accMax=NA stepSum=6 stepMax=3
+2026-12-01 n=  59 span=   25m radP95= 20.2 rest%=  nan accMax=NA stepSum=5 stepMax=3
+2026-12-02 n=  60 span=   20m radP95= 18.9 rest%=  nan accMax=NA stepSum=17 stepMax=4
+2026-12-03 n=  63 span=   15m radP95= 13.6 rest%=  nan accMax=NA stepSum=9 stepMax=3
+2026-12-04 n=  57 span=   76m radP95= 23.3 rest%=  nan accMax=NA stepSum=2 stepMax=1
+2026-12-05 n=  60 span=   31m radP95= 28.8 rest%=  nan accMax=NA stepSum=0 stepMax=0
+2026-12-06 n=  54 span=   40m radP95= 12.7 rest%=  nan accMax=NA stepSum=28 stepMax=12
+2026-12-07 n=  51 span=   44m radP95= 15.2 rest%=  nan accMax=NA stepSum=29 stepMax=14
+2026-12-08 n=  60 span=  216m radP95= 17.4 rest%=  nan accMax=NA stepSum=1 stepMax=1
+2026-12-09 n=   4 span=   20m radP95= 19.8 rest%=  nan accMax=NA stepSum=0 stepMax=0
