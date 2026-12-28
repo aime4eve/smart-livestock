@@ -4818,6 +4818,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fenceTileLivestockSubOk => '全部已定位';
 
   @override
+  String get fenceTileLivestockSubNoSignal => '定位数据未就绪';
+
+  @override
   String get fenceListHint => '点击展开仪表盘';
 
   @override

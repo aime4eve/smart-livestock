@@ -48,6 +48,27 @@ public interface SpringDataGpsLogRepository extends JpaRepository<GpsLogJpaEntit
     @Query("SELECT COUNT(g) FROM GpsLogJpaEntity g WHERE g.deviceId = :deviceId AND (g.recordedAt BETWEEN :startTime AND :endTime) AND (g.latitude <> 0 OR g.longitude <> 0)")
     long countByDeviceIdAndRecordedAtBetween(@Param("deviceId") Long deviceId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
+    /**
+     * T2: same device, ±2 s window, OTHER source among the two dual-track
+     * writers (THINGSBOARD/AGENTIC_PLATFORM), exact same coordinates.
+     * MANUAL_IMPORT/DATAGEN rows neither match nor suppress.
+     */
+    @Query("""
+           SELECT COUNT(g) FROM GpsLogJpaEntity g
+           WHERE g.deviceId = :deviceId
+             AND g.recordedAt BETWEEN :from AND :to
+             AND g.source IN ('THINGSBOARD', 'AGENTIC_PLATFORM')
+             AND g.source <> :source
+             AND g.latitude = :latitude
+             AND g.longitude = :longitude
+           """)
+    long countCrossSourceNearDuplicates(@Param("deviceId") Long deviceId,
+                                        @Param("from") Instant from,
+                                        @Param("to") Instant to,
+                                        @Param("source") String source,
+                                        @Param("latitude") BigDecimal latitude,
+                                        @Param("longitude") BigDecimal longitude);
+
     @Query("SELECT g FROM GpsLogJpaEntity g WHERE g.deviceId = :deviceId AND (g.recordedAt BETWEEN :startTime AND :endTime) AND (g.latitude <> 0 OR g.longitude <> 0) ORDER BY g.recordedAt DESC")
     List<GpsLogJpaEntity> findByDeviceIdAndRecordedAtBetween(@Param("deviceId") Long deviceId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 

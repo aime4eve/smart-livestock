@@ -1,7 +1,9 @@
 package com.smartlivestock.ranch.application.quality;
 
 import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
+import com.smartlivestock.ranch.domain.model.DeviceCalibrationSession;
 import com.smartlivestock.ranch.domain.port.DeviceSignalPort;
+import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.domain.MovementPhysics;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Issue #78 D5-1: transitional device GPS error E from historical rest
@@ -80,6 +83,15 @@ import java.util.Objects;
  * full-set median stands (review S3); the trust-start hard cut runs first,
  * the changepoint second — hard cut and changepoint never substitute for
  * each other.</p>
+ *
+ * <p>T1-A1 (2026-12-28): the trust-start query cut gets ONE narrow exception
+ * for the estimate path only — when a fresh, non-invalidated COMPLETED
+ * calibration session STARTED before {@code effective_since}, the sample
+ * window lower bound becomes {@code max(now − LOOKBACK, session.startedAt)}
+ * (the session's own window already predates the trust start, and the
+ * binding-time writer would have set the start to that session start had
+ * the device been bound then). The stored {@code effective_since} is never
+ * rewritten; candidates() stays exempt from the trust cut entirely.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -103,6 +115,10 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
     private final DeviceSignalPort deviceSignalPort;
     private final StaticErrorResolver staticErrorResolver;
     private final DeviceGpsQualityRepository qualityRepository;
+    /** T1-A1: session-start exception for the trust-start cut. */
+    private final DeviceCalibrationSessionRepository calibrationSessionRepository;
+    /** T1-A1: same freshness authority as StaticErrorResolver (ISS-05). */
+    private final CalibrationProperties calibrationProperties;
     /** Plan Task 9: e-window-semantics switch + sliding N/maxAge knobs
      *  (instance reads replace the former static-only shape). */
     private final GpsQualityProperties properties;
@@ -128,8 +144,18 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         // frames out while its remaining frames still take part in the
         // ≥5-frame qualification below. candidates() below is exempt
         // (review P2-2).
+        Instant trustStart = trustStart(deviceId);
         Instant from = TrustStartPolicy.sampleWindowFrom(
-                now.minus(LOOKBACK), trustStart(deviceId));
+                now.minus(LOOKBACK), trustStart);
+        // T1-A1: a fresh COMPLETED session that started before the trust
+        // start is the calibrated window that trust start should have
+        // anchored to; use its start as the sampling lower bound (still
+        // floored by the 30-day lookback). Never writes effective_since.
+        Instant sessionStart = completedSessionStartBeforeTrust(
+                deviceId, trustStart, now);
+        if (sessionStart != null) {
+            from = TrustStartPolicy.sampleWindowFrom(now.minus(LOOKBACK), sessionStart);
+        }
         // Lifecycle spec §2.4 (plan Task 11): GNSS-tier devices query through
         // the hdop presence gate so old-link frames (P50 33–73 m) cannot feed
         // the window qualification of a new-link device (P50 3 m). LEGACY
@@ -219,6 +245,36 @@ public class HistoricalRestQualityProvider implements DeviceQualityProvider {
         return qualityRepository.findById(deviceId)
                 .map(DeviceGpsQuality::getEffectiveSince)
                 .orElse(null);
+    }
+
+    /**
+     * T1-A1: start of the newest non-invalidated COMPLETED session only when
+     * that session started strictly before the stored trust start. The same
+     * freshness rule (session-validity-days) and e_p90 presence as
+     * StaticErrorResolver keep the exception on the authoritative session.
+     */
+    private Instant completedSessionStartBeforeTrust(Long deviceId, Instant trustStart, Instant now) {
+        if (trustStart == null) {
+            return null;
+        }
+        Optional<DeviceCalibrationSession> session = calibrationSessionRepository
+                .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(
+                        deviceId, StaticErrorResolver.STATUS_COMPLETED);
+        if (session.isEmpty()) {
+            return null;
+        }
+        DeviceCalibrationSession candidate = session.get();
+        Instant endedAt = candidate.getEndedAt();
+        Duration validity = Duration.ofDays(calibrationProperties.getSessionValidityDays());
+        if (endedAt == null || !endedAt.isAfter(now.minus(validity))
+                || candidate.getEP90M() == null) {
+            return null;
+        }
+        Instant startedAt = candidate.getStartedAt();
+        if (startedAt == null || !startedAt.isBefore(trustStart)) {
+            return null;
+        }
+        return startedAt;
     }
 
     /** Backend-generated windows eligible for stationary confirmation (P5-T2). */

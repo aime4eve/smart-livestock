@@ -839,11 +839,21 @@ public class ThreeLevelFenceAlertEngine implements FenceAlertEngine {
         QualityEstimate estimate = qualityProvider.estimate(deviceId);
         String deviceConfidence = estimate == null || estimate.confidence() == null
                 ? "UNCALIBRATED" : estimate.confidence();
+        // T1-A2: a COMPLETED calibration session records its statically
+        // calibrated E in e_static even when the passive rest estimate is
+        // still UNCALIBRATED (e.g. bound mid-session). Grade the alert on
+        // that calibrated E against the fence buffer instead of forcing LOW.
+        boolean useSessionStatic = "UNCALIBRATED".equals(deviceConfidence)
+                && estimate != null
+                && "CALIBRATION_SESSION".equals(estimate.staticSource())
+                && estimate.eStaticM() != null;
         String value;
-        if ("UNCALIBRATED".equals(deviceConfidence)) {
+        if ("UNCALIBRATED".equals(deviceConfidence) && !useSessionStatic) {
             value = "LOW";
         } else {
-            double e = estimate.eMeters() == null ? 0 : estimate.eMeters().doubleValue();
+            double e = useSessionStatic
+                    ? estimate.eStaticM().doubleValue()
+                    : (estimate.eMeters() == null ? 0 : estimate.eMeters().doubleValue());
             int d = Math.max(fence.getBufferDistance(), 1);
             if (e >= d) {
                 value = "LOW";

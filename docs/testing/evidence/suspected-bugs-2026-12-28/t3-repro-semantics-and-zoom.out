@@ -1,0 +1,103 @@
+[console] debug Injecting <script> tag. Using callback.
+[console] warning [.WebGL-0x10c00544200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[console] warning [.WebGL-0x10c00544800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[console] warning [.WebGL-0x10c00548400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[console] log boot: session restored (false)
+[console] log boot: locale restored (null)
+[console] log boot: time zone restored (null)
+[console] log boot: runApp
+[console] warning [.WebGL-0x10c00550e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[console] warning Failed to load font Noto Sans Symbols 2 3 at https://fonts.gstatic.com/s/notosanssymbols2/v24/I_uyMoGduATTei9eI8daxVHDyfisHr71-vrgfE71.woff2
+[console] warning Flutter Web engine failed to complete HTTP request to fetch "https://fonts.gstatic.com/s/notosanssymbols2/v24/I_uyMoGduATTei9eI8daxVHDyfisHr71-vrgfE71.woff2": TypeError: Failed to fetch
+[console] debug Injecting <script> tag. Using callback.
+[console] log boot: session restored (true)
+[console] log boot: locale restored (null)
+[console] log boot: time zone restored (null)
+[console] log boot: runApp
+HAS fba38:40f: True | fb9fb: True | b98e: True | 64f9: True | 26572: True | fb992: True
+HAS 木子: True | 固: True
+HIT: 木子-b98e
+HIT: 胡-fb9fb
+HIT: 木子-64f9
+HIT: 固fb992
+HIT: 胡-fba38
+HIT: 固26572
+HIT: 木子-b98e
+HIT: 胡-fb9fb
+HIT: 木子-64f9
+HIT: 固fb992
+HIT: 胡-fba38
+HIT: 固26572
+HIT: 木子-b98e
+HIT: 胡-fb9fb
+HIT: 木子-64f9
+HIT: 固fb992
+HIT: 胡-fba38
+HIT: 固26572
+HIT: 木子-b98e
+HIT: 胡-fb9fb
+HIT: 木子-64f9
+HIT: 固fb992
+HIT: 胡-fba38
+HIT: 固26572
+HIT: 木子-b98e
+HIT: 胡-fb9fb
+HIT: 木子-64f9
+HIT: 固fb992
+HIT: 胡-fba38
+HIT: 固26572
+HIT: 高速旁边安全预警|木子-b98e
+HIT: 胡-fb9fb
+HIT: 木子-64f9
+HIT: 固fb992
+HIT: 胡-fba38
+HIT: 固26572
+HIT: |木子-b98e
+HIT: |胡-fb9fb
+HIT: |木子-64f9
+HIT: |固fb992
+HIT: |胡-fba38
+HIT: |固26572
+zoomed out
+HIT2: 木子-b98e
+HIT2: 胡-fb9fb
+HIT2: 木子-64f9
+HIT2: 固fb992
+HIT2: 胡-fba38
+HIT2: 固26572
+HIT2: 木子-b98e
+HIT2: 胡-fb9fb
+HIT2: 木子-64f9
+HIT2: 固fb992
+HIT2: 胡-fba38
+HIT2: 固26572
+HIT2: 木子-b98e
+HIT2: 胡-fb9fb
+HIT2: 木子-64f9
+HIT2: 固fb992
+HIT2: 胡-fba38
+HIT2: 固26572
+HIT2: 木子-b98e
+HIT2: 胡-fb9fb
+HIT2: 木子-64f9
+HIT2: 固fb992
+HIT2: 胡-fba38
+HIT2: 固26572
+HIT2: 木子-b98e
+HIT2: 胡-fb9fb
+HIT2: 木子-64f9
+HIT2: 固fb992
+HIT2: 胡-fba38
+HIT2: 固26572
+HIT2: 高速旁边安全预警|木子-b98e
+HIT2: 胡-fb9fb
+HIT2: 木子-64f9
+HIT2: 固fb992
+HIT2: 胡-fba38
+HIT2: 固26572
+HIT2: |木子-b98e
+HIT2: |胡-fb9fb
+HIT2: |木子-64f9
+HIT2: |固fb992
+HIT2: |胡-fba38
+HIT2: |固26572

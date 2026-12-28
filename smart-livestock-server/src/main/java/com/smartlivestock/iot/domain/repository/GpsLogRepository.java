@@ -1,6 +1,7 @@
 package com.smartlivestock.iot.domain.repository;
 
 import com.smartlivestock.iot.domain.model.GpsLog;
+import com.smartlivestock.iot.domain.model.TelemetrySource;
 import com.smartlivestock.iot.domain.port.dto.GpsPointWithTelemetry;
 
 import java.math.BigDecimal;
@@ -15,6 +16,15 @@ public interface GpsLogRepository {
     com.smartlivestock.shared.domain.TelemetryPage<GpsLog> findPageByDeviceId(Long deviceId, int page, int pageSize);
     List<GpsLog> findByDeviceIdAndRecordedAtBetween(Long deviceId, Instant from, Instant to);
     long countByDeviceIdAndRecordedAtBetween(Long deviceId, Instant from, Instant to);
+
+    /**
+     * T2 cross-source duplicate probe: true when this device already has a
+     * THINGSBOARD/AGENTIC_PLATFORM frame inside the ±window with the exact
+     * same coordinates from the OTHER source. MANUAL_IMPORT/DATAGEN frames
+     * never take part; the first-arrived source owns the frame.
+     */
+    boolean existsCrossSourceNearDuplicate(Long deviceId, Instant from, Instant to,
+            TelemetrySource source, BigDecimal latitude, BigDecimal longitude);
 
     List<GpsLog> sampleByDeviceIdAndTimeRange(Long deviceId, Instant from, Instant to, long stride);
 

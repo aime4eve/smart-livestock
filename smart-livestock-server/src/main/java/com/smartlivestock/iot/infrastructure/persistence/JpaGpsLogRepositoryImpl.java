@@ -73,6 +73,17 @@ public class JpaGpsLogRepositoryImpl implements GpsLogRepository {
     }
 
     @Override
+    public boolean existsCrossSourceNearDuplicate(Long deviceId, Instant from, Instant to,
+            TelemetrySource source, BigDecimal latitude, BigDecimal longitude) {
+        if (deviceId == null || from == null || to == null || source == null
+                || latitude == null || longitude == null) {
+            return false;
+        }
+        return springDataRepo.countCrossSourceNearDuplicates(
+                deviceId, from, to, source.name(), latitude, longitude) > 0;
+    }
+
+    @Override
     public List<GpsLog> sampleByDeviceIdAndTimeRange(Long deviceId, Instant from, Instant to, long stride) {
         List<Long> ids = springDataRepo.sampleIdsByDeviceIdAndTimeRange(deviceId, from, to, stride);
         if (ids.isEmpty()) {

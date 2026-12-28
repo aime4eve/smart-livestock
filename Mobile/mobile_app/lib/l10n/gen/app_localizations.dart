@@ -8975,6 +8975,12 @@ abstract class AppLocalizations {
   /// **'全部已定位'**
   String get fenceTileLivestockSubOk;
 
+  /// No description provided for @fenceTileLivestockSubNoSignal.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位数据未就绪'**
+  String get fenceTileLivestockSubNoSignal;
+
   /// No description provided for @fenceListHint.
   ///
   /// In zh, this message translates to:

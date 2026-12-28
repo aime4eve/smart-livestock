@@ -1,0 +1,7 @@
+ device_id | source  |  confidence  |   e_static_source   | completed_sessions 
+-----------+---------+--------------+---------------------+--------------------
+       191 | DEFAULT | UNCALIBRATED | MODEL_DEFAULT       |                  0
+       328 | DEFAULT | UNCALIBRATED | CALIBRATION_SESSION |                  1
+       355 | DEFAULT | UNCALIBRATED | CALIBRATION_SESSION |                  1
+       454 | DEFAULT | UNCALIBRATED | MODEL_DEFAULT       |                  0
+(4 rows)

@@ -3931,6 +3931,8 @@
   },
   "fenceTileLivestockSubOk": "全部已定位",
   "@fenceTileLivestockSubOk": {},
+  "fenceTileLivestockSubNoSignal": "定位数据未就绪",
+  "@fenceTileLivestockSubNoSignal": {},
   "fenceListHint": "点击展开仪表盘",
   "@fenceListHint": {},
   "fenceNearBoundary": "{n} 头临近边界",

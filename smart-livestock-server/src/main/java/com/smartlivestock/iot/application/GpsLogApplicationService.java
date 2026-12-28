@@ -7,26 +7,61 @@ import com.smartlivestock.iot.domain.model.GpsLog;
 import com.smartlivestock.iot.domain.model.TelemetrySource;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GpsLogApplicationService {
+
+    /** T2: only the two dual-track writers feed gps_logs twice per frame. */
+    private static final Set<TelemetrySource> CROSS_SOURCE_DEDUP_SOURCES =
+            EnumSet.of(TelemetrySource.THINGSBOARD, TelemetrySource.AGENTIC_PLATFORM);
 
     private final GpsLogRepository gpsLogRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TrajectoryTrustService trajectoryTrustService;
 
+    /** T2: ±2 s default; configurable per deployment. */
+    @Value("${smartlivestock.iot.gps-cross-source-dedup-window-seconds:2}")
+    private long crossSourceDedupWindowSeconds = 2;
+
+    /** Operational counter: frames dropped as cross-source duplicates. */
+    private final AtomicLong crossSourceDuplicatesDropped = new AtomicLong();
+
     @Transactional
     public GpsLogDto logGps(Long deviceId, BigDecimal latitude, BigDecimal longitude,
                             BigDecimal accuracy, BigDecimal hdop, Integer satelliteCount,
                             Instant recordedAt, TelemetrySource source) {
+        TelemetrySource effectiveSource = source != null ? source : TelemetrySource.AGENTIC_PLATFORM;
+        // T2: the same physical frame arrives on both THINGSBOARD and
+        // AGENTIC_PLATFORM. First arrival wins; the other source is dropped
+        // BEFORE persistence (and before GpsLogUpdatedEvent), so downstream
+        // consumers see one frame. MANUAL_IMPORT/DATAGEN stay outside.
+        if (latitude != null && longitude != null && recordedAt != null
+                && CROSS_SOURCE_DEDUP_SOURCES.contains(effectiveSource)
+                && gpsLogRepository.existsCrossSourceNearDuplicate(
+                        deviceId,
+                        recordedAt.minusSeconds(crossSourceDedupWindowSeconds),
+                        recordedAt.plusSeconds(crossSourceDedupWindowSeconds),
+                        effectiveSource, latitude, longitude)) {
+            crossSourceDuplicatesDropped.incrementAndGet();
+            log.debug("Dropped cross-source duplicate GPS frame: device [{}] recordedAt {} "
+                            + "source {} lat {} lng {}",
+                    deviceId, recordedAt, effectiveSource, latitude, longitude);
+            return null;
+        }
         GpsLog gpsLog = new GpsLog(deviceId, latitude, longitude, accuracy,
                 hdop, satelliteCount, recordedAt, source);
         GpsLog saved = gpsLogRepository.save(gpsLog);
@@ -37,6 +72,10 @@ public class GpsLogApplicationService {
                 source != null ? source.name() : null, hdop, satelliteCount));
 
         return GpsLogDto.from(saved);
+    }
+
+    public long getCrossSourceDuplicatesDropped() {
+        return crossSourceDuplicatesDropped.get();
     }
 
     @Transactional(readOnly = true)

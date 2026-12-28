@@ -172,14 +172,22 @@ class _RanchFenceTabState extends ConsumerState<RanchFenceTab> {
                     c2: _tileGreen2,
                     label: l10n.fenceTileLivestock,
                     big: '${widget.totalLivestock}',
+                    // T3: "All located" is only honest when there are
+                    // livestock AND every one of them has a positioned
+                    // signal; an empty signal store / zero head must not
+                    // claim success.
                     sub: widget.noPositionCodes.isNotEmpty
                         ? l10n.fenceTileLivestockSubGps(
                             widget.noPositionCodes.length,
                           )
-                        : l10n.fenceTileLivestockSubOk,
-                    subColor: widget.noPositionCodes.isNotEmpty
-                        ? AppColors.textSecondary
-                        : AppColors.success,
+                        : widget.totalLivestock > 0
+                        ? l10n.fenceTileLivestockSubOk
+                        : l10n.fenceTileLivestockSubNoSignal,
+                    subColor:
+                        widget.noPositionCodes.isEmpty &&
+                            widget.totalLivestock > 0
+                        ? AppColors.success
+                        : AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(width: 7),

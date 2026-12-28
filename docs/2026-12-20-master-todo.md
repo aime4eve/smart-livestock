@@ -20,6 +20,8 @@
   - 议题已逐项回帖：#168 note 6622、#169 note 6623。剩余待办：**部署 test（等用户通知）→ QA 复验后关单（复验步骤在两条回帖里，含点一遍新显示的订阅三按钮）**；168.5 补 test 区域等授权；GitHub 公开镜像未同步（master 已领先镜像 12 个提交，推送前先增量扫描）。
   - **基线与附带发现（待排期，未立单）**：① integration 包的全链路测试在改动前的 master 上大面积失败——WorkerJourneyTest、B2BAdminJourneyTest、TenantOnboardingJourneyTest 共 70 处 429 请求过多（限流），AppOwnershipJourneyTest 应用上下文加载失败；只有 FarmAuthorizationJourneyTest、SignalAccessJourneyTest 是绿的；② test/e2e/backend_e2e_test.dart 直连 test 环境的 HTTP 入口，该入口已跳转 HTTPS（308），这组在线测试已失效；③ 平台管理员切换上下文后的牧场列表可能包含已删除的牧场（`FarmApplicationService.java:136` 用的是不过滤软删的查询，待核实）；④ 数据分析页的日期范围同样没有清除入口（`analytics_page.dart:131`）；⑤ 告警列表与两种告警详情用各自的私有时间转换，没有走统一入口；⑥ 审计动作在后端散落在 14 个文件里没有集中定义，前端对齐测试是手抄清单，后端加动作时不会变红；⑦ 拦截器里请求头格式错误的提示仍是写死中文（`FarmScopeInterceptor.java:96`，存量）；⑧ B 端“分配牧工”接口对“用户不存在”与“跨租户用户”返回不同错误码（404 与 403，存量）。
 
+- [ ] 44（新立 2026-12-28）. [dsh 外部代理·用户指派] **围栏核验疑似问题根因排查（G1 标定未传导 / G2 双源重复帧 / O1 web 地图无牲畜标记 / #16 证据补充）**——背景：2026-12-28 上午围栏告警 QA 实时核验（报告 `docs/testing/2026-12-28-fence-alert-live-verification.md`，证据 `docs/testing/evidence/fence-alert-live-verification-2026-12-28/`）。"DRIFT 吞真实出栏"一项已被 QA 物理核对排除（0fba38 对应牲畜 10:30–10:51 全程在栏内 50 米内，栏外帧为 GPS 跳变，引擎判定正确），关项不立项。处置委托 dsh（DeepSeek Harness）执行，只读调查阶段：根因分析 + 工单草稿 + 修复方案设计，编码等用户批准。提示词正本 `/Volumes/DEV/tmp/lvs-ev/dsh-suspected-bugs-prompt-2026-12-28.md`。
+
 ## B · test 部署批（T17 完成后，等用户通知部署）
 
 - [x] 27. [前端小改进] picker EUI 搜索（2026-12-21 !125：搜索框+尾 6 位 endsWith+名称子串）（用户 2026-12-20 实测 `0fb98f`/355 找不到设备——picker 无 EUI 查询；临时绕行=API 直建会话）
