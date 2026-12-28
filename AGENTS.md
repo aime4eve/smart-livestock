@@ -109,15 +109,15 @@
 
 ---
 
-## 5b. CI 守护协议（2026-10-28 起；GitHub 双流水线已于 2026-12-04 删除）
+## 5b. CI 守护协议（2026-10-28 起；GitHub 双流水线已删，GitLab 后端流水线 2026-12-13 激活）
 
-> **2026-12-04 状态**：仓库主远端已切换为本地 GitLab（GitHub 降为镜像），GitHub Actions 双流水线已删除。push 前预检与远程集成测试（第 1、2 条）仍然强制执行；GitLab 侧现有 `.gitlab-ci.yml` 只是占位流水线（unit-test 仅 echo + MR 门禁脚本），真实服务端门禁等 GitLab 流水线建成后由它接管，在那之前本地预检是唯一关卡。第 3 条"push 后盯绿"随 GitHub CI 一并失效。
+> **2026-12-28 状态**：仓库主远端为本地 GitLab（GitHub 降为公开镜像），GitHub Actions 双流水线已于 2026-12-04 删除。GitLab 真实后端流水线已于 2026-12-13 激活（MR !75，#90/#78）：根 `.gitlab-ci.yml` include `smart-livestock-server/.gitlab-ci.yml`，现行作业 = build（compileJava）/ test（全量单测，排除 integration 包）/ migration-test（Testcontainers 全新库跑 Flyway 链）/ unit-test（沙箱 echo）/ mr-gates（仅 MR）/ issue-quality-gate（仅定时）。后端作业按路径限流：MR 只在 `smart-livestock-server/**` 有变更时跑，默认分支总是跑。**mr-gates 在合并请求无"非作者维护者批准"时故意失败**（失败日志即 `no maintainer approval`），页面批准后 retry 即转绿——这是门禁设计行为，不是故障，不要按红 CI 抢修。docker-build/deploy 两个死作业已于 2026-12-19 删除（dind 与 runner 不兼容、deploy 目标路径已失效；发布链走 `build-release-package.sh` + `scripts/deploy.sh`，不经 CI）。GitLab 流水线只覆盖后端：前端/移动端无服务端门禁，本地预检（第 1 条）仍是前端唯一关卡。
 >
 > 背景（历史）：Backend CI 自 10-06、Flutter CI 自 09-28 连红近月无人感知。根因=CI 是事后验证不是门禁（直推 master，部署走本地 deploy.sh），且本地无 Docker 时 Testcontainers/schema-validate 类失败全被遮住。修复复盘见知识库 `10-Projects/02-smart-livestock/2026-10-28-GitHub-CI双流水线复绿.md`。
 
-1. **push 前预检**：改动后端或前端代码后，跑 `./scripts/precheck-ci.sh`（≈6 分钟，本地逐字复刻两条流水线：后端全量单测 + flutter analyze + 全量测试，`CI=true` 使 golden/字体类测试与 CI 同步 skip）。纯 docs/marketing 改动可跳过。
+1. **push 前预检**：改动后端或前端代码后，跑 `./scripts/precheck-ci.sh`（≈6 分钟，本地复刻服务端门禁：后端全量单测 + flutter analyze + 全量测试，`CI=true` 使 golden/字体类测试与 CI 同步 skip）。纯 docs/marketing 改动可跳过。
 2. **后端改动涉实体/迁移/测试装配时加跑远程集成测试**：`./scripts/remote-integration-test.sh`（≈1 分钟增量，借 123 服务器 Docker 跑本机跑不了的 Testcontainers 用例——schema validate、@DataJpaTest 装配、fixture CHECK。testbed 位于 `/data/agentic/ci-testbed/`，独立于打包目录）。`--with-journey` 可跑 integration/** 包 Journey 测试，但该批从未被 CI 执行、长期未维护（2026-10-28 首跑大面积挂为已知历史债），修复另立工单。
-3. **push 后盯绿才算收口**：推送后用 `gh run list` 确认两条流水线绿（触发条件按 paths 过滤，只改后端只会跑 Backend CI）。红了**立即修**，不允许带着红 CI 结束会话或开始新任务。
+3. **push 后盯绿才算收口**：推送后确认 GitLab 流水线绿——分支流水线（无 MR 时）或 MR 流水线（建 MR 后接管）会自动起跑；后端作业按 paths 触发，只改 docs/前端时跳过属正常；mr-gates 因等待批准失败属预期（批准 + retry）。红了**立即修**，不允许带着红 CI 结束会话或开始新任务；偶发单条失败先看失败时刻是否撞整点定时任务/真实时钟竞态（先例：job 6270 trial 导入测试跨秒 flake，2026-12-28 修复）。
 4. **防 validate/约束类失败的静态对账**（写代码时就要做，CI 才能查）：
    - 实体字段类型必须与 Flyway 列类型一致：JSONB 列必带 `@Column(columnDefinition = "jsonb")`（带 converter 也一样）；`DOUBLE PRECISION` 列用 `Double` 不用 `BigDecimal`；UUID 列用 `java.util.UUID`。
    - `@DataJpaTest` 只注册 Spring Data 接口——测试注入手写 `@Repository` 实现类必须 `@Import`。
