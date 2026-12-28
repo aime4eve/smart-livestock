@@ -2,6 +2,7 @@ package com.smartlivestock.iot.application;
 
 import com.smartlivestock.iot.application.dto.TrajectoryPointDto;
 import com.smartlivestock.iot.domain.model.GpsLog;
+import com.smartlivestock.iot.domain.model.TelemetrySource;
 import com.smartlivestock.iot.domain.repository.GpsLogRepository;
 import com.smartlivestock.shared.domain.LivestockSpecies;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -104,6 +106,61 @@ class GpsLogApplicationServiceTest {
         service.getTrustedTrajectory(DEVICE_ID, null, null, null, RULER);
 
         verify(gpsLogRepository, never()).findByDeviceIdAndRecordedAtBetween(anyLong(), any(), any());
+    }
+
+    // ------------------------------------------------------------------
+    // T2: cross-source dedup for the same physical frame (THINGSBOARD vs
+    // AGENTIC_PLATFORM). First arrival wins; the other source is dropped
+    // before persistence and before the downstream GpsLogUpdatedEvent.
+    // ------------------------------------------------------------------
+
+    @Test
+    void logGps_sameFrameFromSecondSourceWithinWindowIsDroppedBeforeSaving() {
+        Instant recordedAt = FROM.plusSeconds(30);
+        BigDecimal lat = new BigDecimal("28.2400000");
+        BigDecimal lng = new BigDecimal("113.0000000");
+        when(gpsLogRepository.existsCrossSourceNearDuplicate(
+                DEVICE_ID, recordedAt.minusSeconds(2), recordedAt.plusSeconds(2),
+                TelemetrySource.THINGSBOARD, lat, lng)).thenReturn(true);
+
+        assertThat(service.logGps(DEVICE_ID, lat, lng, new BigDecimal("5.00"),
+                new BigDecimal("0.90"), 10, recordedAt, TelemetrySource.THINGSBOARD)).isNull();
+
+        verify(gpsLogRepository, never()).save(any());
+        verifyNoInteractions(eventPublisher);
+        assertThat(service.getCrossSourceDuplicatesDropped()).isEqualTo(1);
+    }
+
+    @Test
+    void logGps_firstArrivalIsPersistedAndPublishesEvent() {
+        Instant recordedAt = FROM.plusSeconds(30);
+        BigDecimal lat = new BigDecimal("28.2400000");
+        BigDecimal lng = new BigDecimal("113.0000000");
+        when(gpsLogRepository.existsCrossSourceNearDuplicate(
+                DEVICE_ID, recordedAt.minusSeconds(2), recordedAt.plusSeconds(2),
+                TelemetrySource.AGENTIC_PLATFORM, lat, lng)).thenReturn(false);
+        when(gpsLogRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.logGps(DEVICE_ID, lat, lng, new BigDecimal("5.00"),
+                new BigDecimal("0.90"), 10, recordedAt, TelemetrySource.AGENTIC_PLATFORM)).isNotNull();
+
+        verify(gpsLogRepository).save(any());
+        verify(eventPublisher).publishEvent(any(Object.class));
+        assertThat(service.getCrossSourceDuplicatesDropped()).isZero();
+    }
+
+    @Test
+    void logGps_manualImportNeverTakesPartInCrossSourceDedup() {
+        Instant recordedAt = FROM.plusSeconds(30);
+        BigDecimal lat = new BigDecimal("28.2400000");
+        BigDecimal lng = new BigDecimal("113.0000000");
+        when(gpsLogRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.logGps(DEVICE_ID, lat, lng, new BigDecimal("5.00"),
+                new BigDecimal("0.90"), 10, recordedAt, TelemetrySource.MANUAL_IMPORT)).isNotNull();
+
+        verify(gpsLogRepository, never()).existsCrossSourceNearDuplicate(
+                anyLong(), any(), any(), any(), any(), any());
     }
 
     private static GpsLog fix(Instant at) {

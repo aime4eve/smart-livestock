@@ -93,6 +93,38 @@ public class CalibrationLifecycleAdminController {
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 
+    /**
+     * POST /api/v1/admin/devices/{deviceId}/calibration/recompute
+     * body: {"operator": "who-and-why audit marker"}
+     * T1-A3: synchronous recompute of the persisted quality row (the
+     * persisted layer is otherwise refreshed only by the nightly job or a
+     * session finish). Idempotent; writes the audit log.
+     */
+    @PostMapping("/{deviceId}/calibration/recompute")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> recompute(
+            @PathVariable Long deviceId,
+            @RequestBody Map<String, Object> body) {
+        requirePlatformAdmin();
+        String operator = text(body.get("operator"));
+        CalibrationLifecycleAdminService.RecomputeResult result =
+                adminService.recompute(deviceId, operator, currentUserId());
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("deviceId", result.deviceId());
+        data.put("source", result.source());
+        data.put("confidence", result.confidence());
+        data.put("eP95M", result.eP95M());
+        data.put("eP50M", result.eP50M());
+        data.put("eStaticM", result.eStaticM());
+        data.put("eStaticSource", result.eStaticSource());
+        data.put("sampleCount", result.sampleCount());
+        data.put("restSampleCount", result.restSampleCount());
+        data.put("windowStart", result.windowStart() == null ? null : result.windowStart().toString());
+        data.put("windowEnd", result.windowEnd() == null ? null : result.windowEnd().toString());
+        data.put("effectiveSince", result.effectiveSince() == null ? null : result.effectiveSince().toString());
+        return ResponseEntity.ok(ApiResponse.ok(data));
+    }
+
     /** null-tolerant: an absent or explicit-null "since" both clear (P2-3). */
     private static Instant parseSince(Object raw) {
         if (raw == null) {

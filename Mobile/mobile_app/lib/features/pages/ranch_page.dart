@@ -368,7 +368,8 @@ class _RanchPageState extends ConsumerState<RanchPage>
     final signalNoPositionCodes = [
       for (final entry in signalByLivestock.entries)
         if (signalPositions[entry.key] == null ||
-            signalPositions[entry.key]!.freshness == SignalFreshness.missing)
+            signalPositions[entry.key]!.freshness == SignalFreshness.missing ||
+            signalPositions[entry.key]!.freshness == SignalFreshness.stale)
           entry.value.livestockCode,
     ]..sort();
 
@@ -2597,10 +2598,19 @@ class _RanchPageState extends ConsumerState<RanchPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _centeredFarmId != farmKey) return;
       if (allFencePoints.length >= 3) {
+        // T3: the first framing must reserve the bottom-sheet occlusion
+        // (default snap 1 = 40% of the screen), otherwise livestock markers
+        // on the southern part of the farm land behind the sheet. Same
+        // padding as the fence focus / deselect restore; clamped to half the
+        // screen so a tall sheet can never collapse the fit bounds.
+        final bottomPadding = math.min(
+          _sheetOcclusionHeight(context) + 16,
+          MediaQuery.of(context).size.height / 2,
+        );
         _mapController.fitCamera(
           CameraFit.bounds(
             bounds: LatLngBounds.fromPoints(allFencePoints),
-            padding: const EdgeInsets.all(48),
+            padding: EdgeInsets.fromLTRB(48, 48, 48, bottomPadding),
           ),
         );
         return;

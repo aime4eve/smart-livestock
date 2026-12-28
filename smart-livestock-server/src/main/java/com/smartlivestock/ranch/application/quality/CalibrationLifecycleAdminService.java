@@ -2,6 +2,7 @@ package com.smartlivestock.ranch.application.quality;
 
 import com.smartlivestock.identity.domain.model.AuditLog;
 import com.smartlivestock.identity.domain.repository.AuditLogRepository;
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
@@ -12,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -63,6 +65,21 @@ public class CalibrationLifecycleAdminService {
 
     /** A6 response shape: the trust start now in force ({@code null} = cleared). */
     public record TrustStartResult(Long deviceId, Instant effectiveSince) {}
+
+    /** T1-A3: the quality row as it stands right after a manual recompute. */
+    public record RecomputeResult(
+            Long deviceId,
+            String source,
+            String confidence,
+            BigDecimal eP95M,
+            BigDecimal eP50M,
+            BigDecimal eStaticM,
+            String eStaticSource,
+            Integer sampleCount,
+            Integer restSampleCount,
+            Instant windowStart,
+            Instant windowEnd,
+            Instant effectiveSince) {}
 
     /**
      * A5 (spec §3.2 A5): invalidate EVERY COMPLETED session of the device
@@ -141,6 +158,44 @@ public class CalibrationLifecycleAdminService {
         return new TrustStartResult(deviceId, effectiveSince);
     }
 
+    /**
+     * T1-A3 (2026-12-28): manual synchronous recompute of the persisted
+     * quality row. A6 (setTrustStart) intentionally does not recompute — the
+     * live alert path reads the trust start directly — but the persisted
+     * row/quality page would otherwise wait for the nightly 03:20 UTC job or
+     * the next session finish. This endpoint applies the trust-start change
+     * immediately to the row, idempotently, and audits the action.
+     */
+    @Transactional
+    public RecomputeResult recompute(Long deviceId, String operator, Long operatorId) {
+        if (deviceId == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "error.deviceNotFound");
+        }
+        requireOperator(operator);
+        requireDeviceExists(deviceId);
+        DeviceGpsQuality row = recomputeService.recompute(deviceId);
+        auditRecompute(deviceId, operator, operatorId, row);
+        log.info("Manual GPS quality recompute: device [{}] E={}m source={} confidence={}, "
+                        + "by operator {} ({})",
+                deviceId, row.getEP95M(), row.getSource(), row.getConfidence(),
+                operator, operatorId);
+        return new RecomputeResult(
+                deviceId,
+                row.getSource(),
+                row.getConfidence(),
+                row.getEP95M(),
+                row.getEP50M(),
+                row.getEStaticM(),
+                row.getEStaticSource(),
+                row.getSampleCount(),
+                row.getRestSampleCount(),
+                row.getWindowStart(),
+                row.getWindowEnd(),
+                qualityRepository.findById(deviceId)
+                        .map(DeviceGpsQuality::getEffectiveSince)
+                        .orElse(null));
+    }
+
     /** Review S7: the operator string is an audit field, not metadata — missing = 400. */
     private void requireOperator(String operator) {
         if (operator == null || operator.isBlank()) {
@@ -189,6 +244,26 @@ public class CalibrationLifecycleAdminService {
             saveAudit("CALIBRATION_TRUST_START_SET", operatorId, details);
         } catch (Exception e) {
             log.error("Failed to audit trust start for device {}", deviceId, e);
+        }
+    }
+
+    private void auditRecompute(Long deviceId, String operator, Long operatorId,
+                                DeviceGpsQuality row) {
+        try {
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("deviceId", deviceId);
+            details.put("operator", operator);
+            details.put("source", row.getSource());
+            details.put("confidence", row.getConfidence());
+            details.put("eP95M", row.getEP95M());
+            details.put("eP50M", row.getEP50M());
+            details.put("eStaticM", row.getEStaticM());
+            details.put("eStaticSource", row.getEStaticSource());
+            details.put("windowStart", row.getWindowStart());
+            details.put("windowEnd", row.getWindowEnd());
+            saveAudit("GPS_QUALITY_RECOMPUTED", operatorId, details);
+        } catch (Exception e) {
+            log.error("Failed to audit GPS quality recompute for device {}", deviceId, e);
         }
     }
 

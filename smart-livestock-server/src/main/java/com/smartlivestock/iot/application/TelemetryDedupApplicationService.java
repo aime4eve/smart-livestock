@@ -31,7 +31,10 @@ import java.util.TreeMap;
  *
  * Deliberately wired ONLY into the TbTelemetryChannel (tb-rest) path: the
  * AGENTIC_PLATFORM + THINGSBOARD dual-track write is an existing design and
- * must keep producing two rows per frame.
+ * must keep producing two rows per frame. The GPS path is the exception:
+ * since the 2026-12-28 T2 fix {@code GpsLogApplicationService} drops the
+ * second-source frame before persistence (+/-2 s, same coordinates,
+ * first-arrival wins), so gps_logs carries one row per physical frame.
  */
 @Service
 @Slf4j

@@ -3934,6 +3934,8 @@
   },
   "fenceTileLivestockSubOk": "All located",
   "@fenceTileLivestockSubOk": {},
+  "fenceTileLivestockSubNoSignal": "Position data not ready",
+  "@fenceTileLivestockSubNoSignal": {},
   "fenceListHint": "Tap for dashboard",
   "@fenceListHint": {},
   "fenceNearBoundary": "{n} near boundary",

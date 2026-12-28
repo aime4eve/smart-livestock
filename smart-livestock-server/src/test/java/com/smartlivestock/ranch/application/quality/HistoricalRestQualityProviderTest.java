@@ -70,7 +70,9 @@ class HistoricalRestQualityProviderTest {
                 properties,
                 new CalibrationProperties());
         return new HistoricalRestQualityProvider(
-                deviceSignalPort, resolver, qualityRepository, properties, gnssLinkTierService);
+                deviceSignalPort, resolver, qualityRepository,
+                calibrationSessionRepository, new CalibrationProperties(),
+                properties, gnssLinkTierService);
     }
 
     @Test
@@ -292,6 +294,64 @@ class HistoricalRestQualityProviderTest {
     @Test
     void estimateQueryLowerBoundMovesToTheTrustStart() {
         Instant trustStart = Instant.now().minusSeconds(3600);
+        when(qualityRepository.findById(7L))
+                .thenReturn(Optional.of(qualityRow(7L, trustStart)));
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFrames(6, 0, 100));
+
+        provider().estimate(7L);
+
+        ArgumentCaptor<Instant> from = ArgumentCaptor.forClass(Instant.class);
+        verify(deviceSignalPort).findRestFrames(eq(7L), from.capture(), any(), any());
+        assertThat(from.getValue()).isEqualTo(trustStart);
+    }
+
+    /**
+     * T1-A1: a fresh COMPLETED session that started before the trust start
+     * anchors the sample window to its own start (the binding-time writer
+     * would have done the same had the device been bound then), while the
+     * stored trust start itself is not rewritten.
+     */
+    @Test
+    void estimateUsesStartedEarlierCompletedSessionAsLowerBound() {
+        Instant now = Instant.now();
+        Instant trustStart = now.minusSeconds(3600);
+        Instant sessionStart = now.minus(Duration.ofDays(2));
+        DeviceCalibrationSession session = new DeviceCalibrationSession();
+        session.setDeviceId(7L);
+        session.setStatus("COMPLETED");
+        session.setStartedAt(sessionStart);
+        session.setEndedAt(now.minus(Duration.ofDays(1)));
+        session.setEP90M(new BigDecimal("9.73"));
+        when(calibrationSessionRepository
+                .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(7L, "COMPLETED"))
+                .thenReturn(Optional.of(session));
+        when(qualityRepository.findById(7L))
+                .thenReturn(Optional.of(qualityRow(7L, trustStart)));
+        lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))
+                .thenReturn(stationaryFrames(6, 0, 100));
+
+        provider().estimate(7L);
+
+        ArgumentCaptor<Instant> from = ArgumentCaptor.forClass(Instant.class);
+        verify(deviceSignalPort).findRestFrames(eq(7L), from.capture(), any(), any());
+        assertThat(from.getValue()).isEqualTo(sessionStart);
+    }
+
+    /** T1-A1: an expired session no longer pulls the lower bound back. */
+    @Test
+    void estimateIgnoresExpiredCompletedSessionAsLowerBound() {
+        Instant now = Instant.now();
+        Instant trustStart = now.minusSeconds(3600);
+        DeviceCalibrationSession session = new DeviceCalibrationSession();
+        session.setDeviceId(7L);
+        session.setStatus("COMPLETED");
+        session.setStartedAt(now.minus(Duration.ofDays(40)));
+        session.setEndedAt(now.minus(Duration.ofDays(31)));
+        session.setEP90M(new BigDecimal("9.73"));
+        when(calibrationSessionRepository
+                .findTopByDeviceIdAndStatusAndInvalidatedAtIsNullOrderByEndedAtDesc(7L, "COMPLETED"))
+                .thenReturn(Optional.of(session));
         when(qualityRepository.findById(7L))
                 .thenReturn(Optional.of(qualityRow(7L, trustStart)));
         lenient().when(deviceSignalPort.findRestFrames(eq(7L), any(), any(), any()))

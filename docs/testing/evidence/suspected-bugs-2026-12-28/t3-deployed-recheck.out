@@ -1,0 +1,15 @@
+# T3 deployed-build recheck (2026-12-28 ~15:1x BJT, reviewer session)
+# Env: test https://172.22.1.123:18443 deployed 12-26 build (c9ffb30e era), Chrome CDP 1600x757
+# Method: seed owner login -> farm switcher (top-right dropdown) -> HKT Main Ranch -> wait 10s
+# 1) Full-viewport flt-semantics scan (exact code match):
+固26572 @738,554 32x32 | 木子-b98e @731,563 32x32 | 胡-fba38 @736,563 32x32 | 木子-64f9 @736,571 32x32 | 固fb992 @746,563 32x32 | 胡-fb9fb @743,566 32x32
+# -> all 6 livestock markers ARE in the semantics/render tree on the DEPLOYED build (default view).
+# 2) Default view (t3-deployed-default-view-markers-occluded.png): sheet top ~49% (date line y=465),
+#    markers cluster at y=554-571 (73-75%) -> fully under the bottom sheet; fence chips
+#    (1228新增区域 ~28%, 高速旁边安全预警 ~46%) visible above it. Vision-model read: 0 visible markers.
+# 3) Mouse-drag sheet handle (800,384)->(800,710) via CDP Input.dispatchMouseEvent:
+#    sheet collapsed to top ~81% -> marker cluster becomes visible at (51%, 75%) = (745,575),
+#    matching the semantics node coords (t3-deployed-sheet-collapsed-markers-visible.png).
+# Conclusion: dsh T3 root cause CONFIRMED on deployed build — markers rendered but occluded by
+# the bottom sheet because the initial camera fit does not subtract sheet occlusion.
+# Related shots in /Volumes/DEV/tmp/lvs-ev/: pm-13 (farm switcher), pm-14 (farm list), pm-16 (partial drag).

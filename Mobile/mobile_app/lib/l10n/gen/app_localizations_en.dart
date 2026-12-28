@@ -4930,6 +4930,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fenceTileLivestockSubOk => 'All located';
 
   @override
+  String get fenceTileLivestockSubNoSignal => 'Position data not ready';
+
+  @override
   String get fenceListHint => 'Tap for dashboard';
 
   @override

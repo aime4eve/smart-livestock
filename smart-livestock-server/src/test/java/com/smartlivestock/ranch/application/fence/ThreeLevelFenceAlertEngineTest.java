@@ -502,6 +502,55 @@ class ThreeLevelFenceAlertEngineTest {
         assertThat(specs.get(0).qualitySource()).isEqualTo("DEFAULT");
     }
 
+    /**
+     * T1-A2: an UNCALIBRATED device whose static layer is a completed
+     * calibration session uses its static error in the confidence bands
+     * instead of being forced to LOW by the default 30 m estimate.
+     * e_static 9.73 m vs buffer 50 m -> below the 25 m marginal band -> OK.
+     */
+    @Test
+    void uncalibratedDeviceWithCompletedSessionStaticUsesStaticErrorForConfidence() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(30), "UNCALIBRATED", "DEFAULT", 0, Instant.now(),
+                BigDecimal.valueOf(25), 0, new BigDecimal("9.73"), "CALIBRATION_SESSION"));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("OK");
+        assertThat(specs.get(0).qualitySource()).isEqualTo("DEFAULT");
+    }
+
+    /** T1-A2: the static error still lands in the marginal band when it is large. */
+    @Test
+    void uncalibratedDeviceWithCompletedSessionStaticInMarginalBandIsMarginal() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(30), "UNCALIBRATED", "DEFAULT", 0, Instant.now(),
+                BigDecimal.valueOf(25), 0, new BigDecimal("30.00"), "CALIBRATION_SESSION"));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("MARGINAL");
+    }
+
+    /** T1-A2: only CALIBRATION_SESSION bypasses the UNCALIBRATED-LOW rule. */
+    @Test
+    void uncalibratedDeviceWithModelDefaultStaticStillYieldsLowConfidence() {
+        when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(
+                BigDecimal.valueOf(30), "UNCALIBRATED", "DEFAULT", 0, Instant.now(),
+                BigDecimal.valueOf(25), 0, new BigDecimal("9.73"), "MODEL_DEFAULT"));
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+
+        engine.onFix(normal(at(0, 0), at(0, 70), Duration.ofMinutes(30)));
+
+        assertThat(specs.get(0).confidence()).isEqualTo("LOW");
+        assertThat(specs.get(0).qualitySource()).isEqualTo("DEFAULT");
+    }
+
     @Test
     void eAtHalfTheBandIsMarginal() {
         when(qualityProvider.estimate(30L)).thenReturn(new QualityEstimate(

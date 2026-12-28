@@ -3,6 +3,7 @@ package com.smartlivestock.ranch.application.quality;
 import com.smartlivestock.identity.domain.model.AuditLog;
 import com.smartlivestock.identity.domain.repository.AuditLogRepository;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.model.DeviceGpsQuality;
 import com.smartlivestock.ranch.domain.repository.DeviceCalibrationSessionRepository;
 import com.smartlivestock.ranch.domain.repository.DeviceGpsQualityRepository;
 import com.smartlivestock.shared.common.ApiException;
@@ -15,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
 
@@ -271,6 +273,68 @@ class CalibrationLifecycleAdminServiceTest {
                     .isInstanceOfSatisfying(ApiException.class, e ->
                             assertThat(e.getMessage()).contains("error.deviceNotFound"));
             verify(qualityRepository, never()).updateEffectiveSince(anyLong(), any());
+        }
+    }
+
+    // ── T1-A3: manual synchronous recompute (2026-12-28) ──
+
+    @Nested
+    class Recompute {
+
+        @Test
+        void recomputesAndReturnsThePersistedQualityRow() {
+            deviceExists();
+            Instant windowStart = Instant.parse("2026-12-22T00:00:00Z");
+            Instant windowEnd = Instant.parse("2026-12-28T00:00:00Z");
+            Instant effectiveSince = Instant.parse("2026-12-22T01:34:28Z");
+            DeviceGpsQuality row = new DeviceGpsQuality();
+            row.setDeviceId(DEVICE_ID);
+            row.setSource("HISTORICAL_REST");
+            row.setConfidence("HIGH");
+            row.setEP95M(new BigDecimal("9.73"));
+            row.setEP50M(new BigDecimal("7.10"));
+            row.setEStaticM(new BigDecimal("9.73"));
+            row.setEStaticSource("CALIBRATION_SESSION");
+            row.setSampleCount(34);
+            row.setRestSampleCount(34);
+            row.setWindowStart(windowStart);
+            row.setWindowEnd(windowEnd);
+            row.setEffectiveSince(effectiveSince);
+            when(recomputeService.recompute(DEVICE_ID)).thenReturn(row);
+            when(qualityRepository.findById(DEVICE_ID)).thenReturn(Optional.of(row));
+
+            CalibrationLifecycleAdminService.RecomputeResult result =
+                    service.recompute(DEVICE_ID, "ops@platform", OPERATOR_USER_ID);
+
+            assertThat(result.deviceId()).isEqualTo(DEVICE_ID);
+            assertThat(result.source()).isEqualTo("HISTORICAL_REST");
+            assertThat(result.confidence()).isEqualTo("HIGH");
+            assertThat(result.eP95M()).isEqualByComparingTo("9.73");
+            assertThat(result.eStaticSource()).isEqualTo("CALIBRATION_SESSION");
+            assertThat(result.windowStart()).isEqualTo(windowStart);
+            assertThat(result.effectiveSince()).isEqualTo(effectiveSince);
+            verify(recomputeService).recompute(DEVICE_ID);
+            ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
+            verify(auditLogRepository).save(audit.capture());
+            assertThat(audit.getValue().getEventType()).isEqualTo("GPS_QUALITY_RECOMPUTED");
+            assertThat(audit.getValue().getDetails().get("deviceId")).isEqualTo(DEVICE_ID);
+        }
+
+        @Test
+        void rejectsMissingOperator400() {
+            assertThatThrownBy(() -> service.recompute(DEVICE_ID, " ", OPERATOR_USER_ID))
+                    .isInstanceOfSatisfying(ApiException.class, e ->
+                            assertThat(e.getMessage()).contains("error.operatorRequired"));
+            verify(recomputeService, never()).recompute(anyLong());
+        }
+
+        @Test
+        void rejectsUnknownDevice404() {
+            when(iotQueryPort.findDeviceLifecycleStatus(DEVICE_ID)).thenReturn(Optional.empty());
+            assertThatThrownBy(() -> service.recompute(DEVICE_ID, "ops@platform", OPERATOR_USER_ID))
+                    .isInstanceOfSatisfying(ApiException.class, e ->
+                            assertThat(e.getMessage()).contains("error.deviceNotFound"));
+            verify(recomputeService, never()).recompute(anyLong());
         }
     }
 }

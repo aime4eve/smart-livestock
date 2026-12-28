@@ -58,7 +58,9 @@ class DeviceGpsQualityRecomputeServiceTest {
                 properties,
                 new CalibrationProperties());
         HistoricalRestQualityProvider provider = new HistoricalRestQualityProvider(
-                deviceSignalPort, resolver, qualityRepository, properties, gnssLinkTierService);
+                deviceSignalPort, resolver, qualityRepository,
+                calibrationSessionRepository, new CalibrationProperties(),
+                properties, gnssLinkTierService);
         return new DeviceGpsQualityRecomputeService(deviceSignalPort, provider,
                 defaultProvider, qualityRepository, resolver, properties);
     }
