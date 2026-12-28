@@ -80,3 +80,27 @@
 - T2 部署验证（test）：新代码自 test app 重启（2026-12-28 09:23:40Z）生效；至复查时 gps_logs 新增 286 行（17 台设备），跨源 ±5 s 同坐标近邻对新增 0（部署前 7 天累计 460 对）。证据 `docs/testing/evidence/suspected-bugs-2026-12-28/t2-postdeploy-verify.out`。
 - T3 浏览器复测（test，1440×900，owner）：MR !162 单独上线时 6 个标记 top 486–518，仍在弹层（顶约 466–470）下方；MR !163 上线后复测 6 个可见标记 top 378–436，全部位于弹层上方可见区；2 个 STALE 信号不渲染地图标记，围栏页在养 tile 显示 `fenceTileLivestockSubGps` 计数文案「含 {n} 头无GPS」（数据老化后 8 头均 stale），未再出现「全部已定位」误报。证据 `t3-deployed-recheck-after-mr163.out`、`t3-deployed-default-view-markers-visible-after-mr163.png`、`t3-deployed-fence-tab-no-position-after-mr163.png`。
 - 遗留：T4（上行空档）本次未处理（用户裁决本次只修 T1/T2/T3）；T2 并发窄竞态已记录于 tickets。主 TODO #44 于 2026-12-28 勾销。
+
+## 7. 独立复核与二次核对（2026-12-28 19:55 / 20:00）
+
+> 复核报告：`/Volumes/DEV/tmp/lvs-ev/dsh-fix-completion-review-2026-12-28.md`（只读独立复核，证据自采 git / test 库 SQL / 容器 / CDP UI）；结论：**报告采信，关键断言全部独立复核通过**。复核后我方于 20:00 做二次采样，结论一致，无需改码。
+
+### 7.1 复核通过项（摘要）
+
+- 三笔合并均在 origin/master：!162 → 422b2eb0、!163 → e55bce7c、!164 → 46e13fc5。
+- dev/test 两侧 nginx 容器 main.dart.js md5 = 12acbdaf2efc3e5bf3d45350cda5c142。
+- 328（0fba38）回填后行逐字段一致：HISTORICAL_REST / LOW、e_p95 27.49、e_p50 11.01、sample 27 / rest 13、effective_since 2026-12-22 01:43:38.441961Z（updated 09:24:34Z）；355（0fb98f）保持 DEFAULT/UNCALIBRATED 未动。
+- 管理端端点 `POST /api/v1/admin/devices/{deviceId}/calibration/recompute` 在 master 存在。
+- T2：复核时（约 19:55）自 09:23:40Z 起 530 新行 / 20 设备；我方 20:00 再查：**565 行 / 20 设备**，跨源 ±5 s 同坐标近邻对 **0**。
+- T3：master 上首帧取景三处 `_sheetOcclusionHeight(context) + 16` 与 !163 的牲畜点 bounds 合入；test 实测（1600×757）6 个标记 top 307–350（底沿 382），弹层标签行 409 / 表头 465，无重叠；新文案 `fenceTileLivestockSubGps` / `fenceTileLivestockSubNoSignal` 已上线。
+- A2：12737（牲畜 118）FENCE_BREACH = MARGINAL / HISTORICAL（09:32 UTC，部署后首行）；我方复查 12738（117）OK / HISTORICAL、12739（111）MARGINAL / HISTORICAL。
+
+### 7.2 补充观察（给 QA 的复验提示）
+
+1. **质量行 LOW ≠ 修复失败**：328 回填后 `device_gps_quality.confidence=LOW`（HISTORICAL_REST 源下 e_p95 27.49 仍偏大）属正常；看修复是否生效看 `source=HISTORICAL_REST` 与告警行置信标签——12737 已是「置信边缘」`fenceConfidenceMarginal`，不再是「低置信」`fenceConfidenceLow`。
+2. **T4 上行空档已显形**：11:23 UTC 起 12740 / 12741 / 12742 为 DEVICE_OFFLINE，分别对应牲畜 115（EUI 尾号 `0fb992`）、116（EUI 尾号 `126572`）、112（EUI 尾号 `0fb98e`）；8 头牲畜定位全部 STALE，围栏页显示「含 {n} 头无GPS」（`fenceTileLivestockSubGps` 模板代入 n=8 后的渲染文案）属正常渲染，不是回归；T4 已另立 #173。
+3. **复核“未复核项”已补核**：precheck 全量日志在案（`/tmp/precheck-2026-12-28.log` 结尾 `🟢 预检全绿，与 CI 行为一致，可以 push。`，503391 字节，17:18）；dev/test 种子账号登录 20:00 重新探测均 200。
+
+### 7.3 工单与收尾（2026-12-28 20:05）
+
+- T1 → #170（closed，resolution::fixed）；T2 → #171（closed，resolution::fixed）；T3 → #172（closed，resolution::fixed）；T4 → #173（open，待设备/硬件侧核查）。各单均已写入关闭/复验注释，草稿与工单号对照见 [2026-12-28-suspected-bugs-tickets.md](2026-12-28-suspected-bugs-tickets.md)。
