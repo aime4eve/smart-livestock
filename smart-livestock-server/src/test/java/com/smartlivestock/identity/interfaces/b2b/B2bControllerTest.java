@@ -3,11 +3,16 @@ package com.smartlivestock.identity.interfaces.b2b;
 import com.smartlivestock.identity.application.FarmApplicationService;
 import com.smartlivestock.identity.application.dto.FarmDto;
 import com.smartlivestock.identity.application.facade.B2bFacade;
+import com.smartlivestock.identity.domain.model.Farm;
+import com.smartlivestock.identity.domain.model.Role;
+import com.smartlivestock.identity.domain.model.User;
 import com.smartlivestock.identity.domain.repository.FarmRepository;
 import com.smartlivestock.identity.domain.repository.UserFarmAssignmentRepository;
 import com.smartlivestock.identity.domain.repository.UserRepository;
 import com.smartlivestock.identity.domain.port.dto.InstallationDto;
 import com.smartlivestock.identity.domain.port.dto.LivestockDto;
+import com.smartlivestock.shared.common.ApiException;
+import com.smartlivestock.shared.common.ErrorCode;
 import com.smartlivestock.shared.security.PasswordHasher;
 import com.smartlivestock.shared.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
@@ -25,10 +30,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -161,5 +170,125 @@ class B2bControllerTest {
 
     private Map<String, Object> bodyOf(ResponseEntity<com.smartlivestock.shared.common.ApiResponse<Map<String, Object>>> response) {
         return response.getBody().getData();
+    }
+
+    // ── assignWorker re-add semantics (#168 item 6) ────────────
+
+    private static final Long WORKER_ID = 12L;
+
+    private final org.springframework.context.MessageSource messageSource = messageSource();
+
+    private void farmInTenant() {
+        Farm farm = new Farm();
+        farm.setTenantId(TENANT_ID);
+        when(farmRepository.findById(FARM_ID)).thenReturn(Optional.of(farm));
+    }
+
+    private void workerInTenant() {
+        when(userRepository.findById(WORKER_ID))
+                .thenReturn(Optional.of(new User("hash", "Worker", Role.WORKER, TENANT_ID)));
+    }
+
+    private static com.smartlivestock.identity.infrastructure.persistence.entity.UserFarmAssignmentJpaEntity
+            assignment(String status) {
+        var entity = new com.smartlivestock.identity.infrastructure.persistence.entity.UserFarmAssignmentJpaEntity();
+        entity.setUserId(WORKER_ID);
+        entity.setFarmId(FARM_ID);
+        entity.setRole("WORKER");
+        entity.setStatus(status);
+        return entity;
+    }
+
+    @Test
+    void assignWorker_newWorker_savesActiveAssignment() {
+        farmInTenant();
+        workerInTenant();
+        when(assignmentRepository.findByUserIdAndFarmId(WORKER_ID, FARM_ID)).thenReturn(Optional.empty());
+
+        ResponseEntity<com.smartlivestock.shared.common.ApiResponse<Map<String, Object>>> response =
+                controller.assignWorker(FARM_ID, Map.of("workerId", WORKER_ID));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        verify(assignmentRepository).save(WORKER_ID, FARM_ID, "WORKER", "ACTIVE");
+        verify(assignmentRepository, never()).updateRoleAndStatus(any(), any(), any(), any());
+    }
+
+    @Test
+    void assignWorker_activeRow_conflictWithoutWrite() {
+        farmInTenant();
+        workerInTenant();
+        when(assignmentRepository.findByUserIdAndFarmId(WORKER_ID, FARM_ID))
+                .thenReturn(Optional.of(assignment("ACTIVE")));
+
+        assertThatThrownBy(() -> controller.assignWorker(FARM_ID, Map.of("workerId", WORKER_ID)))
+                .isInstanceOf(ApiException.class)
+                .satisfies(e -> {
+                    ApiException apiException = (ApiException) e;
+                    assertThat(apiException.getCode()).isEqualTo(ErrorCode.DUPLICATE_RESOURCE);
+                    // The raw key rides on the exception; the GlobalExceptionHandler
+                    // resolves it per Accept-Language, so both bundles must know it.
+                    assertThat(apiException.getMessage()).isEqualTo("identity.workerAlreadyInFarm");
+                    assertThat(messageSource.getMessage(
+                                    "identity.workerAlreadyInFarm", null, Locale.SIMPLIFIED_CHINESE))
+                            .isNotBlank().isNotEqualTo("identity.workerAlreadyInFarm");
+                    assertThat(messageSource.getMessage(
+                                    "identity.workerAlreadyInFarm", null, Locale.ENGLISH))
+                            .isNotBlank().isNotEqualTo("identity.workerAlreadyInFarm");
+                });
+        verify(assignmentRepository, never()).save(any(), any(), any(), any());
+        verify(assignmentRepository, never()).updateRoleAndStatus(any(), any(), any(), any());
+    }
+
+    @Test
+    void assignWorker_disabledRow_reactivatesAsWorker() {
+        farmInTenant();
+        workerInTenant();
+        when(assignmentRepository.findByUserIdAndFarmId(WORKER_ID, FARM_ID))
+                .thenReturn(Optional.of(assignment("DISABLED")));
+
+        ResponseEntity<com.smartlivestock.shared.common.ApiResponse<Map<String, Object>>> response =
+                controller.assignWorker(FARM_ID, Map.of("workerId", WORKER_ID));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        verify(assignmentRepository).updateRoleAndStatus(WORKER_ID, FARM_ID, "WORKER", "ACTIVE");
+        verify(assignmentRepository, never()).save(any(), any(), any(), any());
+    }
+
+    @Test
+    void assignWorker_unknownWorker_reportsMessageKeyWithId() {
+        farmInTenant();
+        when(userRepository.findById(WORKER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> controller.assignWorker(FARM_ID, Map.of("workerId", WORKER_ID)))
+                .isInstanceOf(ApiException.class)
+                .satisfies(e -> {
+                    ApiException apiException = (ApiException) e;
+                    assertThat(apiException.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+                    assertThat(apiException.getMessage()).isEqualTo("identity.userNotFoundWithId");
+                    assertThat(apiException.getMessageArgs()).containsExactly(WORKER_ID);
+                });
+        // Both bundles resolve the key and interpolate the id verbatim (no
+        // locale number grouping), never falling back to the raw key.
+        assertThat(messageSource.getMessage("identity.userNotFoundWithId",
+                new Object[]{WORKER_ID}, Locale.SIMPLIFIED_CHINESE))
+                .contains(String.valueOf(WORKER_ID)).isNotEqualTo("identity.userNotFoundWithId");
+        assertThat(messageSource.getMessage("identity.userNotFoundWithId",
+                new Object[]{WORKER_ID}, Locale.ENGLISH))
+                .contains(String.valueOf(WORKER_ID)).isNotEqualTo("identity.userNotFoundWithId");
+    }
+
+    /**
+     * Spring Boot's auto-configured MessageSource equivalent (basename
+     * "messages", UTF-8): the very bundle the GlobalExceptionHandler's
+     * MessageResolver falls back to, so key equality in the assertions above
+     * proves the controller raises exactly that key and the key resolves to
+     * real copy rather than falling back to itself.
+     */
+    private static org.springframework.context.MessageSource messageSource() {
+        org.springframework.context.support.ResourceBundleMessageSource source =
+                new org.springframework.context.support.ResourceBundleMessageSource();
+        source.setBasename("messages");
+        source.setDefaultEncoding("UTF-8");
+        return source;
     }
 }

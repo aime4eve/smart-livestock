@@ -288,16 +288,25 @@ public class B2bController {
 
         // Verify worker belongs to same tenant
         User worker = userRepository.findById(workerId)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在: " + workerId));
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "identity.userNotFoundWithId", new Object[]{workerId}));
         if (!tenantId.equals(worker.getTenantId())) {
-            throw new ApiException(ErrorCode.AUTH_FORBIDDEN, "不能跨租户分配牧工");
+            throw new ApiException(ErrorCode.AUTH_FORBIDDEN, "authz.crossTenantWorkerForbidden");
         }
 
-        if (assignmentRepository.existsByUserIdAndFarmId(workerId, farmId)) {
-            throw new ApiException(ErrorCode.DUPLICATE_RESOURCE, "牧工已在该牧场中");
+        // The (user, farm) row is the uniqueness boundary (#168 item 6): an
+        // ACTIVE row is a real duplicate, while a DISABLED row is a removed
+        // worker rejoining — reactivate it in place as WORKER, same
+        // reactivation path as FarmController.changeOwner.
+        var existingAssignment = assignmentRepository.findByUserIdAndFarmId(workerId, farmId);
+        if (existingAssignment.isPresent()) {
+            if ("ACTIVE".equals(existingAssignment.get().getStatus())) {
+                throw new ApiException(ErrorCode.DUPLICATE_RESOURCE, "identity.workerAlreadyInFarm");
+            }
+            assignmentRepository.updateRoleAndStatus(workerId, farmId, "WORKER", "ACTIVE");
+        } else {
+            assignmentRepository.save(workerId, farmId, "WORKER", "ACTIVE");
         }
-
-        assignmentRepository.save(workerId, farmId, "WORKER", "ACTIVE");
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("userId", workerId);

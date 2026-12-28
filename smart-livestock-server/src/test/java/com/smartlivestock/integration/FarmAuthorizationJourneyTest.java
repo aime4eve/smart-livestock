@@ -125,7 +125,8 @@ class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
     }
 
     @Test
-    @DisplayName("addMember: cross-tenant/nonexistent user 404, invalid role 400")
+    @DisplayName("addMember: cross-tenant/nonexistent user 404, invalid role 400, removed member re-adds 201")
+    @SuppressWarnings("unchecked")
     void addMemberValidation() {
         assertError(postRaw(ownerToken, "/api/v1/farms/1/members",
                         Map.of("userId", 999999)), HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
@@ -135,6 +136,57 @@ class FarmAuthorizationJourneyTest extends AbstractJourneyTest {
         assertError(postRaw(ownerToken, "/api/v1/farms/1/members",
                         Map.of("userId", existingUserId, "role", "SUPER_ADMIN")),
                 HttpStatus.BAD_REQUEST, "VALIDATION_ERROR");
+
+        // #168 item 6: a removed member (soft-DISABLED row) re-adds with 201
+        // and shows up ACTIVE on the roster again, while a live member still
+        // answers 409 DUPLICATE_RESOURCE. Journey tests share the seeded
+        // farm-1 worker, so the finally below re-adds him no matter how the
+        // assertions in between end — otherwise one failure here would leave
+        // him DISABLED and cascade misleading reds into every later test that
+        // depends on this member.
+        assertOk(deleteRaw(ownerToken, "/api/v1/farms/1/members/" + existingUserId));
+        Throwable failure = null;
+        try {
+            assertCreated(postRaw(ownerToken, "/api/v1/farms/1/members",
+                    Map.of("userId", existingUserId)));
+            assertError(postRaw(ownerToken, "/api/v1/farms/1/members",
+                            Map.of("userId", existingUserId)),
+                    HttpStatus.CONFLICT, "DUPLICATE_RESOURCE");
+            List<Map<String, Object>> roster = getItems(getApi(ownerToken, "/api/v1/farms/1/members"));
+            assertThat(roster).anySatisfy(member -> {
+                assertThat(((Number) member.get("userId")).longValue()).isEqualTo(existingUserId);
+                assertThat(member.get("status")).isEqualTo("ACTIVE");
+                assertThat(member.get("role")).isEqualTo("WORKER");
+            });
+        } catch (Throwable testFailure) {
+            failure = testFailure;
+            throw testFailure;
+        } finally {
+            try {
+                if (!memberActiveInFarm1(existingUserId)) {
+                    // The re-add endpoint reactivates a DISABLED row — the very
+                    // behavior under test, safe as a cleanup tool here.
+                    assertCreated(postRaw(ownerToken, "/api/v1/farms/1/members",
+                            Map.of("userId", existingUserId)));
+                }
+            } catch (Throwable recoveryFailure) {
+                // A failed recovery must not mask the real assertion failure.
+                if (failure != null) {
+                    failure.addSuppressed(recoveryFailure);
+                } else {
+                    throw recoveryFailure;
+                }
+            }
+        }
+    }
+
+    /** Whether the user shows up ACTIVE on farm 1's owner-visible roster. */
+    @SuppressWarnings("unchecked")
+    private boolean memberActiveInFarm1(Long userId) {
+        List<Map<String, Object>> items = getItems(getApi(ownerToken, "/api/v1/farms/1/members"));
+        return items.stream().anyMatch(member ->
+                ((Number) member.get("userId")).longValue() == userId.longValue()
+                        && "ACTIVE".equals(member.get("status")));
     }
 
     @Test
