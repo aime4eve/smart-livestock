@@ -1,0 +1,92 @@
+{
+ "startedAt": "2026-12-28T23:38:01.069Z",
+ "env": "test",
+ "item": "#168-2 mine page English",
+ "locale": "en",
+ "note": "owner subscription on test is TRIAL — badge/validity/button expectations adapted per subscription_status_card.dart",
+ "subscriptionApi": {
+  "status": 200,
+  "body": {
+   "status": "TRIAL",
+   "tier": "BASIC",
+   "trialEndsAt": "2027-12-27T16:00:00Z"
+  }
+ },
+ "transcript": "\n---seg-0---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-1---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-2---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-3---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-4---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-5---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-6---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-7---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-8---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-9---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-10---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile\n---seg-11---\nHKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nTrial\nTrial ends 2027-12-27 (363 days left)\nLivestock Count\nUnlimited\nUnit price\n$3.20 /head/mo\nTotal\n$192.00 0\nUpgrade Plan\nRenew\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile",
+ "checks": {
+  "apiSubscriptionStatus": "trial",
+  "expectedBadgeEnglish": "Trial",
+  "badgeEnglishShown": true,
+  "rawStatusCodeVisible": {
+   "found": null
+  },
+  "livestockCountRow": {
+   "ok": true
+  },
+  "validityRow": {
+   "ok": true,
+   "sample": "Trial ends 2027-12-27 (363 days left)"
+  },
+  "upgradeBtn": {
+   "ok": true
+  },
+  "renewBtn": {
+   "ok": true
+  },
+  "cancelBtnVisibleForTrial": {
+   "ok": false,
+   "expectation": "hidden by design for trial (isActive && status != trial)"
+  },
+  "rawChineseOnEnPage": {
+   "found": []
+  }
+ },
+ "editButton": {
+  "found": true,
+  "text": "Edit profile"
+ },
+ "editDialog": {
+  "visibleText": "Edit profile\nName\nUsed to sign in. Changes need your password\nAccount\nUsed to sign in. Changes need your password\n🇨🇳 +86  China\nChanges need your password\nPhone\nChanges need your password\nChanges need your password\nEmail\nChanges need your password\nRequired to change sign-in details\nCurrent password\nRequired to change sign-in details\nCancel\nSave",
+  "titleEditProfile": true,
+  "fieldAccount": true,
+  "accountHint": true,
+  "fieldName": true,
+  "fieldPhone": true,
+  "phoneHint": true,
+  "fieldEmail": true,
+  "fieldCurrentPassword": true,
+  "currentPasswordHint": true,
+  "rawChinese": []
+ },
+ "editDialogClosedBy": "Cancel",
+ "upgradePlan": {
+  "found": true,
+  "after": {
+   "text": "BackSelect Plan\nGPS Tracking✓✓✓✓\nGeofence✓✓✓✓\nHistorical Trajectory—✓✓✓\nRumen Temperature Monitor✓✓✓✓\nRumen Peristalsis Monitor✓✓✓✓\nHealth Score—✓✓✓\nEstrus Detection——✓✓\nEpidemic Alert——✓✓\nGait Analysis———✓\nBehavior Statistics———✓\nAPI Access———✓\nStatistics✓✓✓✓\nAlert History—✓✓✓\nDedicated Support——✓✓\nDevice Management✓✓✓✓\nLivestock Details✓✓✓✓\nProfile✓✓✓✓\nTenant Management✓✓✓✓\nBack\nCloud pilot licence active\nPilot ends in 363 days; it then falls back to Basic — data access never stops.\nSwitch to paid plan\nChoose a plan that fits your ranch\nBasic\nCurrent Plan\nFree\nUp to 50 head\nGPS Tracking\nGeofence (3)\nAlert History (7 days)\nData Retention (7 days)\nBasic Dashboard\nCurrent Plan\nStandard\n$2.15 ",
+   "requests": [
+    "GET /api/v1/subscription/plans?_t=1798501109803",
+    "GET /api/v1/subscription?_t=1798501109863",
+    "  -> 200 /api/v1/subscription/plans?_t=1798501109803",
+    "  -> 200 /api/v1/subscription?_t=1798501109863"
+   ],
+   "shot": "168-2-03-upgrade-plan-clicked.png"
+  }
+ },
+ "renew": {
+  "found": false
+ },
+ "cancelSubscription": {
+  "visible": false,
+  "note": "expected hidden for trial; click skipped to avoid any data change"
+ },
+ "verdict": {
+  "badgeEnglishNotRawCode": true,
+  "livestockUnlimited": true,
+  "validityRowShown": true,
+  "upgradeAndRenewVisible": true,
+  "cancelVisibilityMatchesDesign": true,
+  "editDialogEnglish": true,
+  "noChineseLeftover": true
+ },
+ "finishedAt": "2026-12-28T23:38:33.930Z"
+}

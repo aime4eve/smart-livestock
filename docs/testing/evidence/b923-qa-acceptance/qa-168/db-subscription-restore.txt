@@ -1,0 +1,6 @@
+ id | tenant_id | tier  | status | expires_at |     trial_ends_at      
+----+-----------+-------+--------+------------+------------------------
+  1 |         1 | basic | trial  |            | 2027-12-27 16:00:00+00
+(1 row)
+
+UPDATE 1

@@ -1,0 +1,238 @@
+{
+ "startedAt": "2026-12-28T23:31:45.037Z",
+ "env": "test https://172.22.1.123:18443",
+ "ownerLogin": {
+  "status": 200,
+  "cached": false,
+  "userId": 2,
+  "role": "OWNER",
+  "name": "Rancher Zhang1"
+ },
+ "workerLogin": {
+  "status": 200,
+  "cached": false,
+  "userId": 4,
+  "role": "WORKER",
+  "name": "Worker Li"
+ },
+ "workerFarms": {
+  "status": 200,
+  "items": [
+   {
+    "id": 2,
+    "name": "Pampas Steppe"
+   }
+  ]
+ },
+ "farm1MembersBefore": {
+  "status": 200,
+  "rows": [
+   {
+    "userId": 2,
+    "name": "Rancher Zhang1",
+    "role": "OWNER",
+    "status": "ACTIVE",
+    "raw": {
+     "userId": 2,
+     "farmId": 1,
+     "assignedAt": "2026-06-12T10:24:26.660160Z",
+     "role": "OWNER",
+     "status": "ACTIVE",
+     "name": "Rancher Zhang1",
+     "phone": "+8613800138000"
+    }
+   },
+   {
+    "userId": 16,
+    "name": "mugong",
+    "role": "WORKER",
+    "status": "ACTIVE",
+    "raw": {
+     "userId": 16,
+     "farmId": 1,
+     "assignedAt": "2026-12-10T07:20:50.106063Z",
+     "role": "WORKER",
+     "status": "ACTIVE",
+     "name": "mugong",
+     "phone": null
+    }
+   }
+  ]
+ },
+ "farm1AlertsSummary": {
+  "status": 200,
+  "body": {
+   "active": {
+    "total": 16,
+    "unread": 16,
+    "critical": 6,
+    "warning": 10,
+    "info": 0,
+    "byGroup": {
+     "fence": 6,
+     "health": 0,
+     "device": 6,
+     "presence": 4
+    },
+    "byGroupUnread": {
+     "fence": 6,
+     "health": 0,
+     "device": 6,
+     "presence": 4
+    }
+   },
+   "resolved": 71,
+   "needsOnSite": 0,
+   "needsOnSiteByGroup": {
+    "fence": 0,
+    "health": 0,
+    "device": 0,
+    "presence": 0
+   },
+   "needsOnSiteUnread": 0,
+   "fenceBreakdown": {
+    "approaching": 0,
+    "justLeft": 1,
+    "far": 5
+   },
+   "healthBreakdown": {
+    "fever": 0,
+    "digestive": 0,
+    "estrus": 0,
+    "epidemic": 0,
+    "ai": 0,
+    "calving": 0
+   },
+   "deviceBreakdown": {
+    "offline": 6,
+    "lowBattery": 0,
+    "tamper": 0,
+    "clockAbnormal": 0,
+    "linkQuality": 0,
+    "needsOnSite": 0
+   }
+  }
+ },
+ "farm1WorkbenchImmediate": {
+  "status": 200,
+  "total": 6,
+  "items": [
+   {
+    "id": "livestock:116:active",
+    "title": "牲畜 [固26572] 已远离围栏 [高速旁边安全预警]，位置: (28.246531, 112.847666)",
+    "severity": "CRITICAL",
+    "occurredAt": "2026-12-28T08:53:24.571708Z",
+    "keys": [
+     "id",
+     "bucket",
+     "status",
+     "asset",
+     "title",
+     "subtitle",
+     "severity",
+     "unread",
+     "occurredAt",
+     "resolvedAt",
+     "resolvedType",
+     "reasons",
+     "ai",
+     "actions",
+     "targetRoute"
+    ]
+   },
+   {
+    "id": "livestock:115:active",
+    "title": "牲畜 [固fb992] 已远离围栏 [高速旁边安全预警]，位置: (28.246524, 112.847715)",
+    "severity": "CRITICAL",
+    "occurredAt": "2026-12-28T08:56:44.001096Z",
+    "keys": [
+     "id",
+     "bucket",
+     "status",
+     "asset",
+     "title",
+     "subtitle",
+     "severity",
+     "unread",
+     "occurredAt",
+     "resolvedAt",
+     "resolvedType",
+     "reasons",
+     "ai",
+     "actions",
+     "targetRoute"
+    ]
+   },
+   {
+    "id": "livestock:112:active",
+    "title": "牲畜 [木子-b98e] 已远离围栏 [高速旁边安全预警]，位置: (28.247238, 112.847861)",
+    "severity": "CRITICAL",
+    "occurredAt": "2026-12-28T09:27:32.971627Z",
+    "keys": [
+     "id",
+     "bucket",
+     "status",
+     "asset",
+     "title",
+     "subtitle",
+     "severity",
+     "unread",
+     "occurredAt",
+     "resolvedAt",
+     "resolvedType",
+     "reasons",
+     "ai",
+     "actions",
+     "targetRoute"
+    ]
+   },
+   {
+    "id": "livestock:118:active",
+    "title": "牲畜 [胡-fba38] 已远离围栏 [高速旁边安全预警]，位置: (28.24648, 112.847704)",
+    "severity": "CRITICAL",
+    "occurredAt": "2026-12-28T09:32:02.502921Z",
+    "keys": [
+     "id",
+     "bucket",
+     "status",
+     "asset",
+     "title",
+     "subtitle",
+     "severity",
+     "unread",
+     "occurredAt",
+     "resolvedAt",
+     "resolvedType",
+     "reasons",
+     "ai",
+     "actions",
+     "targetRoute"
+    ]
+   },
+   {
+    "id": "livestock:117:active",
+    "title": "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.24646, 112.847756)",
+    "severity": "CRITICAL",
+    "occurredAt": "2026-12-28T09:32:02.539042Z",
+    "keys": [
+     "id",
+     "bucket",
+     "status",
+     "asset",
+     "title",
+     "subtitle",
+     "severity",
+     "unread",
+     "occurredAt",
+     "resolvedAt",
+     "resolvedType",
+     "reasons",
+     "ai",
+     "actions",
+     "targetRoute"
+    ]
+   }
+  ]
+ },
+ "finishedAt": "2026-12-28T23:31:45.513Z"
+}

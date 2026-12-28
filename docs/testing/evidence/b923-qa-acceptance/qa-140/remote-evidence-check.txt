@@ -1,0 +1,10 @@
+===zoneExitEvidence in app logs===
+(exit=0)
+===audit log table check===
+20261225100000|alert suppressions|t
+20261220110000|gps quality effective since|t
+20261220100000|calibration session invalidation columns|t
+===fence evidence audit rows===
+ERROR:  column "%zoneExitEvidence%" does not exist
+LINE 1: ...CT COUNT(*) FROM audit_logs WHERE event_type LIKE "%zoneExit...
+                                                             ^

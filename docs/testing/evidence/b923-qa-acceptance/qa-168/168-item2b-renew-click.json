@@ -1,0 +1,18 @@
+{
+ "startedAt": "2026-12-28T23:38:55.214Z",
+ "item": "#168-2 renew click",
+ "renewButton": {
+  "found": true,
+  "rect": "120.8x32@229.2,509"
+ },
+ "after": {
+  "text": "HKT Main Ranch\nHKT Main Ranch\nProfile\nAccount Normal\nName: Rancher Zhang1\nPhone: +8613800138000\nRole: OWNER\nEdit profile\nBusiness Management\nBasic\nActive\nValid until 2027-01-27\nLivestock Count\n60 / 50\nUnit price\nFree\nTotal\nFree 100\nUpgrade Plan\nRenew\nCancel Subscription\nFence validation\nPilot site setup, controlled validation and reports\nPersonal Devices & Tools\nLivestock Management\nDevices\nView and manage bound IoT devices\nDevice Location Calibration\n442 to calibrate\nGateway positions\nRegister gateway positions for distance\nCoverage diagnostics\nHeat map & gateway relocation advice\nOffline Map Management\nDownload and manage offline tile data\nHelp & Support\nDevice binding guide, help docs, and customer support\nSettings\nLanguage\nEnglish\nTime Zone\nChina time zones use AMap tiles; others use OpenStreetMap\nAutomatic (follow farm)\nLog Out\nRanch16Profile\nRanch\n16\nProfile",
+  "requests": [
+   "POST /api/v1/subscription/checkout",
+   "  -> 200 /api/v1/subscription/checkout"
+  ],
+  "shot": "168-2-04b-renew-clicked.png"
+ },
+ "returnedTo": "profile page",
+ "finishedAt": "2026-12-28T23:39:11.473Z"
+}

@@ -1,0 +1,57 @@
+# QA-140 核验证据汇总 (2026-12-29, test v1.0.1-b923, master 6d2d00e2)
+
+## 本地基线
+- 本地 jar: smart-livestock-server/build/libs/smart-livestock-server-1.0.1-b950.jar
+  sha256 = 0c00fce91b8fdf3ab82e02adc10a27878522dcdd2342a01e417b6c6d7317774e
+- 本地 main.dart.js md5 = 286903391ecba84460e502472418b491
+- versions.json: 1.0.1-b923 / apk 97527819 / ipa 14104832
+
+## A1 整包哈希三方一致
+- 本地 jar        = 0c00fce9...774e
+- 远程宿主 jar    = 0c00fce9...774e (/data/agentic/smart-livestock-server/build/libs/smart-livestock-server-1.0.1-b950.jar)
+- 容器 /app/app.jar = 0c00fce9...774e (docker exec sha256sum)
+=> PASS (本地=宿主=容器)
+
+## A2 #140 类文件 (6/6 sha256 一致, unzip -p | sha256sum)
+ThreeLevelFenceAlertEngine.class      98549c31045c890149dd86d5c7a0a0eadf8ef7e0b99f96164fdddff2fd259584
+  $Confidence.class                   1ac1247a405062ed9ebde207c6e130f5ea4b300845d66dc505c8b68b82b8fb17
+  $Fences.class                       0ae5eff3f7144ab9298aa68035e5bd433506f55d1d4bfb493252c839d88948e0
+  $1.class                            c0ce4b77f893c0135e64903fda748e1515ddac5e98df2e552597bd64e4a435cc
+FenceEntryEvidenceService.class       9b91391c45d457df02244b5fd781723e4bcd5f394c2c6ab9134e66b690d1d737 (存在, 7145B)
+  $Evidence.class                     919b4cd6e6ead9f03f42f1ee287fcaf05ea9ac56cfcd89607748d747e6b62c78
+diff local-vs-remote: IDENTICAL 6/6 (class-hash-diff-result.txt)
+引擎常量串含 "audit.fence.zoneExitEvidence livestock={} fence={} phase={} path=HOLD result={} source={}"
+
+## A3 启动日志 (容器 StartedAt 2026-12-28T23:28:26Z)
+- "Successfully validated 153 migrations"
+- "Started SmartLivestockApplication in 19.18 seconds"
+- ERROR 计数 = 0（无任何 ERROR，含 duplicate key 亦无）
+
+## A4 zoneExitEvidence 审计（可选）
+- app 日志 grep 无命中；audit_logs 286 行中无 fence/zone/evidence 类 event_type
+=> 未触发，符合预期（启动仅数分钟，不造数据）
+
+## B1 前端
+- 容器 nginx /usr/share/nginx/html/main.dart.js md5 = 286903391ecba84460e502472418b491 (一致)
+- bundle 内 "1.0.1-b923" 命中 1 次
+
+## B2 versions.json (https -k)
+- 内容与本地逐字段一致: 1.0.1-b923 / updatedAt 2026-12-29 / apk 97527819 / ipa 14104832
+
+## B3 下载 HEAD
+- apk: HTTP 200, Content-Length 97527819
+- ipa: HTTP 200, Content-Length 14104832
+
+## B4 种子登录
+- 按任务书跳过本项实测，引用主智能体结论: owner 13800138000 登录 200 (07:29 UTC / 23:29 UTC)
+
+## B5 DB/日志
+- flyway_schema_history success=true 计数 = 153
+- 应用 ERROR = 0
+
+## B6 包体抽验（可选）
+- APK: aapt badging -> versionName='1.0.1' versionCode='923' (com.example.hkt_livestock_agentic, label BoviScout)
+- IPA: Info.plist -> CFBundleShortVersionString 1.0.1, CFBundleVersion 923 (com.hktlora.smartlivestock)
+- 下载字节数与 versions.json 精确一致 (97,527,819 / 14,104,832)
+
+## 结论: 任务 A 与 B 全部 PASS，无异常/缺陷

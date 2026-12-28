@@ -1,0 +1,5 @@
+package: name='com.example.hkt_livestock_agentic' versionCode='923' versionName='1.0.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+application-label:'BoviScout'
+application-label-af:'BoviScout'
+application-label-am:'BoviScout'
+application-label-ar:'BoviScout'

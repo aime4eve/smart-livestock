@@ -1,0 +1,170 @@
+{
+ "startedAt": "2026-12-28T23:34:18.855Z",
+ "env": "test",
+ "item": "#168-1 severe sheet time",
+ "tz": "Asia/Shanghai (browser)",
+ "apiSevereAlerts": [
+  {
+   "id": 12734,
+   "title": "",
+   "severity": "CRITICAL",
+   "status": "ACTIVE",
+   "occurredAt": "2026-12-28T08:56:44.001096Z",
+   "expectedSheetLabel": "12/28 16:56"
+  },
+  {
+   "id": 12733,
+   "title": "",
+   "severity": "CRITICAL",
+   "status": "ACTIVE",
+   "occurredAt": "2026-12-28T08:53:24.571708Z",
+   "expectedSheetLabel": "12/28 16:53"
+  },
+  {
+   "id": 12736,
+   "title": "",
+   "severity": "CRITICAL",
+   "status": "ACTIVE",
+   "occurredAt": "2026-12-28T09:27:32.971627Z",
+   "expectedSheetLabel": "12/28 17:27"
+  },
+  {
+   "id": 12737,
+   "title": "",
+   "severity": "CRITICAL",
+   "status": "ACTIVE",
+   "occurredAt": "2026-12-28T09:32:02.502921Z",
+   "expectedSheetLabel": "12/28 17:32"
+  },
+  {
+   "id": 12738,
+   "title": "",
+   "severity": "CRITICAL",
+   "status": "ACTIVE",
+   "occurredAt": "2026-12-28T09:32:02.539042Z",
+   "expectedSheetLabel": "12/28 17:32"
+  },
+  {
+   "id": 12739,
+   "title": "",
+   "severity": "CRITICAL",
+   "status": "ACTIVE",
+   "occurredAt": "2026-12-28T09:42:50.032769Z",
+   "expectedSheetLabel": "12/28 17:42"
+  }
+ ],
+ "chip": {
+  "found": true,
+  "text": "6 severe alerts"
+ },
+ "ranchPageShown": false,
+ "sheet": {
+  "text": "Severe alerts\nTap an alert for details\n牲畜 [固fb992] 已远离围栏 [高速旁边安全预警]，位置: (28.246524, 112.847715)\n12/28 16:56\n牲畜 [固26572] 已远离围栏 [高速旁边安全预警]，位置: (28.246531, 112.847666)\n12/28 16:53\n牲畜 [木子-b98e] 已远离围栏 [高速旁边安全预警]，位置: (28.247238, 112.847861)\n12/28 17:27\n牲畜 [胡-fba38] 已远离围栏 [高速旁边安全预警]，位置: (28.24648, 112.847704)\n12/28 17:32\n牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.24646, 112.847756)\n12/28 17:32\n牲畜 [木子-64f9] 已远离围栏 [高速旁边安全预警]，位置: (28.246465, 112.847728)\n12/28 17:42\nView alert center\nRanch16Profile\nRanch\n16\nProfile"
+ },
+ "sheetTimeRows": [
+  {
+   "text": "牲畜 [固fb992] 已远离围栏 [高速旁边安全预警]，位置: (28.246524, 112.847715) | 12/28 16:56",
+   "t": "12/28 16:56",
+   "x": 14,
+   "y": 308.7,
+   "w": 362,
+   "h": 64
+  },
+  {
+   "text": "牲畜 [固26572] 已远离围栏 [高速旁边安全预警]，位置: (28.246531, 112.847666) | 12/28 16:53",
+   "t": "12/28 16:53",
+   "x": 14,
+   "y": 378.7,
+   "w": 362,
+   "h": 64
+  },
+  {
+   "text": "牲畜 [木子-b98e] 已远离围栏 [高速旁边安全预警]，位置: (28.247238, 112.847861) | 12/28 17:27",
+   "t": "12/28 17:27",
+   "x": 14,
+   "y": 448.7,
+   "w": 362,
+   "h": 64
+  },
+  {
+   "text": "牲畜 [胡-fba38] 已远离围栏 [高速旁边安全预警]，位置: (28.24648, 112.847704) | 12/28 17:32",
+   "t": "12/28 17:32",
+   "x": 14,
+   "y": 518.7,
+   "w": 362,
+   "h": 64
+  },
+  {
+   "text": "牲畜 [胡-fb9fb] 已远离围栏 [高速旁边安全预警]，位置: (28.24646, 112.847756) | 12/28 17:32",
+   "t": "12/28 17:32",
+   "x": 14,
+   "y": 588.7,
+   "w": 362,
+   "h": 64
+  },
+  {
+   "text": "牲畜 [木子-64f9] 已远离围栏 [高速旁边安全预警]，位置: (28.246465, 112.847728) | 12/28 17:42",
+   "t": "12/28 17:42",
+   "x": 14,
+   "y": 658.7,
+   "w": 362,
+   "h": 64
+  }
+ ],
+ "sheetVsApi": [
+  {
+   "id": 12734,
+   "occurredAt": "2026-12-28T08:56:44.001096Z",
+   "expected": "12/28 16:56",
+   "sheetRowFound": true,
+   "rowText": "牲畜 [固fb992] 已远离围栏 [高速旁边安全预警]，位置: (28.246524, 112.847715) | 12/28 16:56"
+  },
+  {
+   "id": 12733,
+   "occurredAt": "2026-12-28T08:53:24.571708Z",
+   "expected": "12/28 16:53",
+   "sheetRowFound": true,
+   "rowText": "牲畜 [固26572] 已远离围栏 [高速旁边安全预警]，位置: (28.246531, 112.847666) | 12/28 16:53"
+  },
+  {
+   "id": 12736,
+   "occurredAt": "2026-12-28T09:27:32.971627Z",
+   "expected": "12/28 17:27",
+   "sheetRowFound": true,
+   "rowText": "牲畜 [木子-b98e] 已远离围栏 [高速旁边安全预警]，位置: (28.247238, 112.847861) | 12/28 17:27"
+  },
+  {
+   "id": 12737,
+   "occurredAt": "2026-12-28T09:32:02.502921Z",
+   "expected": "12/28 17:32",
+   "sheetRowFound": true,
+   "rowText": "牲畜 [胡-fba38] 已远离围栏 [高速旁边安全预警]，位置: (28.24648, 112.847704) | 12/28 17:32"
+  },
+  {
+   "id": 12738,
+   "occurredAt": "2026-12-28T09:32:02.539042Z",
+   "expected": "12/28 17:32",
+   "sheetRowFound": true,
+   "rowText": "牲畜 [胡-fba38] 已远离围栏 [高速旁边安全预警]，位置: (28.24648, 112.847704) | 12/28 17:32"
+  },
+  {
+   "id": 12739,
+   "occurredAt": "2026-12-28T09:42:50.032769Z",
+   "expected": "12/28 17:42",
+   "sheetRowFound": true,
+   "rowText": "牲畜 [木子-64f9] 已远离围栏 [高速旁边安全预警]，位置: (28.246465, 112.847728) | 12/28 17:42"
+  }
+ ],
+ "detail": {
+  "url": "/ranch",
+  "text": "Far away · 高速旁边安全预警\nFar away\nConfidence OK\nCritical\nActive\nRule\n牲畜 [固fb992] 已远离围栏 [高速旁边安全预警]，位置: (28.246524, 112.847715)\nConfidence basis\n87 m outside\nPosition error E (p95): 7 m\nConfidence OK\nHistorical\nOccurred At\nLivestock ID\n12/28 16:56\n115\nDevice\nFence\nGPS-00956906000fb992\n高速旁边安全预警\nSeverity\nStatus\nCritical\nActive\nSource\nRule\nTimeline\n12/28 16:56 Alert triggered by rule engine\nWaiting for action\nAccurate\nFalse alarm\nUnsure\nLocate\nTrajectory\nMark Read\nDismiss\nRanch16Profile\nRanch\n16\nProfile",
+  "hasExpectedTime": true
+ },
+ "verdict": {
+  "chipShown": true,
+  "sheetOpened": true,
+  "allRowsMatchApiLocalTime": true,
+  "detailTimeConsistent": true
+ },
+ "finishedAt": "2026-12-28T23:34:38.110Z"
+}

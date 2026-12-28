@@ -1,0 +1,1 @@
+MD5 (/Volumes/DEV/00-products-dev/hkt-smart-agentic/L3-smart-livestock/smart-livestock-server/frontend/main.dart.js) = 286903391ecba84460e502472418b491

@@ -1,0 +1,10 @@
+Eaudit.gps.frameGate livestock={} hdop={} satellites={} result=SKIPPED
+zoneExitConfirmed
+holdZoneExit
+entryEvidenceService
+FLcom/smartlivestock/ranch/application/fence/FenceEntryEvidenceService;
+Dcom/smartlivestock/ranch/application/fence/FenceEntryEvidenceService
+¼(Lcom/smartlivestock/ranch/application/fence/FenceAlertContext;Lcom/smartlivestock/ranch/domain/model/Fence;)Lcom/smartlivestock/ranch/application/fence/FenceEntryEvidenceService$Evidence;
+Yaudit.fence.zoneExitEvidence livestock={} fence={} phase={} path=HOLD result={} source={}
+Mcom/smartlivestock/ranch/application/fence/FenceEntryEvidenceService$Evidence
+OLcom/smartlivestock/ranch/application/fence/FenceEntryEvidenceService$Evidence;

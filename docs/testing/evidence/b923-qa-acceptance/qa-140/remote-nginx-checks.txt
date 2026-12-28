@@ -1,0 +1,10 @@
+286903391ecba84460e502472418b491  /usr/share/nginx/html/main.dart.js
+===VERSION-STRING===
+1
+===NGINX-DOWNLOADS===
+total 109028
+drwxr-xr-x    1 root     root            91 Dec 28 23:25 .
+drwxr-xr-x    1 root     root          4096 Dec 28 23:25 ..
+-rw-r--r--    1 root     root      97527819 Dec 28 17:51 hkt-livestock-latest.apk
+-rw-r--r--    1 root     root      14104832 Dec 28 17:51 hkt-livestock-latest.ipa
+-rw-r--r--    1 root     root           189 Dec 28 17:51 versions.json
