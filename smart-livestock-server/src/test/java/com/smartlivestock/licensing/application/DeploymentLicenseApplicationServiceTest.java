@@ -236,9 +236,14 @@ class DeploymentLicenseApplicationServiceTest {
             when(subscriptionPort.findSubscription(TENANT_ID)).thenReturn(Optional.empty());
             lenient().when(usagePort.countCurrentUsage(anyLong(), anyString())).thenReturn(0);
 
-            Instant expiresAt = (Instant) payloadMap().get("expiresAt");
+            // One fixture instance for both the expected expiry and the envelope:
+            // validPayloadMap() stamps timestamps per call, so two calls can
+            // straddle a second boundary and break the equality assertion
+            // (CI job 6270, 2026-12-15).
+            Map<String, Object> payload = payloadMap();
+            Instant expiresAt = (Instant) payload.get("expiresAt");
             DeploymentLicenseApplicationService.ImportResult result = createService()
-                    .importLicense(TENANT_ID, envelopeJson(payloadMap()), true, false);
+                    .importLicense(TENANT_ID, envelopeJson(payload), true, false);
 
             assertThat(result.runtimeStatus()).isEqualTo(LicenseRuntimeStatus.VALID.name());
             assertThat(result.licenseType()).isEqualTo("TRIAL");
@@ -272,8 +277,11 @@ class DeploymentLicenseApplicationServiceTest {
             stubSubscription("TRIAL", trialEndsAt, true);
             lenient().when(usagePort.countCurrentUsage(anyLong(), anyString())).thenReturn(0);
 
-            Instant payloadExpiry = (Instant) payloadMap().get("expiresAt");
-            createService().importLicense(TENANT_ID, envelopeJson(payloadMap()), true, false);
+            // One fixture instance for both the expected expiry and the envelope,
+            // same reason as trialImportWithoutSubscription above (job 6270 flake).
+            Map<String, Object> payload = payloadMap();
+            Instant payloadExpiry = (Instant) payload.get("expiresAt");
+            createService().importLicense(TENANT_ID, envelopeJson(payload), true, false);
 
             verify(subscriptionPort).applyTrialLicense(TENANT_ID, payloadExpiry);
         }
