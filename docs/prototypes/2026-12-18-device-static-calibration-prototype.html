@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备静态定位校准 — 高保真原型（双端）</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   设计令牌（prototype-to-flutter-fidelity 解析源）
+   2026-12-18 · 设备静态定位校准 feature · 议题 #141 产品化
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* ── 色彩 ── */
+  --color-primary:        #2E7D32;   /* 品牌绿：主操作/进行中 */
+  --color-primary-weak:   #E8F5E9;   /* 主色弱底：选中态/徽标底 */
+  --color-on-primary:     #FFFFFF;
+  --color-surface:        #FFFFFF;   /* 卡片面 */
+  --color-surface-alt:    #F5F7F5;   /* 次级面/分区底 */
+  --color-outline:        #DDE3DD;   /* 描边/分隔 */
+  --color-text:           #1C231C;   /* 主文本 */
+  --color-text-2nd:       #5C675C;   /* 次级文本 */
+  --color-text-3rd:       #8A948A;   /* 弱文本/说明 */
+  --color-accent-amber:   #F59E0B;   /* 进行中/待确认 */
+  --color-accent-amber-weak: #FEF3E2;
+  --color-danger:         #D93025;   /* 异常/作废 */
+  --color-danger-weak:    #FDECEA;
+  --color-info:           #1A73E8;   /* 信息/锚点 */
+  --color-info-weak:      #E8F0FE;
+  --color-ok:             #2E7D32;
+  --color-ok-weak:        #E8F5E9;
+
+  /* ── 字号（Mobile 基准）── */
+  --font-display:  22px;   /* 页标题 */
+  --font-title:    17px;   /* 卡片标题/导航 */
+  --font-body:     15px;   /* 正文 */
+  --font-caption:  13px;   /* 辅助说明 */
+  --font-metric:   28px;   /* 大数字（E 值） */
+  --font-metric-unit: 13px;
+
+  /* ── 间距 ── */
+  --space-xs: 4px;
+  --space-s:  8px;
+  --space-m:  12px;
+  --space-l:  16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+
+  /* ── 圆角 ── */
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
+
+  /* ── 阴影 ── */
+  --shadow-card: 0 1px 3px rgba(28,35,28,.08), 0 1px 2px rgba(28,35,28,.05);
+  --shadow-float: 0 4px 16px rgba(28,35,28,.14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
+  background: #EBEEEB; color: var(--color-text);
+  padding: var(--space-2xl); display: flex; flex-wrap: wrap; gap: var(--space-2xl);
+  align-items: flex-start;
+}
+h1 { width: 100%; font-size: 20px; margin-bottom: -8px; }
+.note { width: 100%; font-size: 12px; color: var(--color-text-3rd); }
+
+/* ── 载体：手机框 / 桌面框 ── */
+.phone {
+  width: 390px; height: 844px; background: var(--color-surface);
+  border-radius: 28px; border: 8px solid #1C231C; overflow: hidden;
+  display: flex; flex-direction: column; position: relative;
+  box-shadow: var(--shadow-float); flex-shrink: 0;
+}
+.desktop {
+  width: 100%; max-width: 1180px; background: var(--color-surface-alt);
+  border-radius: var(--radius-l); border: 1px solid var(--color-outline);
+  overflow: hidden; box-shadow: var(--shadow-card);
+  display: flex; flex-direction: column;
+}
+.screen-label {
+  position: absolute; top: -4px; left: 50%; transform: translate(-50%,-130%);
+  font-size: 13px; font-weight: 600; color: var(--color-text-2nd);
+  background: var(--color-surface); padding: 2px 10px; border-radius: var(--radius-pill);
+  border: 1px solid var(--color-outline); white-space: nowrap;
+}
+.desktop .screen-label { position: static; transform: none; margin: var(--space-l); align-self: flex-start; }
+
+/* ── 通用组件 ── */
+.appbar {
+  height: 56px; display: flex; align-items: center; gap: var(--space-m);
+  padding: 0 var(--space-l); border-bottom: 1px solid var(--color-outline);
+  background: var(--color-surface); flex-shrink: 0;
+}
+.appbar .back { font-size: 20px; color: var(--color-text); }
+.appbar .title { font-size: var(--font-title); font-weight: 600; }
+.body { flex: 1; overflow: hidden; padding: var(--space-l); display: flex; flex-direction: column; gap: var(--space-l); background: var(--color-surface-alt); }
+.card {
+  background: var(--color-surface); border-radius: var(--radius-l);
+  padding: var(--space-l); box-shadow: var(--shadow-card);
+  display: flex; flex-direction: column; gap: var(--space-m);
+}
+.btn-primary {
+  background: var(--color-primary); color: var(--color-on-primary);
+  border-radius: var(--radius-pill); padding: 14px var(--space-xl);
+  font-size: 16px; font-weight: 600; text-align: center;
+}
+.btn-outlined {
+  border: 1.5px solid var(--color-primary); color: var(--color-primary);
+  border-radius: var(--radius-pill); padding: 12px var(--space-xl);
+  font-size: 15px; font-weight: 600; text-align: center; background: var(--color-surface);
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+.badge.session { background: var(--color-ok-weak); color: var(--color-ok); }
+.badge.model   { background: var(--color-info-weak); color: var(--color-info); }
+.badge.stale   { background: var(--color-accent-amber-weak); color: var(--color-accent-amber); }
+.badge.dead    { background: var(--color-danger-weak); color: var(--color-danger); }
+.row { display: flex; align-items: center; gap: var(--space-m); }
+.row.between { justify-content: space-between; }
+.col { display: flex; flex-direction: column; gap: var(--space-s); }
+.muted { color: var(--color-text-2nd); font-size: var(--font-caption); }
+.tiny { color: var(--color-text-3rd); font-size: 12px; }
+.metric { font-size: var(--font-metric); font-weight: 700; }
+.metric .unit { font-size: var(--font-metric-unit); font-weight: 500; color: var(--color-text-2nd); margin-left: 2px; }
+.divider { height: 1px; background: var(--color-outline); }
+
+/* ── 地图示意（标定会话）── */
+.map {
+  position: relative; height: 300px; border-radius: var(--radius-m);
+  background:
+    linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%),
+    repeating-linear-gradient(0deg, #E9EFE9 0 39px, #DEE7DE 39px 40px),
+    repeating-linear-gradient(90deg, #E9EFE9 0 39px, #DEE7DE 39px 40px);
+  border: 1px solid var(--color-outline); overflow: hidden;
+}
+.anchor-pin {
+  position: absolute; left: 50%; top: 46%; width: 18px; height: 18px;
+  transform: translate(-50%,-50%); border-radius: 50%;
+  background: var(--color-info); border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--color-info), var(--shadow-float); z-index: 3;
+}
+.anchor-ring {
+  position: absolute; left: 50%; top: 46%; width: 190px; height: 190px;
+  transform: translate(-50%,-50%); border-radius: 50%;
+  border: 2px dashed rgba(26,115,232,.5); background: rgba(26,115,232,.06); z-index: 1;
+}
+.frame-dot {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(46,125,50,.75); z-index: 2;
+}
+.frame-center {
+  position: absolute; width: 12px; height: 12px; border-radius: 50%;
+  transform: translate(-50%,-50%);
+  background: transparent; border: 3px solid var(--color-ok); z-index: 2;
+}
+.map-legend {
+  position: absolute; left: var(--space-m); bottom: var(--space-m);
+  background: rgba(255,255,255,.94); border-radius: var(--radius-s);
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+  font-size: 11px; color: var(--color-text-2nd); z-index: 4;
+}
+.legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+/* ── 进度环 ── */
+.progress-ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.progress-ring svg { transform: rotate(-90deg); }
+.progress-ring .pct {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 17px; font-weight: 700;
+}
+
+/* ── 阈值标尺（判定可视化）── */
+.ruler { position: relative; height: 64px; }
+.ruler .bar { position: absolute; top: 26px; height: 12px; border-radius: var(--radius-pill); width: 100%; overflow: hidden; display: flex; }
+.ruler .seg-hold  { background: var(--color-accent-amber-weak); border: 1px solid var(--color-accent-amber); }
+.ruler .seg-open  { background: var(--color-danger-weak); border: 1px solid var(--color-danger); border-left: none; }
+.ruler .tick { position: absolute; top: 42px; font-size: 11px; color: var(--color-text-3rd); transform: translateX(-50%); }
+.ruler .tickmark { position: absolute; top: 22px; width: 2px; height: 20px; background: var(--color-text-3rd); }
+.ruler .arrow { position: absolute; top: 0; font-size: 12px; font-weight: 600; transform: translateX(-50%); }
+
+/* ── 滑杆（护栏内可调）── */
+.slider { position: relative; height: 10px; border-radius: var(--radius-pill); background: var(--color-outline); }
+.slider .fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: var(--radius-pill); background: var(--color-primary); }
+.slider .knob {
+  position: absolute; top: 50%; transform: translate(-50%,-50%);
+  width: 26px; height: 26px; border-radius: 50%; background: var(--color-surface);
+  border: 3px solid var(--color-primary); box-shadow: var(--shadow-card);
+}
+.slider .guard {
+  position: absolute; top: -6px; height: 22px; width: 3px; border-radius: 2px;
+  background: repeating-linear-gradient(180deg, var(--color-text-3rd) 0 3px, transparent 3px 6px);
+}
+
+/* ── 桌面端 ── */
+.web-topbar {
+  height: 60px; background: var(--color-surface); border-bottom: 1px solid var(--color-outline);
+  display: flex; align-items: center; gap: var(--space-xl); padding: 0 var(--space-2xl);
+  font-size: 15px;
+}
+.web-topbar .brand { font-weight: 700; font-size: 16px; }
+.web-topbar .nav-active { color: var(--color-primary); font-weight: 600; border-bottom: 2.5px solid var(--color-primary); padding-bottom: 18px; margin-bottom: -20px; }
+.web-body { padding: var(--space-2xl); display: flex; flex-direction: column; gap: var(--space-l); }
+table.fleet { width: 100%; border-collapse: collapse; background: var(--color-surface); border-radius: var(--radius-m); overflow: hidden; box-shadow: var(--shadow-card); font-size: 14px; }
+table.fleet th { text-align: left; font-size: 12px; color: var(--color-text-3rd); font-weight: 600; padding: 12px 16px; background: var(--color-surface-alt); border-bottom: 1px solid var(--color-outline); }
+table.fleet td { padding: 13px 16px; border-bottom: 1px solid var(--color-outline); }
+table.fleet tr:last-child td { border-bottom: none; }
+.web-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-l); }
+.stat-card { background: var(--color-surface); border-radius: var(--radius-m); padding: var(--space-l); box-shadow: var(--shadow-card); }
+.bar-chart { display: flex; align-items: flex-end; gap: 5px; height: 90px; }
+.bar-chart .bar-v { width: 14px; border-radius: 3px 3px 0 0; background: var(--color-primary-weak); border: 1px solid var(--color-primary); }
+.bar-chart .bar-v.hot { background: var(--color-accent-amber-weak); border-color: var(--color-accent-amber); }
+</style>
+</head>
+<body>
+
+<h1>设备静态定位校准 · 高保真原型 v1（议题 #141 产品化 · 双端）</h1>
+<p class="note">流程：原型（本文件）→ spec（令牌锁定）→ plan → 编码（prototype-to-flutter-fidelity）。界面文案为原型稿，实现时全部走 i18n（app_zh.arb / messages_zh.properties）。</p>
+
+
+<!-- ═══════════════ M0 · 入口（设备 Tab / 设备详情） ═══════════════ -->
+<div class="phone">
+  <div class="screen-label">M0 · 入口 ·「我的」菜单（牧场主）</div>
+  <div class="appbar"><span class="title">我的</span></div>
+  <div class="body">
+    <div class="card" style="align-items:center; padding: var(--space-xl) 0">
+      <div style="width:64px;height:64px;border-radius:50%;background:var(--color-primary-weak);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:var(--color-primary)">张</div>
+      <span style="font-weight:600">Rancher Zhang · 牧场主</span>
+      <span class="muted">华宽通主牧场</span>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="row between" style="padding:var(--space-l); border-bottom:1px solid var(--color-outline)">
+        <span style="font-weight:600">📍 设备定位校准</span>
+        <span class="badge stale">1 台待标定 ›</span>
+      </div>
+      <div class="row between" style="padding:var(--space-l); border-bottom:1px solid var(--color-outline)">
+        <span class="row" style="gap:10px"><span>🔔</span><span>告警通知设置</span></span>
+        <span class="tiny">›</span>
+      </div>
+      <div class="row between" style="padding:var(--space-l)">
+        <span class="row" style="gap:10px"><span>🐄</span><span>我的畜群</span></span>
+        <span class="tiny">›</span>
+      </div>
+    </div>
+    <span class="tiny" style="text-align:center; margin-top:auto">入口 2：设备详情页 →「定位校准」卡片（同内容直达 M1）</span>
+  </div>
+</div>
+
+<!-- ═══════════════ M1 · 校准入口（设备列表） ═══════════════ -->
+<div class="phone">
+  <div class="screen-label">M1 · 设备校准（入口）</div>
+  <div class="appbar"><span class="back">‹</span><span class="title">设备校准</span></div>
+  <div class="body">
+    <div class="card">
+      <div class="row between">
+        <div class="col" style="gap:2px">
+          <span style="font-weight:600">型号静态误差基准</span>
+          <span class="muted">厂商 RTK 标定 · 2026-12-18</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="metric">15<span class="unit">m</span></span>
+          <span class="badge model">型号基准</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <span class="tiny">每台设备独立校准后覆盖此基准。定期把设备放回标定点充电，误差自动刷新。</span>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <span style="font-weight:600">我的设备（3）</span>
+        <span class="muted">按误差从小到大</span>
+      </div>
+      <div class="row between">
+        <div class="col" style="gap:2px">
+          <span style="font-weight:600">666 · 项圈 0fba16</span>
+          <span class="muted">上次标定：昨天 11 楼停放点</span>
+        </div>
+        <div class="col" style="align-items:flex-end;gap:2px">
+          <span class="metric" style="font-size:22px">9.9<span class="unit">m</span></span>
+          <span class="badge session">会话标定</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="row between">
+        <div class="col" style="gap:2px">
+          <span style="font-weight:600">555 · 项圈 0fba3f</span>
+          <span class="muted">上次标定：昨天 11 楼停放点</span>
+        </div>
+        <div class="col" style="align-items:flex-end;gap:2px">
+          <span class="metric" style="font-size:22px">14.6<span class="unit">m</span></span>
+          <span class="badge session">会话标定</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="row between">
+        <div class="col" style="gap:2px">
+          <span style="font-weight:600">木子 · 项圈 fb98e</span>
+          <span class="muted">从未标定 · 使用型号基准</span>
+        </div>
+        <div class="col" style="align-items:flex-end;gap:2px">
+          <span class="metric" style="font-size:22px">15<span class="unit">m</span></span>
+          <span class="badge model">型号基准</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-primary">开始新标定会话</div>
+    <span class="tiny" style="text-align:center">把设备停到固定点，站在旁边，用手机定位即可开始</span>
+  </div>
+</div>
+
+<!-- ═══════════════ M2 · 标定会话进行中 ═══════════════ -->
+<div class="phone">
+  <div class="screen-label">M2 · 标定会话 · 进行中</div>
+  <div class="appbar"><span class="back">‹</span><span class="title">正在标定 · 666（0fba16）</span><span class="badge stale" style="margin-left:auto">进行中</span></div>
+  <div class="body">
+    <div class="card" style="padding:0; overflow:hidden">
+      <div class="map">
+        <div class="anchor-ring"></div>
+        <div class="anchor-pin" style="left:50%; top:46%"></div>
+        <div class="frame-center" style="left:51.2%; top:47.5%"></div>
+        <div class="frame-dot" style="left:49%;  top:45%"></div>
+        <div class="frame-dot" style="left:51%;  top:44%"></div>
+        <div class="frame-dot" style="left:52.5%; top:47%"></div>
+        <div class="frame-dot" style="left:50%;  top:49%"></div>
+        <div class="frame-dot" style="left:48.5%; top:47.8%"></div>
+        <div class="frame-dot" style="left:53%;  top:45.6%"></div>
+        <div class="frame-dot" style="left:50.8%; top:50.3%"></div>
+        <div class="frame-dot" style="left:49.6%; top:43.8%"></div>
+        <div class="frame-dot" style="left:52%;  top:50.8%"></div>
+        <div class="frame-dot" style="left:47.8%; top:46.4%"></div>
+        <div class="map-legend">
+          <span><span class="legend-dot" style="background:var(--color-info)"></span>锚点（手机定位）</span>
+          <span><span class="legend-dot" style="background:rgba(46,125,50,.75)"></span>设备帧（实时）</span>
+          <span><span class="legend-dot" style="background:transparent; border:2px solid var(--color-ok)"></span>帧群中心（测量基准）</span>
+          <span><span class="legend-dot" style="background:transparent; border:1.5px dashed var(--color-info)"></span>锚点 50 m 看护圈</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="gap:var(--space-l)">
+        <div class="progress-ring">
+          <svg width="92" height="92">
+            <circle cx="46" cy="46" r="40" fill="none" stroke="var(--color-outline)" stroke-width="8"/>
+            <circle cx="46" cy="46" r="40" fill="none" stroke="var(--color-primary)" stroke-width="8"
+                    stroke-dasharray="176 251" stroke-linecap="round"/>
+          </svg>
+          <span class="pct">70%</span>
+        </div>
+        <div class="col" style="flex:1; gap:6px">
+          <span style="font-weight:600">采集良好 · 请保持设备不动</span>
+          <span class="muted">已收集 24 帧 · 建议至少 20 帧</span>
+          <span class="muted">进行 3 小时 12 分 · 剩余约 50 分钟</span>
+          <span class="tiny">帧群中心距锚点 4 m — 正常（看护圈内）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--color-danger-weak); border:1px solid var(--color-danger); gap:6px">
+      <span style="color:var(--color-danger); font-weight:600; font-size:14px">⚠ 若设备离开看护圈，会话自动作废</span>
+      <span class="tiny" style="color:var(--color-danger)">上次检测：10 秒前 · 位置正常</span>
+    </div>
+
+    <div class="btn-outlined" style="border-color:var(--color-danger); color:var(--color-danger)">放弃本次标定</div>
+  </div>
+</div>
+
+<!-- ═══════════════ M3 · 标定结果 ═══════════════ -->
+<div class="phone">
+  <div class="screen-label">M3 · 标定结果</div>
+  <div class="appbar"><span class="back">‹</span><span class="title">标定完成 · 666（0fba16）</span></div>
+  <div class="body">
+    <div class="card" style="align-items:center; text-align:center">
+      <span class="muted">本次会话测得静态误差（P90）</span>
+      <span class="metric" style="font-size:44px; color:var(--color-primary)">9.9<span class="unit">m</span></span>
+      <span class="badge session">会话标定 · 28 帧 · 4 小时</span>
+    </div>
+
+    <div class="card">
+      <span style="font-weight:600">与前值对比</span>
+      <div class="row between">
+        <div class="col" style="align-items:center; gap:2px; flex:1">
+          <span class="muted">原 E（历史估算）</span>
+          <span class="metric" style="font-size:24px; color:var(--color-text-3rd); text-decoration:line-through">93.9<span class="unit">m</span></span>
+        </div>
+        <span style="color:var(--color-primary); font-size:22px">→</span>
+        <div class="col" style="align-items:center; gap:2px; flex:1">
+          <span class="muted">新 E（本次标定）</span>
+          <span class="metric" style="font-size:24px; color:var(--color-primary)">9.9<span class="unit">m</span></span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <span class="tiny">变化原因：原值把牛在栏内的走动算进了误差；新值只反映设备本身的定位误差。</span>
+    </div>
+
+    <div class="card">
+      <span style="font-weight:600">对出栏告警的影响</span>
+      <div class="ruler">
+        <div class="bar">
+          <div class="seg-hold" style="width:20%"></div>
+          <div class="seg-open" style="width:80%"></div>
+        </div>
+        <span class="tickmark" style="left:20%"></span><span class="tick" style="left:20%">9.9 m</span>
+        <span class="tick" style="left:2%">围栏边</span>
+        <span class="tick" style="left:60%">50 m 缓冲带外</span>
+        <span class="arrow" style="left:24%; color:var(--color-accent-amber)">暂不告警 · 可能是定位波动</span>
+        <span class="arrow" style="left:66%; color:var(--color-danger)">确认出栏 · 发出告警</span>
+      </div>
+      <span class="tiny">设备定位本身有 ±9.9 m 的固有误差。牛的位置看似越界不超过 9.9 m 时，先不惊动您，等下一帧位置再确认；超过 9.9 m 才判定为出栏并告警。相比原来 93.9 m 的门槛，真实出栏能提前约 8 倍距离被发现。</span>
+    </div>
+
+    <div class="btn-primary">应用本次标定</div>
+    <div class="btn-outlined">仅保存不生效</div>
+  </div>
+</div>
+
+<!-- ═══════════════ M4 · 预警误差调节（护栏内） ═══════════════ -->
+<div class="phone">
+  <div class="screen-label">M4 · 预警误差调节（护栏 0.5×–2×）</div>
+  <div class="appbar"><span class="back">‹</span><span class="title">预警误差调节 · 666</span></div>
+  <div class="body">
+    <div class="card">
+      <span style="font-weight:600">当前生效阈值</span>
+      <div class="row between">
+        <span class="metric">9.9<span class="unit">m</span></span>
+        <span class="badge session">基于会话标定</span>
+      </div>
+      <span class="tiny">调节范围：4.95 – 19.8 m（标定值 × 0.5 – × 2.0）</span>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <span style="font-weight:600">越界告警门槛</span>
+        <span class="metric" style="font-size:20px; color:var(--color-primary)">12.4<span class="unit">m</span></span>
+      </div>
+      <div class="slider" style="margin:var(--space-l) 0 var(--space-xl)">
+        <div class="fill" style="width:50%"></div>
+        <div class="guard" style="left:0%"></div>
+        <div class="guard" style="right:0%"></div>
+        <div class="knob" style="left:50%"></div>
+      </div>
+      <div class="row between"><span class="tiny">4.95 m（更灵敏）</span><span class="tiny">19.8 m（更安静）</span></div>
+      <div class="divider"></div>
+      <span class="tiny">默认 9.9 m。调高减少误报但延迟发现；调低更快发现但可能多报。30 天内可随时改回。</span>
+    </div>
+
+    <div class="card">
+      <span style="font-weight:600">灵敏度预览</span>
+      <div class="ruler">
+        <div class="bar">
+          <div class="seg-hold" style="width:25%"></div>
+          <div class="seg-open" style="width:75%"></div>
+        </div>
+        <span class="tickmark" style="left:25%"></span><span class="tick" style="left:25%">12.4 m</span>
+        <span class="arrow" style="left:29%; color:var(--color-accent-amber)">暂不告警</span>
+        <span class="arrow" style="left:69%; color:var(--color-danger)">出栏告警</span>
+      </div>
+    </div>
+
+    <div class="btn-primary">保存调节</div>
+  </div>
+</div>
+
+<!-- ═══════════════ W1 · Web 校准总览 ═══════════════ -->
+<div class="desktop">
+  <div class="screen-label">W1 · Web · 校准总览（牧场管理员）</div>
+  <div class="web-topbar">
+    <span class="brand">智慧畜牧</span>
+    <span>牧场</span><span>畜群</span><span>围栏</span><span>告警</span>
+    <span class="nav-active">设备校准</span>
+    <span>分析</span><span style="margin-left:auto; color:var(--color-text-3rd)">Rancher Zhang · Owner</span>
+  </div>
+  <div class="web-body">
+    <div class="web-grid">
+      <div class="stat-card">
+        <span class="muted">已会话标定设备</span>
+        <div class="metric" style="font-size:24px">2 / 3</div>
+        <span class="tiny">666、555 · 11 楼停放点</span>
+      </div>
+      <div class="stat-card">
+        <span class="muted">使用型号基准</span>
+        <div class="metric" style="font-size:24px">1</div>
+        <span class="tiny">木子（fb98e）· 建议停放标定</span>
+      </div>
+      <div class="stat-card">
+        <span class="muted">标定点</span>
+        <div class="metric" style="font-size:24px">1 处</div>
+        <span class="tiny">11 楼充电点 · 累计 3 次会话</span>
+      </div>
+    </div>
+
+    <table class="fleet">
+      <tr><th>设备</th><th>静态 E（生效）</th><th>来源</th><th>包络 E（诊断）</th><th>上次标定</th><th>健康度</th><th></th></tr>
+      <tr>
+        <td><b>666</b> · 0fba16</td>
+        <td><b style="font-size:16px">9.9 m</b></td>
+        <td><span class="badge session">会话标定</span></td>
+        <td class="muted">39.5 m（含栏内走动）</td>
+        <td>12-18 04:12 · 28 帧</td>
+        <td><span class="badge session">正常</span></td>
+        <td class="muted">详情 ›</td>
+      </tr>
+      <tr>
+        <td><b>555</b> · 0fba3f</td>
+        <td><b style="font-size:16px">14.6 m</b></td>
+        <td><span class="badge session">会话标定</span></td>
+        <td class="muted">21.2 m（含栏内走动）</td>
+        <td>12-18 04:10 · 26 帧</td>
+        <td><span class="badge session">正常</span></td>
+        <td class="muted">详情 ›</td>
+      </tr>
+      <tr>
+        <td><b>木子</b> · fb98e</td>
+        <td><b style="font-size:16px">15 m</b></td>
+        <td><span class="badge model">型号基准</span></td>
+        <td class="muted">—（休息窗不足）</td>
+        <td class="muted">从未</td>
+        <td><span class="badge stale">建议标定</span></td>
+        <td class="muted">发起标定 ›</td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════ W2 · Web 设备校准详情 ═══════════════ -->
+<div class="desktop">
+  <div class="screen-label">W2 · Web · 设备校准详情（666 / 0fba16）</div>
+  <div class="web-topbar">
+    <span class="brand">智慧畜牧</span>
+    <span>设备校准</span><span class="nav-active">666 · 0fba16</span>
+    <span style="margin-left:auto" class="badge session">会话标定生效中</span>
+  </div>
+  <div class="web-body">
+    <div class="web-grid">
+      <div class="stat-card col">
+        <span class="muted">静态 E（引擎生效）</span>
+        <span class="metric">9.9<span class="unit">m</span></span>
+        <span class="tiny">护栏可调 4.95 – 19.8 m · 当前默认</span>
+      </div>
+      <div class="stat-card col">
+        <span class="muted">包络 E（诊断 · median 窗 P90）</span>
+        <span class="metric" style="color:var(--color-accent-amber)">39.5<span class="unit">m</span></span>
+        <span class="tiny">含栏内真实走动 · 不进引擎</span>
+      </div>
+      <div class="stat-card col">
+        <span class="muted">型号基准</span>
+        <span class="metric" style="color:var(--color-text-3rd)">15<span class="unit">m</span></span>
+        <span class="tiny">厂商 RTK 标定 · 兜底值</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="row between">
+        <span style="font-weight:600">30 天休息窗散布分布（每窗 P90）</span>
+        <span class="tiny">25 窗 · 中位 25.9 m · 停放窗 4.0 m 以绿显示</span>
+      </div>
+      <div class="bar-chart" style="margin-top:12px">
+        <div class="bar-v hot" style="height:30%"></div><div class="bar-v hot" style="height:34%"></div>
+        <div class="bar-v hot" style="height:44%"></div><div class="bar-v hot" style="height:48%"></div>
+        <div class="bar-v hot" style="height:42%"></div><div class="bar-v hot" style="height:46%"></div>
+        <div class="bar-v hot" style="height:58%"></div><div class="bar-v hot" style="height:88%"></div>
+        <div class="bar-v hot" style="height:52%"></div><div class="bar-v hot" style="height:40%"></div>
+        <div class="bar-v hot" style="height:64%"></div><div class="bar-v hot" style="height:38%"></div>
+        <div class="bar-v hot" style="height:40%"></div><div class="bar-v hot" style="height:50%"></div>
+        <div class="bar-v hot" style="height:44%"></div><div class="bar-v hot" style="height:34%"></div>
+        <div class="bar-v hot" style="height:32%"></div><div class="bar-v hot" style="height:56%"></div>
+        <div class="bar-v hot" style="height:70%"></div><div class="bar-v hot" style="height:92%"></div>
+        <div class="bar-v hot" style="height:36%"></div><div class="bar-v hot" style="height:32%"></div>
+        <div class="bar-v hot" style="height:46%"></div><div class="bar-v hot" style="height:30%"></div>
+        <div class="bar-v" style="height:5%; background:var(--color-ok-weak)"></div>
+      </div>
+      <span class="tiny">绿条（12-18 停放窗）≈ 纯传感器误差 — 会话标定即取此类窗口。橙条为佩戴时窗口（含走动），仅供诊断。</span>
+    </div>
+
+    <div class="stat-card">
+      <span style="font-weight:600">标定会话历史</span>
+      <table class="fleet" style="box-shadow:none; border:1px solid var(--color-outline)">
+        <tr><th>时间</th><th>标定点</th><th>帧数</th><th>时长</th><th>结果 P90</th><th>状态</th></tr>
+        <tr><td>12-18 00:32 – 04:12</td><td>11 楼充电点（34 号）</td><td>28</td><td>3 h 40 m</td><td><b>9.9 m</b></td><td><span class="badge session">已应用</span></td></tr>
+        <tr><td>12-17 22:10 – 22:41</td><td>11 楼充电点（34 号）</td><td>6</td><td>31 m</td><td class="muted">不足 20 帧</td><td><span class="badge stale">帧数不足作废</span></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
