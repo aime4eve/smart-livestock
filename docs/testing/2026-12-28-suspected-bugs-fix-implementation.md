@@ -70,3 +70,13 @@
 2. test 环境 A3 回填（328 / 0fba38）：set-trust-start 到会话起点 → recompute → SQL 复核 + 浏览器复走默认视图与围栏页截图。
 3. QA 17:00 后按 tickets 的复验步骤关闭 T1/T2/T3；主 TODO #44 勾销。
 4. 355（0fb98f）按 B2 口径在 tickets 中注明"解绑冻结为预期"，不纳入本次回填。
+
+## 6. 验证日志与收尾（2026-12-28 晚）
+
+- 预检：`./scripts/precheck-ci.sh` 全绿（后端全量单测 0 失败；flutter analyze 66 条既有 info；Flutter 全量测试 1375 通过 4 跳过；日志 `/tmp/precheck-2026-12-28.log`）。预检跑在分支 `fix/suspected-bugs-2026-12-28`，内容与合入 master 一致。
+- 合并与 follow-up：MR !162 → master 422b2eb0；T3 复测发现仅改底部留白不够，追加 MR !163（5e5e5ae9：首帧取景 bounds 纳入牲畜标记点 + tickets 轮次修订）→ master e55bce7c。
+- 部署：dev（19443）与 test（18443）均重新构建前端并部署；两侧 nginx 容器内 main.dart.js md5 与本地一致（12acbdaf2efc3e5bf3d45350cda5c142）；种子账号登录 200。部署脚本末尾的前端入口探针两次均报 502，均为 app 启动窗口瞬时态（AGENTS #23），等待约 20–25 s 后登录 200、md5 双验通过。
+- T1 A3 回填（test，设备 328 / 0fba38）：`PUT /api/v1/admin/devices/328/calibration/trust-start`（since `2026-12-22T01:43:38.441961Z`）→ `POST /api/v1/admin/devices/328/calibration/recompute`，均 200。回填前 device_gps_quality：DEFAULT / UNCALIBRATED / e_p95=30 / e_static=9.73 / e_static_source=CALIBRATION_SESSION / effective_since=2026-12-23 01:26:23.511368Z。回填后：HISTORICAL_REST / LOW / e_p50=11.01 / e_p95=27.49 / e_static=9.73 / sample_count=27 / rest_sample_count=13 / effective_since=window_start=2026-12-22 01:43:38.441961Z，updated 2026-12-28 09:24:34.63Z；355（0fb98f）保持 DEFAULT 未动（B2 解冻预期）。审计：audit_logs id 285 CALIBRATION_TRUST_START_SET、id 286 GPS_QUALITY_RECOMPUTED。回填后最新告警 12728 为 MARGINAL / HISTORICAL（与引擎实时自愈口径一致）。
+- T2 部署验证（test）：新代码自 test app 重启（2026-12-28 09:23:40Z）生效；至复查时 gps_logs 新增 286 行（17 台设备），跨源 ±5 s 同坐标近邻对新增 0（部署前 7 天累计 460 对）。证据 `docs/testing/evidence/suspected-bugs-2026-12-28/t2-postdeploy-verify.out`。
+- T3 浏览器复测（test，1440×900，owner）：MR !162 单独上线时 6 个标记 top 486–518，仍在弹层（顶约 466–470）下方；MR !163 上线后复测 6 个可见标记 top 378–436，全部位于弹层上方可见区；2 个 STALE 信号不渲染地图标记，围栏页在养 tile 显示 `fenceTileLivestockSubGps` 计数文案「含 {n} 头无GPS」（数据老化后 8 头均 stale），未再出现「全部已定位」误报。证据 `t3-deployed-recheck-after-mr163.out`、`t3-deployed-default-view-markers-visible-after-mr163.png`、`t3-deployed-fence-tab-no-position-after-mr163.png`。
+- 遗留：T4（上行空档）本次未处理（用户裁决本次只修 T1/T2/T3）；T2 并发窄竞态已记录于 tickets。主 TODO #44 于 2026-12-28 勾销。
