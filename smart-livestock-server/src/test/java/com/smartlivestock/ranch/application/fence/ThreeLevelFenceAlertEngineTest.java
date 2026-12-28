@@ -12,6 +12,8 @@ import com.smartlivestock.ranch.domain.model.Livestock;
 import com.smartlivestock.ranch.domain.model.MovementState;
 import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.model.Site;
+import com.smartlivestock.ranch.domain.port.IoTQueryPort;
+import com.smartlivestock.ranch.domain.port.dto.GpsFixSample;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
 import com.smartlivestock.ranch.domain.repository.AlertSuppressionRepository;
 import com.smartlivestock.ranch.domain.repository.FenceRepository;
@@ -67,6 +69,7 @@ class ThreeLevelFenceAlertEngineTest {
     @Mock private DeviceQualityProvider qualityProvider;
     @Mock private com.smartlivestock.ranch.domain.repository.FenceLivestockAssociationRepository flaRepo;
     @Mock private AlertSuppressionRepository suppressionRepository;
+    @Mock private IoTQueryPort ioTQueryPort;
 
     private ThreeLevelFenceAlertEngine engine;
     private Livestock livestock;
@@ -83,6 +86,11 @@ class ThreeLevelFenceAlertEngineTest {
                 suppressionRepository, fenceRepository,
                 java.time.Clock.fixed(Instant.parse("2026-12-08T00:30:00Z"),
                         java.time.ZoneOffset.UTC));
+        // Real evidence service (issue #140) over the shared alertRepository
+        // mock; Mockito returns empty lists by default, i.e. no history fixes.
+        FenceEntryEvidenceService evidenceService = new FenceEntryEvidenceService(
+                new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
+                alertRepository, ioTQueryPort);
         engine = new ThreeLevelFenceAlertEngine(
                 fenceRepository, siteRepository, adjacencyRepository, alertRepository,
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
@@ -91,7 +99,7 @@ class ThreeLevelFenceAlertEngineTest {
                 flaRepo,
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
                 lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper(),
-                suppressionService);
+                suppressionService, evidenceService);
 
         livestock = new Livestock(FARM, "C001", "ANGUS", "FEMALE", null, null);
         livestock.setId(10L);
@@ -294,6 +302,9 @@ class ThreeLevelFenceAlertEngineTest {
                 .thenReturn(List.of(dismissed));
         when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
                 .thenReturn(java.util.Set.of(200L));
+        // Issue #140: both credible fixes sit outside, so the re-creation is
+        // licensed by the recent inside history (HISTORY evidence).
+        grantHistoryEvidence(10L);
 
         engine.onFix(normal(at(0, 70), at(0, 80), Duration.ofMinutes(30)));
 
@@ -468,6 +479,10 @@ class ThreeLevelFenceAlertEngineTest {
         when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
         when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
                 .thenReturn(java.util.Set.of(200L));
+        // Issue #140: the older episode is still ACTIVE on this fence — the
+        // JUST_LEFT → FAR upgrade needs no new proof (ACTIVE_EPISODE evidence).
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L))
+                .thenReturn(List.of(activeEpisodeOnZone(902L, FenceState.JUST_LEFT)));
 
         engine.onFix(normal(at(0, 70), at(0, 130), Duration.ofMinutes(30)));
 
@@ -647,6 +662,37 @@ class ThreeLevelFenceAlertEngineTest {
 
     // ── fixtures ────────────────────────────────────────────────────────
 
+    /**
+     * Issue #140 evidence fixture: a quality-blind fix inside the fixture zone
+     * (every zone() sits on LAT/LNG, so at(0,0) is its centre), within the
+     * evidence look-back of the 2026-12-08 frame times.
+     */
+    private GpsFixSample insideHistoryFix() {
+        GpsCoordinate inside = at(0, 0);
+        return new GpsFixSample(inside.latitude(), inside.longitude(), null, null, null,
+                Instant.parse("2026-12-08T00:00:00Z"));
+    }
+
+    /** Issue #140 evidence 3: the port returns the animal's recent inside fix. */
+    private void grantHistoryEvidence(long livestockId) {
+        when(ioTQueryPort.findGpsFixesInBoxForLivestock(eq(livestockId), any(), any(),
+                any(), any(), any(), any()))
+                .thenReturn(List.of(insideHistoryFix()));
+    }
+
+    /** Issue #140 evidence 2: an ACTIVE episode row on the fixture zone. */
+    private com.smartlivestock.ranch.domain.model.Alert activeEpisodeOnZone(long id,
+                                                                           FenceState phase) {
+        com.smartlivestock.ranch.domain.model.Alert alert =
+                new com.smartlivestock.ranch.domain.model.Alert(
+                        FARM, 10L, 200L,
+                        com.smartlivestock.ranch.domain.model.AlertType.FENCE_APPROACH,
+                        Severity.WARNING, "msg");
+        alert.setId(id);
+        alert.setPhase(phase.name());
+        return alert;
+    }
+
     // ── exit-alert grading (design 2026-12-16 §3, v3 + spec §2 evolution) ──
     // Fixture: E = 10 m (setUp stub), so (a) threshold =
     // max(10, E, min(accuracy, 100)) × hdopFactor (1.0 at null hdop) and the
@@ -703,6 +749,9 @@ class ThreeLevelFenceAlertEngineTest {
         when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any()))
                 .thenReturn(java.util.Set.of(200L));
         when(alertRepository.findByLivestockIdAndFenceId(10L, 200L)).thenReturn(List.of());
+        // Issue #140: the EXIT_HELD row alone no longer opens the episode —
+        // the recent inside history does (HISTORY evidence).
+        grantHistoryEvidence(10L);
         engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
                 Duration.ofMinutes(10), 12.5, null));
         assertThat(zoneSpecs()).hasSize(1);
@@ -722,6 +771,9 @@ class ThreeLevelFenceAlertEngineTest {
         // only through the EXIT_HELD row frame 1 just wrote.
         when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any()))
                 .thenReturn(java.util.Set.of(200L));
+        // Issue #140: the second hold is licensed by the recent inside history
+        // (HISTORY evidence) — without it the EXIT_HELD refresh is skipped.
+        grantHistoryEvidence(10L);
         engine.onFix(graded(at(0, 90), at(0, 90), at(0, 90),
                 Duration.ofMinutes(10), 12.5, 50));
 
@@ -737,6 +789,9 @@ class ThreeLevelFenceAlertEngineTest {
         when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
         when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any())).thenReturn(java.util.Set.of(200L));
         when(alertRepository.findByLivestockIdAndFenceId(10L, 200L)).thenReturn(List.of());
+        // Issue #140: the single outside frame opens only with the recent
+        // inside history behind it (HISTORY evidence).
+        grantHistoryEvidence(10L);
 
         engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
                 Duration.ofMinutes(10), 12.5, null));
@@ -804,6 +859,10 @@ class ThreeLevelFenceAlertEngineTest {
         // The JUST_LEFT episode from the previous fix keeps the fence associated.
         when(flaRepo.findFenceIdsByLivestockSince(eq(10L), any()))
                 .thenReturn(java.util.Set.of(200L));
+        // Issue #140: that episode is still ACTIVE — the upgrade needs no new
+        // proof (ACTIVE_EPISODE evidence).
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L))
+                .thenReturn(List.of(activeEpisodeOnZone(903L, FenceState.JUST_LEFT)));
 
         engine.onFix(graded(at(0, 100), at(0, 100), at(0, 150),
                 Duration.ofMinutes(10), 12.5, null));
@@ -848,6 +907,144 @@ class ThreeLevelFenceAlertEngineTest {
 
         assertThat(zoneSpecs()).hasSize(1);
         assertThat(zoneSpecs().get(0).phase()).isEqualTo(FenceState.FAR);
+    }
+
+    // ── issue #140 location evidence gate ────────────────────────────────
+
+    @Test
+    void recoveryFrameWithHistoryOnlyAssociationNeitherOpensNorHolds() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // History-only association: the 7-day alert window keeps the fence in
+        // the evaluation set, but both credible fixes sit outside it.
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+
+        // DRIFT → NORMAL recovery frame outside the zone: the rebaseline must
+        // not open the episode and must not write an EXIT_HELD row either.
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 200), at(0, 140),
+                MovementState.DRIFT, MovementState.NORMAL, true, true,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T00:10:00Z"), "AGENTIC_PLATFORM"));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void longGapOutsideWithHistoryOnlyAssociationDoesNotOpen() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+
+        // Long-gap rebaseline (13 h) landing outside the zone: the .rebased
+        // zone episode is gated exactly like the recovery frame.
+        engine.onRebaseline(new FenceAlertContext(
+                livestock, FARM, 30L, at(0, 200), at(0, 140),
+                MovementState.NORMAL, MovementState.NORMAL, true, false,
+                Instant.parse("2026-12-08T00:00:00Z"),
+                Instant.parse("2026-12-08T13:00:00Z"), "AGENTIC_PLATFORM"));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void persistentOutsideWithoutEvidenceDoesNotOpen() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // Association only through the EXIT_HELD-style history source; no
+        // ACTIVE episode and an empty history lookup → the persistent-outside
+        // open is denied (pairs with deepExit/shallowExit's HISTORY fixtures).
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L)).thenReturn(List.of());
+
+        engine.onFix(graded(at(0, 200), at(0, 200), at(0, 200),
+                Duration.ofMinutes(10), 12.5, null));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void dismissedEpisodeIsNotRecreatedWithoutEvidence() {
+        Fence zone = zone(200L, 120, 120, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        com.smartlivestock.ranch.domain.model.Alert dismissed =
+                new com.smartlivestock.ranch.domain.model.Alert(
+                        FARM, 10L, 200L,
+                        com.smartlivestock.ranch.domain.model.AlertType.FENCE_APPROACH,
+                        Severity.WARNING, "msg");
+        dismissed.setId(904L);
+        dismissed.setPhase(FenceState.JUST_LEFT.name());
+        dismissed.setStatus(com.smartlivestock.ranch.domain.model.AlertStatus.DISMISSED);
+        when(alertRepository.findByLivestockIdAndFenceId(10L, 200L))
+                .thenReturn(List.of(dismissed));
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+        // No port stub: the history lookup returns empty → no evidence → the
+        // dismissed episode stays dismissed (same scene as the recreated case).
+
+        engine.onFix(normal(at(0, 70), at(0, 80), Duration.ofMinutes(30)));
+
+        assertThat(zoneSpecs()).isEmpty();
+        verify(lifecycleService, never()).createIfAbsent(any());
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void holdWithoutEvidenceWritesNoAssociationRow() {
+        Fence zone = zone(200L, 160, 160, true);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, zone));
+        // Association only from the alert history; both credible fixes sit
+        // 10 m beyond the edge (below the 12.5 m threshold → held) and the
+        // history lookup finds nothing → no EXIT_HELD row may be written.
+        when(alertRepository.findAssociatedFenceIds(eq(10L), any()))
+                .thenReturn(java.util.Set.of(200L));
+
+        engine.onFix(graded(at(0, 90), at(0, 90), at(0, 90),
+                Duration.ofMinutes(10), 12.5, 50));
+
+        assertThat(specs).isEmpty();
+        verify(flaRepo, never()).upsertExitHeld(any(), any(), any());
+    }
+
+    @Test
+    void boundaryAndZonesWithoutExitAlertsNeverConsultTheEvidenceService() {
+        // A fresh engine with a mocked evidence service: neither the boundary
+        // aggregate path nor a silent zone (alertOnExit=false) may touch it.
+        FenceEntryEvidenceService evidenceService =
+                org.mockito.Mockito.mock(FenceEntryEvidenceService.class);
+        AlertSuppressionService suppressionService = new AlertSuppressionService(
+                suppressionRepository, fenceRepository,
+                java.time.Clock.fixed(Instant.parse("2026-12-08T00:30:00Z"),
+                        java.time.ZoneOffset.UTC));
+        ThreeLevelFenceAlertEngine gatedEngine = new ThreeLevelFenceAlertEngine(
+                fenceRepository, siteRepository, adjacencyRepository, alertRepository,
+                new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
+                new FenceEvaluationGate(),
+                new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier()),
+                flaRepo,
+                new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
+                lifecycleService, qualityProvider, new com.fasterxml.jackson.databind.ObjectMapper(),
+                suppressionService, evidenceService);
+
+        // Boundary exit: the escape row is owned by the aggregate path —
+        // the gate is scoped to zone fences (AC7).
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary));
+        gatedEngine.onFix(graded(at(0, 0), at(0, 250), at(0, 250),
+                Duration.ofMinutes(10), 300, null, 4.5, 6));
+
+        // Silent zone exit: the hold returns before the gate is consulted.
+        Fence silent = zone(200L, 160, 160, false);
+        when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(homeBoundary, silent));
+        gatedEngine.onFix(graded(at(0, 0), at(0, 0), at(0, 90),
+                Duration.ofMinutes(10), 12.5, 50));
+
+        org.mockito.Mockito.verifyNoInteractions(evidenceService);
     }
 
     // ── frame gate / threshold evolution (spec §2, #141 Task 6) ──────────

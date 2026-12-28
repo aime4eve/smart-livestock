@@ -21,6 +21,7 @@ import com.smartlivestock.ranch.domain.model.Severity;
 import com.smartlivestock.ranch.domain.port.IdentityQueryPort;
 import com.smartlivestock.ranch.domain.port.IoTQueryPort;
 import com.smartlivestock.ranch.domain.port.dto.FarmInfo;
+import com.smartlivestock.ranch.domain.port.dto.GpsFixSample;
 import com.smartlivestock.ranch.domain.port.dto.InstallationInfo;
 import com.smartlivestock.ranch.domain.port.dto.MotionEvidence;
 import com.smartlivestock.ranch.domain.repository.AlertRepository;
@@ -105,12 +106,17 @@ class GpsLogEventConsumerHistoricalReplayTest {
         var associationService = new FenceAssociationService(new SignedDistanceService(), new FenceStateClassifier());
         var suppressionService = org.mockito.Mockito.mock(
                 com.smartlivestock.ranch.application.service.AlertSuppressionService.class);
+        // Real evidence service (issue #140) over the shared alertRepository
+        // mock; Mockito returns empty lists by default, i.e. no history fixes.
+        var evidenceService = new com.smartlivestock.ranch.application.fence.FenceEntryEvidenceService(
+                associationService, alertRepository, ioTQueryPort);
         var threeLevel = new com.smartlivestock.ranch.application.fence.ThreeLevelFenceAlertEngine(
                 fenceRepository, mockSiteRepo(), mockAdjacency(), alertRepository,
                 new SignedDistanceService(), new FenceStateClassifier(), new FenceStateMachine(),
                 new FenceEvaluationGate(), associationService, flaRepo,
                 new FenceAggregationService(new SignedDistanceService(), new FenceStateClassifier()),
-                lifecycleService, qualityProvider, new ObjectMapper(), suppressionService);
+                lifecycleService, qualityProvider, new ObjectMapper(), suppressionService,
+                evidenceService);
         var legacy = new com.smartlivestock.ranch.application.fence.LegacyFenceAlertEngine(
                 fenceRepository, alertRepository, event -> { }, signalRevisionService,
                 new com.smartlivestock.ranch.domain.service.FenceBreachDetector(), new ObjectMapper(),
@@ -248,6 +254,18 @@ class GpsLogEventConsumerHistoricalReplayTest {
         return specs.stream().filter(s -> s.fenceId() != null && s.fenceId() == fenceId).toList();
     }
 
+    /**
+     * Issue #140 evidence 3: the history lookup finds the animal's real rest
+     * frame inside the zone (hdop/satelliteCount absent = unknown, never
+     * excluded, same as the source rows).
+     */
+    private void grantHistoryEvidence(long livestockId, String lat, String lng, Instant at) {
+        when(ioTQueryPort.findGpsFixesInBoxForLivestock(eq(livestockId), any(), any(),
+                any(), any(), any(), any()))
+                .thenReturn(List.of(new GpsFixSample(new BigDecimal(lat), new BigDecimal(lng),
+                        null, null, null, at)));
+    }
+
     // ── S1: 2026-12-17 666 real exit (boundary aggregate, first-frame via (b)) ──
 
     @Test
@@ -296,6 +314,10 @@ class GpsLogEventConsumerHistoricalReplayTest {
         zone160 = zone160(300L, 28.246823, 112.851607);
         when(fenceRepository.findByFarmId(FARM)).thenReturn(List.of(zone160));
         when(ioTQueryPort.findMotionEvidence(eq(512L), any(), anyInt())).thenReturn(Optional.empty());
+        // Issue #140: the second hold has no positional association — it is
+        // licensed by the real 07:18:26 rest frame inside the zone (HISTORY).
+        grantHistoryEvidence(112L, "28.2468260", "112.8517010",
+                Instant.parse("2026-12-16T07:18:26Z"));
 
         // Rest frame: deep inside, zero alerts (control prefix).
         consumer.onMessage(fix(512L, "28.2468260", "112.8517010",
@@ -342,6 +364,11 @@ class GpsLogEventConsumerHistoricalReplayTest {
                     return step == null ? Optional.empty()
                             : Optional.of(new MotionEvidence(step, BigDecimal.ONE, 5, 5));
                 });
+        // Issue #140: the graded first-frame open has no positional association
+        // — it is licensed by the real 02:18 rest frame inside the zone
+        // (HISTORY evidence).
+        grantHistoryEvidence(113L, "28.2464030", "112.8507860",
+                Instant.parse("2026-12-16T02:18:16Z"));
 
         // Rest frame control: deep inside, no alerts, no EXIT_HELD.
         consumer.onMessage(fix(307L, "28.2464030", "112.8507860",
@@ -398,6 +425,11 @@ class GpsLogEventConsumerHistoricalReplayTest {
         when(ioTQueryPort.findMotionEvidence(eq(512L), any(), anyInt())).thenReturn(Optional.empty());
         // The JUST_LEFT episode from the hold keeps the fence associated.
         when(flaRepo.findFenceIdsByLivestockSince(eq(112L), any())).thenReturn(java.util.Set.of(300L));
+        // Issue #140: the JUST_LEFT → FAR upgrade is licensed by the real
+        // 07:18:26 rest frame inside the zone (ACTIVE_EPISODE is absent here,
+        // so the history lookup decides).
+        grantHistoryEvidence(112L, "28.2468260", "112.8517010",
+                Instant.parse("2026-12-16T07:18:26Z"));
 
         // Real rest frame (same control prefix as S2): establishes the raw fix
         // so the engine sees previousRaw inside. Without it the first evaluated

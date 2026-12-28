@@ -1,0 +1,41 @@
+
+━━━ Backend: compile + 全量单元测试（与 CI 同参） ━━━
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources UP-TO-DATE
+> Task :testClasses UP-TO-DATE
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :test
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 24s
+5 actionable tasks: 1 executed, 4 up-to-date
+... (4250 lines omitted) ...
+02:14 +1335 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_test.dart: demo app boot smoke test
+02:15 +1336 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_test.dart: demo app boot smoke test
+02:15 +1337 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_test.dart: demo app boot smoke test
+02:15 +1338 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_test.dart: demo app boot smoke test
+02:15 +1339 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/fence_dto_test.dart: coordinatesToLatLngPoints maps lng lat pairs to LatLng
+02:15 +1340 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/fence_dto_test.dart: livestockCountsByFenceId aggregates fenceId
+02:15 +1341 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/fence_dto_test.dart: fenceItemFromJson builds FenceItem from API map
+02:15 +1342 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/fence_dto_test.dart: fenceItemFromJson maps the shape key to the FenceType enum
+02:15 +1343 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/fence_dto_test.dart: fenceItemFromJson prefers the API area and falls back to vertices
+02:15 +1344 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/theme/highfi_theme_test.dart: DemoApp applies the high-fidelity theme tokens
+02:16 +1345 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/theme/highfi_theme_test.dart: DemoApp applies the high-fidelity theme tokens
+02:16 +1346 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_smoke_test.dart: worker 登录后不显示 nav-admin
+02:17 +1347 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_smoke_test.dart: 导航栏不含旧地图项
+02:17 +1348 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_smoke_test.dart: owner 导航栏包含牧场和我的两个 Tab
+02:17 +1349 ~4: <仓库>/.agents/worktrees/issue140/Mobile/mobile_app/test/widget_smoke_test.dart: Tab 切换无转场：一帧内完成新旧页替换（issue #25）
+02:17 +1350 ~4: All tests passed!
+✅ Flutter: 全量测试（CI=true，与 CI 命令逐字一致）
+
+🟢 预检全绿，与 CI 行为一致，可以 push。
+precheck exit=0

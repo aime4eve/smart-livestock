@@ -3,6 +3,7 @@ package com.smartlivestock.iot.domain.repository;
 import com.smartlivestock.iot.domain.model.GpsLog;
 import com.smartlivestock.iot.domain.port.dto.GpsPointWithTelemetry;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -52,4 +53,13 @@ public interface GpsLogRepository {
      * (lifecycle spec §2.4, plan Task 11). Presence only, no numeric gate.
      */
     long countHdopFrames(Long deviceId, Instant from, Instant to);
+
+    /**
+     * Prefiltered read for the issue #140 location evidence: fixes of one
+     * device inside the [from, to] closed window that land inside the
+     * lat/lng box. MANUAL_IMPORT frames never move an animal's trusted
+     * position, so they are excluded at the query level.
+     */
+    List<GpsLog> findByDeviceIdAndRecordedAtBetweenInBox(Long deviceId, Instant from, Instant to,
+            BigDecimal latMin, BigDecimal latMax, BigDecimal lngMin, BigDecimal lngMax);
 }

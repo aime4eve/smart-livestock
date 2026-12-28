@@ -139,6 +139,16 @@ public class JpaGpsLogRepositoryImpl implements GpsLogRepository {
         return springDataRepo.countHdopFrames(deviceId, from, to);
     }
 
+    @Override
+    public List<GpsLog> findByDeviceIdAndRecordedAtBetweenInBox(Long deviceId, Instant from, Instant to,
+            BigDecimal latMin, BigDecimal latMax, BigDecimal lngMin, BigDecimal lngMax) {
+        return springDataRepo
+                .findByDeviceIdAndRecordedAtBetweenInBox(deviceId, from, to, latMin, latMax, lngMin, lngMax)
+                .stream()
+                .map(GpsLogMapper::toDomain)
+                .toList();
+    }
+
     private static BigDecimal toBigDecimal(Object o) {
         if (o == null) return null;
         if (o instanceof BigDecimal bd) return bd;

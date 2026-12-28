@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>议题 #140 · 恢复帧对从未进入的围栏误报“已远离” — 修复方向对比</title>
+<style>
+:root{
+  --bg:#f4f3ec; --card:#ffffff; --ink:#1e2a23; --ink-2:#56645b; --ink-3:#8b968e; --line:#e2e4da;
+  --green:#2f7d4f; --green-soft:#e6f1ea; --amber:#c98a1b; --amber-soft:#faf1dc; --red:#b3402f; --red-soft:#f8e6e2;
+  --blue:#2f6f9f; --blue-soft:#e5eef6; --grey-soft:#eef0ea;
+  --r:14px; --r-s:9px; --sh:0 1px 2px rgba(30,42,35,.06),0 8px 24px rgba(30,42,35,.06);
+  --fs:15px; --fs-s:13px; --fs-xs:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 24px 56px}
+h1{font-size:24px;line-height:1.35;margin:0 0 6px}
+h2{font-size:17px;margin:34px 0 12px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--green)}
+.sub{color:var(--ink-2);margin:0 0 4px}
+.badge{display:inline-block;font-size:var(--fs-xs);padding:3px 9px;border-radius:999px;background:var(--green-soft);color:var(--green);font-weight:600;margin-right:6px}
+.badge.warn{background:var(--amber-soft);color:var(--amber)}
+.badge.grey{background:var(--grey-soft);color:var(--ink-2)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px}
+.kpi .n{font-size:28px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:var(--fs-s);color:var(--ink-2);margin-top:2px}
+.kpi .s{font-size:var(--fs-xs);color:var(--ink-3);margin-top:4px}
+.grid{display:grid;grid-template-columns:560px 1fr;gap:16px;align-items:start}
+.map{position:relative}
+.map svg{display:block;width:100%;height:auto;border-radius:var(--r-s);background:#fbfbf7}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--fs-xs);color:var(--ink-2);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.ctrl{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+button{font:inherit;font-size:var(--fs-s);border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--green);color:var(--green)}
+button.primary{background:var(--green);border-color:var(--green);color:#fff}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+.steps{margin-left:auto;font-size:var(--fs-s);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.frame h3{margin:0 0 8px;font-size:16px}
+.frame table{width:100%;border-collapse:collapse;font-size:var(--fs-s)}
+.frame td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.frame td:first-child{color:var(--ink-2);width:118px;white-space:nowrap}
+.frame tr:last-child td{border-bottom:none}
+.pill{display:inline-block;font-size:var(--fs-xs);padding:2px 9px;border-radius:999px;font-weight:600}
+.pill.ok{background:var(--green-soft);color:var(--green)}
+.pill.no{background:var(--red-soft);color:var(--red)}
+.pill.mid{background:var(--amber-soft);color:var(--amber)}
+.pill.info{background:var(--blue-soft);color:var(--blue)}
+.pill.grey{background:var(--grey-soft);color:var(--ink-2)}
+.note{background:var(--amber-soft);border-radius:var(--r-s);padding:10px 12px;font-size:var(--fs-s);color:#6b4a0c;margin-top:12px}
+.note.plain{background:var(--grey-soft);color:var(--ink-2)}
+.cause{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cause .card{padding:14px 16px}
+.cause b{display:block;margin-bottom:4px}
+.cause p{margin:0;font-size:var(--fs-s);color:var(--ink-2)}
+.cause .k{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:var(--fs-xs);align-items:center;justify-content:center;margin-right:6px;vertical-align:-4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{border-radius:10px}
+.seg button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.seg button[data-opt="cur"][aria-pressed="true"]{background:var(--ink-2);border-color:var(--ink-2)}
+.seg button[data-opt="C"][aria-pressed="true"]{background:var(--amber);border-color:var(--amber)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.opt{border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;background:var(--card);cursor:pointer}
+.opt[data-on="true"]{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.opt[data-opt="cur"][data-on="true"]{border-color:var(--ink-2);box-shadow:0 0 0 3px var(--grey-soft)}
+.opt[data-opt="C"][data-on="true"]{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.opt h4{margin:0 0 4px;font-size:15px}
+.opt p{margin:0;font-size:var(--fs-s);color:var(--ink-2)}
+.opt .tag{font-size:var(--fs-xs);font-weight:600;color:var(--green);margin-left:6px}
+.gates{display:flex;flex-direction:column;gap:8px}
+.gate{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;background:var(--card);border-radius:var(--r-s);padding:10px 12px;border:1px solid var(--line)}
+.gate.off{opacity:.45}
+.gate .ic{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+.gate .ic.pass{background:var(--green)}.gate .ic.fail{background:var(--red)}.gate .ic.na{background:#c3c9c1}
+.gate .t{font-size:var(--fs-s)}
+.gate .t small{display:block;color:var(--ink-3);font-size:var(--fs-xs)}
+.result{margin-top:12px;border-radius:var(--r-s);padding:12px 14px;font-size:var(--fs-s)}
+.result.bad{background:var(--red-soft);color:#7a2a1e}
+.result.good{background:var(--green-soft);color:#1f5a38}
+.result.mid{background:var(--amber-soft);color:#6b4a0c}
+.result b{display:block;font-size:15px;margin-bottom:2px}
+table.cmp{width:100%;border-collapse:collapse;font-size:var(--fs-s);background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+table.cmp th,table.cmp td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.cmp th{background:#f7f8f3;font-size:var(--fs-xs);color:var(--ink-2);font-weight:600}
+table.cmp tr:last-child td{border-bottom:none}
+table.cmp td:first-child{color:var(--ink-2);width:190px}
+table.cmp col.hl{background:var(--green-soft)}
+.params{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.params h4{margin:0 0 6px}
+.params p{margin:0 0 8px;font-size:var(--fs-s);color:var(--ink-2)}
+.params .choice{font-size:var(--fs-s);padding:8px 10px;border-radius:var(--r-s);background:var(--grey-soft);margin-bottom:8px}
+.params .choice b{color:var(--ink)}
+.foot{margin-top:30px;font-size:var(--fs-xs);color:var(--ink-3)}
+.foot li{margin-bottom:4px}
+output[hidden]{display:none}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.cause{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.params{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <span class="badge">真实数据</span><span class="badge grey">test 库只读导出 · 2026-12-27</span><span class="badge warn">方案对比稿 · 未编码</span>
+  </div>
+  <h1>议题 #140 · 恢复帧对从未进入的围栏误报“已远离”</h1>
+  <p class="sub">牲畜 666（设备 EUI 后 6 位 0fba16），2026-12-17 07:05（UTC）恢复帧在围栏 22 上新建远离告警 12508。页面里的数字都由下面的真实帧数据现算。</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="n" id="k7">–</div><div class="l">恢复帧之前 7 天的定位帧</div><div class="s">议题记录：围栏 22 移走后 666 从未在其内（事发时的轮廓已丢失，无法逐帧复核）</div></div>
+    <div class="kpi"><div class="n" id="kw">–</div><div class="l">事发窗口的帧数</div><div class="s" id="kws">–</div></div>
+    <div class="kpi"><div class="n" id="kd">–</div><div class="l">其中被判为漂移的帧</div><div class="s">漂移帧不评估围栏</div></div>
+    <div class="kpi"><div class="n" id="kf">–</div><div class="l">恢复帧新建的误报告警</div><div class="s">约 16 小时后（12-17 23:19 UTC）经批准随围栏禁用而消解</div></div>
+  </div>
+
+  <h2>逐帧回放（事发窗口）</h2>
+  <div class="grid">
+    <div class="card map">
+      <svg id="map" viewBox="0 0 560 560" role="img" aria-label="牲畜 666 事发窗口的真实定位轨迹，单位为米，原点为常驻区参考点"></svg>
+      <div class="legend">
+        <span><i style="background:#9aa39b"></i>前 7 天的定位（常驻区附近）</span>
+        <span><i style="background:#2f7d4f"></i>可信帧（正常）</span>
+        <span><i style="background:#b3402f"></i>漂移帧（被拒）</span>
+        <span><i style="background:#fff;border:3px solid #c98a1b;width:4px;height:4px"></i>恢复帧</span>
+        <span><i style="background:#2f6f9f;border-radius:2px"></i>文档记录的参照点</span>
+        <span><i style="background:none;border:2px dashed #8a7a4f;border-radius:2px"></i>12-16 记录的上一版轮廓（v7）</span>
+      </div>
+      <div class="note plain">围栏 22 事发时的轮廓没有画：该围栏已删除，顶点没有存档。虚线框是 2026-12-16 记录在案的上一版轮廓（v7）。恢复帧（10）落在 v7 里面，离南边约 21 米——在栏内，最多算“接近”，不可能是“远离”；它却报了“远离”，说明到 12-17 早上围栏 22 已被再次移走（当天的记录称它为对照区）。</div>
+    </div>
+    <div class="card frame">
+      <div class="ctrl">
+        <button id="prev" aria-label="上一帧">‹ 上一帧</button>
+        <button id="play" class="primary">自动播放</button>
+        <button id="next" aria-label="下一帧">下一帧 ›</button>
+        <button id="toRec" title="跳到恢复帧">跳到恢复帧</button>
+        <span class="steps" id="steps">–</span>
+      </div>
+      <h3 id="fTitle">–</h3>
+      <table>
+        <tr><td>定位（纬度, 经度）</td><td id="fPos">–</td></tr>
+        <tr><td>精度</td><td id="fAcc">–</td></tr>
+        <tr><td>相对上一可信帧</td><td id="fMove">–</td></tr>
+        <tr><td>运动状态</td><td id="fState">–</td></tr>
+        <tr><td>围栏评估</td><td id="fMode">–</td></tr>
+      </table>
+      <div id="fNote"></div>
+    </div>
+  </div>
+
+  <h2>为什么会这样</h2>
+  <div class="cause">
+    <div class="card"><b><span class="k">1</span>关联看的不是“有没有进过”</b><p>围栏要不要评估，看的是“上一帧或当前帧在栏内（含缓冲带）”，或者“近 7 天在这个围栏上报过警”。12-16 留下的两条告警（12306、12307）让 666 一直和围栏 22 关联着，哪怕围栏移走后它从没进去过。</p></div>
+    <div class="card"><b><span class="k">2</span>恢复帧不走“从内到外”</b><p>漂移之后的第一帧可信定位走“重新基线”：只要关联着、定位在区域外，就直接按当前位置开案，不需要先看到它在栏内。</p></div>
+    <div class="card"><b><span class="k">3</span>误报会自己养活自己</b><p>开出来的告警又算进“近 7 天告警”；牲畜继续在栏外时，扣留还会刷新关联行（出栏分级上线后新增），于是关联一直续期，告警解除后下一帧又重建。出栏分级在误报发生 17 分钟后才部署到 test，所以当时只靠前两条；现在三条都在。</p></div>
+  </div>
+
+  <h2>三个修复方向，在恢复帧上各自会怎样</h2>
+  <div class="seg" role="group" aria-label="选择查看的方案">
+    <button data-opt="cur" aria-pressed="true">现状</button>
+    <button data-opt="A" aria-pressed="false">方向 A · 开案前查“进过没有”</button>
+    <button data-opt="B" aria-pressed="false">方向 B · 几何一变就作废关联</button>
+    <button data-opt="C" aria-pressed="false">方向 C · 只缩短关联窗口</button>
+  </div>
+  <div class="opts" id="optCards">
+    <div class="opt" data-opt="cur" data-on="true" tabindex="0"><h4>现状</h4><p>关联上就评估，恢复帧直接按当前位置开案。</p></div>
+    <div class="opt" data-opt="A" data-on="false" tabindex="0"><h4>方向 A · 开案前查“进过没有”<span class="tag">建议</span></h4><p>区域围栏要扣留或开新案时，先看这头牲畜有没有进过<b>当前轮廓</b>：上一帧或当前帧在栏内（含缓冲带），或近 N 天有栏内（含缓冲带）的可信定位。进行中的告警不受影响。</p></div>
+    <div class="opt" data-opt="B" data-on="false" tabindex="0"><h4>方向 B · 几何一变就作废关联</h4><p>围栏顶点或缓冲改了，就清掉这个围栏的关联行，并规定变更前的告警不再算关联。要给围栏表加“几何变更时间”并回填。</p></div>
+    <div class="opt" data-opt="C" data-on="false" tabindex="0"><h4>方向 C · 只缩短关联窗口</h4><p>把 7 天窗口缩短（例如 1 天），扣留时也不再每次续期。只是让误报期变短，方向没变。</p></div>
+  </div>
+  <div class="card">
+    <div class="gates" id="gates"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <h2>对照表</h2>
+  <table class="cmp" id="cmp">
+    <colgroup><col><col id="colA"><col><col></colgroup>
+    <thead><tr><th>比较项</th><th>方向 A · 开案前查“进过没有”</th><th>方向 B · 几何变更作废关联</th><th>方向 C · 缩短窗口</th></tr></thead>
+    <tbody>
+      <tr><td>本次误报还会不会发生</td><td>不会</td><td>不会</td><td>仍会，只是窗口更短</td></tr>
+      <tr><td>起因不是几何变更时（例如一条误开的告警把关联一直续下去）</td><td>挡得住：没有进过当前轮廓就不开新案</td><td>挡不住：只处理几何变更这一种起因</td><td>挡不住</td></tr>
+      <tr><td>用什么判断“进没进过”</td><td>牲畜自己的定位轨迹，按当前轮廓判定</td><td>几何变更时刻：变更前的告警与关联行都不算</td><td>不判断</td></tr>
+      <tr><td>表结构变更</td><td>不需要</td><td>需要（围栏加几何变更时间 + 历史数据回填）</td><td>不需要</td></tr>
+      <tr><td>新增写入</td><td>没有，只读查询</td><td>有（围栏每次改几何都要清关联行）</td><td>没有</td></tr>
+      <tr><td>新增查询成本</td><td>只在该扣留或开案、上一帧不在栏内、又没有进行中的告警时查；一次按设备和时间窗的索引查询，先用经纬度包围盒过滤，引擎保持无状态</td><td>没有额外查询</td><td>没有</td></tr>
+      <tr><td>对正常出栏的影响</td><td>没有：上一帧在栏内就直接放行</td><td>没有</td><td>没有</td></tr>
+      <tr><td>牲畜只是路过区域后长期在外</td><td>7 天内与现状一致；超过 7 天且出栏告警已解除的不再重开</td><td>保持现状</td><td>关联会更早过期</td></tr>
+      <tr><td>行为变化</td><td>真出栏后超过 7 天没再进过区域（含缓冲带）、且出栏告警已被全部解除的，不再自动重开；现状是无限重建</td><td>与现状一致</td><td>关联更快过期，进行中的告警不受影响</td></tr>
+      <tr><td>部署后的冷启动</td><td>不需要预热</td><td>需要回填；存量围栏的变更时间只能取最近一次更新</td><td>不需要</td></tr>
+      <tr><td>改动面</td><td>引擎开案入口一处判断 + 扣留入口一处判断 + 一个只读查询（端口方法与仓储查询）</td><td>数据迁移 + 关联查询 + 围栏更新入口</td><td>一个常量</td></tr>
+      <tr><td>能否用 12-17 真实帧回放验证</td><td>能（围栏 22 用替代轮廓）</td><td>要另造一次几何变更</td><td>能</td></tr>
+    </tbody>
+  </table>
+
+  <h2>方向 A 需要你定的两个口径</h2>
+  <div class="params">
+    <div class="card"><h4>回看多久（N）</h4>
+      <div class="choice"><b>建议：7 天</b>，沿用现有的关联窗口</div>
+      <p>超过 7 天没进过这个区域、告警又被解除的，不再自动重开。回看范围内这头牲畜有 <span id="p7">–</span> 帧定位。</p>
+      <div class="choice"><b>备选：不限时长</b></div>
+      <p>只要进过当前轮廓就一直算，行为与现状最接近。代价：引擎要记住每头牲畜对每个围栏查到了哪一帧（不再无状态）；项圈换牛后，新牛会继承旧牛的“进过”记录；路过一次的牲畜会长期带着这个区域的出栏告警。</p>
+    </div>
+    <div class="card"><h4>什么样的定位算“可信”</h4>
+      <div class="choice"><b>建议：与引擎现有的帧质量门一致</b></div>
+      <p>有值时：精度不超过 100 米、HDOP 不超过 5、卫星数不少于 4。本序列中事发窗口各帧的精度为 <span id="pAcc">–</span> 米。</p>
+      <div class="choice"><b>备选：不做质量过滤</b></div>
+      <p>实现更简单，但偶发落进区域里的漂移点会让牲畜获得开案资格。</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <b>数据来源与限制</b>
+    <ul>
+      <li>定位与运动状态：test 库只读导出的设备 307 定位记录（2026-12-08 至 2026-12-18，803 帧）与事发窗口的运动记录（12 帧）。</li>
+      <li>“围栏 22 重画移走后 666 从未在其内”“恢复帧新建 12508”：议题 #140 与 2026-12-17 验证记录。上一版轮廓 v7 的顶点来自 2026-12-16 的重画记录；事发时的轮廓没有存档，本页不逐帧复核“在内 / 在外”，也不还原引擎内部判定。</li>
+      <li>参照点“向东约 103 米处（栏内）”与“12-16 回栏点（旧轮廓内）”来自 2026-12-16 的两份测试记录。</li>
+      <li>test 库当前没有区域围栏，也没有扣留关联行（2026-12-27 只读查询），所以这个问题现在无法在 test 上自然复现；验证只能靠回放。</li>
+    </ul>
+  </div>
+  <output id="probe" hidden></output>
+</div>
+
+<script>
+const DATA = {"cloud":[[28.246623,112.851311],[28.246681,112.851269],[28.246473,112.851246],[28.24629,112.851099],[28.246839,112.851357],[28.246771,112.85128],[28.246621,112.851221],[28.246711,112.851286],[28.246614,112.851285],[28.246911,112.851455],[28.246908,112.851318],[28.246756,112.851318],[28.246791,112.851325],[28.246503,112.851269],[28.246305,112.851302],[28.24651,112.851366],[28.246504,112.851228],[28.246759,112.851208],[28.246631,112.851029],[28.246686,112.85146],[28.246584,112.851212],[28.246746,112.851288],[28.246674,112.851248],[28.246191,112.851228],[28.246191,112.851228],[28.246643,112.851252],[28.246625,112.851252],[28.246565,112.851304],[28.246579,112.851225],[28.246846,112.851327],[28.24743,112.851642],[28.246663,112.85124],[28.246621,112.851254],[28.246733,112.851193],[28.246329,112.851355],[28.246533,112.85111],[28.246708,112.851252],[28.246708,112.851252],[28.246938,112.850979],[28.246393,112.851015],[28.246393,112.851015],[28.247299,112.851577],[28.247299,112.851577],[28.248606,112.852239],[28.246575,112.851108],[28.246642,112.851316],[28.246642,112.851316],[28.246799,112.851312],[28.246693,112.851253],[28.246719,112.851316],[28.246807,112.851284],[28.246393,112.851158],[28.246795,112.851232],[28.247166,112.851342],[28.246476,112.851253],[28.24667,112.851294],[28.2467,112.851269],[28.245848,112.851143],[28.24657,112.851187],[28.246395,112.851155],[28.246828,112.851263],[28.246743,112.851278],[28.246772,112.851292],[28.246701,112.851131],[28.246625,112.85125],[28.246687,112.851251],[28.246643,112.851269],[28.246716,112.851154],[28.246716,112.851154],[28.246293,112.851341],[28.247776,112.851297],[28.246796,112.851243],[28.246508,112.851254],[28.246685,112.851282],[28.246389,112.851343],[28.246832,112.851275],[28.246802,112.851272],[28.246908,112.851304],[28.246231,112.851227],[28.246231,112.851227],[28.246231,112.851227],[28.246729,112.851276],[28.246927,112.851382],[28.246927,112.851382],[28.246507,112.85108],[28.246507,112.85108],[28.246969,112.85116],[28.246969,112.85116],[28.246642,112.851242],[28.246642,112.851242],[28.246666,112.851247],[28.24667,112.851218],[28.246804,112.851251],[28.246796,112.851299],[28.246846,112.851233],[28.246755,112.85124],[28.246772,112.851261],[28.246826,112.851322],[28.246826,112.851322],[28.246663,112.851156],[28.246579,112.851194],[28.246791,112.851215],[28.246512,112.851201],[28.246045,112.850871],[28.246639,112.851286],[28.246887,112.851337],[28.246732,112.851263],[28.246752,112.851255],[28.246803,112.851268],[28.247089,112.851307],[28.246662,112.851258],[28.246792,112.851285],[28.246651,112.85127],[28.246647,112.851372],[28.246907,112.851376],[28.246652,112.851268],[28.246527,112.851246],[28.246515,112.851177],[28.246681,112.85125],[28.24669,112.851188],[28.246723,112.851204],[28.246711,112.851375],[28.246783,112.851273],[28.246919,112.851278],[28.246667,112.851233],[28.246535,112.851211],[28.246535,112.851211],[28.246521,112.851244],[28.246431,112.851194],[28.246585,112.851273],[28.24652,112.851216],[28.246749,112.851422],[28.246519,112.851226],[28.246761,112.851209],[28.246441,112.851066],[28.246606,112.851228],[28.246882,112.851305],[28.246466,112.851319],[28.246825,112.851292],[28.246984,112.851378],[28.246847,112.851266],[28.246866,112.851397],[28.246516,112.851173],[28.246701,112.851298],[28.246738,112.851264],[28.246564,112.851222],[28.246628,112.851232],[28.246725,112.851309],[28.246728,112.85128],[28.246728,112.85128],[28.246419,112.851314],[28.246307,112.851322],[28.246469,112.85117],[28.246355,112.851161],[28.246618,112.851265],[28.246597,112.851248],[28.246695,112.851272],[28.246668,112.851337],[28.246852,112.851304],[28.24629,112.851127],[28.246485,112.851207],[28.2467,112.851287],[28.246716,112.851276],[28.246734,112.851295],[28.246607,112.851291],[28.246497,112.851238],[28.246628,112.851266],[28.246629,112.851247],[28.246547,112.851301],[28.246592,112.85126],[28.246737,112.85124],[28.246737,112.85124],[28.246667,112.851886],[28.246742,112.851234],[28.246685,112.851215],[28.246714,112.851269],[28.24722,112.851296],[28.246748,112.851267],[28.246795,112.851269],[28.246832,112.851235],[28.246742,112.851297],[28.245801,112.850889],[28.245801,112.850889],[28.24661,112.851147],[28.246582,112.851254],[28.246471,112.851265],[28.246665,112.851155],[28.246371,112.851303],[28.245991,112.851414],[28.246748,112.851646],[28.246433,112.851212],[28.246425,112.851234],[28.246653,112.851186],[28.246631,112.851254],[28.246518,112.851184],[28.24696,112.85135],[28.246605,112.851267],[28.246683,112.85128],[28.2466,112.851231],[28.246702,112.851332],[28.246702,112.851332],[28.246265,112.85122],[28.246475,112.85122],[28.246409,112.851401],[28.246388,112.851278],[28.24675,112.851252],[28.24636,112.851174],[28.246415,112.851317],[28.246752,112.851297],[28.246763,112.851261],[28.246408,112.851227],[28.24671,112.851276],[28.246599,112.851205],[28.246637,112.851246],[28.246675,112.851251],[28.246743,112.851252],[28.246806,112.85104],[28.247056,112.851293],[28.246688,112.851289],[28.246688,112.851289],[28.246765,112.851282],[28.246882,112.851516],[28.246835,112.851281],[28.246867,112.851217],[28.246384,112.851164],[28.245985,112.851118],[28.24692,112.851356],[28.246827,112.851362],[28.246792,112.851313],[28.246679,112.85129],[28.24671,112.851258],[28.246598,112.85119],[28.245738,112.850926],[28.246757,112.851288],[28.246767,112.851274],[28.246796,112.851296],[28.24668,112.851274],[28.24663,112.85123],[28.24663,112.85123],[28.246643,112.851246],[28.246938,112.851344],[28.246857,112.851157],[28.246771,112.851209],[28.246748,112.851261],[28.246935,112.851146],[28.246492,112.85135],[28.246564,112.851314],[28.246747,112.85129],[28.246505,112.851159],[28.246722,112.85131],[28.246664,112.851252],[28.246664,112.851252],[28.246735,112.851262],[28.24685,112.8513],[28.24685,112.8513],[28.246817,112.851242],[28.246817,112.851242],[28.246342,112.851248],[28.246353,112.851272],[28.246582,112.851302],[28.246569,112.851262],[28.246862,112.851302],[28.246729,112.851436],[28.246729,112.851436],[28.246778,112.851492],[28.246689,112.851255],[28.246658,112.851227],[28.246723,112.851338],[28.246798,112.851381],[28.246789,112.851311],[28.24656,112.851224],[28.246497,112.851055],[28.247259,112.851319],[28.246776,112.851205],[28.246554,112.851263],[28.24673,112.851261],[28.24673,112.851261],[28.246916,112.851537],[28.246651,112.851302],[28.246587,112.85123],[28.246937,112.851189],[28.246841,112.851292],[28.246842,112.851243],[28.246955,112.851352],[28.246955,112.851352],[28.246955,112.851352],[28.246735,112.851304],[28.246822,112.851281],[28.246642,112.851242],[28.246636,112.851204],[28.246654,112.85122],[28.246736,112.851239],[28.246319,112.851238],[28.246734,112.851275],[28.246658,112.85127],[28.246679,112.851257],[28.246647,112.851305],[28.246376,112.85126],[28.246559,112.851286],[28.246404,112.851223],[28.246589,112.851273],[28.246429,112.85118],[28.246711,112.85131],[28.246683,112.85127],[28.246614,112.851221],[28.246681,112.85123],[28.246552,112.851278],[28.246694,112.851227],[28.246678,112.851251],[28.246672,112.851254],[28.246554,112.85121],[28.246537,112.851219],[28.246537,112.851219],[28.246624,112.851203],[28.246665,112.851136],[28.246716,112.851203],[28.246695,112.851261],[28.246715,112.851234],[28.246755,112.851098],[28.246886,112.851234],[28.246707,112.851269],[28.246685,112.851236],[28.24637,112.851169],[28.246505,112.851155],[28.246705,112.851278],[28.246718,112.851282],[28.246836,112.851297],[28.247237,112.851275],[28.24634,112.851158],[28.246827,112.851327],[28.247055,112.8513],[28.246583,112.85131],[28.247041,112.851189],[28.246719,112.851245],[28.246392,112.851563],[28.24658,112.851461],[28.246795,112.851323],[28.246674,112.851265],[28.246595,112.851136],[28.246383,112.851106],[28.246651,112.851264],[28.246837,112.85137],[28.246725,112.851253],[28.246338,112.851077],[28.246496,112.851151],[28.246565,112.851197],[28.246563,112.851269],[28.246505,112.851236],[28.246616,112.851248],[28.246733,112.851302],[28.246729,112.851327],[28.246789,112.851309],[28.246674,112.85123],[28.246573,112.851201],[28.246733,112.851314],[28.246733,112.851314],[28.246774,112.851347],[28.246771,112.851281],[28.246592,112.851201],[28.246767,112.851317],[28.246846,112.851285],[28.246652,112.851301],[28.246654,112.851272],[28.246143,112.851265],[28.246618,112.851294],[28.246897,112.851292],[28.246712,112.851235],[28.246643,112.851349],[28.247035,112.851311],[28.246677,112.851293],[28.246613,112.851303],[28.247035,112.851371],[28.246629,112.85133],[28.246666,112.851435],[28.246817,112.851259],[28.246896,112.851384],[28.24673,112.85126],[28.246717,112.851275],[28.246702,112.851312],[28.246707,112.85127],[28.246704,112.851365],[28.247106,112.851308],[28.2467,112.851274],[28.246689,112.851257],[28.246497,112.851339],[28.246726,112.851267],[28.246608,112.851254],[28.246644,112.851245],[28.246503,112.851296],[28.246877,112.851221],[28.246702,112.851253],[28.246746,112.851467],[28.246728,112.851273],[28.246697,112.851248],[28.246842,112.851312],[28.246705,112.851276],[28.246674,112.851281],[28.246587,112.851261],[28.246621,112.851299],[28.246667,112.851229],[28.246612,112.851282],[28.246507,112.851261],[28.246309,112.851195],[28.246757,112.851336],[28.246757,112.851336],[28.24668,112.851251],[28.24668,112.851263],[28.246184,112.851035],[28.246737,112.851186],[28.246619,112.851178],[28.246624,112.851262],[28.246485,112.851291],[28.246691,112.851315],[28.246746,112.851299],[28.246628,112.851278],[28.246606,112.851399],[28.246628,112.851294],[28.246799,112.85152],[28.24671,112.851281],[28.246428,112.851192],[28.246428,112.851192],[28.246796,112.851247],[28.246663,112.851256],[28.246482,112.851171],[28.246696,112.851291],[28.247019,112.851234],[28.247019,112.851234],[28.246707,112.85124],[28.24693,112.851309],[28.246541,112.851339],[28.246618,112.85129],[28.246618,112.85129],[28.246721,112.851226],[28.246576,112.851206],[28.246736,112.851283],[28.246508,112.851261],[28.246638,112.851261],[28.24665,112.851355],[28.246416,112.851254],[28.246699,112.851308],[28.246665,112.851293],[28.246643,112.851259],[28.246732,112.851257],[28.246843,112.851368],[28.246642,112.85127],[28.246786,112.85132],[28.246419,112.851137],[28.246652,112.851327],[28.246667,112.851323],[28.246667,112.851323],[28.246068,112.851286],[28.246546,112.851281],[28.246507,112.851194],[28.24658,112.851289],[28.246467,112.851267],[28.246544,112.851241],[28.24664,112.851242],[28.246447,112.85102],[28.246614,112.851242],[28.246802,112.851185],[28.246831,112.85109],[28.246586,112.851284],[28.246668,112.851238],[28.246755,112.851311],[28.246685,112.851283],[28.246773,112.851319],[28.246673,112.85123],[28.246814,112.851126],[28.24676,112.851314],[28.247091,112.851612],[28.246753,112.851261],[28.246629,112.851289],[28.247119,112.851244],[28.246895,112.851241],[28.246081,112.851194],[28.246516,112.851262],[28.246668,112.851373],[28.246683,112.85129],[28.24669,112.851286],[28.246726,112.851296],[28.245893,112.850622],[28.246649,112.851257],[28.246649,112.851257],[28.246684,112.851316],[28.246368,112.851151],[28.246661,112.851259],[28.246677,112.851238],[28.246679,112.851252],[28.246744,112.851277],[28.246886,112.851275],[28.246494,112.851256],[28.246432,112.851232],[28.246457,112.851266],[28.246581,112.851243],[28.246682,112.8514],[28.246728,112.85126],[28.246741,112.851235],[28.246419,112.851293],[28.246442,112.851166],[28.246803,112.851366],[28.246634,112.851278],[28.246715,112.851258],[28.246765,112.851343],[28.246765,112.851343],[28.246765,112.851343],[28.246257,112.851438],[28.246569,112.851254],[28.246261,112.851178],[28.246479,112.851272],[28.246529,112.851262],[28.246854,112.851302],[28.246675,112.851248],[28.247038,112.85137],[28.247001,112.851395],[28.246485,112.851231],[28.246597,112.851281],[28.246634,112.851285],[28.246746,112.851253],[28.246794,112.851239],[28.246307,112.851083],[28.246899,112.851362],[28.246716,112.851256],[28.246739,112.851274],[28.2465,112.851264],[28.246617,112.851315],[28.246021,112.851286],[28.246751,112.851284],[28.24649,112.85108],[28.246557,112.85123],[28.246642,112.851246],[28.246824,112.851274],[28.246534,112.851283],[28.247154,112.851269],[28.247014,112.851212],[28.246235,112.851219],[28.24673,112.851307],[28.246582,112.851221],[28.246248,112.851297],[28.246548,112.851238],[28.246423,112.8512],[28.246663,112.851259],[28.246447,112.85142],[28.246622,112.851272],[28.246576,112.851273],[28.246497,112.851019],[28.246508,112.851083],[28.24666,112.851268],[28.246767,112.851324],[28.246676,112.851264],[28.247082,112.851433],[28.246681,112.851287],[28.24649,112.851183],[28.246643,112.851244],[28.24579,112.850975],[28.246478,112.851247],[28.246914,112.851165],[28.246739,112.85122],[28.246621,112.851298],[28.246735,112.851327],[28.246707,112.851287],[28.246521,112.851202],[28.246521,112.851202],[28.246704,112.851278],[28.247567,112.851499],[28.246669,112.851235],[28.246761,112.851284],[28.24654,112.851243],[28.246613,112.85115],[28.246416,112.850861],[28.246403,112.850786],[28.247052,112.851499],[28.247711,112.851654],[28.2482,112.85377],[28.246579,112.850842],[28.246579,112.850842],[28.246348,112.850863],[28.246418,112.851092],[28.246437,112.850876],[28.246361,112.850809],[28.24635,112.850868],[28.246345,112.850913],[28.24634,112.850889],[28.246518,112.850841],[28.246599,112.850881],[28.246504,112.850831],[28.246486,112.850812],[28.246359,112.850872],[28.24658,112.850684],[28.24658,112.850684],[28.246305,112.850863],[28.246463,112.850956],[28.246338,112.850819],[28.246442,112.850859],[28.246516,112.850926],[28.246297,112.850889],[28.246422,112.850793],[28.246601,112.850984],[28.246601,112.850984],[28.246408,112.850843],[28.246296,112.850865],[28.246478,112.850787],[28.246536,112.851001],[28.246528,112.85088],[28.246368,112.851028],[28.246322,112.850831],[28.246038,112.850697],[28.246335,112.850853],[28.246119,112.850873],[28.246523,112.850834],[28.246411,112.850817],[28.246448,112.850917],[28.246554,112.850974],[28.246427,112.850879],[28.246396,112.850849],[28.246405,112.850973],[28.246365,112.850831],[28.246444,112.850886],[28.246412,112.850896],[28.246526,112.850988],[28.246489,112.850894],[28.246468,112.850838],[28.246468,112.850838],[28.246297,112.850847],[28.246458,112.850807],[28.246406,112.850797],[28.246436,112.85096],[28.246436,112.85096],[28.246477,112.850818],[28.246543,112.851171],[28.24641,112.850906],[28.246427,112.85087],[28.24641,112.850808],[28.246437,112.850795],[28.246442,112.850713],[28.246343,112.850803],[28.246383,112.85079],[28.246259,112.850883],[28.246407,112.851122],[28.24595,112.850724],[28.246375,112.850778],[28.246311,112.850927],[28.246385,112.850825],[28.24642,112.85079],[28.246412,112.850803],[28.246443,112.850888],[28.246291,112.850729],[28.246357,112.85075],[28.246448,112.850891],[28.246381,112.85083],[28.246348,112.850953],[28.246241,112.8511],[28.246319,112.850901],[28.246354,112.850959],[28.246218,112.851025],[28.246305,112.850845],[28.246368,112.85083],[28.246427,112.850769],[28.246426,112.850729],[28.246519,112.850758],[28.246203,112.850814],[28.249206,112.85098],[28.245989,112.851492]],"farCount":4,"frames":[{"t":"05:36:23","lat":28.246218,"lng":112.851025,"acc":"12.50","state":"NORMAL","mode":"NORMAL","speed":"0.03","dist":"16.45","isRec":false},{"t":"05:46:48","lat":28.246305,"lng":112.850845,"acc":"10.90","state":"NORMAL","mode":"NORMAL","speed":"0.03","dist":"20.11","isRec":false},{"t":"05:55:43","lat":28.246368,"lng":112.85083,"acc":"12.50","state":"NORMAL","mode":"NORMAL","speed":"0.01","dist":"7.16","isRec":false},{"t":"06:05:37","lat":28.246427,"lng":112.850769,"acc":"39.00","state":"NORMAL","mode":"NORMAL","speed":"0.01","dist":"8.87","isRec":false},{"t":"06:15:36","lat":28.246426,"lng":112.850729,"acc":"31.20","state":"NORMAL","mode":"NORMAL","speed":"0.01","dist":"3.92","isRec":false},{"t":"06:27:54","lat":28.246519,"lng":112.850758,"acc":"15.60","state":"NORMAL","mode":"NORMAL","speed":"0.01","dist":"10.72","isRec":false},{"t":"06:36:34","lat":28.246203,"lng":112.850814,"acc":"14.00","state":"NORMAL","mode":"NORMAL","speed":"0.07","dist":"35.56","isRec":false},{"t":"06:45:55","lat":28.249206,"lng":112.85098,"acc":"12.50","state":"NORMAL","mode":"NORMAL","speed":"0.60","dist":"334.31","isRec":false},{"t":"06:56:04","lat":28.255559,"lng":112.899996,"acc":"9.40","state":"DRIFT","mode":"SKIP","speed":"7.97","dist":"0.00","isRec":false},{"t":"07:05:43","lat":28.245989,"lng":112.851492,"acc":"14.00","state":"NORMAL","mode":"RECOVERY","speed":"0.30","dist":"361.21","isRec":true},{"t":"07:15:38","lat":28.246241,"lng":112.850991,"acc":"20.30","state":"NORMAL","mode":"NORMAL","speed":"0.09","dist":"56.51","isRec":false},{"t":"07:26:00","lat":28.255636,"lng":112.90013,"acc":"9.40","state":"DRIFT","mode":"SKIP","speed":"7.92","dist":"0.00","isRec":false}],"ref":{"lat":28.2464,"lng":112.8513},"points":{"p_return_1216":{"lat":28.246579,"lng":112.850842,"label":"12-16 回栏点（当时在围栏内，旧轮廓）"},"p_east_inside":{"lat":28.246625,"lng":112.852636,"label":"12-16 向东约 103 米处（文档记录：栏内）"},"p_far":{"lat":28.255559,"lng":112.899996,"label":"LBS 远点"}}};
+const R = DATA.ref;
+const toXY = (lat, lng) => [(lng - R.lng) * 111320 * Math.cos(R.lat * Math.PI / 180), (lat - R.lat) * 110540];
+// map window in metres: x -220..340, y -170..390
+const X0 = -220, X1 = 340, Y0 = -170, Y1 = 390, W = 560, H = 560, PAD = 24;
+const sx = (W - 2 * PAD) / (X1 - X0), sy = (H - 2 * PAD) / (Y1 - Y0);
+const S = Math.min(sx, sy);
+const px = x => PAD + (x - X0) * S + ((W - 2 * PAD) - (X1 - X0) * S) / 2;
+const py = y => H - PAD - (y - Y0) * S - ((H - 2 * PAD) - (Y1 - Y0) * S) / 2;
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const map = document.getElementById('map');
+const fmt = (v, d = 0) => Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// grid
+for (let gx = -200; gx <= 300; gx += 100) {
+  map.appendChild(el('line', { x1: px(gx), x2: px(gx), y1: py(Y0), y2: py(Y1), stroke: '#e6e8df', 'stroke-width': 1 }));
+  map.appendChild(el('text', { x: px(gx), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#8b968e' }, gx + ' m'));
+}
+for (let gy = -100; gy <= 300; gy += 100) {
+  map.appendChild(el('line', { x1: px(X0), x2: px(X1), y1: py(gy), y2: py(gy), stroke: '#e6e8df', 'stroke-width': 1 }));
+  map.appendChild(el('text', { x: 6, y: py(gy) + 4, 'font-size': 11, fill: '#8b968e' }, gy + ' m'));
+}
+map.appendChild(el('text', { x: W - 12, y: 20, 'text-anchor': 'end', 'font-size': 12, fill: '#56645b', 'font-weight': 600 }, '北 ↑'));
+// scale bar (100 m)
+map.appendChild(el('line', { x1: px(-200), x2: px(-100), y1: 22, y2: 22, stroke: '#56645b', 'stroke-width': 3 }));
+map.appendChild(el('text', { x: px(-150), y: 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#56645b' }, '100 米'));
+
+// documented previous outline v7 (2026-12-16 record): lat 28.2458-28.2476, lng 112.8502-112.8525
+(() => {
+  const [x1, y1] = toXY(28.2458, 112.8502), [x2, y2] = toXY(28.2476, 112.8525);
+  map.appendChild(el('rect', { x: px(x1), y: py(y2), width: px(x2) - px(x1), height: py(y1) - py(y2), fill: '#8a7a4f', 'fill-opacity': .06, stroke: '#8a7a4f', 'stroke-width': 1.6, 'stroke-dasharray': '7 5' }));
+  const lbl = { 'font-size': 11, fill: '#6f6238', 'font-weight': 600, style: 'paint-order: stroke', stroke: '#f6f7f2', 'stroke-width': 4 };
+  map.appendChild(el('text', { x: px(x2) + 8, y: py(y2) + 4, ...lbl }, '12-16 记录的上一版轮廓 v7'));
+  map.appendChild(el('text', { x: px(x2) + 8, y: py(y2) + 18, 'font-size': 10.5, fill: '#8a7a4f', ...{ style: 'paint-order: stroke', stroke: '#f6f7f2', 'stroke-width': 4 } }, '约 199 × 225 米，缓冲带 50 米'));
+})();
+// 7-day cloud
+const cloudG = el('g', {});
+DATA.cloud.forEach(p => { const [x, y] = toXY(p[0], p[1]); cloudG.appendChild(el('circle', { cx: px(x), cy: py(y), r: 2.2, fill: '#9aa39b', 'fill-opacity': .5 })); });
+map.appendChild(cloudG);
+// residence label
+map.appendChild(el('text', { x: px(-215), y: py(-52), 'font-size': 12, fill: '#56645b' }, '常驻区'));
+map.appendChild(el('text', { x: px(-215), y: py(-52) + 15, 'font-size': 11, fill: '#8b968e' }, '（移走后在围栏外）'));
+
+// documented reference points (label placed clear of the frame cluster, with a leader line)
+(() => {
+  const p = DATA.points.p_return_1216; const [x, y] = toXY(p.lat, p.lng); const X = px(x), Y = py(y);
+  map.appendChild(el('line', { x1: px(-70), y1: py(-118), x2: X - 6, y2: Y + 6, stroke: '#2f6f9f', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
+  map.appendChild(el('rect', { x: X - 5, y: Y - 5, width: 10, height: 10, fill: '#2f6f9f', transform: `rotate(45 ${X} ${Y})` }));
+  map.appendChild(el('text', { x: px(-72), y: py(-118), 'font-size': 11, fill: '#2f6f9f', 'font-weight': 600 }, '12-16 回栏点'));
+  map.appendChild(el('text', { x: px(-72), y: py(-118) + 14, 'font-size': 10.5, fill: '#2f6f9f' }, '当时在围栏内（旧轮廓）'));
+  const q = DATA.points.p_east_inside; const [qx, qy] = toXY(q.lat, q.lng);
+  map.appendChild(el('rect', { x: px(qx) - 5, y: py(qy) - 5, width: 10, height: 10, fill: '#2f6f9f', transform: `rotate(45 ${px(qx)} ${py(qy)})` }));
+  map.appendChild(el('text', { x: px(qx), y: py(qy) + 22, 'text-anchor': 'middle', 'font-size': 11, fill: '#2f6f9f', 'font-weight': 600 }, '向东约 103 米'));
+  map.appendChild(el('text', { x: px(qx), y: py(qy) + 35, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#2f6f9f' }, '文档记录：栏内'));
+})();
+// far point indicator
+(() => {
+  const p = DATA.points.p_far; const [x, y] = toXY(p.lat, p.lng); const d = Math.hypot(x, y);
+  const ax = px(250), ay = py(230);
+  const ang = Math.atan2(y, x); // bearing of the far point from the residence centre
+  map.appendChild(el('line', { x1: ax - 70 * Math.cos(ang), y1: ay + 70 * Math.sin(ang), x2: ax - 4 * Math.cos(ang), y2: ay + 4 * Math.sin(ang), stroke: '#b3402f', 'stroke-width': 2.5, 'marker-end': 'url(#arr)' }));
+  const defs = el('defs', {}); const mk = el('marker', { id: 'arr', markerWidth: 8, markerHeight: 8, refX: 6, refY: 4, orient: 'auto' });
+  mk.appendChild(el('path', { d: 'M0,0 L8,4 L0,8 z', fill: '#b3402f' })); defs.appendChild(mk); map.appendChild(defs);
+  map.appendChild(el('text', { x: ax, y: ay + 32, 'text-anchor': 'end', 'font-size': 11.5, fill: '#b3402f' }, `漂移远点（图幅外，距常驻区约 ${fmt(d / 1000, 1)} 公里）`));
+})();
+
+// incident frames
+const frames = DATA.frames;
+const stateColor = s => s === 'DRIFT' ? '#b3402f' : '#2f7d4f';
+const frameG = el('g', {}); map.appendChild(frameG);
+let trail = el('polyline', { fill: 'none', stroke: '#2f7d4f', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', 'stroke-opacity': .7 }); frameG.appendChild(trail);
+const placed = [];
+const inView = (x, y) => x > X0 + 10 && x < X1 - 10 && y > Y0 + 10 && y < Y1 - 10;
+const nodes = frames.map((f, i) => {
+  const [x, y] = toXY(f.lat, f.lng);
+  const g = el('g', { 'data-i': i });
+  const X = px(x), Y = py(y);
+  if (!inView(x, y)) { frameG.appendChild(g); return { g, x: X, y: Y, off: true }; }
+  const crowded = placed.some(p => Math.hypot(p[0] - X, p[1] - Y) < 20);
+  if (f.mode === 'RECOVERY') g.appendChild(el('circle', { cx: X, cy: Y, r: 13, fill: 'none', stroke: '#c98a1b', 'stroke-width': 3 }));
+  g.appendChild(el('circle', { cx: X, cy: Y, r: crowded ? 5.5 : 9, fill: stateColor(f.state), stroke: '#fff', 'stroke-width': 2 }));
+  if (!crowded) g.appendChild(el('text', { x: X, y: Y + 4, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: '#fff' }, String(i + 1)));
+  placed.push([X, Y]);
+  frameG.appendChild(g);
+  return { g, x: X, y: Y, off: false };
+});
+const halo = el('circle', { r: 16, fill: 'none', stroke: '#1e2a23', 'stroke-width': 2, opacity: 0 }); map.appendChild(halo);
+
+// KPI + params (all computed)
+document.getElementById('k7').textContent = fmt(DATA.cloud.length + DATA.farCount);
+document.getElementById('kw').textContent = fmt(frames.length);
+document.getElementById('kws').textContent = frames[0].t + ' — ' + frames[frames.length - 1].t + ' UTC';
+document.getElementById('kd').textContent = fmt(frames.filter(f => f.state === 'DRIFT').length);
+document.getElementById('kf').textContent = '1';
+document.getElementById('p7').textContent = fmt(DATA.cloud.length + DATA.farCount);
+document.getElementById('pAcc').textContent = [...new Set(frames.filter(f => f.acc).map(f => Number(f.acc).toFixed(1)))].join(' / ');
+
+let idx = 0, timer = null;
+const fEval = f => f.state === 'DRIFT' ? '<span class="pill no">不评估围栏（漂移帧）</span>' : f.mode === 'RECOVERY' ? '<span class="pill mid">重新基线（恢复帧）</span>' : '<span class="pill info">常规评估</span>';
+function renderFrame() {
+  const f = frames[idx];
+  document.getElementById('steps').textContent = `第 ${idx + 1} / ${frames.length} 帧`;
+  document.getElementById('fTitle').textContent = `2026-12-17 ${f.t} UTC` + (f.mode === 'RECOVERY' ? ' · 恢复帧' : '');
+  document.getElementById('fPos').textContent = `${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}`;
+  document.getElementById('fAcc').textContent = f.acc ? `${f.acc} 米` : '本帧无精度值';
+  document.getElementById('fMove').textContent = `位移 ${f.dist} 米，速度 ${f.speed} 米/秒`;
+  document.getElementById('fState').innerHTML = f.state === 'DRIFT' ? '<span class="pill no">漂移（被拒，不更新可信位置）</span>' : '<span class="pill ok">正常（可信）</span>';
+  document.getElementById('fMode').innerHTML = fEval(f);
+  let note = '';
+  if (f.mode === 'RECOVERY') note = '<div class="note"><b>这一帧就是误报的起点。</b>上一条可信定位是 06:45:55 的那一帧（在栏外），围栏 22 只靠“近 7 天有告警”关联着；重新基线按当前位置直接在围栏 22 上新建了远离告警 12508（07:05:53）。</div>';
+  else if (f.state === 'DRIFT') note = '<div class="note plain">速度远超牲畜上限，被判为漂移：不评估围栏，可信位置停在上一帧。</div>';
+  else note = '<div class="note plain">常规评估。逐帧对围栏 22 的内部判定没有日志存档，这里不还原。</div>';
+  document.getElementById('fNote').innerHTML = note;
+  nodes.forEach((n, i) => { n.g.setAttribute('opacity', i <= idx ? 1 : .28); });
+  const seen = frames.slice(0, idx + 1).filter(f2 => f2.state !== 'DRIFT').map(f2 => { const [x, y] = toXY(f2.lat, f2.lng); return `${px(x)},${py(y)}`; });
+  trail.setAttribute('points', seen.join(' '));
+  trail.setAttribute('stroke', frames[idx].state === 'DRIFT' ? '#b3402f' : '#2f7d4f');
+  halo.setAttribute('cx', nodes[idx].x); halo.setAttribute('cy', nodes[idx].y); halo.setAttribute('opacity', nodes[idx].off ? 0 : 1);
+}
+document.getElementById('prev').onclick = () => { stop(); idx = (idx - 1 + frames.length) % frames.length; renderFrame(); };
+document.getElementById('next').onclick = () => { stop(); idx = (idx + 1) % frames.length; renderFrame(); };
+document.getElementById('toRec').onclick = () => { stop(); idx = frames.findIndex(f => f.mode === 'RECOVERY'); renderFrame(); };
+function stop() { if (timer) { clearInterval(timer); timer = null; document.getElementById('play').textContent = '自动播放'; } }
+document.getElementById('play').onclick = () => {
+  if (timer) { stop(); return; }
+  document.getElementById('play').textContent = '暂停';
+  timer = setInterval(() => { idx = (idx + 1) % frames.length; renderFrame(); if (frames[idx].mode === 'RECOVERY') stop(); }, 900);
+};
+renderFrame();
+
+// option gates on the recovery frame
+const GATES = [
+  { t: '围栏 22 还在这头牲畜的关联集里', s: '关联 = 上一帧或当前帧在栏内，或近 7 天在这个围栏上报过警', r: { cur: ['pass', '在：12-16 的两条告警还在 7 天内'], A: ['pass', '在：12-16 的两条告警还在 7 天内'], B: ['fail', '不在：几何变更前的告警不再算关联'], C: ['pass', '在：这次误报发生在变更后一天内'] } },
+  { t: '定位在区域围栏外，且该区域开了出栏告警', s: '围栏 22 是区域围栏，出栏告警已开', r: { cur: ['pass', '是'], A: ['pass', '是'], B: ['na', '未到这一步'], C: ['pass', '是'] } },
+  { t: '进过“当前轮廓”的围栏', s: '只有方向 A 有这道门：上一帧在栏内（含缓冲带），或近 N 天有栏内可信定位，或已有进行中的告警', r: { cur: ['na', '现状不检查'], A: ['fail', '按记录没有：666 从未在移走后的围栏 22 内（轮廓已丢失，无法逐帧复核）'], B: ['na', '未到这一步'], C: ['na', '不检查'] } },
+  { t: '已有进行中的告警（只是续接）', s: '有的话只做续接或改标签，不算开新案', r: { cur: ['fail', '没有：12-16 的两条都已解除或忽略'], A: ['fail', '没有'], B: ['na', '未到这一步'], C: ['fail', '没有'] } },
+];
+const RESULTS = {
+  cur: ['bad', '新建远离告警 12508', '恢复帧按当前位置直接开案；之后每次扣留还会刷新关联，7 天窗口一直续期。'],
+  A: ['good', '不扣留、不开案', '没有进过当前轮廓的证据，这道门挡住开案和扣留；关联不再被续期，12-16 的告警满 7 天后自然过期。'],
+  B: ['good', '围栏不在关联集里，直接跳过', '靠“几何变更时刻”作废旧告警带来的关联；代价是加字段、回填和清理逻辑。'],
+  C: ['mid', '仍会新建，只是窗口更短', '缩短窗口不改变判断方向；变更后不久发生的恢复帧照样开案。'],
+};
+let opt = 'cur';
+function renderOpt() {
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.opt === opt)));
+  document.querySelectorAll('.opt').forEach(o => o.dataset.on = String(o.dataset.opt === opt));
+  document.getElementById('cmp').querySelectorAll('tbody tr').forEach(() => {});
+  const col = document.getElementById('colA'); col.className = opt === 'A' ? 'hl' : '';
+  const host = document.getElementById('gates'); host.innerHTML = '';
+  GATES.forEach(g => {
+    const [k, why] = g.r[opt];
+    const div = document.createElement('div'); div.className = 'gate' + (k === 'na' ? ' off' : '');
+    div.innerHTML = `<span class="ic ${k}">${k === 'pass' ? '✓' : k === 'fail' ? '✕' : '–'}</span><span class="t">${g.t}<small>${g.s}</small></span><span class="pill ${k === 'pass' ? 'ok' : k === 'fail' ? 'no' : 'grey'}">${why}</span>`;
+    host.appendChild(div);
+  });
+  const [cls, t, s] = RESULTS[opt];
+  const r = document.getElementById('result'); r.className = 'result ' + cls; r.innerHTML = `<b>${t}</b>${s}`;
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { opt = b.dataset.opt; renderOpt(); });
+document.querySelectorAll('.opt').forEach(o => { const go = () => { opt = o.dataset.opt; renderOpt(); }; o.onclick = go; o.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+renderOpt();
+
+// self-check probe
+document.getElementById('probe').textContent = JSON.stringify({ cloud: DATA.cloud.length, far: DATA.farCount, frames: frames.length, drift: frames.filter(f => f.state === 'DRIFT').length, recovery: frames.findIndex(f => f.mode === 'RECOVERY'), recoveryAt: frames.find(f => f.mode === 'RECOVERY').t, k7: document.getElementById('k7').textContent, gates: document.querySelectorAll('.gate').length });
+</script>
+</body>
+</html>

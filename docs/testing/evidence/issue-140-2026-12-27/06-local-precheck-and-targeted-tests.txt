@@ -1,0 +1,29 @@
+Local verification of the issue #140 change (2026-12-27, worktree of branch fix/issue140-zone-exit-entry-evidence)
+
+== precheck-ci.sh at the repository root (run 19:33-19:41 Beijing time) ==
+  Backend: compile + full unit tests (same parameters as CI)   BUILD SUCCESSFUL in 2m 24s
+  Flutter: analyze (same parameters as CI)                    64 issues found (info / warning, non-fatal; no front-end file changed by this branch)
+  Flutter: full tests (CI=true)                               +1350 ~4: All tests passed!
+  verdict: 预检全绿，与 CI 行为一致，可以 push。   precheck exit=0
+
+  Full unit run result files=502, tests=3034, failures=0, errors=0, skipped=74.
+
+== targeted classes of this change (forced cleanTest before the precheck, 19:33; statistics identical in the precheck run) ==
+  ThreeLevelFenceAlertEngineTest                 tests=63 fail=0 err=0 skip=0
+  ThreeLevelFenceAlertEngineLifecycleTest        tests=6 fail=0 err=0 skip=0
+  GpsLogEventConsumerHistoricalReplayTest        tests=6 fail=0 err=0 skip=0
+  GpsLogEventConsumerIssue140ReplayTest          tests=3 fail=0 err=0 skip=0
+  Issue140ReplayFixtureTest                      tests=4 fail=0 err=0 skip=0
+  FenceEntryEvidenceServiceTest                  tests=19 fail=0 err=0 skip=0
+  FenceAlertLifecycleServiceTest                 tests=11 fail=0 err=0 skip=0
+  FenceStateMachineTest                          tests=4 fail=0 err=0 skip=0
+  FenceAssociationServiceTest                    tests=13 fail=0 err=0 skip=0
+  RanchIoTQueryPortImplGpsFixesTest              tests=5 fail=0 err=0 skip=0
+  FenceAlertInvalidationServiceTest              tests=8 fail=0 err=0 skip=0
+  LegacyFenceAlertEngineTest                     tests=5 fail=0 err=0 skip=0
+  FenceAggregationServiceTest                    tests=16 fail=0 err=0 skip=0
+  FenceEvaluationGateTest                        tests=9 fail=0 err=0 skip=0
+
+== real-database classes (run on the testbed, see 04 and 05) ==
+  GpsLogRepositoryIntegrationTest          tests=8 fail=0 err=0 skip=0
+  Issue140FenceMovedAwayReplayTest         tests=2 fail=0 err=0 skip=0

@@ -44,7 +44,7 @@ public class FenceAssociationService {
             // Associate when the animal is (or was) inside/APPROACHING this
             // fence. A fix that is merely outside does not associate a fence:
             // that is what prevents farm-wide fan-out (issue #78 §4.8).
-            if (inside(fence, previous) || inside(fence, current)) {
+            if (isInsideOrApproaching(fence, previous) || isInsideOrApproaching(fence, current)) {
                 associated.add(fence.getId());
             }
         }
@@ -61,14 +61,20 @@ public class FenceAssociationService {
     public List<Long> filterInsideLivestock(Fence fence, Map<Long, GpsCoordinate> positions) {
         List<Long> inside = new java.util.ArrayList<>();
         for (Map.Entry<Long, GpsCoordinate> entry : positions.entrySet()) {
-            if (inside(fence, entry.getValue())) {
+            if (isInsideOrApproaching(fence, entry.getValue())) {
                 inside.add(entry.getKey());
             }
         }
         return inside;
     }
 
-    private boolean inside(Fence fence, GpsCoordinate point) {
+    /**
+     * Issue #140: shared inside predicate — true when the point is inside
+     * the polygon or still inside its approach band (states SAFE or
+     * APPROACHING). Null points, non-positive buffers and malformed rings
+     * yield false, matching the association semantics above.
+     */
+    public boolean isInsideOrApproaching(Fence fence, GpsCoordinate point) {
         if (point == null) {
             return false;
         }

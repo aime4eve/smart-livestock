@@ -1,0 +1,46 @@
+━━━ rsync 源码 → <内网地址>:<测试床目录> ━━━
+━━━ 远程测试：CI 等效集（unit 全量 + integration 包外 Testcontainers） ━━━
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava
+> Task :processTestResources UP-TO-DATE
+> Task :testClasses
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :test
+
+Issue140FenceMovedAwayReplayTest > fenceMovedAwayNeverOpensAnExitEpisode() FAILED
+    org.opentest4j.AssertionFailedError: [no exit episode may open for a contour the animal never entered] 
+    expected: 0L
+     but was: 1L
+        at java.base@17.0.21.1/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+        at java.base@17.0.21.1/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+        at java.base@17.0.21.1/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+        at java.base@17.0.21.1/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+        at app//com.smartlivestock.ranch.infrastructure.mq.Issue140FenceMovedAwayReplayTest.fenceMovedAwayNeverOpensAnExitEpisode(Issue140FenceMovedAwayReplayTest.java:130)
+
+> Task :test FAILED
+
+2 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> 
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+5 actionable tasks: 2 executed, 3 up-to-date
+There were failing tests. See the report at: file://<测试床目录>/smart-livestock-server/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 31s
+
+🔴 远程测试失败（exit 1）。定位：
+   ssh <内网地址> 'grep -l "<failure" <测试床目录>/smart-livestock-server/build/test-results/test/*.xml'
