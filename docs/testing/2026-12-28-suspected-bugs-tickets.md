@@ -55,7 +55,7 @@ ssh agentic@172.22.1.123 'docker exec -i smart-livestock-server-postgres-1 sh -c
 ### 影响面
 
 - 全库 DEFAULT/UNCALIBRATED 4 台（191、328、355、454）；其中"有 COMPLETED 会话却仍 DEFAULT"的 2 台：328（0fba38，牲畜 118 胡-fba38）、355（0fb98f，牲畜 35，已解绑）。
-- 328：每日重算命中"起点后无合格窗"（after 34 帧仅 5 个 rest、分 3+2 两桶），永远回退 DEFAULT；围栏引擎 E 因 engine-uses=static 仍用 e_static=9.73（阈值未坏），但告警 confidence 与 quality_source 仍是 LOW/DEFAULT，逐条告警显示「低置信」，围栏卡片低置信计数 2 台中含它。
+- 328：每日重算命中"起点后无合格窗"（after 34 帧仅 5 个 rest、分 3+2 两桶），持久行在该口径下回退 DEFAULT；围栏引擎 E 因 engine-uses=static 仍用 e_static=9.73（阈值未坏），12-28 上午告警 confidence 与 quality_source 是 LOW/DEFAULT，逐条告警显示「低置信」，围栏卡片低置信计数 2 台中含它。**16:15 第三轮 QA 复查补充**：16:02 新告警 12728 已因实时估计首次凑出绑定后合格 rest 窗而自然翻为 MARGINAL/HISTORICAL（界面「置信边缘」），无代码/数据面变更；持久行仍是 03:20 cron 的 DEFAULT 快照。因此"低置信不再复现"不能作为本次修复验收证据，A1/A3 的价值在遥测稀疏、新窗攒不起来仍卡 DEFAULT 的场景。
 - 静态漂移门（GpsLogEventConsumer.java:331 读 e_p95_m=30）包络放大到 1.5×30=45 m（标定后应为 1.5×9.73≈14.6 m），当前 GPS_STATIC_GATE_MODE 默认 SHADOW 只记日志；切 ENFORCE 后会把 14.6–45 m 的真实位移当静态漂移抑制。
 - 355：12-20 13:16 绑定、42 秒后解绑，已不在已安装集合，recomputeAll 不再扫它；质量行冻结在解绑时刻的会话后重算，即使后续有合格窗也不刷新（行停在 12-20 23:08:52 UTC）。
 
@@ -65,7 +65,7 @@ ssh agentic@172.22.1.123 'docker exec -i smart-livestock-server-postgres-1 sh -c
    - A1：标定后绑定/重绑时，若设备存在未失效 COMPLETED 会话且会话先于绑定，effective_since 取 min(now, 会话起点)（或仅对 HISTORICAL_REST 取样例外），让 328 恢复 4 个合格窗（12-22 04:00–10:00）→ 重算转 HISTORICAL_REST；
    - A2：告警置信度派生考虑静态层来源（e_static_source=CALIBRATION_SESSION 时不再因包络 UNcalibrated 直接 LOW），需改 ThreeLevelFenceAlertEngine.confidence；两者可并行，但都涉及规格语义，需用户拍板。
    - A3（运维/数据面，不改码）：用管理端信任起点回填接口把 328 的 effective_since 调到会话起点后触发重算；需用户批准后执行。355 若需修复，需重新安装或在重算集合中补"有质量行的解绑设备"（另行裁决）。
-2. 回归验收：0fba38 告警行不再显示「低置信」；重算后 source=HISTORICAL_REST；静态门在 ENFORCE 下按 14.6 m 包络判定。
+2. 回归验收（结合 16:15 第三轮 QA 报告，避免把实时自愈误记为修复效果）：①持久化行 device_gps_quality 在 A3 回填+recompute 后 source=HISTORICAL_REST 且 window_start 回到 12-22 会话起点之后（若该行已由 03:20 cron 翻层，记录前后值并注明属 cron 自愈预期）；②实时引擎仍为 MARGINAL/HISTORICAL（逐条告警显示「置信边缘」，fenceConfidenceMarginal）；③A2 的 UNCALIBRATED 分支由单测覆盖（稀疏遥测、绑定晚于会话场景），部署后用该场景设备或单测复验；④静态漂移门在 ENFORCE 下按 e_p95=9.73 的 14.6 m 包络判定。原"告警行不再显示「低置信」"对 328 只作辅助观察、不作主验收证据。
 
 ### 关联单
 

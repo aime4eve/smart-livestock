@@ -340,7 +340,30 @@ class _RanchPageState extends ConsumerState<RanchPage>
         // mis-transform WGS-84 offline tiles under 高德 online (issue #39,
         // same anchor precedent as fence_form_page NIX-237).
         : _shouldTransformAtFarmCenter();
-    _centerOnFarmOnce(overview, activeFarmId, shouldTransform);
+    // T3: include the livestock markers that are about to be rendered, so the
+    // first framing can never crop animals that stand outside the fence rings
+    // (e.g. south of them) below the bottom-sheet edge.
+    final rawLivestockPoints = signalState.mapLoaded && signalPositions.isNotEmpty
+        ? [
+            for (final entry in signalPositions.entries)
+              if (entry.value.freshness != SignalFreshness.missing &&
+                  entry.value.latitude != 0 &&
+                  entry.value.longitude != 0)
+                LatLng(entry.value.latitude, entry.value.longitude),
+          ]
+        : [
+            for (final m in overview.livestockMarkers)
+              if (m.latitude != 0 && m.longitude != 0) m.toLatLng(),
+          ];
+    final fitLivestockPoints = shouldTransform
+        ? [for (final point in rawLivestockPoints) CoordTransform.wgs84ToGcj02(point)]
+        : rawLivestockPoints;
+    _centerOnFarmOnce(
+      overview,
+      activeFarmId,
+      shouldTransform,
+      fitLivestockPoints,
+    );
     // Keep the tap-listener's view of the layer inputs current (GitLab #59
     // wiring): assignments only — no rebuild loop.
     _mapFences = fences;
@@ -2579,6 +2602,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
     RanchOverview overview,
     String? farmId,
     bool shouldTransform,
+    List<LatLng> livestockPoints,
   ) {
     final farmKey = farmId ?? '';
     if (_centeredFarmId == farmKey) return;
@@ -2597,7 +2621,8 @@ class _RanchPageState extends ConsumerState<RanchPage>
     _centeredFarmId = farmKey;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _centeredFarmId != farmKey) return;
-      if (allFencePoints.length >= 3) {
+      final displayPoints = [...allFencePoints, ...livestockPoints];
+      if (displayPoints.length >= 3) {
         // T3: the first framing must reserve the bottom-sheet occlusion
         // (default snap 1 = 40% of the screen), otherwise livestock markers
         // on the southern part of the farm land behind the sheet. Same
@@ -2609,7 +2634,7 @@ class _RanchPageState extends ConsumerState<RanchPage>
         );
         _mapController.fitCamera(
           CameraFit.bounds(
-            bounds: LatLngBounds.fromPoints(allFencePoints),
+            bounds: LatLngBounds.fromPoints(displayPoints),
             padding: EdgeInsets.fromLTRB(48, 48, 48, bottomPadding),
           ),
         );
