@@ -6,7 +6,7 @@
 const L = require('/tmp/qa-34-154/lib.cjs');
 
 (async () => {
-  const out = { startedAt: new Date().toISOString(), env: 'test https://172.22.1.123:18443' };
+  const out = { startedAt: new Date().toISOString(), env: 'test https://<内网地址>:18443' };
 
   const owner = await L.apiLogin('owner');
   out.ownerLogin = { status: owner.status, cached: !!owner.cached, userId: owner.user && owner.user.id, role: owner.user && owner.user.role, name: owner.user && (owner.user.name || owner.user.displayName) };

@@ -2,7 +2,7 @@
 
 > **工单状态（2026-12-28 20:05 提交）**：T1 → #170（closed，resolution::fixed）；T2 → #171（closed，resolution::fixed）；T3 → #172（closed，resolution::fixed）；T4 → #173（open，待设备/硬件侧核查）。2026-12-28 用户批准：T4 单独建单、T1/T2/T3 建单后按修复与复验证据关闭；原草稿文本如下保留。
 
-> 提交目标：172.22.1.123/hkt-smart-agentic/l3/smart-livestock。界面文案均引 i18n 正本并标键名；规格/设计用语已注"设计用语，非界面文案"。
+> 提交目标：<内网地址>/hkt-smart-agentic/l3/smart-livestock。界面文案均引 i18n 正本并标键名；规格/设计用语已注"设计用语，非界面文案"。
 
 > **实施状态（2026-12-28 晚，用户批准实施）**：三个主单由同分支 `fix/suspected-bugs-2026-12-28` 一次性修复并附单测（实施记录见 [2026-12-28-suspected-bugs-fix-implementation.md](2026-12-28-suspected-bugs-fix-implementation.md)）。口径：T1 = A1+A2+A3，其中 355（0fb98f）按 **B2 解绑冻结为产品预期**，仅在本文件注明、不改码；T2 = 方案 A 先到先得 ±2 s（不清理存量 460 对）；T3 = STALE 并入未定位 + 空集合/0 头新文案「定位数据未就绪」（键 `fenceTileLivestockSubNoSignal`）。A3 回填 0fba38 在合并部署 test 后执行：`PUT .../calibration/trust-start` 到会话起点 → `POST .../calibration/recompute`（实测 setTrustStart 不触发同步重算，故新增该端点）。
 
@@ -41,7 +41,7 @@ ORDER BY ended_at DESC LIMIT 3;
 执行命令模板：
 
 ```bash
-ssh agentic@172.22.1.123 'docker exec -i smart-livestock-server-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB"' < <SQL文件>
+ssh agentic@<内网地址> 'docker exec -i smart-livestock-server-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB"' < <SQL文件>
 ```
 
 ### 证据

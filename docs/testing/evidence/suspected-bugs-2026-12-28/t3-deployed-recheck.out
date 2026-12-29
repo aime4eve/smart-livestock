@@ -1,5 +1,5 @@
 # T3 deployed-build recheck (2026-12-28 ~15:1x BJT, reviewer session)
-# Env: test https://172.22.1.123:18443 deployed 12-26 build (c9ffb30e era), Chrome CDP 1600x757
+# Env: test https://<内网地址>:18443 deployed 12-26 build (c9ffb30e era), Chrome CDP 1600x757
 # Method: seed owner login -> farm switcher (top-right dropdown) -> HKT Main Ranch -> wait 10s
 # 1) Full-viewport flt-semantics scan (exact code match):
 固26572 @738,554 32x32 | 木子-b98e @731,563 32x32 | 胡-fba38 @736,563 32x32 | 木子-64f9 @736,571 32x32 | 固fb992 @746,563 32x32 | 胡-fb9fb @743,566 32x32

@@ -19,7 +19,7 @@
 - 目标：**运行时（在线）判断设备是否静止**，不是离线统计报告。
 - v2 算法（2h 窗中位点 vs 前 24h 窗中位点，位移 >40m 且持续 ≥20min 记运动）已在三台设备上离线回放验证：90（08aa2，5min/帧）、454（28590，30min/帧，THINGSBOARD，无加速度）、307（fba16，10min/帧，用户确认近 2 天静止）——三台均 0 个运动区间，与用户真值一致，零误报零漏报（在已提供真值范围内）。
 - 已知限制：短暂移动后放回（<2h、<40m）不可见；慢速游走 <20m/h 不可见；阈值宜按设备自标定。
-- 数据库：test 环境 `ssh 172.22.1.123` → `docker exec -i smart-livestock-server-postgres-1 psql -U postgres -d smart_livestock`，**只读**。设备 454=dev_eui 0095690600028590，90=0095690a00008aa2，307=00956906000fba16。
+- 数据库：test 环境 `ssh <内网地址>` → `docker exec -i smart-livestock-server-postgres-1 psql -U postgres -d smart_livestock`，**只读**。设备 454=dev_eui 0095690600028590，90=0095690a00008aa2，307=00956906000fba16。
 
 ## 我要你做的事
 

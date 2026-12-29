@@ -2,7 +2,7 @@
 
 - 执行日：2026-12-15（GitLab note 时间戳为服务端 UTC，对应 +08:00 为 12-15 凌晨）。
 - 执行对象：任务正本 docs/testing/2026-12-15-baseline-closeout-zcode-prompt.md 的三项收口事项。
-- 环境：dev https://172.22.1.123:19443（自签证书入口），build 921 / release 1.0.1-b918；线上 main.dart.js md5=dfaed709b3b499845decc8616a90c45e（curl 实测与预期一致）。
+- 环境：dev https://<内网地址>:19443（自签证书入口），build 921 / release 1.0.1-b918；线上 main.dart.js md5=dfaed709b3b499845decc8616a90c45e（curl 实测与预期一致）。
 - 前置确认：MR !84 已合并（merge 54281b27，2026-12-14T16:59:47Z）；#59 已关闭。
 - 数据纪律：全程只读核对（浏览器 UI 实测、接口对照、dev/test 库 psql SELECT），未写入任何业务数据，未删除任何数据，未部署，未提交代码。
 - 机械核验：本报告与三则 GitLab 正文均通过 python3 -I tools/verify_claims.py，FAIL 0（结果行见文末）。
@@ -54,8 +54,8 @@
 
 ### GitLab 产物
 
-- 新建 issue（无同类在办工单，已按 search=403/牧工/worker/围栏预警区域 排重）：**#124** http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/124 ，标题 [BUG] 牧工账号访问围栏站点监控返回 403，标签 backend、scope::LVS、type::bug，正文含环境与构建号、账号角色、数据前置、复现步骤、预期、实际、根因、判定、证据与关联 #34 #59；建单正文 verify_claims 11 PASS / 0 FAIL。
-- #34 追加评论：note 4266 http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/34#note_4266 （句式：owner 主链路 PASS，worker 403 已由新单 #124 承载）。#34 未关闭（保持 opened）。
+- 新建 issue（无同类在办工单，已按 search=403/牧工/worker/围栏预警区域 排重）：**#124** http://<内网地址>/hkt-smart-agentic/l3/smart-livestock/-/issues/124 ，标题 [BUG] 牧工账号访问围栏站点监控返回 403，标签 backend、scope::LVS、type::bug，正文含环境与构建号、账号角色、数据前置、复现步骤、预期、实际、根因、判定、证据与关联 #34 #59；建单正文 verify_claims 11 PASS / 0 FAIL。
+- #34 追加评论：note 4266 http://<内网地址>/hkt-smart-agentic/l3/smart-livestock/-/issues/34#note_4266 （句式：owner 主链路 PASS，worker 403 已由新单 #124 承载）。#34 未关闭（保持 opened）。
 
 ---
 
@@ -75,7 +75,7 @@
 
 ### GitLab 产物
 
-- #6 追加复核对评论：note 4268 http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/6#note_4268 （含复验环境、构建号、步骤、结论、样本清理结论、证据路径；verify_claims 7 PASS / 0 FAIL）。
+- #6 追加复核对评论：note 4268 http://<内网地址>/hkt-smart-agentic/l3/smart-livestock/-/issues/6#note_4268 （含复验环境、构建号、步骤、结论、样本清理结论、证据路径；verify_claims 7 PASS / 0 FAIL）。
 - 关闭：POST state_event=close 成功，#6 state=closed（closed_at=2026-12-14T17:26:09Z，即 +08:00 12-15 01:26）。
 
 ---
@@ -105,7 +105,7 @@
 
 ### GitLab 产物
 
-- #116 追加清理结论：note 4269 http://172.22.1.123/hkt-smart-agentic/l3/smart-livestock/-/issues/116#note_4269 （数据清单、test/dev 双库核对明细、清理结论齐全；verify_claims 0 claim / 0 FAIL——正文全部为数据名与 SQL 标识，无界面文案/键/路径载体）。#116 保持 closed。
+- #116 追加清理结论：note 4269 http://<内网地址>/hkt-smart-agentic/l3/smart-livestock/-/issues/116#note_4269 （数据清单、test/dev 双库核对明细、清理结论齐全；verify_claims 0 claim / 0 FAIL——正文全部为数据名与 SQL 标识，无界面文案/键/路径载体）。#116 保持 closed。
 
 ---
 
