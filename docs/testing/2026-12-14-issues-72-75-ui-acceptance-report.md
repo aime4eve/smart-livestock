@@ -1,7 +1,7 @@
 # #72/#75 轨迹与概览同源一致性 · UI 验收报告（2026-12-14）
 
 - 执行：zcode 视觉验收代理（按 `docs/testing/2026-12-14-issues-72-75-ui-acceptance-prompt.md` 正本执行；浏览器按裁决偏差用无头 Chrome + playwright-core 1.66.0，`channel:'chrome'`、`--force-renderer-accessibility`、viewport 390x844 DPR2、ignoreHTTPSErrors）
-- 环境：test `https://172.22.1.123:18443`，发布版本 v1.0.1-b918；账号 13800138000（牧场主）；登录后用右上角切换器切到 `HKT Main Ranch`（页面可见名即「HKT Main Ranch」，farm id 1；登录默认落在 farm 6 `test-muchang`，已记录切换）
+- 环境：test `https://<内网地址>:18443`，发布版本 v1.0.1-b918；账号 13800138000（牧场主）；登录后用右上角切换器切到 `HKT Main Ranch`（页面可见名即「HKT Main Ranch」，farm id 1；登录默认落在 farm 6 `test-muchang`，已记录切换）
 - 时间基准：Asia/Shanghai（UTC+8）；下文时间均为本地时间 CST，括号内补 UTC
 - 只读约束：全程未改代码、未提交推送、未写库、未注入遥测、未删除业务数据；仅页面导航与查看
 - 证据目录：`docs/testing/evidence/72-75-ui-2026-12-14/`（文件名时间以正文记录为准）

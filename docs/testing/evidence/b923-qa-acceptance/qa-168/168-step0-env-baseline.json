@@ -1,6 +1,6 @@
 {
  "startedAt": "2026-12-28T23:31:45.037Z",
- "env": "test https://172.22.1.123:18443",
+ "env": "test https://<内网地址>:18443",
  "ownerLogin": {
   "status": 200,
   "cached": false,

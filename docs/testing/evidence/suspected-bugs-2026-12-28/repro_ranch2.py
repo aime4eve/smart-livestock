@@ -1,7 +1,7 @@
 import json, ssl, urllib.request, time
 from playwright.sync_api import sync_playwright
 
-BASE = "https://172.22.1.123:18443"
+BASE = "https://<内网地址>:18443"
 ctx_ssl = ssl.create_default_context(); ctx_ssl.check_hostname = False; ctx_ssl.verify_mode = ssl.CERT_NONE
 req = urllib.request.Request(BASE + "/api/v1/auth/login", data=json.dumps({"identifier": "+8613800138000", "password": "123"}).encode(), headers={"Content-Type": "application/json"})
 with urllib.request.urlopen(req, context=ctx_ssl) as r:

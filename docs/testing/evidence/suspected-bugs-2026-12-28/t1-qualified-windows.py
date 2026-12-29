@@ -4,7 +4,7 @@ from collections import defaultdict
 
 def sql(q):
     cmd = 'docker exec -i smart-livestock-server-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB -At"'
-    out = subprocess.run(["ssh", "agentic@172.22.1.123", cmd], input=q, capture_output=True, text=True)
+    out = subprocess.run(["ssh", "agentic@<内网地址>", cmd], input=q, capture_output=True, text=True)
     if out.returncode != 0:
         print(out.stderr); sys.exit(1)
     return [l.split('~') for l in out.stdout.strip().splitlines()]

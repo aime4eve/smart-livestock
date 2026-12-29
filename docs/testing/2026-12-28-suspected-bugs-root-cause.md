@@ -2,7 +2,7 @@
 
 > **阶段声明**：本文件为只读调查产物。全程未改数据库、未造数、未动设备、未碰 86/223 生产、未改业务代码、未 git add/commit/push；三个交付文件与证据目录保持未跟踪，等用户裁决入库。任何修复编码均"待用户批准后实施"。
 >
-> **环境**：仓库本地 master（只读事实源）；test 库经 `ssh agentic@172.22.1.123` → 容器 `smart-livestock-server-postgres-1`，psql 会话时区 UTC，北京时间 = UTC+8；test 应用容器镜像构建于 2026-12-26（c9ffb30e 时代），上午 MR !154–!157 未部署。test 容器环境变量：`GPS_QUALITY_GNSS_ONLY_FILTER=true`、`GPS_QUALITY_P6_ENABLED=true`，`GPS_QUALITY_ENGINE_USES` 与 `GPS_STATIC_GATE_MODE` 未设置（取默认 static / SHADOW）。
+> **环境**：仓库本地 master（只读事实源）；test 库经 `ssh agentic@<内网地址>` → 容器 `smart-livestock-server-postgres-1`，psql 会话时区 UTC，北京时间 = UTC+8；test 应用容器镜像构建于 2026-12-26（c9ffb30e 时代），上午 MR !154–!157 未部署。test 容器环境变量：`GPS_QUALITY_GNSS_ONLY_FILTER=true`、`GPS_QUALITY_P6_ENABLED=true`，`GPS_QUALITY_ENGINE_USES` 与 `GPS_STATIC_GATE_MODE` 未设置（取默认 static / SHADOW）。
 >
 > **证据目录**：docs/testing/evidence/suspected-bugs-2026-12-28/（可复放 SQL 为 .sql，原样输出为 .out，截图与复放脚本同目录）
 >
@@ -269,7 +269,7 @@ gps_logs 现有索引：主键 gps_logs_pkey(id)、idx_gps_logs_device_time(devi
 
 ```bash
 # T1 质量行与标定会话
-ssh agentic@172.22.1.123 'docker exec -i smart-livestock-server-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB"' < t1-quality-and-sessions.sql
+ssh agentic@<内网地址> 'docker exec -i smart-livestock-server-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB"' < t1-quality-and-sessions.sql
 # T1 328 rest 帧 与 合格窗重算
 ... < t1-328-rest-frames.sql
 python3 t1-qualified-windows.py
@@ -282,7 +282,7 @@ python3 repro_ranch2.py ; python3 repro_t3_bbox.py
 # T4 48h 上行间隔
 ... < t4-uplink-intervals-48h.sql
 # 结构与环境核对
-ssh agentic@172.22.1.123 'docker exec smart-livestock-server-app-1 sh -c "env | grep -i -E \"GPS_QUALITY|ENGINE_USES|WINDOW|STATIC_GATE\" || true"'
+ssh agentic@<内网地址> 'docker exec smart-livestock-server-app-1 sh -c "env | grep -i -E \"GPS_QUALITY|ENGINE_USES|WINDOW|STATIC_GATE\" || true"'
 ```
 
 全部上述 SQL 与输出已原样保存在 docs/testing/evidence/suspected-bugs-2026-12-28/，可由命令直接复放。所有结论与代码行号为只读核验结果，未运行任何修复或写库操作。
