@@ -1,0 +1,53 @@
+{
+ "env": {
+  "environment": "test",
+  "build": "v1.0.1-b923",
+  "account": "platform admin seed account",
+  "role": "PLATFORM_ADMIN",
+  "viewport": "1440x900@2x",
+  "browserTimezone": "Asia/Shanghai",
+  "appLocale": "en",
+  "startedAt": "2026-12-28T23:34:25.333Z"
+ },
+ "item2en": {
+  "clicked": {
+   "x": 1412,
+   "y": 169
+  },
+  "addedTexts": [
+   "2026-12-28 17:24",
+   "1",
+   "Event ID",
+   "e100947a-6bf1-40ad-8927-b9768704234a",
+   "Event Type",
+   "GPS_QUALITY_RECOMPUTED",
+   "Details",
+   "{eP50M: 11.01, eP95M: 27.49, source: HISTORICAL_REST, deviceId: 328, eStaticM: 9.73, operator: dsh A3 backfill 2026-12-2"
+  ],
+  "labelEventId": "Event ID",
+  "labelEventType": "Event Type",
+  "labelDetails": "Details",
+  "zhResidueInLabels": [],
+  "shot": "169-C2-en-expanded-row.png",
+  "pass": true
+ },
+ "item4en": {
+  "echo": "2026-12-18 ~ 2026-12-20",
+  "clearButtonName": "Clear date range",
+  "clearButtonRect": {
+   "x": 1265.4,
+   "y": 84,
+   "w": 34,
+   "h": 32
+  },
+  "zhResidue": 0,
+  "shot": "169-C4-en-echo-clear-btn.png",
+  "afterClear": {
+   "rangeButton": "Select Range",
+   "queryRequest": "GET /api/v1/admin/audit-logs?page=1&pageSize=20&_t=1798500889520",
+   "hasTimeParams": false
+  },
+  "pass": true
+ },
+ "finishedAt": "2026-12-28T23:34:53.026Z"
+}

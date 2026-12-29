@@ -1,0 +1,52 @@
+{
+ "startedAt": "2026-12-28T23:42:48.896Z",
+ "env": "test",
+ "item": "#168-3 alert centre group cards English",
+ "locale": "en",
+ "transcriptHead": "HKT Main Ranch\nAlert CenterMark All ReadBatch Actions\nAll assetsLivestockHerdFenceDevice\nAll assetsLivestockHerdFenceDevice\nHKT Main Ranch\nMark All Read\nBatch Actions\nOverview: ranch state\n→\nFence: spatial assets\n→\nAlerts: unified action\n16 current alerts · 16 unread\nImmediate\n6\nBreach · tamper\n6\nField check\n0\nNear · offline\nObserve\n0\nAI · no ticket\nHandled today\n9\nClosed today\nAll assets\nLivestock\nHerd\nFence\nDevice\nRanch16Profile\nRanch\n16\nProfile",
+ "cards": [
+  {
+   "label": "Immediate",
+   "subExpected": "Breach · tamper",
+   "found": true,
+   "rect": "92.3x71@0,195",
+   "ownText": "Immediate\n6\nBreach · tamper\n6",
+   "subInOwnText": true,
+   "shot": "168-3-card-immediate-4x.png"
+  },
+  {
+   "label": "Field check",
+   "subExpected": "Near · offline",
+   "found": true,
+   "rect": "92.3x71@99.3,195",
+   "ownText": "Field check\n0\nNear · offline",
+   "subInOwnText": true,
+   "shot": "168-3-card-field-check-4x.png"
+  },
+  {
+   "label": "Observe",
+   "subExpected": "AI · no ticket",
+   "found": true,
+   "rect": "92.3x71@198.5,195",
+   "ownText": "Observe\n0\nAI · no ticket",
+   "subInOwnText": true,
+   "shot": "168-3-card-observe-4x.png"
+  },
+  {
+   "label": "Handled today",
+   "subExpected": "Closed today",
+   "found": true,
+   "rect": "92.3x71@297.8,195",
+   "ownText": "Handled today\n9\nClosed today",
+   "subInOwnText": true,
+   "shot": "168-3-card-handled-today-4x.png"
+  }
+ ],
+ "stripShot": "168-3-cards-strip-4x.png",
+ "verdict": {
+  "allFourCardsFound": true,
+  "allSubtitlesExact": true
+ },
+ "note": "ellipsis judgment: visual on 4x crops (semantics always carries the full string)",
+ "finishedAt": "2026-12-28T23:43:01.554Z"
+}

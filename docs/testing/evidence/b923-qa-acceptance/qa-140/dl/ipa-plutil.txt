@@ -1,0 +1,3 @@
+  "CFBundleIdentifier" => "com.hktlora.smartlivestock"
+  "CFBundleShortVersionString" => "1.0.1"
+  "CFBundleVersion" => "923"

@@ -1,0 +1,2 @@
+bb5910347fbf2b6b1de0e211f21a9fd7d1e189e15cb2f54a433597cebe48cc2e  hkt-livestock-latest.ipa
+50dd1fda2d3d467b8daa140696525255b7934e15a398a3529b48b25d1f7ffbcd  hkt-livestock-latest.apk

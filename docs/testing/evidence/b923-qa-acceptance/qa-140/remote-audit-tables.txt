@@ -1,0 +1,7 @@
+audit_logs
+fence_livestock_associations
+fence_validation_alert_reviews
+fence_validation_events
+fence_validation_sessions
+fence_zones
+fences

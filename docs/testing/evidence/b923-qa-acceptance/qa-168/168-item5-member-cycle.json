@@ -1,0 +1,78 @@
+{
+ "startedAt": "2026-12-28T23:43:25.956Z",
+ "env": "test",
+ "item": "#168-5 re-add disabled worker to farm 1",
+ "workerUserId": 4,
+ "before": {
+  "memberListStatus": 200,
+  "memberUserIds": [
+   2,
+   16
+  ],
+  "workerFarm1Summary": 403
+ },
+ "add1": {
+  "status": 201,
+  "body": {
+   "code": "OK",
+   "message": "success",
+   "requestId": "bff55b20-cedf-4ad2-b49f-8f4afd53044f",
+   "data": {
+    "userId": 4,
+    "farmId": 1,
+    "role": "WORKER"
+   }
+  }
+ },
+ "workerAfterAdd": {
+  "summaryStatus": 200,
+  "summaryActiveTotal": 16,
+  "sitesStatus": 200,
+  "sitesCount": 2
+ },
+ "memberListWhileActive": {
+  "status": 200,
+  "workerRow": {
+   "userId": 4,
+   "farmId": 1,
+   "assignedAt": "2026-06-12T10:24:26.948826Z",
+   "role": "WORKER",
+   "status": "ACTIVE",
+   "name": "Worker Li",
+   "phone": "+8613800138001"
+  }
+ },
+ "add2": {
+  "status": 409,
+  "message": "用户已在该牧场中",
+  "code": "DUPLICATE_RESOURCE"
+ },
+ "remove": {
+  "status": 200,
+  "body": {
+   "code": "OK",
+   "message": "success",
+   "requestId": "7eae80cc-0f0a-4792-a07e-1b9f5ca5fce8"
+  }
+ },
+ "workerAfterRemove": {
+  "status": 403,
+  "message": "无权访问该牧场"
+ },
+ "after": {
+  "memberListStatus": 200,
+  "memberUserIds": [
+   2,
+   16
+  ]
+ },
+ "verdict": {
+  "addReturns201": true,
+  "workerReads200AfterAdd": true,
+  "duplicateReturns409": true,
+  "removeReturns200": true,
+  "worker403AfterRemove": true,
+  "memberListBackToBaseline": true
+ },
+ "finishedAt": "2026-12-28T23:43:26.118Z"
+}

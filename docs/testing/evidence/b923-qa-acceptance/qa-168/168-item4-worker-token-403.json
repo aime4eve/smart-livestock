@@ -1,0 +1,110 @@
+{
+ "startedAt": "2026-12-28T23:33:32.766Z",
+ "env": "test",
+ "item": "#168-4 disabled worker token",
+ "tokens": {
+  "ownerStatus": 200,
+  "workerStatus": 200,
+  "workerUserId": 4
+ },
+ "workerFarm1": [
+  {
+   "path": "/farms/1/alerts/summary",
+   "statusZh": 403,
+   "messageZh": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN",
+   "statusEn": 403,
+   "messageEn": "No permission to access this farm"
+  },
+  {
+   "path": "/farms/1/alerts/workbench?bucket=all&page=1&pageSize=20",
+   "statusZh": 403,
+   "messageZh": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN",
+   "statusEn": 403,
+   "messageEn": "No permission to access this farm"
+  },
+  {
+   "path": "/farms/1/sites",
+   "statusZh": 403,
+   "messageZh": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN",
+   "statusEn": 403,
+   "messageEn": "No permission to access this farm"
+  },
+  {
+   "path": "/farms/1/fences",
+   "statusZh": 403,
+   "messageZh": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN",
+   "statusEn": 403,
+   "messageEn": "No permission to access this farm"
+  },
+  {
+   "path": "/farms/1/ranch-overview",
+   "statusZh": 403,
+   "messageZh": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN",
+   "statusEn": 403,
+   "messageEn": "No permission to access this farm"
+  }
+ ],
+ "workerFarm1Writes": [
+  {
+   "path": "POST /farms/1/alerts/99999999/read",
+   "status": 403,
+   "message": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN"
+  },
+  {
+   "path": "POST /farms/1/alerts/99999999/dismiss",
+   "status": 403,
+   "message": "无权访问该牧场",
+   "code": "AUTH_FORBIDDEN"
+  }
+ ],
+ "ownerFarm1": [
+  {
+   "path": "/farms/1/alerts/summary",
+   "status": 200,
+   "shape": "object(active,resolved,needsOnSite,needsOnSiteByGroup,needsOnSiteUnread,fenceBreakdown)",
+   "sample": {
+    "activeTotal": 16,
+    "critical": 6
+   }
+  },
+  {
+   "path": "/farms/1/alerts/workbench?bucket=all&page=1&pageSize=20",
+   "status": 200,
+   "shape": "object(summary,items,page,pageSize,total)"
+  },
+  {
+   "path": "/farms/1/sites",
+   "status": 200,
+   "shape": "array(2)"
+  },
+  {
+   "path": "/farms/1/fences",
+   "status": 200,
+   "shape": "object(page,total,pageSize,items)"
+  },
+  {
+   "path": "/farms/1/ranch-overview",
+   "status": 200,
+   "shape": "object(overallStats,sceneSummary,pendingTasks,fences,livestockMarkers,alerts)"
+  }
+ ],
+ "workerFarm2Sanity": {
+  "path": "/farms/2/alerts/summary",
+  "status": 200,
+  "activeTotal": 0
+ },
+ "verdict": {
+  "workerFarm1All403": true,
+  "workerFarm1MessageZh": true,
+  "workerWrites403": true,
+  "ownerFarm1All200": true,
+  "workerFarm2Still200": true
+ },
+ "finishedAt": "2026-12-28T23:33:33.276Z"
+}

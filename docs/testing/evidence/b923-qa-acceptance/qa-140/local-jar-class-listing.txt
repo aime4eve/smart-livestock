@@ -1,0 +1,6 @@
+     1933  12-28-2026 08:17   BOOT-INF/classes/com/smartlivestock/ranch/application/fence/ThreeLevelFenceAlertEngine$Confidence.class
+     2895  12-28-2026 08:17   BOOT-INF/classes/com/smartlivestock/ranch/application/fence/ThreeLevelFenceAlertEngine$Fences.class
+    40084  12-28-2026 08:17   BOOT-INF/classes/com/smartlivestock/ranch/application/fence/ThreeLevelFenceAlertEngine.class
+     7145  12-28-2026 08:17   BOOT-INF/classes/com/smartlivestock/ranch/application/fence/FenceEntryEvidenceService.class
+     1680  12-28-2026 08:17   BOOT-INF/classes/com/smartlivestock/ranch/application/fence/FenceEntryEvidenceService$Evidence.class
+     2387  12-28-2026 08:17   BOOT-INF/classes/com/smartlivestock/ranch/application/fence/ThreeLevelFenceAlertEngine$1.class

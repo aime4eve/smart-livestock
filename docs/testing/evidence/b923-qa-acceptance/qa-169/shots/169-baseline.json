@@ -1,0 +1,420 @@
+{
+ "startedAt": "2026-12-28T23:31:42.464Z",
+ "loginRole": "PLATFORM_ADMIN",
+ "page1": {
+  "status": 200,
+  "total": 286,
+  "items": [
+   {
+    "id": 286,
+    "eventId": "e100947a-6bf1-40ad-8927-b9768704234a",
+    "eventType": "GPS_QUALITY_RECOMPUTED",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "GPS_QUALITY_RECOMPUTED",
+    "details": {
+     "eP50M": 11.01,
+     "eP95M": 27.49,
+     "source": "HISTORICAL_REST",
+     "deviceId": 328,
+     "eStaticM": 9.73,
+     "operator": "dsh A3 backfill 2026-12-28 T1 QA#44",
+     "windowEnd": 1798449874.62719,
+     "confidence": "LOW",
+     "windowStart": 1797903818.441961,
+     "eStaticSource": "CALIBRATION_SESSION"
+    },
+    "occurredAt": "2026-12-28T09:24:34.628654Z",
+    "createdAt": "2026-12-28T09:24:34.630627Z"
+   },
+   {
+    "id": 285,
+    "eventId": "f1e0684d-dac4-48ba-be75-05fac5716d26",
+    "eventType": "CALIBRATION_TRUST_START_SET",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "CALIBRATION_TRUST_START_SET",
+    "details": {
+     "cleared": false,
+     "deviceId": 328,
+     "operator": "dsh A3 backfill 2026-12-28 T1 QA#44",
+     "requested": 1797903818.441961,
+     "effectiveSince": 1797903818.441961
+    },
+    "occurredAt": "2026-12-28T09:24:34.550007Z",
+    "createdAt": "2026-12-28T09:24:34.555217Z"
+   },
+   {
+    "id": 284,
+    "eventId": "783830d1-ea08-4f4b-84b3-b0b194988790",
+    "eventType": "PILOT_LICENSE_GRANT",
+    "tenantId": 1,
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "PILOT_LICENSE_GRANT",
+    "details": {
+     "tenantId": 1,
+     "trialEndsAt": "2027-12-27T16:00:00Z",
+     "deadlineSource": "REQUESTED_LOCAL_DATE",
+     "previousStatus": "RENEWAL_FAILED"
+    },
+    "occurredAt": "2026-12-28T01:31:38.557765Z",
+    "createdAt": "2026-12-28T01:31:38.558113Z"
+   },
+   {
+    "id": 283,
+    "eventId": "259d5b48-74a7-44b2-9da1-347085b368b6",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "PLATFORM_ADMIN"
+    },
+    "occurredAt": "2026-12-28T01:30:19.524872Z",
+    "createdAt": "2026-12-28T01:30:19.525118Z"
+   },
+   {
+    "id": 282,
+    "eventId": "f5312f10-0721-49f8-a70b-5a62c8eb4139",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": 1,
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "B2B_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "B2B_ADMIN"
+    },
+    "occurredAt": "2026-12-28T01:28:54.338417Z",
+    "createdAt": "2026-12-28T01:28:54.338617Z"
+   },
+   {
+    "id": 281,
+    "eventId": "7a8d6e63-949c-4eee-8cd9-c4415df9abc3",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "PLATFORM_ADMIN"
+    },
+    "occurredAt": "2026-12-28T01:28:46.196356Z",
+    "createdAt": "2026-12-28T01:28:46.196627Z"
+   },
+   {
+    "id": 280,
+    "eventId": "34945aad-fdb1-444a-a30a-de5ab04320c1",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "PLATFORM_ADMIN"
+    },
+    "occurredAt": "2026-12-28T01:28:18.189544Z",
+    "createdAt": "2026-12-28T01:28:18.190876Z"
+   },
+   {
+    "id": 279,
+    "eventId": "671df5a4-e052-408e-8f0c-ff6fdf5a7583",
+    "eventType": "CALIBRATION_INVALIDATED",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "CALIBRATION_INVALIDATED",
+    "details": {
+     "reason": "MANUAL",
+     "deviceId": 514,
+     "operator": "r15-drill",
+     "effectiveSince": 1797786182.0994782,
+     "invalidatedSessionCount": 1
+    },
+    "occurredAt": "2026-12-20T17:03:02.122426Z",
+    "createdAt": "2026-12-20T17:03:02.125976Z"
+   },
+   {
+    "id": 278,
+    "eventId": "089cff5d-b153-4ce0-bfa8-68dc6a23f513",
+    "eventType": "CALIBRATION_TRUST_START_SET",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "CALIBRATION_TRUST_START_SET",
+    "details": {
+     "cleared": true,
+     "deviceId": 306,
+     "operator": "zcode-test",
+     "requested": null,
+     "effectiveSince": null
+    },
+    "occurredAt": "2026-12-20T13:49:35.481837Z",
+    "createdAt": "2026-12-20T13:49:35.482418Z"
+   },
+   {
+    "id": 277,
+    "eventId": "3daffbef-1e32-41a7-a2df-0ab3479a0fe9",
+    "eventType": "CALIBRATION_TRUST_START_SET",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "CALIBRATION_TRUST_START_SET",
+    "details": {
+     "cleared": false,
+     "deviceId": 306,
+     "operator": "zcode-test",
+     "requested": 1797724800,
+     "effectiveSince": 1797724800
+    },
+    "occurredAt": "2026-12-20T13:49:35.397794Z",
+    "createdAt": "2026-12-20T13:49:35.401093Z"
+   },
+   {
+    "id": 276,
+    "eventId": "3e1759a0-3928-499e-a534-4ba2b4cd5df8",
+    "eventType": "INSTALLATION_FORCED",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": 1,
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "INSTALLATION_FORCED",
+    "details": {
+     "farmId": 1,
+     "reason": "enforce-on observation drill",
+     "deviceId": 355,
+     "operator": "lifecycle-drill",
+     "livestockId": 35,
+     "installationId": 95
+    },
+    "occurredAt": "2026-12-20T13:16:39.895693Z",
+    "createdAt": "2026-12-20T13:16:39.898806Z"
+   },
+   {
+    "id": 275,
+    "eventId": "150afa9c-5342-4d8c-bed0-1893fd5a8e87",
+    "eventType": "CALIBRATION_INVALIDATED",
+    "tenantId": "",
+    "userId": 1,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "CALIBRATION_INVALIDATED",
+    "details": {
+     "reason": "HARDWARE_SWAP",
+     "deviceId": 512,
+     "operator": "lifecycle-drill",
+     "effectiveSince": 1797772466.1078496,
+     "invalidatedSessionCount": 0
+    },
+    "occurredAt": "2026-12-20T13:14:26.120528Z",
+    "createdAt": "2026-12-20T13:14:26.125520Z"
+   },
+   {
+    "id": 274,
+    "eventId": "3e343d7b-1423-4bd5-a0b6-611c4836d6ae",
+    "eventType": "TB_DEVICE_PROVISIONED",
+    "tenantId": 1,
+    "userId": 2,
+    "farmId": "",
+    "operatorRole": "",
+    "action": "TB_DEVICE_PROVISIONED",
+    "details": {
+     "eui": "0095690600126572",
+     "tbProfile": "牛羊追踪器-OC-配置-v2",
+     "tbDeviceId": "2ccdda10-d1b5-11f1-8ac2-9b57e1be74c1",
+     "livestockId": 116,
+     "nsProjectId": 240,
+     "deviceCreated": true,
+     "localDeviceId": 514,
+     "bindingCreated": true,
+     "installationCreated": true
+    },
+    "occurredAt": "2026-12-18T08:04:15.291913Z",
+    "createdAt": "2026-12-18T08:04:15.293887Z"
+   },
+   {
+    "id": 273,
+    "eventId": "2d698118-57e3-45d2-80da-06c8e9e72b94",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "PLATFORM_ADMIN"
+    },
+    "occurredAt": "2026-12-16T10:53:23.547959Z",
+    "createdAt": "2026-12-16T10:53:23.548153Z"
+   },
+   {
+    "id": 272,
+    "eventId": "e399ceea-1c34-4e1b-a5d6-26027323dd78",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": 1,
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "OWNER",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "OWNER"
+    },
+    "occurredAt": "2026-12-16T10:53:19.062749Z",
+    "createdAt": "2026-12-16T10:53:19.063380Z"
+   },
+   {
+    "id": 271,
+    "eventId": "339c6e9b-13fb-45bc-84df-00e4119d72c2",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "PLATFORM_ADMIN"
+    },
+    "occurredAt": "2026-12-16T10:47:45.314821Z",
+    "createdAt": "2026-12-16T10:47:45.315061Z"
+   },
+   {
+    "id": 270,
+    "eventId": "28360173-ba03-49f1-823c-31742401f572",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": 4,
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "B2B_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "B2B_ADMIN"
+    },
+    "occurredAt": "2026-12-16T10:47:30.885161Z",
+    "createdAt": "2026-12-16T10:47:30.885463Z"
+   },
+   {
+    "id": 269,
+    "eventId": "e54264df-3058-4bc1-87f9-f45493aee781",
+    "eventType": "AUTH_CONTEXT_SWITCHED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "AUTH_CONTEXT_SWITCHED",
+    "details": {
+     "switchedBy": "SUPER_ADMIN",
+     "targetRole": "PLATFORM_ADMIN"
+    },
+    "occurredAt": "2026-12-16T10:46:13.454956Z",
+    "createdAt": "2026-12-16T10:46:13.456445Z"
+   },
+   {
+    "id": 268,
+    "eventId": "5a03ffc7-cbc8-461b-94b0-f29c6e855a75",
+    "eventType": "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+    "tenantId": "",
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "ROLE_PLATFORM_ADMIN",
+    "action": "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+    "details": {
+     "settingsId": 1,
+     "operatorRole": "ROLE_PLATFORM_ADMIN",
+     "lockedTilePolicy": "HIDE"
+    },
+    "occurredAt": "2026-12-16T05:45:14.328218Z",
+    "createdAt": "2026-12-16T05:45:14.328447Z"
+   },
+   {
+    "id": 267,
+    "eventId": "08abf383-4681-4aed-b2be-995e3a857485",
+    "eventType": "PILOT_LICENSE_GRANT",
+    "tenantId": 4,
+    "userId": 9,
+    "farmId": "",
+    "operatorRole": "PLATFORM_ADMIN",
+    "action": "PILOT_LICENSE_GRANT",
+    "details": {
+     "tenantId": 4,
+     "trialEndsAt": "2027-12-30T16:00:00Z",
+     "deadlineSource": "REQUESTED_LOCAL_DATE",
+     "previousStatus": "TRIAL"
+    },
+    "occurredAt": "2026-12-16T05:36:17.373696Z",
+    "createdAt": "2026-12-16T05:36:17.373934Z"
+   }
+  ]
+ },
+ "page200": {
+  "status": 200,
+  "total": 286
+ },
+ "actionsInData": [
+  "AUTH_CONTEXT_SWITCHED",
+  "CALIBRATION_INVALIDATED",
+  "CALIBRATION_TRUST_START_SET",
+  "DEVICE_PROFILE_RULE_CREATED",
+  "DEVICE_PROFILE_RULE_DELETED",
+  "DEVICE_PROFILE_RULE_UPDATED",
+  "DEVICE_TENANT_TRANSFERRED",
+  "GPS_QUALITY_RECOMPUTED",
+  "INSTALLATION_FORCED",
+  "PILOT_LICENSE_GRANT",
+  "PLATFORM_DISPLAY_SETTINGS_UPDATED",
+  "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED",
+  "TB_DEVICE_IMPORTED",
+  "TB_DEVICE_PROVISIONED",
+  "TENANT_DELETED",
+  "TENANT_RESTORED",
+  "TENANT_STATUS_CHANGED",
+  "UPDATE_RULES"
+ ],
+ "expectedDisplayUtc8": [
+  {
+   "occurredAt": "2026-12-28T09:24:34.628654Z",
+   "expect": "2026-12-28 17:24",
+   "rawWall": "2026-12-28 09:24"
+  },
+  {
+   "occurredAt": "2026-12-28T09:24:34.550007Z",
+   "expect": "2026-12-28 17:24",
+   "rawWall": "2026-12-28 09:24"
+  },
+  {
+   "occurredAt": "2026-12-28T01:31:38.557765Z",
+   "expect": "2026-12-28 09:31",
+   "rawWall": "2026-12-28 01:31"
+  },
+  {
+   "occurredAt": "2026-12-28T01:30:19.524872Z",
+   "expect": "2026-12-28 09:30",
+   "rawWall": "2026-12-28 01:30"
+  },
+  {
+   "occurredAt": "2026-12-28T01:28:54.338417Z",
+   "expect": "2026-12-28 09:28",
+   "rawWall": "2026-12-28 01:28"
+  }
+ ]
+}

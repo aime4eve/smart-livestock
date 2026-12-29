@@ -1,0 +1,10 @@
+{
+ "tier": "BASIC",
+ "status": "TRIAL",
+ "expiresAt": null,
+ "trialEndsAt": "2027-12-27T16:00:00Z",
+ "livestockCap": -1,
+ "unitPriceUsdCents": 320,
+ "cancelledAt": null
+}
+health: {"healthStatus": "TRIAL", "level": 30, "trialActive": true, "effectiveTier": "premium", "daysToExpiry": 363, "degraded": false, "terminatedAt": null, "snoozeAllowed": null, "severity": "info", "exportWindow": null}

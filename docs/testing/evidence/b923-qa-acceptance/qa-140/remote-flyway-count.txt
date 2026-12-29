@@ -1,0 +1,5 @@
+   153
+
+ERROR:  column " | " does not exist
+LINE 1: ...a_history WHERE success = true; SELECT version || " | " || d...
+                                                             ^

@@ -1,0 +1,263 @@
+{
+ "env": {
+  "environment": "test",
+  "build": "v1.0.1-b923",
+  "account": "platform admin seed account",
+  "role": "PLATFORM_ADMIN",
+  "viewport": "1440x3000@2x",
+  "browserTimezone": "Asia/Shanghai",
+  "startedAt": "2026-12-28T23:35:16.480Z"
+ },
+ "item3": {
+  "uniqueCodeTextsFound": 29,
+  "foundWithPositions": {
+   "TENANT_STATUS_CHANGED": [
+    {
+     "x": 64,
+     "y": 124,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "TENANT_DELETED": [
+    {
+     "x": 64,
+     "y": 172,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "TENANT_RESTORED": [
+    {
+     "x": 64,
+     "y": 220,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "AUTH_CONTEXT_SWITCHED": [
+    {
+     "x": 64,
+     "y": 268,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "USER_LOGIN_IDENTIFIER_CHANGED": [
+    {
+     "x": 64,
+     "y": 316,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DEVICE_TENANT_TRANSFERRED": [
+    {
+     "x": 64,
+     "y": 364,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DATA_EXPORT_REQUESTED": [
+    {
+     "x": 64,
+     "y": 412,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DATA_EXPORT_REQUEST_DENIED": [
+    {
+     "x": 64,
+     "y": 460,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DATA_EXPORT_DELIVERED": [
+    {
+     "x": 64,
+     "y": 508,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DATA_EXPORT_CLEANED": [
+    {
+     "x": 64,
+     "y": 556,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "PLATFORM_DISPLAY_SETTINGS_UPDATED": [
+    {
+     "x": 64,
+     "y": 604,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "SUBSCRIPTION_HEALTH_SETTINGS_UPDATED": [
+    {
+     "x": 64,
+     "y": 652,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "TB_DEVICE_PROVISIONED": [
+    {
+     "x": 64,
+     "y": 700,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "TB_DEVICE_IMPORTED": [
+    {
+     "x": 64,
+     "y": 748,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DEVICEHUB_DEVICE_PROVISIONED": [
+    {
+     "x": 64,
+     "y": 796,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DEVICEHUB_DEVICES_IMPORTED": [
+    {
+     "x": 64,
+     "y": 844,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DEVICE_PROFILE_RULE_CREATED": [
+    {
+     "x": 64,
+     "y": 892,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DEVICE_PROFILE_RULE_UPDATED": [
+    {
+     "x": 64,
+     "y": 940,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "DEVICE_PROFILE_RULE_DELETED": [
+    {
+     "x": 64,
+     "y": 988,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "CALIBRATION_INVALIDATED": [
+    {
+     "x": 64,
+     "y": 1036,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "CALIBRATION_TRUST_START_SET": [
+    {
+     "x": 64,
+     "y": 1084,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "INSTALLATION_FORCED": [
+    {
+     "x": 64,
+     "y": 1132,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "PILOT_LICENSE_GRANT": [
+    {
+     "x": 64,
+     "y": 1180,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "PILOT_LICENSE_REJECTED": [
+    {
+     "x": 64,
+     "y": 1228,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "START": [
+    {
+     "x": 64,
+     "y": 1276,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "STOP": [
+    {
+     "x": 64,
+     "y": 1324,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "UPDATE_DEVICES": [
+    {
+     "x": 64,
+     "y": 1372,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "UPDATE_RULES": [
+    {
+     "x": 64,
+     "y": 1420,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ],
+   "CLEAR_DATA": [
+    {
+     "x": 64,
+     "y": 1468,
+     "w": 1143.4,
+     "role": "menuitem"
+    }
+   ]
+  },
+  "expectedCount": 29,
+  "missingFromFound": [],
+  "unexpectedFound": [],
+  "mustHavePresent": [
+   "START",
+   "STOP",
+   "UPDATE_DEVICES",
+   "UPDATE_RULES",
+   "CLEAR_DATA"
+  ],
+  "forbiddenPresent": [],
+  "allMenuItemPresent": false,
+  "shot": "169-C3-dropdown-tall-viewport.png",
+  "pass": true
+ },
+ "finishedAt": "2026-12-28T23:35:30.714Z"
+}

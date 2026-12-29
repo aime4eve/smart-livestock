@@ -1,0 +1,1 @@
+0c00fce91b8fdf3ab82e02adc10a27878522dcdd2342a01e417b6c6d7317774e  /Volumes/DEV/00-products-dev/hkt-smart-agentic/L3-smart-livestock/smart-livestock-server/build/libs/smart-livestock-server-1.0.1-b950.jar

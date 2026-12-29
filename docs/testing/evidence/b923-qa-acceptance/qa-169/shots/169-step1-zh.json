@@ -1,0 +1,137 @@
+{
+ "env": {
+  "environment": "test",
+  "build": "v1.0.1-b923",
+  "account": "platform admin seed account",
+  "role": "PLATFORM_ADMIN",
+  "viewport": "1440x900@2x",
+  "browserTimezone": "Asia/Shanghai",
+  "startedAt": "2026-12-28T23:32:23.391Z"
+ },
+ "item1": {
+  "visibleRows": 19,
+  "firstThree": [
+   {
+    "display": "2026-12-28 17:24",
+    "action": "GPS_QUALITY_RECOMPUTED",
+    "role": "group",
+    "y": 144
+   },
+   {
+    "display": "2026-12-28 17:24",
+    "action": "CALIBRATION_TRUST_START_SET",
+    "role": "group",
+    "y": 194
+   },
+   {
+    "display": "2026-12-28 09:31",
+    "action": "PILOT_LICENSE_GRANT",
+    "role": "group",
+    "y": 244
+   }
+  ],
+  "isoFormattedRowsRemaining": 0,
+  "expectedFirstDisplay": "2026-12-28 17:24",
+  "firstRowDisplayMatchesExpected": true,
+  "apiTotal": 286,
+  "pager": {
+   "page": {
+    "current": 1,
+    "pages": 15
+   },
+   "total": 286,
+   "noData": false
+  },
+  "shot": "169-C1-zh-default-list.png",
+  "pass": true
+ },
+ "item2zh": {
+  "clicked": {
+   "x": 1412,
+   "y": 169
+  },
+  "addedTexts": [
+   "2026-12-28 17:24",
+   "1",
+   "事件ID",
+   "e100947a-6bf1-40ad-8927-b9768704234a",
+   "事件类型",
+   "GPS_QUALITY_RECOMPUTED",
+   "详情",
+   "{eP50M: 11.01, eP95M: 27.49, source: HISTORICAL_REST, deviceId: 328, eStaticM: 9.73, operator: dsh A3 backfill 2026-12-2"
+  ],
+  "labelEventId": "事件ID",
+  "labelEventType": "事件类型",
+  "labelDetails": "详情",
+  "shot": "169-C2-zh-expanded-row.png",
+  "pass": true
+ },
+ "item4": {
+  "step1_pick": {
+   "echo": "2026-12-18 ~ 2026-12-20",
+   "clearButton": {
+    "label": "清除时间范围",
+    "x": 1279.8,
+    "y": 84,
+    "w": 34,
+    "h": 32
+   },
+   "echoRightOfRange": true,
+   "shot": "169-C4-01-range-echo-clear-btn.png",
+   "pass": true
+  },
+  "step2_query": {
+   "req": "GET /api/v1/admin/audit-logs?page=1&pageSize=20&startTime=2026-12-17T16:00:00.000Z&endTime=2026-12-20T15:59:59.999999Z&_t=1798500766704",
+   "params": {
+    "page": "1",
+    "pageSize": "20",
+    "startTime": "2026-12-17T16:00:00.000Z",
+    "endTime": "2026-12-20T15:59:59.999999Z"
+   },
+   "pager": {
+    "page": {
+     "current": 1,
+     "pages": 1
+    },
+    "total": 5,
+    "noData": false
+   },
+   "visibleRows": 5,
+   "firstRowDisplays": [
+    "2026-12-20 21:49",
+    "2026-12-20 21:49",
+    "2026-12-20 21:16"
+   ],
+   "shot": "169-C4-02-filtered-result.png",
+   "pass": true
+  },
+  "step3_clear": {
+   "rangeButtonBackToSelect": "选择范围",
+   "clearButtonGone": true,
+   "shot": "169-C4-03-after-clear.png",
+   "pass": true
+  },
+  "step4_query_after_clear": {
+   "req": "GET /api/v1/admin/audit-logs?page=1&pageSize=20&_t=1798500771930",
+   "params": {
+    "page": "1",
+    "pageSize": "20"
+   },
+   "pager": {
+    "page": {
+     "current": 1,
+     "pages": 15
+    },
+    "total": 286,
+    "noData": false
+   },
+   "visibleRows": 19,
+   "apiTotal": 286,
+   "totalRestored": true,
+   "shot": "169-C4-04-restored-result.png",
+   "pass": true
+  },
+  "pass": true
+ },
+ "finishedAt": "2026-12-28T23:32:55.556Z"
+}

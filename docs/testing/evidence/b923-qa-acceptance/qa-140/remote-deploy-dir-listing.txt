@@ -1,0 +1,38 @@
+总计 168
+drwxr-xr-x 16 agentic agentic  4096 12月 28 23:21 .
+drwxr-x--- 98 agentic agentic  8192 12月 23 01:41 ..
+drwxr-xr-x  5 agentic agentic   167  9月 25 10:13 ai-platform
+drwxr-xr-x  4 agentic agentic    30  7月  6 12:56 bin
+drwxr-xr-x  3 agentic agentic    21  7月  6 12:55 BOOT-INF
+drwxr-xr-x 10 agentic agentic   157 12月 21 04:06 build
+-rw-r--r--  1 agentic agentic  5644 12月 26 16:08 build.gradle
+-rw-r--r--  1 agentic agentic     4 12月 28 23:27 build.number
+drwxr-xr-x  3 agentic agentic    27  7月  6 12:59 device-simulator
+-rw-r--r--  1 agentic agentic 17175  7月  6 12:55 device-simulator-postman-collection.json
+-rw-r--r--  1 agentic agentic  5589 12月 17 07:10 docker-compose.dev.yml
+-rw-r--r--  1 agentic agentic  8472 10月 27 17:28 docker-compose.release.yml
+-rw-r--r--  1 agentic agentic  5752 12月 17 07:10 docker-compose.test.yml
+-rw-r--r--  1 agentic agentic   362  9月  2 03:44 Dockerfile
+drwxr-xr-x  2 agentic agentic    91  9月 28 03:08 downloads
+-rw-r--r--  1 agentic agentic 10244  9月 14 11:53 .DS_Store
+-rw-rw-r--  1 agentic agentic  2543 12月 22 06:38 .env
+-rw-rw-r--  1 agentic agentic  2566 12月  9 01:10 .env.dev
+-rw-r--r--  1 agentic agentic  3620 12月 17 07:10 .env.dev.example
+-rw-r--r--  1 agentic agentic  2743 12月 17 07:10 .env.example
+-rw-r--r--  1 agentic agentic  8195 12月 24 09:03 .env.release.example
+drwxr-xr-x  6 agentic agentic  4096 12月 28 17:54 frontend
+-rw-r--r--  1 agentic agentic    91 12月 15 10:16 .gitignore
+-rw-r--r--  1 agentic agentic  3259 12月 26 16:08 .gitlab-ci.yml
+drwxrwxr-x  5 agentic agentic    81  5月 30  2026 .gradle
+drwxr-xr-x  3 agentic agentic    21  7月  6 12:59 gradle
+-rw-r--r--  1 agentic agentic    43  7月  6 12:55 gradle.properties
+-rwxr-xr-x  1 agentic agentic  8733  7月  6 12:55 gradlew
+-rw-r--r--  1 agentic agentic  2843  9月  2 03:44 gradlew.bat
+---
+---
+/data/agentic/smart-livestock-server/gradle/wrapper/gradle-wrapper.jar
+/data/agentic/smart-livestock-server/build/libs/smart-livestock-server-1.0.1-b950.jar
+---
+/var/snap/docker/common/var-lib-docker/volumes/smart-livestock-server_tileserver-data/_data -> /data
+/var/snap/docker/common/var-lib-docker/volumes/smart-livestock-server_exports-data/_data -> /app/data/exports
+
